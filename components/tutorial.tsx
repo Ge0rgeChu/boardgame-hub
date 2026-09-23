@@ -6,6 +6,7 @@ import {Progress} from './ui/progress';
 import {projectGame,type Game,type Action} from '@/lib/game';
 import {buildTutorialGuide,guideMove,applyGuideAction,type GuideScene,type GuideMove} from '@/lib/tutorial-guide';
 import GameTable from './game-table';
+import {rollPresentationMs} from '@/lib/harvest-motion';
 
 const SAVE_KEY='isle-guided-voyage-v3';
 type Session={game:Game;index:number;at:number;done:boolean;table:number};
@@ -66,7 +67,7 @@ export default function Tutorial({onExit}:{onExit:()=>void}){
     if(follow)save(state.index+1);
     setError('');lock.current=true;
     const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    setCooldown(acted.action.type==='roll'?(reduced?650:3000):acted.actor===0?350:700);
+    setCooldown(acted.action.type==='roll'?rollPresentationMs(nextGame.events?.findLast(e=>e.type==='roll')?.harvest??[],reduced):acted.actor===0?350:700);
   }
   useEffect(()=>{
     if(!move||move.actor===0||cooldown||done)return;
@@ -100,7 +101,7 @@ export default function Tutorial({onExit}:{onExit:()=>void}){
     <div className={`guide-coach ${done?'guide-complete':''}`}>
       <div className="guide-step-number">{String(index+1).padStart(2,'0')}<small>/ {scenes.length}</small></div>
       <div className="guide-coach-copy"><h1 ref={title} tabIndex={-1}>{scene.title}</h1><p role="status">{done?<><Check size={15}/>{scene.result}</>:task}</p></div>
-      <div className="guide-coach-action">{resume!==null&&index===0&&<button className="secondary compact" onClick={()=>enter(resume)}>继续第 {resume+1} 步</button>}{scene.mode==='welcome'?<button className="primary compact" onClick={()=>enter(1,true)}>开始第一步<ArrowRight size={16}/></button>:scene.mode==='finish'?<button className="primary compact" onClick={onExit}>邀请朋友开局<Flag size={16}/></button>:done?<button className="primary compact" disabled={cooldown>0} onClick={()=>enter(index+1,true)}>下一步<ArrowRight size={16}/></button>:busy?<span className="guide-watching"><i/>观察棋桌变化…</span>:<button className="guide-locate" onClick={locate}><span/>找到红圈 ↓</button>}</div>
+      <div className="guide-coach-action">{resume!==null&&index===0&&<button className="secondary compact" onClick={()=>enter(resume)}>继续第 {resume+1} 步</button>}{scene.mode==='welcome'?<button className="primary compact" onClick={()=>enter(1,true)}>开始第一步<ArrowRight size={16}/></button>:scene.mode==='finish'?<button className="primary compact" onClick={onExit}>邀请朋友开局<Flag size={16}/></button>:done?<button className={`primary compact${cooldown===0?' guide-emphasis':''}`} disabled={cooldown>0} onClick={()=>enter(index+1,true)}>下一步<ArrowRight size={16}/></button>:busy?<span className="guide-watching"><i/>观察棋桌变化…</span>:<button className="guide-locate" onClick={locate}><span/>找到红圈 ↓</button>}</div>
       <Progress value={(index+(done||scene.mode==='finish'?1:0))/scenes.length*100} className="guide-progress"/>
     </div>
     <div className="guide-details-row"><details className="guide-explanation" open={scene.mode==='welcome'||scene.mode==='finish'}><summary><BookOpen size={14}/>本步讲解与规则 {scene.preparation&&<small>含教学预设</small>}</summary><div><p>{scene.body}</p><p className="guide-tip">{scene.tip}</p>{scene.preparation&&<p className="guide-preparation"><Compass size={14}/>{scene.preparation}</p>}</div></details><div className="guide-navigation"><button className="text-button" disabled={index===0} onClick={()=>enter(index-1)}><ArrowLeft size={13}/>上一节</button><button className="text-button" onClick={()=>enter(index)}><RotateCcw size={13}/>重练</button></div></div>

@@ -1,8 +1,9 @@
 'use client';
-import {useEffect,useRef,useState,type RefObject,type CSSProperties} from 'react';
+import {useEffect,useMemo,useRef,useState,type RefObject,type CSSProperties} from 'react';
 import {COLOR,LABEL,PLAYERS} from '@/lib/board';
 import {DEV_LABEL,type GameView} from '@/lib/game';
 import type {Harvest,TableEvent} from '@/lib/table-events';
+import {harvestBatches,rollPresentationMs,DICE_THROW_MS,RESOURCE_FLIGHT_MS,RECIPIENT_STAGGER_MS} from '@/lib/harvest-motion';
 import {ResourceIcon} from './board';
 
 const PIPS:Record<number,number[]>={1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
@@ -26,6 +27,8 @@ export function useTableMotion(g:GameView){
   const timers=useRef<ReturnType<typeof setTimeout>[]>([]);
   const [roll,setRoll]=useState<Extract<TableEvent,{type:'roll'}>|null>(null);
   const [stage,setStage]=useState<'idle'|'rolling'|'harvest'>('idle');
+  const [batchIndex,setBatchIndex]=useState(0),[reduced,setReduced]=useState(false);
+  const batches=useMemo(()=>harvestBatches(roll?.harvest??[]),[roll]);
   const [notice,setNotice]=useState('');
   useEffect(()=>{
     if(tableCode.current!==g.code){tableCode.current=g.code;seen.current=new Set((g.events??[]).map(e=>e.id));timers.current.forEach(clearTimeout);timers.current=[];setRoll(null);setStage('idle');setNotice('');return}
@@ -35,10 +38,13 @@ export function useTableMotion(g:GameView){
     const rolling=fresh.findLast(e=>e.type==='roll');
     if(rolling?.type==='roll'){
       timers.current.forEach(clearTimeout);timers.current=[];setRoll(rolling);
-      const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      setStage(reduced?'harvest':'rolling');setNotice('');
-      if(!reduced)timers.current.push(setTimeout(()=>setStage('harvest'),1050));
-      timers.current.push(setTimeout(()=>{setStage('idle');setRoll(null)},reduced?1700:3400));
+      const minimal=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      setReduced(minimal);setBatchIndex(0);setStage(minimal?'harvest':'rolling');setNotice('');
+      if(!minimal){
+        timers.current.push(setTimeout(()=>setStage('harvest'),DICE_THROW_MS));
+        harvestBatches(rolling.harvest).slice(1).forEach((batch,i)=>timers.current.push(setTimeout(()=>setBatchIndex(i+1),DICE_THROW_MS+batch.start)));
+      }
+      timers.current.push(setTimeout(()=>{setStage('idle');setRoll(null)},rollPresentationMs(rolling.harvest,minimal)));
     }else{
       const event=fresh.at(-1)!;const name=g.players[event.player]?.name||'玩家';
       const text=event.type==='build'?`${name} ${event.kind==='city'?'升级了城市':event.kind==='road'?'修好了道路':'建好了村庄'}`:
@@ -49,27 +55,31 @@ export function useTableMotion(g:GameView){
   },[g.code,g.events,g.players]);
   useEffect(()=>()=>timers.current.forEach(clearTimeout),[]);
   const total=roll?roll.dice[0]+roll.dice[1]:0;
-  const summary=roll?(total===7?'掷出 7 · 处理弃牌与强盗':roll.harvest.length?`掷出 ${total} · 岛屿开始生产`:`掷出 ${total} · 本次没有资源产出`):'';
-  return {roll,stage,notice,summary};
+  const batch=batches[batchIndex];
+  const harvest=stage==='harvest'?(reduced?roll?.harvest??[]:batch?.harvest??[]):[];
+  const producingTiles=harvest.length?Array.from(new Set(harvest.map(h=>h.tile))):[];
+  const summary=roll?(total===7?'掷出 7 · 处理弃牌与强盗':batch?(reduced?`掷出 ${total} · 资源已发放`:`掷出 ${total} · ${LABEL[batch.harvest[0].resource]}地块 ${batchIndex+1}/${batches.length} 正在发放`):`掷出 ${total} · 本次没有资源产出`):'';
+  return {roll,stage,notice,summary,harvest,producingTiles,batchIndex};
 }
 
 type Flight=Harvest&{x:number;y:number;dx:number;dy:number;name:string;color:string;delay:number};
 export function ResourceFlights({harvest,root,g}:{harvest:Harvest[];root:RefObject<HTMLElement|null>;g:{self:number;players:{name:string;color:number}[]}}){
   const [flights,setFlights]=useState<Flight[]>([]);
+  const players=useRef(g.players);players.current=g.players;
   useEffect(()=>{
     if(window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
     function visibleTarget(selector:string){return Array.from(root.current?.querySelectorAll(selector)??[]).find(e=>{const b=e.getBoundingClientRect();return b.width>0&&b.top>=0&&b.bottom<=innerHeight})}
-    const frame=requestAnimationFrame(()=>setFlights(harvest.slice(0,24).flatMap((h,i)=>{
+    const frame=requestAnimationFrame(()=>setFlights(harvest.flatMap((h,i)=>{
       const source=root.current?.querySelector(`[data-tile-id="${h.tile}"]`);
       const target=(h.player===g.self?visibleTarget(`[data-resource-target="${h.resource}"]`):null)||visibleTarget(`[data-player-target="${h.player}"]`);
       if(!source||!target)return [];
       const a=source.getBoundingClientRect(),b=target.getBoundingClientRect();
-      return [{...h,x:a.x+a.width/2,y:a.y+a.height/2,dx:b.x+b.width/2-a.x-a.width/2,dy:b.y+b.height/2-a.y-a.height/2,name:g.players[h.player].name,color:PLAYERS[g.players[h.player].color],delay:i*65}];
+      return [{...h,x:a.x+a.width/2,y:a.y+a.height/2,dx:b.x+b.width/2-a.x-a.width/2,dy:b.y+b.height/2-a.y-a.height/2,name:players.current[h.player].name,color:PLAYERS[players.current[h.player].color],delay:i*RECIPIENT_STAGGER_MS}];
     })));
     const clear=()=>setFlights([]);window.addEventListener('resize',clear);window.addEventListener('scroll',clear,{passive:true});
     return()=>{cancelAnimationFrame(frame);window.removeEventListener('resize',clear);window.removeEventListener('scroll',clear)};
-  },[harvest,root,g.self,g.players]);
-  return <div className="resource-flight-layer" aria-hidden="true">{flights.map((f,i)=><div key={i} className="resource-flight" style={{left:f.x,top:f.y,'--flight-x':`${f.dx}px`,'--flight-y':`${f.dy}px`,'--resource-color':COLOR[f.resource],'--flight-player':f.color,animationDelay:`${f.delay}ms`} as CSSProperties}>
+  },[harvest,root,g.self]);
+  return <div className="resource-flight-layer" aria-hidden="true">{flights.map((f,i)=><div key={i} className="resource-flight" data-flight-tile={f.tile} data-flight-player={f.player} style={{left:f.x,top:f.y,'--flight-x':`${f.dx}px`,'--flight-y':`${f.dy}px`,'--resource-color':COLOR[f.resource],'--flight-player':f.color,'--flight-duration':`${RESOURCE_FLIGHT_MS}ms`,animationDelay:`${f.delay}ms`} as CSSProperties}>
     <ResourceIcon type={f.resource} size={22}/><b>+{f.amount}</b><span>{f.name} · {LABEL[f.resource]}</span>
   </div>)}</div>;
 }

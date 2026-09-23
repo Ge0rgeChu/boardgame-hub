@@ -12,6 +12,8 @@ The guided voyage has 30 steps across five chapters, with two scripted friends. 
 
 The tutorial renders the actual multiplayer table, including every legal board location, building toolbar, private hand, offers, chat and real trade/card/discard dialogs. Red rings indicate the current target; other actions give a hint without changing the scenario. Discards remain freely selectable. Scripted friends automatically place pieces, roll, build, trade and end turns, with simulated table chat. Harbor sails use resource colors, icons, names and ratios; clicking a harbor explains its exchange and highlights its coastal endpoints. The robber has a distinct marker and blocked-terrain overlay with a readable dice token.
 
+Production animations follow one source tile at a time. Each resource flight lasts 1.9 seconds, with a short stagger between recipients and a pause before the next tile. The highlighted terrain and receipt badges follow that batch. Tutorial turns wait for the full sequence; the next-step button gains a red ring once ready. Reduced-motion mode shows the payout summary without flights.
+
 ## Included rules
 
 Random 19-tile board with separated 6/8 tokens, nine harbors, forward/reverse setup, finite resource bank and pieces, production, seven/discard/robber/steal, player and maritime trade, every base development card, longest road, largest army, and victory at ten points on the player's turn. Trading and building may be interleaved. The bank's remaining cards are displayed as a digital convenience.
@@ -29,6 +31,7 @@ Rules references: [official rules](https://www.catan.com/understand-catan/game-r
 - D1 stores complete room state. Clients receive only their own cards and public opponent counts; no game state is trusted from clients.
 - `components/`: SVG board, lobby, play table, illustrated cards, searchable rulebook and guided voyage.
 - `lib/table-events.ts`: bounded public animation events; never carries private purchased/stolen card identities. Old rooms without events remain compatible.
+- `lib/harvest-motion.ts`: shared tile-batch timing for table animations and tutorial progression.
 - `lib/tutorial-guide.ts`: independent teaching checkpoints and scripted actions through the real rule engine.
 - `public/terrain-atlas.webp` and `public/development-atlas.webp`: original generated terrain/card illustrations. SVG harbors and ocean, 3D dice, resource flights, construction and card reveal animations respect reduced-motion settings; audio is opt-in.
 
