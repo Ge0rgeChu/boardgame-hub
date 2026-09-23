@@ -1,0 +1,77 @@
+'use client';
+import {useEffect,useRef,useState,type RefObject,type CSSProperties} from 'react';
+import {COLOR,LABEL,PLAYERS} from '@/lib/board';
+import {DEV_LABEL,type GameView} from '@/lib/game';
+import type {Harvest,TableEvent} from '@/lib/table-events';
+import {ResourceIcon} from './board';
+
+const PIPS:Record<number,number[]>={1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
+const FACE_ROTATION=['','rotateY(0deg)','rotateY(-90deg)','rotateX(-90deg)','rotateX(90deg)','rotateY(90deg)','rotateY(-180deg)'];
+export function Dice({value,rolling=false}:{value:number;rolling?:boolean}) {
+  return <span className={`dice-socket ${rolling?'is-tossing':''}`} role="img" aria-label={rolling?'骰子正在翻滚':`${value} 点`}>
+    <span className="dice-cube" style={{'--face-rotation':FACE_ROTATION[value]||FACE_ROTATION[1]} as CSSProperties} aria-hidden="true">
+      {[1,2,3,4,5,6].map(face=><span key={face} className={`cube-face face-${face}`}>
+        {Array.from({length:9},(_,i)=><i key={i} className={PIPS[face].includes(i)?'pip':''}/>)}
+      </span>)}
+    </span><span className="dice-shadow" aria-hidden="true"/>
+  </span>;
+}
+export function DicePair({values,rolling=false}:{values:number[];rolling?:boolean}) {
+  return <div className={`dice-pair ${rolling?'rolling-pair':''}`}><Dice value={values[0]||1} rolling={rolling}/><Dice value={values[1]||1} rolling={rolling}/></div>;
+}
+
+export function useTableMotion(g:GameView){
+  const tableCode=useRef(g.code);
+  const seen=useRef(new Set((g.events??[]).map(e=>e.id)));
+  const timers=useRef<ReturnType<typeof setTimeout>[]>([]);
+  const [roll,setRoll]=useState<Extract<TableEvent,{type:'roll'}>|null>(null);
+  const [stage,setStage]=useState<'idle'|'rolling'|'harvest'>('idle');
+  const [notice,setNotice]=useState('');
+  useEffect(()=>{
+    if(tableCode.current!==g.code){tableCode.current=g.code;seen.current=new Set((g.events??[]).map(e=>e.id));timers.current.forEach(clearTimeout);timers.current=[];setRoll(null);setStage('idle');setNotice('');return}
+    const events=g.events??[],fresh=events.filter(e=>!seen.current.has(e.id));
+    seen.current=new Set(events.map(e=>e.id));
+    if(!fresh.length)return;
+    const rolling=fresh.findLast(e=>e.type==='roll');
+    if(rolling?.type==='roll'){
+      timers.current.forEach(clearTimeout);timers.current=[];setRoll(rolling);
+      const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      setStage(reduced?'harvest':'rolling');setNotice('');
+      if(!reduced)timers.current.push(setTimeout(()=>setStage('harvest'),1050));
+      timers.current.push(setTimeout(()=>{setStage('idle');setRoll(null)},reduced?1700:3400));
+    }else{
+      const event=fresh.at(-1)!;const name=g.players[event.player]?.name||'玩家';
+      const text=event.type==='build'?`${name} ${event.kind==='city'?'升级了城市':event.kind==='road'?'修好了道路':'建好了村庄'}`:
+        event.type==='card'?`${name} 使用了「${DEV_LABEL[event.kind]}」`:
+        event.type==='purchase'?`${name} 获得了一张发展卡`:event.type==='trade'?`${name} 完成了交易`:'强盗已移动';
+      setNotice(text);timers.current.push(setTimeout(()=>setNotice(current=>current===text?'':current),2600));
+    }
+  },[g.code,g.events,g.players]);
+  useEffect(()=>()=>timers.current.forEach(clearTimeout),[]);
+  const total=roll?roll.dice[0]+roll.dice[1]:0;
+  const summary=roll?(total===7?'掷出 7 · 处理弃牌与强盗':roll.harvest.length?`掷出 ${total} · 岛屿开始生产`:`掷出 ${total} · 本次没有资源产出`):'';
+  return {roll,stage,notice,summary};
+}
+
+type Flight=Harvest&{x:number;y:number;dx:number;dy:number;name:string;color:string;delay:number};
+export function ResourceFlights({harvest,root,g}:{harvest:Harvest[];root:RefObject<HTMLElement|null>;g:{self:number;players:{name:string;color:number}[]}}){
+  const [flights,setFlights]=useState<Flight[]>([]);
+  useEffect(()=>{
+    if(window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+    function visibleTarget(selector:string){return Array.from(root.current?.querySelectorAll(selector)??[]).find(e=>{const b=e.getBoundingClientRect();return b.width>0&&b.top>=0&&b.bottom<=innerHeight})}
+    const frame=requestAnimationFrame(()=>setFlights(harvest.slice(0,24).flatMap((h,i)=>{
+      const source=root.current?.querySelector(`[data-tile-id="${h.tile}"]`);
+      const target=(h.player===g.self?visibleTarget(`[data-resource-target="${h.resource}"]`):null)||visibleTarget(`[data-player-target="${h.player}"]`);
+      if(!source||!target)return [];
+      const a=source.getBoundingClientRect(),b=target.getBoundingClientRect();
+      return [{...h,x:a.x+a.width/2,y:a.y+a.height/2,dx:b.x+b.width/2-a.x-a.width/2,dy:b.y+b.height/2-a.y-a.height/2,name:g.players[h.player].name,color:PLAYERS[g.players[h.player].color],delay:i*65}];
+    })));
+    const clear=()=>setFlights([]);window.addEventListener('resize',clear);window.addEventListener('scroll',clear,{passive:true});
+    return()=>{cancelAnimationFrame(frame);window.removeEventListener('resize',clear);window.removeEventListener('scroll',clear)};
+  },[harvest,root,g.self,g.players]);
+  return <div className="resource-flight-layer" aria-hidden="true">{flights.map((f,i)=><div key={i} className="resource-flight" style={{left:f.x,top:f.y,'--flight-x':`${f.dx}px`,'--flight-y':`${f.dy}px`,'--resource-color':COLOR[f.resource],'--flight-player':f.color,animationDelay:`${f.delay}ms`} as CSSProperties}>
+    <ResourceIcon type={f.resource} size={22}/><b>+{f.amount}</b><span>{f.name} · {LABEL[f.resource]}</span>
+  </div>)}</div>;
+}
+
+export function OceanBackdrop(){return <div className="ocean-backdrop" aria-hidden="true"><div className="ocean-light"/><svg className="ocean-waves" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice"><defs><pattern id="ocean-wave-pattern" width="220" height="110" patternUnits="userSpaceOnUse"><path d="M-30 40 Q25 12 80 40 T190 40 T300 40 M-50 88 Q5 62 60 88 T170 88 T280 88" fill="none" stroke="currentColor" strokeWidth="1"/><path d="M35 41q22-10 45 0M145 87q15-6 30 0" stroke="currentColor" opacity=".6" fill="none" strokeWidth="2"/></pattern></defs><rect width="1800" height="1200" fill="url(#ocean-wave-pattern)"/></svg><div className="ocean-vignette"/></div>}

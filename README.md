@@ -8,6 +8,8 @@ Create a room with a nickname, share its invitation link, and have friends join 
 
 The guest seat is bound to an HttpOnly browser cookie. Refreshing or returning in the same browser restores it. Clearing browser data, switching browsers, or using another device does not transfer that seat. Rooms have no turn timeout or automatic replacement player; keep the original browser available during a game.
 
+The guided voyage has 30 steps across five chapters, with two scripted friends. It uses the same rule engine as online play, fixes dice and selected teaching setups, and covers setup, shared production, building, cities, offers/counteroffers, harbors, secret purchases, old/new cards, sevens, multiple discards, robbery, blocked production, bank shortages, both awards, and victory. Players can resume a lesson or revisit a chapter. Knight and victory-point cards are practiced; all five card types have illustrated instructions in the searchable ten-chapter manual.
+
 ## Included rules
 
 Random 19-tile board with separated 6/8 tokens, nine harbors, forward/reverse setup, finite resource bank and pieces, production, seven/discard/robber/steal, player and maritime trade, every base development card, longest road, largest army, and victory at ten points on the player's turn. Trading and building may be interleaved. The bank's remaining cards are displayed as a digital convenience.
@@ -23,8 +25,10 @@ Rules references: [official rules](https://www.catan.com/understand-catan/game-r
 - `lib/board.ts`: shared board geometry and random layout generation.
 - `app/api/game/route.ts`: cookie-based guest seats, input checks, revision compare-and-swap writes, action deduplication, and polling.
 - D1 stores complete room state. Clients receive only their own cards and public opponent counts; no game state is trusted from clients.
-- `components/`: SVG board, lobby, play table, dialogs and eight-step tutorial.
-- `public/terrain-atlas.webp`: original generated terrain art. Motion respects reduced-motion settings; audio is opt-in.
+- `components/`: SVG board, lobby, play table, illustrated cards, searchable rulebook and guided voyage.
+- `lib/table-events.ts`: bounded public animation events; never carries private purchased/stolen card identities. Old rooms without events remain compatible.
+- `lib/tutorial-guide.ts`: independent teaching checkpoints and scripted actions through the real rule engine.
+- `public/terrain-atlas.webp` and `public/development-atlas.webp`: original generated terrain/card illustrations. SVG harbors and ocean, 3D dice, resource flights, construction and card reveal animations respect reduced-motion settings; audio is opt-in.
 
 ## Development
 
@@ -45,4 +49,4 @@ node scripts/test-rules.mjs
 node scripts/test-api.mjs
 ```
 
-The API suite requires the local preview and migrated D1. It creates test rooms on localhost. The rule suite includes 17 targeted cases and 12 complete simulated games inside one simulation test, checking resource conservation after every action. HTTP checks use independent guest cookies for simultaneous joins, hand privacy, deduplicated actions, stale revisions, invalid origins and reconnection. Manual browser checks cover the tutorial, lobby, setup, dice, trading dialog and mobile layout. These checks do not constitute a large-scale load test.
+The API suite requires the local preview and migrated D1. It creates test rooms on localhost. The rule suite includes 24 tests: 17 rule cases, one simulation test running 12 complete games, three animation-event checks and three guided-voyage checks. It verifies resource conservation after every action, actual paid production, private card identities, every independent teaching checkpoint, and the complete thirty-step flow with an alternative discard choice. HTTP checks use independent guest cookies for simultaneous joins, hand privacy, deduplicated actions, stale revisions, invalid origins and reconnection. Browser checks cover the full guided voyage, resource flights, dice, illustrated development cards, individual cost colors, rulebook navigation, and mobile layout. These checks do not constitute a large-scale load test.

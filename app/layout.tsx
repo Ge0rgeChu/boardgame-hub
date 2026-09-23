@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import "./enhancements.css";
+import "./voyage.css";
 
 export const metadata: Metadata = {
   title: "ISLE · 海屿棋局",

@@ -1,3 +1,4 @@
+import {appendTableEvent,type TableEvent} from './table-events';
 import {blankHand,makeBoard,RESOURCES,shuffled, type Board,type Hand,type Resource} from './board';
 export type DevKind='knight'|'roads'|'plenty'|'monopoly'|'vp';
 export const DEV_LABEL:Record<DevKind,string>={knight:'骑士',roads:'修路',plenty:'丰收',monopoly:'垄断',vp:'胜利点'};
@@ -6,7 +7,7 @@ export type Player={id:string;key:string;name:string;color:number;ready:boolean;
 export type Building={owner:number;level:1|2};
 export type Offer={id:string;from:number;to:number|null;give:Hand;want:Hand};
 export type Phase='lobby'|'setup-settlement'|'setup-road'|'roll'|'main'|'discard'|'robber'|'steal'|'free-roads'|'finished';
-export type Game={code:string;capacity:number;host:string;players:Player[];board:Board;phase:Phase;current:number;turn:number;setupStep:number;setupVertex:number;buildings:Record<number,Building>;roads:Record<number,number>;bank:Hand;deck:DevKind[];robber:number;dice:number[];rolled:boolean;devPlayed:boolean;pendingDiscards:Record<number,number>;victims:number[];resumePhase:'roll'|'main';freeRoads:number;longest:number|null;army:number|null;winner:number|null;offers:Offer[];log:{id:number;text:string}[];chat:{name:string;color:number;text:string;time:number}[];revision:number;receipts:{id:string;actor:string}[];createdAt:number};
+export type Game={events?:TableEvent[];code:string;capacity:number;host:string;players:Player[];board:Board;phase:Phase;current:number;turn:number;setupStep:number;setupVertex:number;buildings:Record<number,Building>;roads:Record<number,number>;bank:Hand;deck:DevKind[];robber:number;dice:number[];rolled:boolean;devPlayed:boolean;pendingDiscards:Record<number,number>;victims:number[];resumePhase:'roll'|'main';freeRoads:number;longest:number|null;army:number|null;winner:number|null;offers:Offer[];log:{id:number;text:string}[];chat:{name:string;color:number;text:string;time:number}[];revision:number;receipts:{id:string;actor:string}[];createdAt:number};
 export type Action={type:string;at?:number;victim?:number;cards?:Partial<Hand>;give?:Partial<Hand>;want?:Partial<Hand>;to?:number|null;offerId?:string;cardId?:string;resource?:Resource;resources?:Resource[];name?:string;ready?:boolean;playerId?:string;text?:string};
 export function secureRandom(){const a=new Uint32Array(1);crypto.getRandomValues(a);return a[0]/4294967296}
 export function createPlayer(key:string,name:string,color=0):Player{return{id:crypto.randomUUID(),key,name,color,ready:false,hand:blankHand(),dev:[],knights:0}}
@@ -35,7 +36,7 @@ export function produce(g:Game,sum:number){const owed=g.players.map(()=>blankHan
  for(const r of RESOURCES){const total=owed.reduce((n,h)=>n+h[r],0),receivers=owed.filter(h=>h[r]>0).length;if(total>g.bank[r]&&receivers>1){addLog(g,`银行的${({wood:'木材',brick:'砖块',wool:'羊毛',grain:'麦子',ore:'矿石'})[r]}不足，本次该资源不发放。`);continue}for(let p=0;p<owed.length;p++){const n=Math.min(owed[p][r],g.bank[r]);g.bank[r]-=n;g.players[p].hand[r]+=n}}
 }
 function finishRobber(g:Game){g.victims=[];g.phase=g.resumePhase}
-export function applyAction(original:Game,actor:string,a:Action,random=secureRandom):Game {
+function applyGameAction(original:Game,actor:string,a:Action,random=secureRandom):Game {
  const g=structuredClone(original);const p=g.players.findIndex(x=>x.id===actor);requireRule(p>=0,'你没有这个房间的座位。');const me=g.players[p];requireRule(a&&typeof a.type==='string','操作无效。');
  if(a.type==='chat'){requireRule(typeof a.text==='string'&&a.text.trim().length>0&&a.text.length<=200,'消息应为 1–200 字。');g.chat.push({name:me.name,color:me.color,text:a.text.trim(),time:Date.now()});g.chat=g.chat.slice(-60);return g}
  if(g.phase==='lobby'){
@@ -77,5 +78,8 @@ export function applyAction(original:Game,actor:string,a:Action,random=secureRan
  if(a.type==='end'){g.current=(g.current+1)%g.players.length;g.turn++;g.phase='roll';g.rolled=false;g.devPlayed=false;g.dice=[];g.offers=[];g.pendingDiscards={};checkWin(g);return g}
  throw new Error('无法执行这个操作。');
 }
-export function projectGame(g:Game,actor:string){const self=g.players.findIndex(p=>p.id===actor);requireRule(self>=0,'你没有这个房间的座位。');return{code:g.code,capacity:g.capacity,host:g.host,board:g.board,phase:g.phase,current:g.current,turn:g.turn,setupStep:g.setupStep,setupVertex:g.setupVertex,buildings:g.buildings,roads:g.roads,bank:g.bank,robber:g.robber,dice:g.dice,rolled:g.rolled,devPlayed:g.devPlayed,pendingDiscards:g.pendingDiscards,victims:g.victims,freeRoads:g.freeRoads,longest:g.longest,army:g.army,winner:g.winner,offers:g.offers,log:g.log,chat:g.chat,revision:g.revision,self,deckCount:g.deck.length,players:g.players.map((p,i)=>({id:p.id,name:p.name,color:p.color,ready:p.ready,knights:p.knights,handCount:handCount(p.hand),devCount:p.dev.length,hand:i===self||g.phase==='finished'?p.hand:null,dev:i===self||g.phase==='finished'?p.dev:null,points:i===self||g.phase==='finished'?totalPoints(g,i):publicPoints(g,i),roadLength:roadLength(g,i)}))}}
+export function applyAction(original:Game,actor:string,a:Action,random=secureRandom):Game {
+ const next=applyGameAction(original,actor,a,random);appendTableEvent(original,next,a,original.players.findIndex(p=>p.id===actor));return next;
+}
+export function projectGame(g:Game,actor:string){const self=g.players.findIndex(p=>p.id===actor);requireRule(self>=0,'你没有这个房间的座位。');return{events:g.events??[],code:g.code,capacity:g.capacity,host:g.host,board:g.board,phase:g.phase,current:g.current,turn:g.turn,setupStep:g.setupStep,setupVertex:g.setupVertex,buildings:g.buildings,roads:g.roads,bank:g.bank,robber:g.robber,dice:g.dice,rolled:g.rolled,devPlayed:g.devPlayed,pendingDiscards:g.pendingDiscards,victims:g.victims,freeRoads:g.freeRoads,longest:g.longest,army:g.army,winner:g.winner,offers:g.offers,log:g.log,chat:g.chat,revision:g.revision,self,deckCount:g.deck.length,players:g.players.map((p,i)=>({id:p.id,name:p.name,color:p.color,ready:p.ready,knights:p.knights,handCount:handCount(p.hand),devCount:p.dev.length,hand:i===self||g.phase==='finished'?p.hand:null,dev:i===self||g.phase==='finished'?p.dev:null,points:i===self||g.phase==='finished'?totalPoints(g,i):publicPoints(g,i),roadLength:roadLength(g,i)}))}}
 export type GameView=ReturnType<typeof projectGame>;
