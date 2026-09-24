@@ -1,6 +1,8 @@
 import type {Harvest} from './table-events';
 
-export const DICE_THROW_MS=1050;
+export const DICE_THROW_MS=1400;
+export const DICE_REVEAL_MS=1600;
+export const harvestStartMs=(reduced=false)=>(reduced?0:DICE_THROW_MS)+DICE_REVEAL_MS;
 export const RESOURCE_FLIGHT_MS=1900;
 export const RECIPIENT_STAGGER_MS=180;
 const TILE_PAUSE_MS=280;
@@ -23,7 +25,7 @@ export function harvestBatches(harvest:Harvest[]):HarvestBatch[]{
 }
 
 export function rollPresentationMs(harvest:Harvest[],reduced=false){
-  if(reduced)return 1700;
+  if(reduced)return harvestStartMs(true)+1700;
   const batches=harvestBatches(harvest),last=batches.at(-1);
-  return DICE_THROW_MS+(last?last.start+last.duration:1200);
+  return harvestStartMs()+(last?last.start+last.duration:1200);
 }

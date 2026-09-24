@@ -14,6 +14,8 @@ The tutorial renders the actual multiplayer table, including every legal board l
 
 Production animations follow one source tile at a time. Each resource flight lasts 1.9 seconds, with a short stagger between recipients and a pause before the next tile. The highlighted terrain and receipt badges follow that batch. Tutorial turns wait for the full sequence; the next-step button gains a red ring once ready. Reduced-motion mode shows the payout summary without flights.
 
+Dice make a single staggered throw and bounce, then show both server-provided faces for 1.6 seconds before production. White/gold labels and a persistent addition readout make each result explicit. The result tray stays inside the viewport on desktop and mobile; sevens reveal their dice before the discard dialog opens. Gameplay actions wait for the roll and payout presentation to finish. Reduced-motion mode retains the static dice result without tumbling.
+
 ## Included rules
 
 Random 19-tile board with separated 6/8 tokens, nine harbors, forward/reverse setup, finite resource bank and pieces, production, seven/discard/robber/steal, player and maritime trade, every base development card, longest road, largest army, and victory at ten points on the player's turn. Trading and building may be interleaved. The bank's remaining cards are displayed as a digital convenience.

@@ -3,13 +3,13 @@ import {useEffect,useMemo,useRef,useState,type RefObject,type CSSProperties} fro
 import {COLOR,LABEL,PLAYERS} from '@/lib/board';
 import {DEV_LABEL,type GameView} from '@/lib/game';
 import type {Harvest,TableEvent} from '@/lib/table-events';
-import {harvestBatches,rollPresentationMs,DICE_THROW_MS,RESOURCE_FLIGHT_MS,RECIPIENT_STAGGER_MS} from '@/lib/harvest-motion';
+import {harvestBatches,harvestStartMs,rollPresentationMs,DICE_THROW_MS,RESOURCE_FLIGHT_MS,RECIPIENT_STAGGER_MS} from '@/lib/harvest-motion';
 import {ResourceIcon} from './board';
 
 const PIPS:Record<number,number[]>={1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
 const FACE_ROTATION=['','rotateY(0deg)','rotateY(-90deg)','rotateX(-90deg)','rotateX(90deg)','rotateY(90deg)','rotateY(-180deg)'];
 export function Dice({value,rolling=false}:{value:number;rolling?:boolean}) {
-  return <span className={`dice-socket ${rolling?'is-tossing':''}`} role="img" aria-label={rolling?'骰子正在翻滚':`${value} 点`}>
+  return <span className={`dice-socket ${rolling?'is-tossing':''}`} data-die-value={value} role="img" aria-label={rolling?'骰子正在翻滚':`${value} 点`}>
     <span className="dice-cube" style={{'--face-rotation':FACE_ROTATION[value]||FACE_ROTATION[1]} as CSSProperties} aria-hidden="true">
       {[1,2,3,4,5,6].map(face=><span key={face} className={`cube-face face-${face}`}>
         {Array.from({length:9},(_,i)=><i key={i} className={PIPS[face].includes(i)?'pip':''}/>)}
@@ -17,8 +17,15 @@ export function Dice({value,rolling=false}:{value:number;rolling?:boolean}) {
     </span><span className="dice-shadow" aria-hidden="true"/>
   </span>;
 }
-export function DicePair({values,rolling=false}:{values:number[];rolling?:boolean}) {
-  return <div className={`dice-pair ${rolling?'rolling-pair':''}`}><Dice value={values[0]||1} rolling={rolling}/><Dice value={values[1]||1} rolling={rolling}/></div>;
+export function DicePair({values,rolling=false,labels=false}:{values:number[];rolling?:boolean;labels?:boolean}) {
+  return <div className={`dice-pair ${rolling?'rolling-pair':''}`}>{[0,1].map(i=><div className={`dice-piece die-${i+1}`} key={i}><Dice value={values[i]||1} rolling={rolling}/>{labels&&<span className="die-caption">{i===0?'白骰':'金骰'}<b>{rolling?'…':`${values[i]} 点`}</b></span>}</div>)}</div>;
+}
+export function DiceReadout({values,rolling=false,previous=false}:{values:number[];rolling?:boolean;previous?:boolean}){
+  return <div className="dice-readout" aria-label={rolling?'正在掷骰':`${previous?'上次':'本次'}掷骰：白骰 ${values[0]} 点，金骰 ${values[1]} 点，合计 ${values[0]+values[1]} 点`}><small>{rolling?'正在掷骰':previous?'上次掷骰':'本次掷骰'}</small><span>{rolling?'等待落定':<><b className="ivory-result">{values[0]}</b><i>+</i><b className="amber-result">{values[1]}</b><i>=</i><strong>{values[0]+values[1]}</strong></>}</span></div>;
+}
+export function DiceTheater({values,rolling,name,hasHarvest}:{values:number[];rolling:boolean;name:string;hasHarvest:boolean}){
+  const total=values[0]+values[1];
+  return <div className={`dice-theater ${rolling?'throwing':'settled'}`} data-dice-stage={rolling?'rolling':'settled'}><div className="dice-theater-tray"><p className="dice-thrower">{name} · {rolling?'掷出骰子':'骰子已落定'}</p><DicePair values={values} rolling={rolling} labels/><div className="dice-result" role="status" aria-atomic="true">{rolling?<><strong>等待落定</strong><span>两颗骰子正在翻滚…</span></>:<><strong><span>{values[0]} + {values[1]} = </span>{total}</strong><span>{total===7?'掷出 7：先弃牌，再移动强盗':hasHarvest?'接下来按地块依次发放资源':'本轮没有资源产出'}</span></>}</div></div></div>;
 }
 
 export function useTableMotion(g:GameView){
@@ -26,10 +33,12 @@ export function useTableMotion(g:GameView){
   const seen=useRef(new Set((g.events??[]).map(e=>e.id)));
   const timers=useRef<ReturnType<typeof setTimeout>[]>([]);
   const [roll,setRoll]=useState<Extract<TableEvent,{type:'roll'}>|null>(null);
-  const [stage,setStage]=useState<'idle'|'rolling'|'harvest'>('idle');
+  const [stage,setStage]=useState<'idle'|'rolling'|'settled'|'harvest'>('idle');
   const [batchIndex,setBatchIndex]=useState(0),[reduced,setReduced]=useState(false);
   const batches=useMemo(()=>harvestBatches(roll?.harvest??[]),[roll]);
   const [notice,setNotice]=useState('');
+  // Gate forced dialogs on the first render, before the animation effect runs.
+  const arrivingRoll=(g.events??[]).some(e=>e.type==='roll'&&!seen.current.has(e.id));
   useEffect(()=>{
     if(tableCode.current!==g.code){tableCode.current=g.code;seen.current=new Set((g.events??[]).map(e=>e.id));timers.current.forEach(clearTimeout);timers.current=[];setRoll(null);setStage('idle');setNotice('');return}
     const events=g.events??[],fresh=events.filter(e=>!seen.current.has(e.id));
@@ -39,11 +48,12 @@ export function useTableMotion(g:GameView){
     if(rolling?.type==='roll'){
       timers.current.forEach(clearTimeout);timers.current=[];setRoll(rolling);
       const minimal=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      setReduced(minimal);setBatchIndex(0);setStage(minimal?'harvest':'rolling');setNotice('');
+      setReduced(minimal);setBatchIndex(0);setStage(minimal?'settled':'rolling');setNotice('');
       if(!minimal){
-        timers.current.push(setTimeout(()=>setStage('harvest'),DICE_THROW_MS));
-        harvestBatches(rolling.harvest).slice(1).forEach((batch,i)=>timers.current.push(setTimeout(()=>setBatchIndex(i+1),DICE_THROW_MS+batch.start)));
+        timers.current.push(setTimeout(()=>setStage('settled'),DICE_THROW_MS));
+        harvestBatches(rolling.harvest).slice(1).forEach((batch,i)=>timers.current.push(setTimeout(()=>setBatchIndex(i+1),harvestStartMs()+batch.start)));
       }
+      timers.current.push(setTimeout(()=>setStage('harvest'),harvestStartMs(minimal)));
       timers.current.push(setTimeout(()=>{setStage('idle');setRoll(null)},rollPresentationMs(rolling.harvest,minimal)));
     }else{
       const event=fresh.at(-1)!;const name=g.players[event.player]?.name||'玩家';
@@ -59,7 +69,7 @@ export function useTableMotion(g:GameView){
   const harvest=stage==='harvest'?(reduced?roll?.harvest??[]:batch?.harvest??[]):[];
   const producingTiles=harvest.length?Array.from(new Set(harvest.map(h=>h.tile))):[];
   const summary=roll?(total===7?'掷出 7 · 处理弃牌与强盗':batch?(reduced?`掷出 ${total} · 资源已发放`:`掷出 ${total} · ${LABEL[batch.harvest[0].resource]}地块 ${batchIndex+1}/${batches.length} 正在发放`):`掷出 ${total} · 本次没有资源产出`):'';
-  return {roll,stage,notice,summary,harvest,producingTiles,batchIndex};
+  return {roll,stage,notice,summary,harvest,producingTiles,batchIndex,arrivingRoll};
 }
 
 type Flight=Harvest&{x:number;y:number;dx:number;dy:number;name:string;color:string;delay:number};
