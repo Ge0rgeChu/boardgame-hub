@@ -2,10 +2,11 @@ import type { Metadata } from "next";
 import "./globals.css";
 import "./enhancements.css";
 import "./voyage.css";
+import "./world.css";
 
 export const metadata: Metadata = {
-  title: "ISLE · 海屿棋局",
-  description: "和朋友围坐一座岛。建造、交易与探索，附互动新手教学。",
+  title: "同桌 · 大富翁与海屿棋局",
+  description: "和朋友一起玩。世界巡游大富翁与海屿棋局，免登录开房、实战教学、刷新续局。",
   icons: {
     icon: "/favicon.svg",
     shortcut: "/favicon.svg",

@@ -1,3 +1,41 @@
+# 同桌 · Table & Friends
+
+A no-login board-game collection for friends. The hall includes **WORLD TOUR**, an original-map implementation of classic Monopoly for 2–6 players, and **ISLE**, the existing CATAN base game for 3–4 players. Existing ISLE invitation links and saved rooms remain compatible.
+
+## World Tour
+
+The forty-space map travels through eight districts: Mediterranean towns, Nordic harbors, Japanese cities, desert markets, Paris, New York, tropical coasts and a future skyline. The board keeps the classic property prices, color groups and rent schedules, with original location names, card prose and artwork. It includes purchases, full-table property auctions, automatic rent, even building/selling, finite 32-house/12-hotel inventory, mortgages and interest, negotiated property/cash/jail-card trades, doubles, all jail exits, both sixteen-card decks, debt resolution, bankruptcy transfers/auctions and the last solvent player's victory.
+
+Create a room, choose a token and send the invitation link to friends. Everyone readies before the host starts. Each browser retains its guest seat through refresh/reconnection. World rooms have nine-character W-prefixed codes; ISLE rooms keep their eight-character namespace. There is no general AI player, public matchmaking, external spectator joining, cross-device seat recovery or offline-player timeout. Bankrupt participants can stay to watch.
+
+The 32-step tutorial uses the actual table and rule engine, with two scripted friends. It retains the real options and trade dialog, highlights the required action and next-step button with red rings, guards changed tutorial payloads, explains each scenario preset, and waits for animations and NPC actions. Six chapter entrances and local progress allow review. The ten-chapter searchable manual also contains all 32 event cards and all 28 property deeds.
+
+Dice throw, settle and reveal before the pawn walks tile by tile. Cash transfers have directional notices and signed player badges. Card reveals, buildings and ownership markers complete the table feedback. Small screens can switch between the full map and a larger board contained in a horizontal scroller. Reduced-motion settings retain readable results.
+
+### Deliberate online differences
+
+- Rent is automatic and the starting seat is random. Property auctions use explicit bids and irrevocable passes, without a timer.
+- Building stock is finite, but competing requests for the last buildings are resolved by server order; building-shortage auctions are not implemented.
+- Trading mortgaged property retains its mortgage and charges immediate 10% interest; later redemption also costs 10%. Redemption before transfer is available. Bankruptcy inheritance offers immediate redemption or retention. Fractional interest rounds up to a whole game coin.
+- No free-parking jackpot, player loans or optional shortened-game house rules.
+
+Rules references: [Hasbro classic instructions](https://instructions.hasbro.com/en-us/instruction/monopoly-board-game-classic-game-with-storage-tray-and-larger-tokens-family-games-8) and [Hasbro rules booklet](https://www.hasbro.com/common/instruct/monins.pdf). This version uses fixed 200 income tax and 100 luxury tax. It is an unofficial original-art project.
+
+### World architecture and checks
+
+- `lib/world/game.ts`: server-authoritative immutable engine, public projection, finite inventory and pending-resolution state machines.
+- `lib/world/data.ts`: original map/card content, prices and board coordinates.
+- `app/api/world/route.ts`: guest cookies, hidden shuffled decks, bounded receipts, revision compare-and-swap, concurrent joins, server randomness and origin checks; reuses the existing D1 rooms table without a schema migration.
+- `components/game-hall.tsx` and `components/world/`: hall, lobby, table, manual and actual-table tutorial.
+- `lib/world/tutorial.ts` and `lib/world/motion.ts`: lesson checkpoints, payload guards, scripted friends and shared presentation timing.
+- `public/world-city.webp`: original city artwork generated with the built-in image tool, compressed to WebP.
+
+Run `node scripts/test-world.mjs` for 18 rule/tutorial tests, including all cards, all 32 lesson scenarios, two full games from fresh boards, six games with seeded estates for development/insolvency coverage, mortgage rounding and conservation invariants after every simulation action. Run `node scripts/test-world-api.mjs` with a migrated local preview; it defaults to port 5174 or accepts TEST_ORIGIN. Independent guest identities cover concurrent joins, unique tokens, lobby host replacement, capacity, authorization, readiness, real dice, reconnection, idempotency, stale writes, origin rejection and ISLE room compatibility.
+
+Browser acceptance traversed all 32 lessons to victory, including the actual trade form and rejected altered offer; checked 390px layout, zoom containment, card/deed catalogs, normal/reduced motion, multiplayer host/start/refresh and the ISLE entrance. Type checking, production build and the existing ISLE rule suite are also run before release. No large-scale load test has been performed.
+
+---
+
 # ISLE · 海屿棋局
 
 An unofficial, original-art web implementation of CATAN's 3–4 player base game. Chinese interface, interactive tutorial, private hands, invitation links, and persistent online rooms. No account or installation is required for players.
