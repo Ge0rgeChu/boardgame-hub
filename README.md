@@ -10,6 +10,8 @@ Create a room, choose a token and send the invitation link to friends. Everyone 
 
 The 32-step tutorial uses the actual table and rule engine, with two scripted friends. It retains the real options and trade dialog, highlights the required action and next-step button with red rings, guards changed tutorial payloads, explains each scenario preset, and waits for animations and NPC actions. Six chapter entrances and local progress allow review. The ten-chapter searchable manual also contains all 32 event cards and all 28 property deeds.
 
+The play surface resembles a folding printed board on green felt: larger corners, inward property bands, table-facing edge typography, paper deed cards and raised playing pieces. The center holds two clickable event decks and the live dice, with no city illustration. Visual study: [WS Game Company vintage bookshelf games](https://www.wsgamecompany.com/collections/vintage-bookshelf-games). Reference photography is not shipped. The original city art remains on the hall and entry screen.
+
 Dice throw, settle and reveal before the pawn walks tile by tile. Cash transfers have directional notices and signed player badges. Card reveals, buildings and ownership markers complete the table feedback. Small screens can switch between the full map and a larger board contained in a horizontal scroller. Reduced-motion settings retain readable results.
 
 ### Deliberate online differences

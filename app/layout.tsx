@@ -3,6 +3,7 @@ import "./globals.css";
 import "./enhancements.css";
 import "./voyage.css";
 import "./world.css";
+import "./paper-board.css";
 
 export const metadata: Metadata = {
   title: "同桌 · 大富翁与海屿棋局",
@@ -24,4 +25,3 @@ export default function RootLayout({
     </html>
   );
 }
-
