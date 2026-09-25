@@ -3,7 +3,7 @@ import type {Game, Action, DevKind} from './game';
 
 export type Harvest = {tile:number; player:number; resource:Resource; amount:number};
 export type TableEvent =
-  | {id:string; type:'roll'; player:number; dice:number[]; harvest:Harvest[]}
+  | {id:string; type:'roll'; player:number; dice:number[]; harvest:Harvest[]; missed?:{player:number;blocked:number;shortage:number}[]}
   | {id:string; type:'build'; player:number; kind:'road'|'settlement'|'city'; at:number}
   | {id:string; type:'card'; player:number; kind:DevKind}
   | {id:string; type:'trade'|'purchase'|'robber'; player:number};
@@ -27,7 +27,15 @@ export function publicHarvest(before:Game, after:Game, total:number):Harvest[] {
 
 export function appendTableEvent(before:Game, after:Game, action:Action, player:number):void {
   const id=crypto.randomUUID();let event:TableEvent|undefined;
-  if(action.type==='roll')event={id,type:'roll',player,dice:[...after.dice],harvest:publicHarvest(before,after,after.dice[0]+after.dice[1])};
+  if(action.type==='roll'){
+    const total=after.dice[0]+after.dice[1],harvest=publicHarvest(before,after,total);
+    const missed=after.players.map((_,p)=>{
+      let blocked=0,eligible=0;
+      for(const t of before.board.tiles){if(t.number!==total||t.resource==='desert')continue;for(const v of t.vertices){const b=before.buildings[v];if(b?.owner===p){if(t.id===before.robber)blocked+=b.level;else eligible+=b.level}}}
+      return {player:p,blocked,shortage:Math.max(0,eligible-harvest.filter(h=>h.player===p).reduce((n,h)=>n+h.amount,0))};
+    });
+    event={id,type:'roll',player,dice:[...after.dice],harvest,missed};
+  }
   else if(['road','settlement','city'].includes(action.type)&&action.at!==undefined)
     event={id,type:'build',player,kind:action.type as 'road'|'settlement'|'city',at:action.at};
   else if(action.type==='play-dev'){

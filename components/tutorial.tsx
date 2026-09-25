@@ -14,9 +14,9 @@ function taskFor(scene:GuideScene,move:GuideMove|undefined,g:Game){
   if(!move)return scene.task;
   if(move.actor!==0)return `${g.players[move.actor].name}正在行动，留意棋盘、手牌数量和岛屿纪事。`;
   switch(move.action.type){
-    case 'settlement':return g.phase==='setup-settlement'?'所有合法交点都已显示。这次请点击红圈里的交点，放置村庄。':'先点击下方「村庄」，再点击棋盘上红圈中的交点。';
-    case 'road':return g.phase==='setup-road'?'相邻道路都已显示，请点击红圈里的那一条。':'先点击下方「道路」，再点击红圈中的边，支付资源修路。';
-    case 'city':return '先点击下方「城市」，再点击红圈里的村庄，完成升级。';
+    case 'settlement':return g.phase==='setup-settlement'?'所有合法交点都已显示。这次请点击红圈里的交点，查看预览，再点击「确认建造」。':'先点击下方「村庄」，再点击棋盘上红圈中的交点，查看预览并确认建造。';
+    case 'road':return g.phase==='setup-road'?'相邻道路都已显示，请点击红圈里的那一条，查看预览并确认建造。':'先点击下方「道路」，再点击红圈中的边，查看费用，再确认建造。';
+    case 'city':return '先点击下方「城市」，再点击红圈里的村庄，查看预览，再确认建造。';
     case 'roll':return '点击棋桌右上方的「掷骰子」，观察骰点和所有玩家的收获。';
     case 'end':return '点击棋桌右上方的「结束回合」，朋友们会接着行动。';
     case 'accept':return '在「桌上报价」找到海风的报价，点击红圈标出的「接受交易」。';

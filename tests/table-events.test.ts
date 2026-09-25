@@ -8,13 +8,13 @@ test('production feedback matches paid resources, doubles cities, and excludes b
   const {g,tile,r}=scene();const next=applyAction(g,g.players[0].id,{type:'roll'},roll(tile.number));const event=next.events!.at(-1)!;assert.equal(event.type,'roll');if(event.type!=='roll')return;
   assert.deepEqual(event.harvest.map(h=>[h.player,h.resource,h.amount]),[[0,r,2],[1,r,1]]);
   assert.equal(event.harvest.reduce((n,h)=>n+h.amount,0),g.bank[r]-next.bank[r]);
-  g.robber=tile.id;const blocked=applyAction(g,g.players[0].id,{type:'roll'},roll(tile.number)).events!.at(-1)!;assert.equal(blocked.type,'roll');if(blocked.type==='roll')assert.deepEqual(blocked.harvest,[]);
+  g.robber=tile.id;const blocked=applyAction(g,g.players[0].id,{type:'roll'},roll(tile.number)).events!.at(-1)!;assert.equal(blocked.type,'roll');if(blocked.type==='roll'){assert.deepEqual(blocked.harvest,[]);assert.deepEqual(blocked.missed?.[0],{player:0,blocked:2,shortage:0});assert.deepEqual(blocked.missed?.[1],{player:1,blocked:1,shortage:0})}
 });
 test('bank shortage never produces phantom flight cards; sole claimant sees the actual remainder',()=>{
   const {g,tile,r}=scene();g.bank[r]=1;g.players[2].hand[r]=18;
-  const blocked=applyAction(g,g.players[0].id,{type:'roll'},roll(tile.number)).events!.at(-1)!;if(blocked.type==='roll')assert.deepEqual(blocked.harvest,[]);else assert.fail('missing roll');
+  const blocked=applyAction(g,g.players[0].id,{type:'roll'},roll(tile.number)).events!.at(-1)!;if(blocked.type==='roll'){assert.deepEqual(blocked.harvest,[]);assert.equal(blocked.missed?.[0].shortage,2);assert.equal(blocked.missed?.[1].shortage,1)}else assert.fail('missing roll');
   delete g.buildings[tile.vertices[2]];
-  const paid=applyAction(g,g.players[0].id,{type:'roll'},roll(tile.number)).events!.at(-1)!;if(paid.type==='roll')assert.equal(paid.harvest.reduce((n,h)=>n+h.amount,0),1);else assert.fail('missing roll');
+  const paid=applyAction(g,g.players[0].id,{type:'roll'},roll(tile.number)).events!.at(-1)!;if(paid.type==='roll'){assert.equal(paid.harvest.reduce((n,h)=>n+h.amount,0),1);assert.equal(paid.missed?.[0].shortage,1)}else assert.fail('missing roll');
 });
 test('purchased and stolen card types remain private in shared animation events; old rooms work',()=>{
   let {g}=scene();delete g.events;g.phase='main';g.players[0].hand={wood:0,brick:0,wool:1,grain:1,ore:1};g.deck=['monopoly'];

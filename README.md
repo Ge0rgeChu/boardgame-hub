@@ -99,3 +99,9 @@ node scripts/test-api.mjs
 ```
 
 The API suite requires the local preview and migrated D1. It creates test rooms on localhost. The rule suite includes 26 tests: 17 rule cases, one simulation test running 12 complete games, three animation-event checks and five guided-voyage checks. It verifies resource conservation after every action, actual paid production, private card identities, every independent teaching checkpoint, rejected off-target actions, real dialog payloads, and the complete thirty-step flow with an alternative discard choice. HTTP checks use independent guest cookies for simultaneous joins, hand privacy, deduplicated actions, stale revisions, invalid origins and reconnection. Browser checks cover the full guided voyage, resource flights, dice, illustrated development cards, individual cost colors, rulebook navigation, and mobile layout. These checks do not constitute a large-scale load test.
+
+### ISLE table feedback and rematches
+
+Building locations now show a cancellable ghost preview, cost and effects before confirmation, including tutorial and free placements. Trades show the local player's give/get direction and current shortages. A roll receipt remains after animations with actual payouts and server-captured blocked/shortage counts; older room events remain compatible. Waiting text names outstanding actors and discard counts. Finished games reveal a score breakdown, and the host can reset the same room to a fresh lobby. Seats, revision and deduplication receipts survive; resources, deck, buildings, readiness and awards reset. One public final recap remains available in the next lobby.
+
+The ISLE suite now includes 29 checks, with rematch authorization/reset/readiness, score arithmetic and payout-diagnostic coverage. No database migration is required.
