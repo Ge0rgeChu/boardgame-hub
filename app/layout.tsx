@@ -6,8 +6,8 @@ import "./world.css";
 import "./paper-board.css";
 
 export const metadata: Metadata = {
-  title: "同桌 · 大富翁与海屿棋局",
-  description: "和朋友一起玩。世界巡游大富翁与海屿棋局，免登录开房、实战教学、刷新续局。",
+  title: "棋牌室 · 大富翁与卡坦岛",
+  description: "大富翁与卡坦岛在线桌游，免登录开房、实战教学、刷新续局。",
   icons: {
     icon: "/favicon.svg",
     shortcut: "/favicon.svg",

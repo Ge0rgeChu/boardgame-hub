@@ -21,3 +21,12 @@
 
 .world-board-scroll{border-radius:0}.world-board-scroll:not(.zoom){overflow-x:hidden}
 @media(max-width:560px){.paper-board .world-token{min-width:13px;min-height:16px}.paper-board .world-token>svg{min-width:10px;min-height:10px}}
+/* Keep board geometry and inward bands; all tile content faces the reader. */
+.paper-board .edge-north .paper-cell-print{transform:none}
+.paper-board .edge-west:not(.corner) .paper-cell-print,.paper-board .edge-east:not(.corner) .paper-cell-print{inset:0;left:0;top:0;width:100%;height:100%;transform:none;padding:3% 5%;gap:0}
+.paper-board .edge-west.street .paper-cell-print{padding:5% 25% 5% 3%}.paper-board .edge-east.street .paper-cell-print{padding:5% 3% 5% 25%}.paper-board .edge-north.street .paper-cell-print{padding:10% 4% 36%}
+.paper-board .edge-west .world-district-stripe{top:0;bottom:0;left:auto;right:0;width:22%;height:100%;border-bottom:0;border-left:1px solid #354135}.paper-board .edge-east .world-district-stripe{top:0;bottom:0;left:0;right:auto;width:22%;height:100%;border-bottom:0;border-right:1px solid #354135}.paper-board .edge-north .world-district-stripe{top:auto;bottom:0;border-bottom:0;border-top:1px solid #354135}
+.paper-board :is(.edge-west,.edge-east):not(.corner) strong{font-size:1.35cqw}.paper-board :is(.edge-west,.edge-east):not(.corner) .paper-cell-print>svg{width:2.1cqw;height:2.1cqw}.paper-board :is(.edge-west,.edge-east):not(.corner) .paper-question{font-size:2.7cqw;line-height:.85}.paper-board :is(.edge-west,.edge-east):not(.corner) small{font-size:1.15cqw}
+.paper-board .edge-north .world-owner-dot{top:3%;bottom:auto}.paper-board .edge-west .world-owner-dot,.paper-board .edge-east .world-owner-dot{top:32%;bottom:32%;height:auto;width:5%}.paper-board .edge-west .world-owner-dot{left:3%;right:auto}.paper-board .edge-east .world-owner-dot{left:auto;right:3%}
+.paper-board .edge-north .world-buildings{top:auto;bottom:2%}.paper-board .edge-west .world-buildings,.paper-board .edge-east .world-buildings{top:50%;bottom:auto;flex-direction:column;transform:translateY(-50%)}.paper-board .edge-west .world-buildings{left:auto;right:2%}.paper-board .edge-east .world-buildings{left:2%;right:auto}
+.game-hall .hall-header{margin-bottom:38px}.hall-brand h1{font-size:25px;font-weight:600;letter-spacing:3px;margin:0}.hall-time-note{font-size:11px!important;line-height:1.6;color:#9ead9b!important;margin:12px 0 0!important}

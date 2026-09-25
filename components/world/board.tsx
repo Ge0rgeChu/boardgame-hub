@@ -12,7 +12,7 @@ export default function WorldBoard({g,selected,onSelect,positions,moving,dice,ro
  return <div className="world-board paper-board" aria-label="世界巡游，四十格纸质棋盘">
   <div className="world-board-center paper-center">
    <i className="paper-fold horizontal" aria-hidden="true"/><i className="paper-fold vertical" aria-hidden="true"/>
-   <div className="paper-board-title"><span>同桌 · 地产交易游戏</span><h2>世界巡游</h2><b>WORLD TOUR</b></div>
+   <div className="paper-board-title"><span>棋牌室 · 地产交易游戏</span><h2>世界巡游</h2><b>WORLD TOUR</b></div>
    {(['chance','chest'] as const).map(deck=>{const active=drawReady&&g.draw===deck,title=deck==='chance'?'旅行奇遇':'城市来信';return <button key={deck} className={`paper-deck ${deck} ${active?'ready':''} ${active&&guideDraw?'guide-emphasis':''}`} onClick={()=>active?onDraw():onSelect(deck==='chance'?7:2)} aria-label={active?`翻开${title}`:`查看${title}规则`}><span className="paper-deck-face">{deck==='chance'?<b>?</b>:<Mail/>}<strong>{title}</strong><small>{active?'点击翻开':deck==='chance'?'CHANCE':'COMMUNITY CHEST'}</small></span><span className="paper-deck-caption">{g.deckCounts[deck]} 张 · {active?'轮到你抽牌':'牌堆'}</span></button>;})}
    <div className="paper-dice-area"><DicePair values={dice} rolling={rolling}/><span>{rolling?'骰子正在落定…':dice.length?`${dice[0]} + ${dice[1]} = ${dice[0]+dice[1]}`:'掷骰，开启旅程'}</span></div>
    <div className="paper-board-imprint"><b>经过启程广场</b><strong>领取 $200</strong><span>2–6 位玩家 · 最后未破产者获胜</span></div>
