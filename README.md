@@ -14,8 +14,6 @@ The play surface resembles a folding printed board on green felt: larger corners
 
 Dice throw, settle and reveal before the pawn walks tile by tile. Cash transfers have directional notices and signed player badges. Card reveals, buildings and ownership markers complete the table feedback. Small screens can switch between the full map and a larger board contained in a horizontal scroller. Reduced-motion settings retain readable results.
 
-Play-time labels are reference ranges, not measured online averages: Monopoly 60–180 minutes ([BoardGameGeek](https://boardgamegeek.com/boardgame/1406/monopoly)), CATAN 60–90 minutes ([publisher](https://www.catan.com/catan)). Player count, learning, trading and untimed turns can extend either game; no hard session limit is enforced.
-
 ### Deliberate online differences
 
 - Rent is automatic and the starting seat is random. Property auctions use explicit bids and irrevocable passes, without a timer.
