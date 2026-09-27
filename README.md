@@ -75,7 +75,7 @@ Rules references: [official rules](https://www.catan.com/understand-catan/game-r
 - `lib/table-events.ts`: bounded public animation events; never carries private purchased/stolen card identities. Old rooms without events remain compatible.
 - `lib/harvest-motion.ts`: shared tile-batch timing for table animations and tutorial progression.
 - `lib/tutorial-guide.ts`: independent teaching checkpoints and scripted actions through the real rule engine.
-- `public/terrain-atlas.webp` and `public/development-atlas.webp`: original generated terrain/card illustrations. SVG harbors and ocean, 3D dice, resource flights, construction and card reveal animations respect reduced-motion settings; audio is opt-in.
+- `public/terrain-atlas.webp` and `public/development-atlas.webp`: original generated terrain/card illustrations. SVG harbors and ocean, 3D dice, resource flights, construction and card reveal animations respect reduced-motion settings; audio defaults on after a browser user gesture and respects a saved mute preference.
 
 ## Development
 
@@ -103,3 +103,11 @@ The API suite requires the local preview and migrated D1. It creates test rooms 
 Building locations now show a cancellable ghost preview, cost and effects before confirmation, including tutorial and free placements. Trades show the local player's give/get direction and current shortages. A roll receipt remains after animations with actual payouts and server-captured blocked/shortage counts; older room events remain compatible. Waiting text names outstanding actors and discard counts. Finished games reveal a score breakdown, and the host can reset the same room to a fresh lobby. Seats, revision and deduplication receipts survive; resources, deck, buildings, readiness and awards reset. One public final recap remains available in the next lobby.
 
 The ISLE suite now includes 29 checks, with rematch authorization/reset/readiness, score arithmetic and payout-diagnostic coverage. No database migration is required.
+
+### ISLE timed play and responses
+
+New rooms default to 120-second turns and 60-second mandatory steps. Hosts can choose 30–900 seconds or unlimited, with separate 30–180-second discard/robber/free-road deadlines before starting. Server timestamps and compare-and-swap writes govern expiry; polling advances one expired phase at a time. Regular time pauses during mandatory steps and roll presentations. Expired regular turns finish after required actions; expired mandatory steps complete legally and resume the remaining turn. Offline rooms advance on the next authenticated request, without simulating hours of absent turns. Legacy rooms and tutorials remain untimed.
+
+Recipients can reject an offer once, exposing only names/counts to the table; rejection neither moves resources nor reveals hands. Discard selection displays owned, selected and retained counts. Production randomness uses cryptographic uint32 draws with rejection sampling, avoiding integer bucket bias; development cards are shuffled once and drawn without replacement. Tutorial randomness remains injected and scripted.
+
+The current ISLE suite has 41 checks, including exact dice outcomes, a 180,000-roll empirical check, timed setup/normal/special phases and offer responses. `node scripts/test-session-api.mjs` additionally tests concurrent timeout observers, late actions, unauthorized reads and duplicate rejections against a local SQLite test room. Use the already migrated localhost preview; this helper refuses remote origins. World Tour retains its independent 18-check suite. Browser verification covers default-on audio activation, actual Web Audio nodes, a custom 90/45-second room, discard selection and 390px layout, and the rejection count changing from 0/2 to 1/2.

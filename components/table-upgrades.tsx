@@ -2,7 +2,7 @@
 import {ArrowRight,ArrowRightLeft,Crown,House,Route,Shield} from 'lucide-react';
 import {LABEL,PLAYERS,blankHand} from '@/lib/board';
 import {canAfford,roadLength,type Action,type GameView} from '@/lib/game';
-import {resourceText,shortageText,scoreRows,type ScoreRow} from '@/lib/table-insights';
+import {resourceText,shortageText,scoreRows,offerRecipients,type ScoreRow} from '@/lib/table-insights';
 import {Cost} from './cost-display';
 
 export type BuildChoice={kind:'road'|'settlement'|'city';at:number};
@@ -26,8 +26,9 @@ export function TradeSummary({give,want,counterpart}:{give:Parameters<typeof res
 export function TableOffers({g,busy,send,guide}:{g:GameView;busy:boolean;send:(a:Action)=>Promise<boolean>;guide?:Action}){
  if(!g.offers.length)return null;
  return <section className="offers"><h3>桌上报价 · {g.offers.length}</h3>{g.offers.map(o=>{
-  const mine=o.from===g.self,eligible=!mine&&(o.to===null||o.to===g.self)&&(o.from===g.current||g.self===g.current),affordable=canAfford(g.players[g.self].hand!,o.want),counterpart=mine?(o.to===null?'所有朋友':g.players[o.to].name):g.players[o.from].name;
-  return <article className={'offer isle-offer'+(eligible?' isle-offer-incoming':'')} key={o.id}><strong>{mine?'你的报价':`${g.players[o.from].name} 的报价`}{eligible&&<small>待你回应</small>}</strong>{mine||eligible?<TradeSummary give={mine?o.give:o.want} want={mine?o.want:o.give} counterpart={counterpart}/>:<p>{g.players[o.from].name} 付出 {resourceText(o.give)}，向 {o.to===null?'所有朋友':g.players[o.to].name} 换取 {resourceText(o.want)}。</p>}{mine?<button className="text-button" disabled={busy} onClick={()=>send({type:'cancel-offer',offerId:o.id})}>撤回报价</button>:eligible?<><button className={'accept-button'+(guide?.offerId===o.id?' guide-emphasis':'')} disabled={busy||!affordable} onClick={()=>send({type:'accept',offerId:o.id})}>接受交易<ArrowRight size={15}/></button>{!affordable&&<p className="isle-trade-error">你还缺 {shortageText(g.players[g.self].hand!,o.want)}</p>}</>:<small>这笔报价发给其他玩家</small>}</article>;
+  const recipients=offerRecipients(g,o),rejected=recipients.filter(i=>o.rejected?.includes(i)),declined=rejected.includes(g.self);
+  const mine=o.from===g.self,eligible=recipients.includes(g.self),affordable=canAfford(g.players[g.self].hand!,o.want),counterpart=mine?(o.to===null?'所有朋友':g.players[o.to].name):g.players[o.from].name;
+  return <article className={'offer isle-offer'+(eligible&&!declined?' isle-offer-incoming':'')} key={o.id}><strong>{mine?'你的报价':`${g.players[o.from].name} 的报价`}{eligible&&<small>{declined?'你已拒绝':'待你回应'}</small>}</strong>{mine||eligible?<TradeSummary give={mine?o.give:o.want} want={mine?o.want:o.give} counterpart={counterpart}/>:<p>{g.players[o.from].name} 付出 {resourceText(o.give)}，向 {o.to===null?'所有朋友':g.players[o.to].name} 换取 {resourceText(o.want)}。</p>}<div className="isle-offer-responses" role="status"><b>{rejected.length}/{recipients.length} 已拒绝</b><span>{rejected.length===recipients.length?'所有接收人均已拒绝':`${recipients.length-rejected.length} 人尚未回应`}</span>{rejected.length>0&&<small>已拒绝：{rejected.map(i=>g.players[i].name).join('、')}</small>}</div>{mine?<button className="text-button" disabled={busy} onClick={()=>send({type:'cancel-offer',offerId:o.id})}>撤回报价</button>:eligible?declined?<small>已通知报价者，等待新的报价。</small>:<><div className="isle-offer-actions"><button className={'accept-button'+(guide?.offerId===o.id?' guide-emphasis':'')} disabled={busy||!affordable} onClick={()=>send({type:'accept',offerId:o.id})}>接受交易<ArrowRight size={15}/></button><button className="isle-reject-button" disabled={busy} onClick={()=>send({type:'reject',offerId:o.id})}>拒绝交易</button></div>{!affordable&&<p className="isle-trade-error">你还缺 {shortageText(g.players[g.self].hand!,o.want)}</p>}</>:<small>这笔报价发给其他玩家</small>}</article>;
  })}</section>;
 }
 

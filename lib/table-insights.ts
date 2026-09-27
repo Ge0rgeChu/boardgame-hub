@@ -1,5 +1,6 @@
 import {LABEL,RESOURCES,type Hand} from './board';
-import {pieceCount,type GameView} from './game';
+import {pieceCount,type GameView,type Offer} from './game';
+export function offerRecipients(g:Pick<GameView,'players'|'current'>,o:Offer){return g.players.map((_,i)=>i).filter(i=>i!==o.from&&(o.to===null||o.to===i)&&(o.from===g.current||i===g.current))}
 
 export function resourceText(hand:Partial<Hand>){return RESOURCES.filter(r=>hand[r]).map(r=>`${hand[r]} ${LABEL[r]}`).join('、')||'尚未选择'}
 export function shortageText(hand:Hand,cost:Partial<Hand>){return resourceText(Object.fromEntries(RESOURCES.map(r=>[r,Math.max(0,(cost[r]||0)-hand[r])])))}

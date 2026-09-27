@@ -1,3 +1,4 @@
+import {randomIndex} from './random';
 export const RESOURCES = ['wood', 'brick', 'wool', 'grain', 'ore'] as const;
 export type Resource = typeof RESOURCES[number];
 export type Terrain = Resource | 'desert';
@@ -11,7 +12,7 @@ export type Vertex = {id:number;x:number;y:number;tiles:number[];edges:number[];
 export type Edge = {id:number;a:number;b:number;tiles:number[]};
 export type Port = {edge:number;resource:Resource|'any'};
 export type Board = {tiles:Tile[];vertices:Vertex[];edges:Edge[];ports:Port[]};
-export function shuffled<T>(items:T[],random:()=>number=Math.random):T[] {const a=[...items]; for(let i=a.length-1;i>0;i--){const j=Math.floor(random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a;}
+export function shuffled<T>(items:T[],random:()=>number=Math.random):T[] {const a=[...items]; for(let i=a.length-1;i>0;i--){const j=randomIndex(i+1,random);[a[i],a[j]]=[a[j],a[i]]}return a;}
 export function makeBoard(random:()=>number=Math.random):Board {
  const terrains=shuffled<Terrain>(['wood','wood','wood','wood','brick','brick','brick','wool','wool','wool','wool','grain','grain','grain','grain','ore','ore','ore','desert'],random);
  const tiles:Tile[]=[],vertices:Vertex[]=[],edges:Edge[]=[]; const vmap=new Map<string,number>(),emap=new Map<string,number>();
