@@ -10,7 +10,7 @@ export function waitingText(g:GameView){
   const waiting=g.players.map((p,i)=>g.pendingDiscards[i]?`${i===g.self?'你':p.name}（${g.pendingDiscards[i]} 张）`:null).filter(Boolean);
   return `等待 ${waiting.join('、')} 弃牌；完成后由 ${name} 移动强盗。`;
  }
- const step:Record<string,string>={roll:'掷骰',main:'交易或建造，你也可以向对方报价','setup-settlement':'选择村庄位置','setup-road':'连接开局道路',robber:'选择强盗的新位置',steal:'选择要偷取资源的对手','free-roads':`放置免费道路（剩余 ${g.freeRoads} 条）`};
+ const step:Record<string,string>={roll:'掷骰',main:g.paired?.stage===2?'完成额外行动；此阶段不能与朋友交易':'交易或建造，你也可以向对方报价','setup-settlement':'选择村庄位置','setup-road':'连接开局道路',robber:'选择强盗的新位置',steal:'选择要偷取资源的对手','free-roads':`放置免费道路（剩余 ${g.freeRoads} 条）`};
  return `等待 ${name} ${step[g.phase]||'完成当前操作'}。`;
 }
 export function scoreRows(g:GameView){return g.players.map((p,i)=>({id:p.id,name:p.name,color:p.color,settlements:pieceCount(g,i,'settlement'),cities:pieceCount(g,i,'city'),victoryCards:p.dev?.filter(c=>c.kind==='vp').length||0,longest:g.longest===i?2:0,army:g.army===i?2:0,roads:p.roadLength,knights:p.knights,total:p.points,winner:g.winner===i}))}

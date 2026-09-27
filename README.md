@@ -1,6 +1,6 @@
 # 棋牌室
 
-A no-login board-game collection for friends. The hall includes **WORLD TOUR**, an original-map implementation of classic Monopoly for 2–6 players, and **ISLE**, the existing CATAN base game for 3–4 players. Existing ISLE invitation links and saved rooms remain compatible.
+A no-login board-game collection for friends. The hall includes **WORLD TOUR**, an original-map implementation of classic Monopoly for 2–6 players, and **ISLE**, CATAN for 3–4 players and the 5–6 player paired-turn extension. Existing ISLE invitation links and saved rooms remain compatible.
 
 ## World Tour
 
@@ -40,7 +40,7 @@ Browser acceptance traversed all 32 lessons to victory, including the actual tra
 
 # ISLE · 海屿棋局
 
-An unofficial, original-art web implementation of CATAN's 3–4 player base game. Chinese interface, interactive tutorial, private hands, invitation links, and persistent online rooms. No account or installation is required for players.
+An unofficial, original-art web implementation of CATAN's 3–4 player base game and 5–6 player paired-turn extension. Chinese interface, interactive tutorial, private hands, invitation links, and persistent online rooms. No account or installation is required for players.
 
 ## Play
 
@@ -111,3 +111,14 @@ New rooms default to 120-second turns and 60-second mandatory steps. Hosts can c
 Recipients can reject an offer once, exposing only names/counts to the table; rejection neither moves resources nor reveals hands. Discard selection displays owned, selected and retained counts. Production randomness uses cryptographic uint32 draws with rejection sampling, avoiding integer bucket bias; development cards are shuffled once and drawn without replacement. Tutorial randomness remains injected and scripted.
 
 The current ISLE suite has 41 checks, including exact dice outcomes, a 180,000-roll empirical check, timed setup/normal/special phases and offer responses. `node scripts/test-session-api.mjs` additionally tests concurrent timeout observers, late actions, unauthorized reads and duplicate rejections against a local SQLite test room. Use the already migrated localhost preview; this helper refuses remote origins. World Tour retains its independent 18-check suite. Browser verification covers default-on audio activation, actual Web Audio nodes, a custom 90/45-second room, discard selection and 390px layout, and the rejection count changing from 0/2 to 1/2.
+
+
+## ISLE 5–6 player extension
+
+Choose Base (3–4) or Paired (5–6) when creating a room. Expanded rooms need at least five ready players and use 30 hexes, 11 ports, 24 resource cards per type and 34 development cards. Each primary turn is followed by an action-only turn for the player three seats clockwise. That player may build, bank/harbor trade and play an old development card, but cannot roll or trade with players. Both roles have independent full clocks and can win immediately at 10 points. `Game.turn` advances per role to track development-card age; the UI displays paired round numbers.
+
+The dedicated 11-step expansion course assumes the base game is familiar. It teaches handoffs, restricted trade, development-card timing and secondary victory using the real table and five scripted friends. The base 30-step course is unchanged. All checkpoint presets are disclosed.
+
+Rule reference: CATAN 2025 5–6 rulebook. Terrain and harbor randomization are retained; number tokens use this site's shuffled/no-adjacent-red layout rather than the official extension's letter-order spiral. Five-player variable setup has no inactive sixth player's buildings. This is an unofficial original-art game.
+
+Validation: `node scripts/test-rules.mjs` includes exact expansion supply/topology, both seating cycles, trade guards, card timing, independent clocks, privacy/rematch, tutorial checkpoints, and four complete expanded game simulations, alongside the existing base rules.

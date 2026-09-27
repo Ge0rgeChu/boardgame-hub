@@ -20,7 +20,7 @@ export function TurnClock({g}:{g:GameView}){
  useEffect(()=>{base.current={server:g.serverNow,local:performance.now()};const tick=()=>setNow(base.current.server+performance.now()-base.current.local);tick();const id=setInterval(tick,200);return()=>clearInterval(id)},[g.serverNow]);
  if(!g.turnSeconds||!g.clock)return null;
  const c=g.clock,left=Math.max(0,Math.ceil((c.deadline-Math.max(now,c.startedAt))/1000)),waiting=now<c.startedAt,urgent=left<=10&&!waiting;
- const label=c.key==='discard'?'弃牌时间':c.key==='robber'?'移动强盗与偷取':c.key==='free-roads'?'免费修路时间':c.key.startsWith('setup')?'开局落子时间':'回合剩余';
+ const label=c.key==='discard'?'弃牌时间':c.key==='robber'?'移动强盗与偷取':c.key==='free-roads'?'免费修路时间':c.key.startsWith('setup')?'开局落子时间':g.paired?.stage===2?'额外行动剩余':'回合剩余';
  const text=waiting?'正在结算 · 计时暂停':left===0?'时间到 · 正在同步自动操作':c.ending?'本回合已超时，完成必要步骤后结束':c.key==='discard'?'只为仍需弃牌的玩家计时':g.current===g.self?'轮到你行动':`等待 ${g.players[g.current].name}`;
  return <section className={'isle-turn-clock'+(urgent?' urgent':'')} aria-label="回合倒计时"><div><span><Clock3 size={17}/>{label}</span><strong aria-label={`剩余 ${left} 秒`}>{Math.floor(left/60)}:{String(left%60).padStart(2,'0')}</strong></div><Progress value={waiting?100:Math.min(100,Math.max(0,(c.deadline-now)/Math.max(1,c.durationMs)*100))} aria-label={label}/><p>{text}</p></section>;
 }
