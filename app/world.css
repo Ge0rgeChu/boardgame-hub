@@ -12,3 +12,8 @@
 @media(prefers-reduced-motion:reduce){.world-flight-line{display:none}.world-token{transition:none}.world-app .guide-emphasis{animation:none!important}.world-event-card{animation:none}}
 
 .world-player{position:relative}.world-cash-change{position:absolute;right:8px;top:-8px;color:#d6ffbb;background:#284936;border:1px solid #8aaf6f;border-radius:6px;font-size:14px;font-weight:700;padding:3px 7px;pointer-events:none;animation:world-cash 1s ease-out both}.world-cash-change:empty{display:none}.world-cash-change.debit{color:#ffbdab;background:#523b31;border-color:#b6785e}.world-notice{flex-wrap:wrap}.world-payment{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;color:#efd598;font-size:12px;animation:world-reveal .25s ease-out}.world-payment strong{font-size:17px;font-variant-numeric:tabular-nums}.world-payment svg{color:#d6bb78}@keyframes world-cash{0%{opacity:0;transform:translateY(10px)}20%,75%{opacity:1;transform:translateY(0)}100%{opacity:0;transform:translateY(-8px)}}@media(prefers-reduced-motion:reduce){.world-cash-change,.world-payment{animation:none}}
+
+/* Keep the manual header visible while long rule and catalog pages scroll. */
+.manual-dialog.world-manual-dialog{display:flex;flex-direction:column}
+.world-manual-dialog>[data-slot=dialog-title],.world-manual-dialog>[data-slot=dialog-description]{flex-shrink:0}
+.world-manual-dialog>.world-manual{min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable;padding-right:8px}
