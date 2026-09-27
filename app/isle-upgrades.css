@@ -19,3 +19,25 @@
 
 /* Keep the hall shortcut clear of the tutorial heading at every viewport. */
 .hall-isle-return ~ .isle-app .guided-voyage{padding-top:64px}
+
+/* Physical canvas sizing keeps every coast reachable when zoomed. */
+.board-frame{min-width:0;margin-top:10px;border:1px solid #8da99630;border-radius:16px;overflow:hidden;background:#12394455}
+.board-canvas{position:relative}
+.game-layout .game-board-viewport{height:clamp(620px,78dvh,780px);min-height:0;margin:0;display:flex;overflow:auto;overscroll-behavior-x:contain;scrollbar-width:thin;scrollbar-color:#87ac9866 #12394455}
+.game-layout.expanded-table .game-board-viewport{height:clamp(710px,82dvh,860px);min-height:0}
+.game-layout .game-board-inner{flex:none;margin:auto;max-width:none;transform:none;transition:none}
+.game-layout .game-board-inner .island-board{width:100%;height:100%;max-width:none;min-height:0;max-height:none}
+.board-view-controls{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 12px 0;border-top:1px solid #8da99630;background:#123944b0}
+.board-view-modes,.board-view-zoom{display:flex;align-items:center;gap:4px}
+.board-view-controls button{display:flex;align-items:center;justify-content:center;gap:5px;min-width:44px;min-height:44px;padding:7px 10px;border:1px solid transparent;border-radius:8px;color:#c9dbcd;background:transparent;font-size:12px;cursor:pointer}
+.board-view-controls button[aria-pressed=true]{background:#d2b7731c;border-color:#d2b77380;color:#ffe3a4}
+.board-view-controls button:hover:not(:disabled){background:#a7c3b51c}
+.board-view-controls button:disabled{opacity:.35;cursor:default}
+.board-view-controls button:focus-visible,.game-board-viewport:focus-visible{outline:2px solid #ffe3a4;outline-offset:-3px}
+.board-view-zoom output{font-variant-numeric:tabular-nums;min-width:38px;text-align:center;color:#abc7b9;font-size:11px}
+.board-pan-hint{margin:0;padding:3px 14px 10px;color:#abc7b9;font-size:11px;background:#123944b0;line-height:1.6}
+.game-layout .board-port-details{position:fixed;bottom:20px;z-index:45;max-width:calc(100vw - 24px)}
+.game-layout .board-port-details>button{min-width:44px;min-height:44px;right:0;top:0}
+.game-layout .board-port-details{padding-right:48px}
+.board-canvas:has(.board-port-details) .table-event-notice{opacity:0;pointer-events:none}
+@media(max-width:650px){.game-layout .game-board-viewport,.game-layout.expanded-table .game-board-viewport{height:clamp(360px,62dvh,560px);min-height:0}.board-frame{border-radius:12px}.board-view-controls{padding:6px 5px 0;gap:2px}.board-view-controls button{padding:6px 8px}.board-pan-hint{padding:3px 10px 9px;font-size:10px}}

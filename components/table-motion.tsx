@@ -86,8 +86,8 @@ export function ResourceFlights({harvest,root,g}:{harvest:Harvest[];root:RefObje
       const a=source.getBoundingClientRect(),b=target.getBoundingClientRect();
       return [{...h,x:a.x+a.width/2,y:a.y+a.height/2,dx:b.x+b.width/2-a.x-a.width/2,dy:b.y+b.height/2-a.y-a.height/2,name:players.current[h.player].name,color:PLAYERS[players.current[h.player].color],delay:i*RECIPIENT_STAGGER_MS}];
     })));
-    const clear=()=>setFlights([]);window.addEventListener('resize',clear);window.addEventListener('scroll',clear,{passive:true});
-    return()=>{cancelAnimationFrame(frame);window.removeEventListener('resize',clear);window.removeEventListener('scroll',clear)};
+    const clear=()=>setFlights([]);window.addEventListener('resize',clear);window.addEventListener('scroll',clear,{passive:true,capture:true});
+    return()=>{cancelAnimationFrame(frame);window.removeEventListener('resize',clear);window.removeEventListener('scroll',clear,true)};
   },[harvest,root,g.self]);
   return <div className="resource-flight-layer" aria-hidden="true">{flights.map((f,i)=><div key={i} className="resource-flight" data-flight-tile={f.tile} data-flight-player={f.player} style={{left:f.x,top:f.y,'--flight-x':`${f.dx}px`,'--flight-y':`${f.dy}px`,'--resource-color':COLOR[f.resource],'--flight-player':f.color,'--flight-duration':`${RESOURCE_FLIGHT_MS}ms`,animationDelay:`${f.delay}ms`} as CSSProperties}>
     <ResourceIcon type={f.resource} size={22}/><b>+{f.amount}</b><span>{f.name} · {LABEL[f.resource]}</span>

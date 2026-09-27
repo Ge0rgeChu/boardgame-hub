@@ -56,6 +56,8 @@ Production animations follow one source tile at a time. Each resource flight las
 
 Dice make a single staggered throw and bounce, then show both server-provided faces for 1.6 seconds before production. White/gold labels and a persistent addition readout make each result explicit. The result tray stays inside the viewport on desktop and mobile; sevens reveal their dice before the discard dialog opens. Gameplay actions wait for the roll and payout presentation to finish. Reduced-motion mode retains the static dice result without tumbling.
 
+ISLE gameplay defaults to a larger readable canvas, with larger number tokens, harbor labels and placement hit areas. The same controls work in the tutorials: switch to the complete island, restore the readable view, or zoom further. Oversized boards scroll inside their own viewport, preserving the viewed center when zooming; no terrain or rule counts change. Harbor explanations stay on screen.
+
 ## Included rules
 
 Random 19-tile board with separated 6/8 tokens, nine harbors, forward/reverse setup, finite resource bank and pieces, production, seven/discard/robber/steal, player and maritime trade, every base development card, longest road, largest army, and victory at ten points on the player's turn. Trading and building may be interleaved. The bank's remaining cards are displayed as a digital convenience.
