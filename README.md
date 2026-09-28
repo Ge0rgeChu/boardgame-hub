@@ -20,7 +20,7 @@ These are deliberately adapted rules, not a claim of being the official expansio
 
 ### Board readability and UI acceptance
 
-The adapted table defaults to a readable board at least 960 CSS pixels wide inside a bounded, keyboard/touch-scrollable viewport. Full-board overview, stepped zoom, a return-to-your-token control and movement following preserve the forty-space geometry. Wide desktop layouts can use up to 1640 pixels. No game prices or rules change.
+The adapted table defaults to the full-board overview. The optional readable view uses a board at least 960 CSS pixels wide inside a bounded, keyboard/touch-scrollable viewport. Stepped zoom, a return-to-your-token control and movement following preserve the forty-space geometry. Wide desktop layouts can use up to 1640 pixels. No game prices or rules change.
 
 The September 27 UI audit traversed all 38 tutorial checkpoints through actual controls, opened all 31 card forms, exercised target types and cancellation, checked manual scroll/search/catalogs, private card offers, chat, room creation/rejoin/refresh and rematch. Fixed clearing a Robbery target, unavailable-building actions, stale trade submission, and a clipped jail-corner caption. Local QA fixtures remain ignored and are restricted to a newly created test room. This is functional coverage, not a claim that every possible multiplayer interleaving was browser-tested.
 

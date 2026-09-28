@@ -4,7 +4,7 @@ import {Focus,Scan,ZoomIn,ZoomOut} from 'lucide-react';
 
 export default function WorldBoardViewport({children,position,moving}:{children:ReactNode;position:number;moving:number|null}){
  const viewport=useRef<HTMLDivElement>(null),center=useRef({x:.9,y:.9});
- const [available,setAvailable]=useState(0),[view,setView]=useState<'readable'|'fit'|number>('readable');
+ const [available,setAvailable]=useState(0),[view,setView]=useState<'readable'|'fit'|number>('fit');
  const readable=Math.max(960,available),width=view==='fit'?available:view==='readable'?readable:view;
  function locate(tile:number,behavior:ScrollBehavior='auto'){
   const el=viewport.current,target=el?.querySelector<HTMLElement>(`[data-world-tile="${tile}"]`);if(!el||!target)return;
