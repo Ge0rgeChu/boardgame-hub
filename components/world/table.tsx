@@ -6,11 +6,13 @@ import {SPACES,GROUPS,PLAYER_COLORS,money,cardById} from '@/lib/world/data';
 import {stock,mortgageCost,netWorth,liquidValue,rent,type View,type Action,type Event} from '@/lib/world/game';
 import {eventMs} from '@/lib/world/motion';
 import WorldBoard,{TokenIcon,SpaceIcon} from './board';
+import JailTable from './jail-table';
 
 import {Modal} from '../game-panels';
 export type Guide={action:Action|null;waiting:boolean};
 type Props={g:View;send:(a:Action)=>Promise<boolean>|boolean;busy:boolean;guide?:Guide};
-export default function WorldTable({g,send,busy,guide}:Props){
+export default function WorldTable(props:Props){return props.g.j?<JailTable {...props}/>:<ClassicTable {...props}/>;}
+function ClassicTable({g,send,busy,guide}:Props){
  const [selected,setSelected]=useState(g.players[g.self].position),[trade,setTrade]=useState(false),[chat,setChat]=useState(''),[bid,setBid]=useState('10'),[zoom,setZoom]=useState(false),[chatSending,setChatSending]=useState(false);
  const deedRef=useRef<HTMLElement>(null),mapRef=useRef<HTMLElement>(null),chatPending=useRef(false);
  function revealPanel(panel:HTMLElement|null){if(!panel)return;panel.focus({preventScroll:true});panel.scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});}
@@ -25,7 +27,7 @@ export default function WorldTable({g,send,busy,guide}:Props){
  const me=g.players[g.self],current=g.players[g.current],mine=g.current===g.self,blocked=busy||presenting||!!guide?.waiting,d= g.deeds[selected],s=SPACES[selected],own=d?.owner===g.self,bank=stock(g);
  const emphasis=(type:string,tile?:number)=>guide?.action?.type===type&&(tile===undefined||guide.action.tile===tile)?' guide-emphasis':'';
  function button(type:string,label:string,extra:Partial<Action>={},disabled=false,secondary=false){return <button className={`${secondary?'secondary':'primary'} compact${emphasis(type,extra.tile)}`} disabled={blocked||disabled} onClick={()=>void send({type,...extra})}>{label}<ArrowRight size={15}/></button>;}
- const phaseText={lobby:'准备出发',roll:'掷骰出发',manage:'管理资产',buy:'购买地产',card:'抽取事件',auction:'全桌拍卖',debt:'筹款偿债',mortgage:'接收抵押地产',finished:'旅程落幕'}[g.phase];
+ const phaseText={response:'回应道具牌',choice:'作出选择',discard:'整理手牌',lobby:'准备出发',roll:'掷骰出发',manage:'管理资产',buy:'购买地产',card:'抽取事件',auction:'全桌拍卖',debt:'筹款偿债',mortgage:'接收抵押地产',finished:'旅程落幕'}[g.phase];
  return <div className="world-table"><div className="world-turnbar"><div className="world-turn-person" style={{'--piece':PLAYER_COLORS[current.color]} as React.CSSProperties}><TokenIcon token={current.token}/><div><strong>{g.phase==='finished'?'本局已结束':mine?'轮到你了':`${current.name} 的回合`}</strong><small>第 {g.turn} 回合 · {phaseText}</small></div></div><div className="world-dice"><span>{rolling?'掷骰中':shownDice.length?`${shownDice[0]} + ${shownDice[1]} = ${shownDice[0]+shownDice[1]}`:'准备启程'}</span></div><div className="world-bank-stock"><House size={15}/>{bank.houses}<Hotel size={15}/>{bank.hotels}<small>银行剩余</small></div></div>
  <div className="world-player-strip">{g.players.map((p,i)=><div className={`world-player ${g.current===i?'active':''} ${p.out?'out':''}`} key={p.id} style={{'--piece':PLAYER_COLORS[p.color]} as React.CSSProperties}><TokenIcon token={p.token}/><div><strong>{p.name}{i===g.self&&p.name!=='你'&&<small>你</small>}</strong><span>{p.out?'已破产':`$ ${money(p.cash)}`}</span></div>{p.jail>0&&!p.out&&<LockKeyhole size={14}/>}<span className={`world-cash-change ${cashEvent?.from===i?'debit':''}`} key={cashEvent?.id??'idle'}>{cashEvent&&(cashEvent.from===i||cashEvent.to===i)?`${cashEvent.from===i?'−':'+'}${money(cashEvent.amount!)}`:''}</span></div>)}</div>
  <div className="world-play-grid"><section ref={mapRef} tabIndex={-1} aria-label="棋盘区域" className="world-map-area"><div className="world-map-tools"><span>40 站 · 世界巡游</span><button onClick={()=>setZoom(v=>!v)}>{zoom?"适应窗口":"放大棋盘"}</button></div><div className={`world-board-scroll ${zoom?"zoom":""}`}><WorldBoard g={g} selected={selected} onSelect={selectDeed} positions={positions} moving={moving} dice={shownDice} rolling={rolling} drawReady={mine&&g.phase==='card'&&!blocked} onDraw={()=>void send({type:'draw'})} guideDraw={guide?.action?.type==='draw'}/></div><div className="world-notice" role="status">{cashEvent?<div className="world-payment" key={cashEvent.id}><span>{cashEvent.from===undefined?'银行':g.players[cashEvent.from].name}</span><Coins size={17}/><strong>{money(cashEvent.amount!)}</strong><ArrowRight size={16}/><span>{cashEvent.to===undefined?'银行':g.players[cashEvent.to].name}</span></div>:null}<span className="breathing-dot"/>{presenting?notice:g.phase==='auction'?'拍卖中：所有人都可以出价，退出后本次不能再加入。':notice||'点击地图上的地块，查看地契。'}</div></section>

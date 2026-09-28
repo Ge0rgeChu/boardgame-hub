@@ -10,8 +10,8 @@ assert.equal((await guests[3].read(code)).status,401);
 async function action(i,a,revision,requestId=crypto.randomUUID()){return guests[i].request({operation:'action',code,revision,requestId,action:a});}
 for(let i=0;i<3;i++){g=(await guests[i].read(code)).data.game;result=await action(i,{type:'ready'},g.revision);assert.equal(result.status,200);}
 g=(await host.read(code)).data.game;assert.equal((await action(1,{type:'start'},g.revision)).status,400);
-result=await action(0,{type:'start'},g.revision);assert.equal(result.status,200);g=result.data.game;const actor=g.current,nonce=crypto.randomUUID(),revision=g.revision;
-result=await action(actor,{type:'roll'},revision,nonce);assert.equal(result.status,200);const rolled=result.data.game;
+result=await action(0,{type:'start'},g.revision);assert.equal(result.status,200);g=result.data.game;const actor=g.players[g.current].name==='API 房主'?0:Number(g.players[g.current].name.at(-1)),nonce=crypto.randomUUID(),revision=g.revision;
+result=await action(actor,{type:'roll'},revision,nonce);assert.equal(result.status,200,JSON.stringify(result.data));const rolled=result.data.game;
 const duplicate=await action(actor,{type:'roll'},revision,nonce);assert.equal(duplicate.status,200);assert.equal(duplicate.data.game.revision,rolled.revision);
 assert.equal((await action(actor,{type:'end'},revision)).status,409);
 const fresh=(await guests[(actor+1)%3].read(code)).data.game;assert.equal(fresh.revision,rolled.revision);assert.deepEqual(fresh.dice,rolled.dice);assert.ok(fresh.self!==(await guests[actor].read(code)).data.game.self);

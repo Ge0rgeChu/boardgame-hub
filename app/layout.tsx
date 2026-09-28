@@ -4,6 +4,7 @@ import "./enhancements.css";
 import "./voyage.css";
 import "./world.css";
 import "./paper-board.css";
+import "./jail.css";
 import "./isle-upgrades.css";
 
 export const metadata: Metadata = {
