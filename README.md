@@ -18,6 +18,12 @@ The searchable twelve-chapter manual documents the rules, all 31 card faces and 
 
 These are deliberately adapted rules, not a claim of being the official expansion. In particular, landing-based development, all-level set multipliers, non-stacking doubles, the ten-round ending, asset scoring and explicit online timing are local changes. Fixed card amounts and classic price schedules are retained. Automated simulations are correctness checks, not proof of human balance.
 
+### Board readability and UI acceptance
+
+The adapted table defaults to a readable board at least 960 CSS pixels wide inside a bounded, keyboard/touch-scrollable viewport. Full-board overview, stepped zoom, a return-to-your-token control and movement following preserve the forty-space geometry. Wide desktop layouts can use up to 1640 pixels. No game prices or rules change.
+
+The September 27 UI audit traversed all 38 tutorial checkpoints through actual controls, opened all 31 card forms, exercised target types and cancellation, checked manual scroll/search/catalogs, private card offers, chat, room creation/rejoin/refresh and rematch. Fixed clearing a Robbery target, unavailable-building actions, stale trade submission, and a clipped jail-corner caption. Local QA fixtures remain ignored and are restricted to a newly created test room. This is functional coverage, not a claim that every possible multiplayer interleaving was browser-tested.
+
 ### Architecture and validation
 
 - `lib/world/classic.ts`: preserved original engine for existing rooms and classic regression tests.

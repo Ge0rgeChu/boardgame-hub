@@ -9,7 +9,7 @@ export function SpaceIcon({id,size=19,jail=false}:{id:number;size?:number;jail?:
 const axisCenter=(n:number)=>(n===0?.8:n===10?11.4:n+1.1)/12.2*100;
 type Props={g:View;selected:number;onSelect:(id:number)=>void;positions:number[];moving:number|null;dice:number[];rolling:boolean;onDraw:()=>void;drawReady:boolean;guideDraw?:boolean};
 export default function WorldBoard({g,selected,onSelect,positions,moving,dice,rolling,onDraw,drawReady,guideDraw}:Props){
- const spaces=SPACES.map(s=>!g.j?s:[4,38].includes(s.id)?{...s,name:'前往监狱',kind:'go-jail' as const}:s.id===10?{...s,name:'监狱 / 探访'}:s.id===30?{...s,name:'入狱 / 超级牢'}:s.kind==='chance'?{...s,name:'逃脱骰'}:s.kind==='chest'?{...s,name:'抢劫骰'}:s);
+ const spaces=SPACES.map(s=>!g.j?s:[4,38].includes(s.id)?{...s,name:'前往监狱',kind:'go-jail' as const}:s.id===10?{...s,name:'监狱 / 探访'}:s.id===30?{...s,name:'入狱·超级牢'}:s.kind==='chance'?{...s,name:'逃脱骰'}:s.kind==='chest'?{...s,name:'抢劫骰'}:s);
  return <div className="world-board paper-board" aria-label="世界巡游，四十格纸质棋盘">
   <div className="world-board-center paper-center">
    <i className="paper-fold horizontal" aria-hidden="true"/><i className="paper-fold vertical" aria-hidden="true"/>

@@ -1,0 +1,23 @@
+'use client';
+import {useLayoutEffect,useRef,useState,type ReactNode} from 'react';
+import {Focus,Scan,ZoomIn,ZoomOut} from 'lucide-react';
+
+export default function WorldBoardViewport({children,position,moving}:{children:ReactNode;position:number;moving:number|null}){
+ const viewport=useRef<HTMLDivElement>(null),center=useRef({x:.9,y:.9});
+ const [available,setAvailable]=useState(0),[view,setView]=useState<'readable'|'fit'|number>('readable');
+ const readable=Math.max(960,available),width=view==='fit'?available:view==='readable'?readable:view;
+ function locate(tile:number,behavior:ScrollBehavior='auto'){
+  const el=viewport.current,target=el?.querySelector<HTMLElement>(`[data-world-tile="${tile}"]`);if(!el||!target)return;
+  const a=el.getBoundingClientRect(),b=target.getBoundingClientRect();
+  el.scrollTo({left:el.scrollLeft+b.x-a.x+b.width/2-el.clientWidth/2,top:el.scrollTop+b.y-a.y+b.height/2-el.clientHeight/2,behavior});
+ }
+ useLayoutEffect(()=>{const el=viewport.current;if(!el)return;const observer=new ResizeObserver(()=>setAvailable(el.clientWidth));observer.observe(el);return()=>observer.disconnect();},[]);
+ useLayoutEffect(()=>{const el=viewport.current;if(!el)return;el.scrollLeft=center.current.x*el.scrollWidth-el.clientWidth/2;el.scrollTop=center.current.y*el.scrollHeight-el.clientHeight/2;},[width]);
+ useLayoutEffect(()=>{if(!available)return;locate(position);},[position,!!available]);
+ useLayoutEffect(()=>{if(moving===null)return;const el=viewport.current,pawn=el?.querySelector<HTMLElement>('.world-token.moving');if(!el||!pawn)return;const a=el.getBoundingClientRect(),b=pawn.getBoundingClientRect();if(b.left<a.left+30||b.right>a.right-30||b.top<a.top+30||b.bottom>a.bottom-30)el.scrollTo({left:el.scrollLeft+b.x-a.x+b.width/2-el.clientWidth/2,top:el.scrollTop+b.y-a.y+b.height/2-el.clientHeight/2});});
+ return <div className="world-board-view">
+  <div className="world-view-controls" aria-label="棋盘视图控制"><div><button aria-pressed={view==='readable'} onClick={()=>setView('readable')}>清晰棋盘</button><button aria-pressed={view==='fit'} onClick={()=>setView('fit')}><Scan size={16}/>看全图</button><button onClick={()=>locate(position,matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth')}><Focus size={16}/>我的棋子</button></div><div><button aria-label="缩小棋盘" disabled={width<=Math.min(available,640)} onClick={()=>setView(Math.max(Math.min(available,640),width-160))}><ZoomOut size={18}/></button><output aria-label="棋盘缩放比例">{Math.round(width/960*100)}%</output><button aria-label="放大棋盘" disabled={width>=1600} onClick={()=>setView(Math.min(1600,width+160))}><ZoomIn size={18}/></button></div></div>
+  <div ref={viewport} className={`world-readable-scroll ${view==='fit'?'fit':''}`} tabIndex={0} aria-label="棋盘滚动区域，可用方向键或触摸滑动" onScroll={e=>{const el=e.currentTarget;center.current={x:(el.scrollLeft+el.clientWidth/2)/el.scrollWidth,y:(el.scrollTop+el.clientHeight/2)/el.scrollHeight};}}><div className="world-readable-canvas" style={{width:width||'100%'}}>{children}</div></div>
+  <p className="world-view-hint">{view==='fit'?'完整布局 · 切换清晰棋盘可放大地名与价格':'滑动棋盘查看四周 · 棋子移动时自动跟随 · 点地产查看地契'}</p>
+ </div>;
+}
