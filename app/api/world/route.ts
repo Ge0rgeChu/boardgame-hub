@@ -1,5 +1,5 @@
 import {database} from '@/lib/storage';
-import {apply as applyAction,createJail as createGame,player as createPlayer,project as projectGame,random as secureRandom,type Game,type Action} from '@/lib/world/game';
+import {apply as applyAction,createBalanced as createGame,player as createPlayer,project as projectGame,random as secureRandom,type Game,type Action} from '@/lib/world/game';
 import {tickJail} from '@/lib/world/jail';
 const addLog=(g:Game,text:string)=>{g.log=[...g.log,text].slice(-70)};
 export const dynamic='force-dynamic';

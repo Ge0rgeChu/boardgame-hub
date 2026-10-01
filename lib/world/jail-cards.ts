@@ -1,4 +1,5 @@
-export type JailCard={id:string;en:string;title:string;deck:'normal'|'super';copies:number;timing:'active'|'move'|'counter'|'rent'|'jail'|'purchase'|'release';body:string;target:'none'|'player'|'own'|'other'|'unowned'|'swap'|'swap2'|'bank-swap'|'space'|'group';};
+import {BALANCED_ITEMS,retainedCard} from './balanced-cards';
+export type JailCard={id:string;en:string;title:string;deck:'normal'|'super';copies:number;timing:'active'|'move'|'counter'|'rent'|'jail'|'purchase'|'release'|'free';body:string;target:'none'|'player'|'own'|'other'|'unowned'|'swap'|'swap2'|'bank-swap'|'space'|'group';};
 export const JAIL_CARDS:JailCard[]=[
  {id:'bait',en:"Bait & Switch",title:'调包地契',deck:'normal',copies:2,timing:'active',target:'swap',body:'选择自己与一位对手的各一块地产交换；双方都不能属于完整同色组。建筑随产权转移。'},
  {id:'fraud',en:"Bank Fraud",title:'低价收购',deck:'normal',copies:1,timing:'active',target:'other',body:'付给地主印刷地价的一半，买下其一块不属于完整同色组的地产。接收抵押地另付利息。'},
@@ -32,6 +33,6 @@ export const JAIL_CARDS:JailCard[]=[
  {id:'robbery',en:"Robbery",title:'趁虚而入',deck:'super',copies:1,timing:'active',target:'other',body:'从每位当前被关押的其他玩家各取走一块地产。有地产者都需选择一块，允许拆完整同色组。'},
  {id:'shoplift',en:"Shoplift",title:'偷走手牌',deck:'super',copies:1,timing:'active',target:'none',body:'从每位其他玩家手中随机抽一张普通牌；没有普通牌者跳过。获得后须等自己的下一正常回合才能使用。'},
 ];
-export function jailCard(id:string){const c=JAIL_CARDS.find(c=>c.id===id.split('#')[0]);if(!c)throw Error('未知道具牌。');return c;}
+export function jailCard(id:string){const c=[...JAIL_CARDS,...BALANCED_ITEMS].find(c=>c.id===id.split('#')[0])??retainedCard(id);if(!c)throw Error('未知道具牌。');return c;}
 export const cardIds=(deck:'normal'|'super')=>JAIL_CARDS.filter(c=>c.deck===deck).flatMap(c=>Array.from({length:c.copies},(_,i)=>`${c.id}#${i}`));
-export const timingLabel={active:'自己的回合',move:'替代首次掷骰',counter:'回应出牌',rent:'租金结算前',jail:'即将入狱',purchase:'别人买地后',release:'别人出狱时'};
+export const timingLabel={active:'自己的回合',move:'替代首次掷骰',counter:'回应出牌',rent:'租金结算前',jail:'即将入狱',purchase:'别人买地后',release:'别人出狱时',free:'回合开始时出狱'};

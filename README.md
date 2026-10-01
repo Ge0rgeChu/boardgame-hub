@@ -1,6 +1,6 @@
 # 棋牌室
 
-A no-login board-game collection for friends. The hall includes **WORLD TOUR**, an original-map Monopoly / Go to Jail adaptation for 2–6 players, and **ISLE**, CATAN for 3–4 players and the 5–6 player paired-turn extension. Existing ISLE invitation links and saved rooms remain compatible.
+A no-login board-game collection for friends. The hall includes **WORLD TOUR**, an original-map Monopoly adaptation with Chance, Community Chest and restrained items for 2–6 players, and **ISLE**, CATAN for 3–4 players and the 5–6 player paired-turn extension. Existing ISLE invitation links and saved rooms remain compatible.
 
 ## Print edition
 
@@ -22,47 +22,33 @@ Validation: all 87 existing rule/tutorial tests passed (51 ISLE, 18 classic Worl
 
 Preview from this checkout: `node scripts/run-framework.mjs dev --port 4317`. The former 5174 port currently returns Windows EACCES; 4317 works. Keep the migrated local D1 state; do not reapply its schema.
 
-## World Tour: landing development and Go to Jail cards
+## World Tour: Chance, Community Chest and restrained items (v2)
 
-New rooms use a versioned adaptation of Monopoly and the physical Go to Jail expansion. Existing unversioned rooms continue with the classic engine. The original forty-space world map and all classic property prices, building costs and rent schedules remain. Everyone starts with 1500 and two usable normal cards; there are 32 normal and 12 super cards, representing all 31 effects.
+New rooms and host rematches use `j.version=2`. Unversioned classic rooms and existing `j.version=1` rooms keep their saved rules, cards and manual. The shared engine branches explicitly on version; no database migration or active-room conversion is required. New games start with 1500 and **zero items**. The original 40-space board, property prices, finite 32-house/12-hotel stock and full-board default remain.
 
-- Ordinary development requires landing on a street already owned at arrival. Pay for at most one level per landing; no complete-set or even-building prerequisite. A just-purchased property cannot be developed on that landing. Movement cards can create a real landing opportunity.
-- Complete color groups double rent at every building level. Rent Hike does not multiply an existing double. Creative Zoning provides up to two free houses (maximum four); The Long Con provides a free hotel. These explicit card exceptions permit remote development, with finite stock of 32 houses and 12 hotels.
-- Chance and Community Chest locations use the six-face Escape and Heist dice. Former tax spaces send players to ordinary jail. Normal bail is 100; super bail is 300 to the sender or all cards earned during this imprisonment, provided none were spent or transferred. Entry grants a card, two later stays may grant one each, and the following turn must exit. There is no doubles-based jail exit.
-- Newly acquired cards mature on the recipient's next normal turn, not during a doubles reroll. The optional physical beginner hand limit of six is enforced at normal-turn end. Active cards, response cards, targets, nested counters, mortgage reception, Caper choices and debt continuations all use the authoritative engine.
-- Counter windows last 20 seconds and may finish sooner when everyone passes. Each new counter creates a fresh window. An authenticated poll or action settles expiration with revision CAS; all-offline games resume at the next request. Turns, choices and auctions have no automatic player or timeout.
-- First confirmed bankruptcy or ten complete table rounds after all deeds first become owned ends the game. The trigger round completes first. Solvent players compare cash + full unencumbered/half mortgaged printed property values + original building costs - outstanding bail. Ties compare cash then unmortgaged printed values, then share victory.
-- Cash, developed deeds and mature cards can be traded. Buildings follow deeds. Mortgage reception offers immediate redemption or interest-only retention. Hidden opposing hands cannot be selected in the form: the holder can originate an offer including their cards. Pickpocket draws an actual random banknote; private note inventories start with the fixed classic 27-note / 1500 allocation and use bank change.
+- Chance and Community Chest each contain 24 physical cards: 16 classic effects, 4 item rewards and 4 additional events. Each deck is independently shuffled with server cryptographic randomness, drawn from the top and cycled to the bottom; held free-jail cards are the exception. Private ordinary item identities and all shuffled order remain server-only.
+- Eight additional events: airline compensation +50, luggage fee -50, forward three, choose +25 or forward 1–3; neighbor help +50, animal rescue -25, community fair +25, local-shop cashback +25. Community themes reference [Hasbro's 2021 announcement](https://hasbro.gcs-web.com/node/32896); effects, amounts and Chinese writing are our own adaptations, not a claimed reproduction of those editions. The four travel events are original additions.
+- Only the four reward events in each deck grant ordinary items. No starting, visiting, passing-jail, entering-jail or staying-jail cards. Initial reward share is 4/24 (16.7%), changing when a free-jail card is held. Empty item supply skips the award without manufacturing cards or cash.
+- Eight ordinary effects / 21 physical cards: objection (3), building permit (3), purchase voucher (3), short trip (3), pickpocket (2), rent relief (3), railway trip (2), fixed bank rebate (2). All super cards, super jail, forced deed acquisitions/exchanges, free hotels and unbounded cash swaps are absent from v2.
+- One active item per normal turn, including movement, discounted purchase and building. A cancelled active item still consumes its card and allowance; doubles do not reset it. Acquired/transferred ordinary cards wait until the recipient's next normal turn. Rent and counter responses are separate. Free-jail event cards may be used or traded immediately. End-turn hand limit is six, including retained cards; discards return to the appropriate supply.
+- Purchase voucher discounts the currently landed unowned property by 50. Permit remotely builds exactly one house at normal cost minus 50, maximum four houses. Short trip only moves forward 1–6. Pickpocket takes at most 50 in available cash from one opponent, without forcing debt. Rent relief subtracts up to 100 once per rent bill. Objection only cancels the preceding item. Railway trip uses normal purchase/rent rules; bank rebate is always 50 regardless of player/asset count.
+- Classic jail: pay 50 or use a retained free-jail card before rolling; otherwise try doubles. Successful doubles move once without a reroll. On the third failure, pay 50 (with debt continuation if needed) then move by those dice. Taxes are 200/100. No super jail. Full-color groups double **only undeveloped street rent**; developed rent follows the printed deed, so the 2000 hotel stays 2000.
+- The accepted landing-based paid construction rule remains: one level after landing on a street already owned; no set/even-building requirement. Developed deeds may be voluntarily traded. First bankruptcy or ten complete rounds after all deeds first become owned triggers asset scoring; held jail penalty is 50. These retained house rules are explicitly documented as unofficial.
+- Item/rent response windows allow early all-pass or 20-second server expiry with CAS; a rent bill settles immediately if the tenant has no eligible relief. Other actions and auctions remain untimed. Counters, debt, auctions, private banknotes and reconnect receipts retain the existing validated infrastructure.
 
-The searchable twelve-chapter manual documents the rules, all 31 card faces and all 28 property price/rent schedules. The 38-checkpoint tutorial uses the real table and engine with two scripted friends, all normal options, red action/next-step guides and disclosed scenario setups. Original paper board geometry, upright labels, cash/pawn/dice animations and contained mobile zoom remain. Card art uses original vector symbols and paper textures; no licensed card artwork is shipped.
+The updated eleven-chapter manual includes all 48 event cards, eight item faces, sources and 28 deeds. The 40-checkpoint tutorial uses the same real UI and engine with two scripted friends, disclosed setups, full controls and red action/next guides. Event faces use the established paper/ink design and local Lucide symbols, with a compact last-event panel next to the action controls. Original painted token art and ISLE presentation remain.
 
-These are deliberately adapted rules, not a claim of being the official expansion. In particular, landing-based development, all-level set multipliers, non-stacking doubles, the ten-round ending, asset scoring and explicit online timing are local changes. Fixed card amounts and classic price schedules are retained. Automated simulations are correctness checks, not proof of human balance.
+### Architecture and verification
 
-### Board readability and UI acceptance
+- `lib/world/balanced-cards.ts`: event definitions and bounded item pool; distinct item IDs protect existing room meanings.
+- `lib/world/jail.ts`: shared v1/v2 engine, explicit variant guards and immutable action processing. `game.ts` dispatches unversioned rooms to classic; API creation uses `createBalanced`.
+- `balanced-guide.ts`, `balanced-manual.tsx`, `event-face.tsx`: revised tutorial/manual/event UI. Legacy guide/rules remain in their original files for regression coverage.
+- Run `node scripts/test-balanced.mjs`: 26 tests, all 48 events/eight items, private state, debt continuations, every tutorial checkpoint and 15 complete 2–6-player games with card/note/stock invariants.
+- `test-jail.mjs`: all 18 existing v1 checks and 12 complete games. `test-world.mjs`: 18 classic checks and eight full games. `test-rules.mjs`: 53 ISLE checks. These are correctness simulations, not human balance or load-test proofs.
+- With the already migrated localhost preview, set TEST_ORIGIN=http://localhost:4317 and run `scripts/test-world-api.mjs` and `scripts/test-jail-api.mjs`. They cover independent guests, private state, joining, reconnecting, deduplication, stale revisions and actual 20-second response expiry under concurrent reads. The latter finds a naturally occurring v2 response; it does not alter stored fixtures or dice.
+- An independent acquisition-only estimate in `../outputs/event-balance-v2-2026-10-01.mjs` sampled 12,000 tables, 2/4/6 players and pay/wait jail policies. Mean item opportunities per player: 0.84–0.91 by 30 own turns, 1.41–1.51 by 50. Choice events take cash in this model; item use, depleted item supply, economy and bankruptcy are omitted. These results describe reward opportunities, not win rates.
 
-The adapted table defaults to the full-board overview. The optional readable view uses a board at least 960 CSS pixels wide inside a bounded, keyboard/touch-scrollable viewport. Stepped zoom, a return-to-your-token control and movement following preserve the forty-space geometry. Wide desktop layouts can use up to 1640 pixels. No game prices or rules change.
-
-The September 27 UI audit traversed all 38 tutorial checkpoints through actual controls, opened all 31 card forms, exercised target types and cancellation, checked manual scroll/search/catalogs, private card offers, chat, room creation/rejoin/refresh and rematch. Fixed clearing a Robbery target, unavailable-building actions, stale trade submission, and a clipped jail-corner caption. Local QA fixtures remain ignored and are restricted to a newly created test room. This is functional coverage, not a claim that every possible multiplayer interleaving was browser-tested.
-
-### Architecture and validation
-
-- `lib/world/classic.ts`: preserved original engine for existing rooms and classic regression tests.
-- `lib/world/game.ts`: version dispatcher; API creation explicitly calls `createJail`.
-- `lib/world/jail.ts`, `jail-types.ts`, `jail-cards.ts`, `banknotes.ts`: immutable adapted engine, finite cards/buildings, response stack, debt/task continuations, private state projection and virtual banknotes.
-- `app/api/world/route.ts`: guest seats, hidden hands/decks/notes, request receipts, CAS and server-side response expiration. The existing D1 rooms table stores versioned JSON; no schema migration.
-- `components/world/jail-table.tsx`, `jail-manual.tsx`, `lib/world/jail-guide.ts`: actual table, card/target/response/trade UI, full manual and tutorial. Legacy tables/manuals remain available for legacy rooms.
-
-Run `node scripts/test-jail.mjs` for adapted rules, all 31 effects, counters, privacy, card maturity, debt funding, prison provenance, tutorials, scoring and twelve complete 2/3/4/6-player production-engine games. These games exercise all card types while checking money, note, card and building conservation after every action. `node scripts/test-world.mjs` retains eighteen classic checks and eight complete games. `node scripts/test-rules.mjs` covers the unchanged ISLE rules and expansion.
-
-With a migrated local preview at port 5174, `node scripts/test-world-api.mjs` covers independent identities, concurrent joins, capacity, reconnection, replay protection and ISLE compatibility. `node scripts/test-jail-api.mjs` additionally verifies hand/note/readiness privacy, concurrent duplicate responses, stale requests and real 20-second timeout CAS. Set TEST_ORIGIN to use another local preview. No load-test claim is made.
-
-Reference material: [Hasbro Go to Jail](https://instructions.hasbro.com/en-us/instruction/monopoly-go-to-jail), [classic printed instructions](https://www.hasbro.com/common/instruct/monins.pdf), and [physical card photos/counts](https://www.geekyhobbies.com/monopoly-go-to-jail-expansion-rules/). Chinese card descriptions are original paraphrases. Original-map, unofficial friends-only board game; no real-money stakes.
-
----
-
-# ISLE · 海屿棋局
-
-An unofficial, original-art web implementation of CATAN's 3–4 player base game and 5–6 player paired-turn extension. Chinese interface, interactive tutorial, private hands, invitation links, and persistent online rooms. No account or installation is required for players.
+Rules reference: [Hasbro classic instructions](https://www.hasbro.com/common/instruct/Monopoly_Vintage.pdf), [current classic product/instruction catalog](https://instructions.hasbro.com/en-us/instruction/monopoly-board-game-classic-game-with-storage-tray-and-larger-tokens-family-games-8), and [2021 Community Chest announcement](https://hasbro.gcs-web.com/node/32896). Current flat taxes and locally retained construction/endings are identified separately; no licensed card artwork is shipped.
 
 ## Play
 

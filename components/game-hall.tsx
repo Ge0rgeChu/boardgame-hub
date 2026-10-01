@@ -5,7 +5,7 @@ import Isle from './isle';
 import WorldApp from './world/app';
 
 const GAMES = [
-  {id:'world' as const, title:'大富翁', edition:'世界巡游', players:'2–6 人', image:'/world-print.webp', alt:'世界巡游的城市与港口', description:'买地收租，和朋友谈一笔交易。踩中自己的地产可以升级，道具牌让局势随时变化。', detail:'含 31 种道具牌'},
+  {id:'world' as const, title:'大富翁', edition:'世界巡游', players:'2–6 人', image:'/world-print.webp', alt:'世界巡游的城市与港口', description:'买地收租，和朋友谈一笔交易。踩中自己的地产可以升级，翻开机会与命运，留一张道具应对意外。', detail:'48 张事件 · 8 种普通道具'},
   {id:'isle' as const, title:'卡坦岛', edition:'海屿棋局', players:'3–6 人', image:'/isle-print.webp', alt:'卡坦岛的森林、麦田与海岸', description:'用手里的资源交换所需，修路、建村庄。选好落脚点，率先拿到 10 分。', detail:'基础版 / 5–6 人扩展'},
 ];
 

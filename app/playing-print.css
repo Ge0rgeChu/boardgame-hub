@@ -289,6 +289,15 @@
 .jail-card h3 {font-family:var(--table-serif);font-size:21px;}
 .jail-card footer {border-top:1px solid #c3cab6;color:#53634f;}
 .jail-card-en {display:none;}
+.world-event-face.chance {--card-accent:#9a682b;background:#f5ebd1;border-color:#bfa274;}
+.world-event-face.chest {--card-accent:#3e706a;background:#eaf0e3;border-color:#94ada2;}
+.world-last-event .world-event-face {min-height:0;height:auto;padding:16px;animation:event-paper-in .28s ease-out;}
+.world-last-event .world-event-face .jail-card-art {position:absolute;right:17px;top:36px;width:38px;height:38px;margin:0;}
+.world-last-event .world-event-face .jail-card-art svg {width:22px;height:22px;}
+.world-last-event .world-event-face h3 {text-align:left;padding-right:45px;font-size:19px;margin-top:12px!important;}
+.world-last-event .world-event-face p {font-size:12px!important;padding-right:2px;}
+@keyframes event-paper-in {from {opacity:0;transform:translateY(8px) rotate(-1deg);}to {opacity:1;transform:none;}}
+@media(prefers-reduced-motion:reduce){.world-last-event .world-event-face {animation:none;}}
 .jail-declared-card,.jail-stack {background:#e3eadc;border-color:#b5c3aa;border-radius:3px;color:var(--table-ink);}
 .jail-declared-card>svg {color:#96472e;}
 .jail-response>small {display:block;margin-top:12px;}
