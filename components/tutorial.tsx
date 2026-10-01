@@ -14,7 +14,7 @@ type Session={game:Game;index:number;at:number;done:boolean;table:number};
 function taskFor(scene:GuideScene,move:GuideMove|undefined,g:Game){
   if(g.capacity>4)return move&&move.actor!==0?`${g.players[move.actor].name}正在行动。${scene.task}`:scene.task;
   if(!move)return scene.task;
-  if(move.actor!==0)return `${g.players[move.actor].name}正在行动，留意棋盘、手牌数量和岛屿纪事。`;
+  if(move.actor!==0)return `${g.players[move.actor].name}正在行动，留意棋盘、手牌数量和对局记录。`;
   switch(move.action.type){
     case 'settlement':return g.phase==='setup-settlement'?'所有合法交点都已显示。这次请点击红圈里的交点，查看预览，再点击「确认建造」。':'先点击下方「村庄」，再点击棋盘上红圈中的交点，查看预览并确认建造。';
     case 'road':return g.phase==='setup-road'?'相邻道路都已显示，请点击红圈里的那一条，查看预览并确认建造。':'先点击下方「道路」，再点击红圈中的边，查看费用，再确认建造。';
@@ -87,7 +87,7 @@ export default function Tutorial({onExit,variant='base'}:{onExit:()=>void;varian
     try{
       if(action.type==='chat'){
         let next=guideMove(state.game,{actor:0,action});
-        next=guideMove(next,{actor:1,action:{type:'chat',text:'收到！先跟着红圈完成这一小步，我们会继续陪你练习。'}});
+        next=guideMove(next,{actor:1,action:{type:'chat',text:'收到。先完成红圈标出的操作。'}});
         update({...state,game:next});return true;
       }
       if(lock.current)return false;
@@ -99,15 +99,15 @@ export default function Tutorial({onExit,variant='base'}:{onExit:()=>void;varian
     (target??root.current?.querySelector('.game-board-viewport'))?.scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth',block:'center'});
   }
   return <section className="guided-voyage" ref={root} aria-label="正式棋桌引导教学" data-guide-step={index+1}>
-    <div className="guide-topline"><span><Compass size={17}/>{variant==='paired'?'扩展航程':'新手航程'} <small>{variant==='paired'?'已会基础版 · 只学 5–6 人差异':'两位模拟朋友 · 实战棋桌'}</small></span><button className="text-button" onClick={onExit}>保存并退出<ArrowRight size={14}/></button></div>
+    <div className="guide-topline"><span><Compass size={17}/>{variant==='paired'?'扩展教学':'新手教学'} <small>{variant==='paired'?'已会基础版 · 只学 5–6 人差异':'两位模拟朋友 · 实战棋桌'}</small></span><button className="text-button" onClick={onExit}>保存并退出<ArrowRight size={14}/></button></div>
     <nav className="guide-chapters" aria-label="教学章节">{chapters.map((chapter,i)=><button key={chapter} aria-current={scene.chapter===chapter?'step':undefined} onClick={()=>enter(scenes.findIndex(s=>s.chapter===chapter))}><span>0{i+1}</span>{chapter.slice(3)}</button>)}</nav>
     <div className={`guide-coach ${done?'guide-complete':''}`}>
       <div className="guide-step-number">{String(index+1).padStart(2,'0')}<small>/ {scenes.length}</small></div>
       <div className="guide-coach-copy"><h1 ref={title} tabIndex={-1}>{scene.title}</h1><p role="status">{done?<><Check size={15}/>{scene.result}</>:task}</p></div>
-      <div className="guide-coach-action">{resume!==null&&index===0&&<button className="secondary compact" onClick={()=>enter(resume)}>继续第 {resume+1} 步</button>}{scene.mode==='welcome'?<button className="primary compact" onClick={()=>enter(1,true)}>开始练习<ArrowRight size={16}/></button>:scene.mode==='finish'?<button className="primary compact" onClick={onExit}>邀请朋友开局<Flag size={16}/></button>:done?<button className={`primary compact${cooldown===0?' guide-emphasis':''}`} disabled={cooldown>0} onClick={()=>enter(index+1,true)}>下一步<ArrowRight size={16}/></button>:busy?<span className="guide-watching"><i/>观察棋桌变化…</span>:<button className="guide-locate" onClick={locate}><span/>找到红圈 ↓</button>}</div>
+      <div className="guide-coach-action">{resume!==null&&index===0&&<button className="secondary compact" onClick={()=>enter(resume)}>继续第 {resume+1} 步</button>}{scene.mode==='welcome'?<button className="primary compact" onClick={()=>enter(1,true)}>开始练习<ArrowRight size={16}/></button>:scene.mode==='finish'?<button className="primary compact" onClick={onExit}>邀请朋友开局<Flag size={16}/></button>:done?<button className={`primary compact${cooldown===0?' guide-emphasis':''}`} disabled={cooldown>0} onClick={()=>enter(index+1,true)}>下一步<ArrowRight size={16}/></button>:busy?<span className="guide-watching"><i/>观察棋桌变化…</span>:<button className="guide-locate" onClick={locate}><span/>定位当前操作</button>}</div>
       <Progress value={(index+(done||scene.mode==='finish'?1:0))/scenes.length*100} className="guide-progress"/>
     </div>
-    <div className="guide-details-row"><details className="guide-explanation" open={scene.mode==='welcome'||scene.mode==='finish'}><summary><BookOpen size={14}/>本步讲解与规则 {scene.preparation&&<small>含教学预设</small>}</summary><div><p>{scene.body}</p><p className="guide-tip">{scene.tip}</p>{scene.preparation&&<p className="guide-preparation"><Compass size={14}/>{scene.preparation}</p>}</div></details><div className="guide-navigation"><button className="text-button" disabled={index===0} onClick={()=>enter(index-1)}><ArrowLeft size={13}/>上一节</button><button className="text-button" onClick={()=>enter(index)}><RotateCcw size={13}/>重练</button></div></div>
+    <div className="guide-details-row"><details className="guide-explanation" open={scene.mode==='welcome'||scene.mode==='finish'}><summary><BookOpen size={14}/>本步讲解与规则 {scene.preparation&&<small>含教学预设</small>}</summary><div><p>{scene.body}</p><p className="guide-tip">{scene.tip}</p>{scene.preparation&&<p className="guide-preparation"><Compass size={14}/>{scene.preparation}</p>}</div></details><div className="guide-navigation"><button className="text-button" disabled={index===0} onClick={()=>enter(index-1)}><ArrowLeft size={13}/>上一步</button><button className="text-button" onClick={()=>enter(index)}><RotateCcw size={13}/>重练</button></div></div>
     {error&&<p className="guide-error" role="alert">{error}</p>}
     <GameTable key={table} g={g} send={send} busy={busy} onHome={onExit} guide={{action:!busy&&move?.actor===0?move.action:undefined,instruction:done?'本步已完成。先关闭弹窗，再在教学栏点击「下一步」。':task}}/>
   </section>;

@@ -16,7 +16,7 @@ export function buildPairedTutorialGuide():GuideScene[]{
  const scenes:GuideScene[]=[];
  const add=(scene:Omit<GuideScene,'game'>)=>{scenes.push({...scene,game:structuredClone(g)});for(const m of scene.moves)g=guideMove(g,m)};
  stage(0,1,1);stock([{wood:1}, {}, {},{wood:6,brick:1},{},{}]);
- add({chapter:'01 配对回合',title:'会玩基础版，只学这几处不同',body:'直接来到六人实战棋桌：开局落子已完成，主玩家也已掷骰。地图扩大到 30 块、2 片沙漠，仍只有 1 个强盗；资源每类 24 张，发展卡 34 张。建造费用、弃牌门槛和 10 分获胜不变。',task:'先看棋盘上方的 Ⅰ / Ⅱ 标记。你是主玩家，星野是额外行动者。',tip:'这是差异教学；不会重复基础建造、掷骰或所有发展卡的用法。',preparation:'六位玩家已完成初始建筑，本次生产已结算；教学手牌和骰点固定。',mode:'welcome',moves:[],result:''});
+ add({chapter:'01 配对回合',title:'5–6 人版：配对回合与额外行动',body:'直接来到六人实战棋桌：开局落子已完成，主玩家也已掷骰。地图扩大到 30 块、2 片沙漠，仍只有 1 个强盗；资源每类 24 张，发展卡 34 张。建造费用、弃牌门槛和 10 分获胜不变。',task:'先看棋盘上方的 Ⅰ / Ⅱ 标记。你是主玩家，星野是额外行动者。',tip:'这是差异教学；不会重复基础建造、掷骰或所有发展卡的用法。',preparation:'六位玩家已完成初始建筑，本次生产已结算；教学手牌和骰点固定。',mode:'welcome',moves:[],result:''});
  add({chapter:'01 配对回合',title:'结束后，先给第 3 位朋友行动',body:'你完成主行动后，先轮到顺序往后数第 3 位的星野：你 → 海风 → 松林 → 星野。此时主回合还没有传给海风。',task:'点击「结束回合」，观察 Ⅱ 标记亮起；星野不用再掷骰。',tip:'六个人不是同时建造。只有当前亮起标记的玩家可以行动。',mode:'npc',moves:[move(0,{type:'end'})],result:'现在由星野进行额外行动。他没有掷骰，也没有再次生产。'});
  add({chapter:'01 配对回合',title:'朋友兑换、修路，再交回主顺序',body:'星野用银行或港口兑换后修一条路，再结束额外行动。随后主标记从你传给海风，额外标记从星野传给麦浪。',task:'观察星野完成兑换、修路；接着海风进入掷骰阶段。',tip:'额外行动可以海运交易、建造、买发展卡和使用 1 张旧行动卡；不能与任何朋友交易。',mode:'npc',moves:[move(3,{type:'bank',give:{wood:tradeRate(g,3,'wood')},want:{ore:1}}),move(3,{type:'road',at:legalRoads(g,3)[0]}),move(3,{type:'end'})],result:'海风接过主回合，需要掷骰；他的配对玩家变为麦浪。'});
  stage(3,1,7);stock([{wood:4,wool:1,grain:1,ore:1},{},{},{},{},{}]);
@@ -24,9 +24,9 @@ export function buildPairedTutorialGuide():GuideScene[]{
  const rate=tradeRate(g,0,'wood');
  add({chapter:'02 亲自额外行动',title:'朋友交易暂停，海运兑换继续',body:'打开真实交易窗口：与朋友交易的页签仍显示，但此阶段不能点。银行与自己已拥有的港口仍按正常比例工作。',task:`点击「交易」，用 ${rate} 木材换 1 矿石，再确认兑换。`,tip:'其他玩家在你的额外行动期间也不能向你报价；不能绕过限制通过对方发起交易。',mode:'bank',moves:[move(0,{type:'bank',give:{wood:rate},want:{ore:1}})],result:'兑换成功。这个限制只针对玩家之间的交易。'});
  top('knight');
- add({chapter:'02 亲自额外行动',title:'额外行动也能买发展卡',body:'支付正常费用购买一张发展卡。教学固定为骑士；它在这次额外行动仍算“新购”，不能立即使用。',task:'购买「发展卡」，查看骑士卡面，再收入手牌。',tip:'额外行动与主行动分别算使用时机：这次买到的卡，下次自己的主行动就可以用。',preparation:'教学牌序：下一张固定为骑士；其余对局状态保持。',mode:'buy',moves:[move(0,{type:'development'})],result:'骑士已入手，当前仍不能打出。下一次自己的主行动即可使用。'});
+ add({chapter:'02 亲自额外行动',title:'额外行动也能买发展卡',body:'支付正常费用购买一张发展卡。教学固定为骑士；它在这次额外行动仍算“新购”，不能立即使用。',task:'购买「发展卡」，查看骑士卡面，再查看手牌。',tip:'额外行动与主行动分别算使用时机：这次买到的卡，下次自己的主行动就可以用。',preparation:'教学牌序：下一张固定为骑士；其余对局状态保持。',mode:'buy',moves:[move(0,{type:'development'})],result:'骑士已入手，当前仍不能打出。下一次自己的主行动即可使用。'});
  add({chapter:'02 亲自额外行动',title:'你的额外行动结束，谁接着掷骰？',body:'答案是星野后面的麦浪。额外行动不会改变原本主回合的顺序。麦浪、潮汐完成各自配对回合后，你才接到主标记。',task:'点击「结束额外行动」，观看两组配对轮换，直到你的主行动开始。',tip:'主顺序一直是：你 → 海风 → 松林 → 星野 → 麦浪 → 潮汐。额外行动只是插在相邻主回合之间。',mode:'npc',moves:[move(0,{type:'end'}),move(4,{type:'roll'},[1,1]),move(4,{type:'end'}),move(1,{type:'end'}),move(5,{type:'roll'},[1,1]),move(5,{type:'end'}),move(2,{type:'end'})],result:'你拿到主标记。现在可以先使用刚才买到的骑士，再正常掷骰。'});
- add({chapter:'03 用卡与获胜',title:'同一张新卡，跨到主行动就能用',body:'这张骑士是在你的额外行动买到的，现在已进入你的下一次主行动，因此可以使用。反过来，主行动买的卡，也可以在你下一次额外行动使用。',task:'打开「发展卡」手牌，选择骑士并确认使用。',tip:'每次主行动和每次额外行动，各最多使用 1 张行动发展卡；同一阶段新买的卡仍不能立即用。',mode:'knight',moves:[move(0,{type:'play-dev',cardId:'guide-old-knight'})],result:'骑士成功打出，证明不必再等一整轮主回合。'});
+ add({chapter:'03 用卡与获胜',title:'同一张新卡，跨到主行动就能用',body:'这张骑士是在你的额外行动买到的，现在已进入你的下一次主行动，因此可以使用。反过来，主行动买的卡，也可以在你下一次额外行动使用。',task:'打开「发展卡」手牌，选择骑士并确认使用。',tip:'每次主行动和每次额外行动，各最多使用 1 张行动发展卡；同一阶段新买的卡仍不能立即用。',mode:'knight',moves:[move(0,{type:'play-dev',cardId:'guide-old-knight'})],result:'骑士已经打出。主行动和额外行动分别计算卡牌使用时机。'});
  const target=g.board.tiles.find(t=>t.id!==g.robber&&t.vertices.every(v=>!g.buildings[v]||g.buildings[v].owner===0))!;
  add({chapter:'03 用卡与获胜',title:'卡牌效果照旧，不会跳过主回合掷骰',body:'这次选一个没有对手建筑的地块移动强盗。骑士效果完成后，界面回到主回合的掷骰阶段；基础版的处理方式完全保留。',task:'点击红圈地块完成骑士效果，确认右上角重新出现「掷骰子」。',tip:'在额外行动使用骑士，效果完成后则回到额外行动，不会多获得一次掷骰。',mode:'robber',moves:[move(0,{type:'robber',at:target.id})],result:'回到正常主回合的掷骰阶段。卡牌效果与基础版相同，改变的是可用时机。'});
  stage(3,2,20);stock([{wool:1,grain:1,ore:1},{},{},{},{},{}]);

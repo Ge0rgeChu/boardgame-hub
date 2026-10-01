@@ -2,6 +2,22 @@
 
 A no-login board-game collection for friends. The hall includes **WORLD TOUR**, an original-map Monopoly / Go to Jail adaptation for 2–6 players, and **ISLE**, CATAN for 3–4 players and the 5–6 player paired-turn extension. Existing ISLE invitation links and saved rooms remain compatible.
 
+## Print edition
+
+The September 30 revision covers the hall, both entries and lobbies, actual game tables, hands/cards, trades, discard and target forms, results, tutorials and manuals. `app/tabletop.css` styles the hall and entries; `app/playing-print.css` carries the shared paper-and-ink playing surfaces. Game geometry, default board views, probabilities, rule behavior, storage and audio preferences are unchanged. The CATAN hall-return control is now inside its header. Both tutorials have a save-and-exit control.
+
+Four original built-in image_gen assets are integrated as 1200 × 800 WebP: `world-print.webp` and `isle-print.webp` for the hall/entries, `terrain-print.webp` for all six terrain types and resource hands, and `development-print.webp` for the five development cards and their back. The atlas cell order, resource distinctions, number tokens, geometry and interaction targets are preserved. Originals and exact prompts are kept in `../outputs/print-art/`. Functional icons remain vector: bricks use a brick wall, wool a spool, and all 31 World Tour card effects have dedicated Lucide symbols shared by the hand, card dialog and manual.
+
+Typography is now self-hosted Noto Serif SC for titles/card names and Noto Sans SC for body text, controls and stable-width figures. Shared tokens replace the previous mixture of system Songti/YaHei, Georgia and monospace families across both games. Four variable WOFF2 subsets total about 0.74 MB and load by Unicode range with visible fallback text. No runtime font CDN request or player installation is needed. `public/fonts/README.md` records official sources, OFL licenses and the regeneration command for future Chinese-copy additions; player names/chat outside the interface subset use system fallbacks.
+
+Visual references: [WS Game Company's printed bookshelf games](https://www.wsgamecompany.com/products/monopoly-vintage-bookshelf-edition) informed the restrained type/border treatment; [Josh W. Comeau's shadow article](https://www.joshwcomeau.com/css/designing-shadows/) informed consistent, shallow elevations. No reference photographs or third-party CSS were copied into the site. The existing favicon geometry now uses the paper/ink/vermilion palette; social-preview metadata is unchanged.
+
+Copy review removes ornamental headings and unexplained English card labels, corrects the tutorial's trade directions to the current give/receive display, explains automatic timeout discard accurately, and replaces “mature cards” phrasing with when cards are usable. World manuals now explain an empty search and offer to clear filters. Discard card buttons expose selected state, and debt text explicitly says when cash is sufficient. Card effects, quantities and rule exceptions are retained.
+
+Validation: all 87 existing rule/tutorial tests passed (51 ISLE, 18 classic World, 18 Go to Jail), as did TypeScript and production build. Browser checks covered desktop and 390px layouts, actual placement, development cards, production dice, robber/discard, resource trade, World movement cards/building, responses, discard, mortgage/debt and scoring; both manuals and local room creation/recovery were also checked. Mobile resource counters use three columns. Pale inherited labels and dice totals were corrected for paper backgrounds. These are representative UI checks, not a new exhaustive traversal of every lesson or multiplayer load test.
+
+Preview from this checkout: `node scripts/run-framework.mjs dev --port 4317`. The former 5174 port currently returns Windows EACCES; 4317 works. Keep the migrated local D1 state; do not reapply its schema.
+
 ## World Tour: landing development and Go to Jail cards
 
 New rooms use a versioned adaptation of Monopoly and the physical Go to Jail expansion. Existing unversioned rooms continue with the classic engine. The original forty-space world map and all classic property prices, building costs and rent schedules remain. Everyone starts with 1500 and two usable normal cards; there are 32 normal and 12 super cards, representing all 31 effects.
@@ -48,9 +64,9 @@ An unofficial, original-art web implementation of CATAN's 3–4 player base game
 
 Create a room with a nickname, share its invitation link, and have friends join from their own browsers. Everyone marks themselves ready; the host starts with at least three players. The interactive tutorial is available from the home screen.
 
-The guest seat is bound to an HttpOnly browser cookie. Refreshing or returning in the same browser restores it. Clearing browser data, switching browsers, or using another device does not transfer that seat. Rooms have no turn timeout or automatic replacement player; keep the original browser available during a game.
+The guest seat is bound to an HttpOnly browser cookie. Refreshing or returning in the same browser restores it. Clearing browser data, switching browsers, or using another device does not transfer that seat. Hosts can enable a turn clock and set separate deadlines for required choices. Expiration completes required actions and ends the turn; it does not create a replacement player. Keep the original browser available during a game.
 
-The guided voyage has 30 steps across five chapters, with two scripted friends. It uses the same rule engine as online play, fixes dice and selected teaching setups, and covers setup, shared production, building, cities, offers/counteroffers, harbors, secret purchases, old/new cards, sevens, multiple discards, robbery, blocked production, bank shortages, both awards, and victory. Players can resume a lesson or revisit a chapter. Knight and victory-point cards are practiced; all five card types have illustrated instructions in the searchable ten-chapter manual.
+The base tutorial has 30 steps across five chapters, with two scripted friends. It uses the same rule engine as online play, fixes dice and selected teaching setups, and covers setup, shared production, building, cities, offers/counteroffers, harbors, development-card purchases, old/new cards, sevens, multiple discards, robbery, blocked production, bank shortages, both awards, and victory. Players can resume a lesson or revisit a chapter. Knight and victory-point cards are practiced; all five card types have illustrated instructions in the searchable eleven-chapter manual. The separate eleven-step expansion tutorial teaches the differences for players who already know the base game.
 
 The tutorial renders the actual multiplayer table, including every legal board location, building toolbar, private hand, offers, chat and real trade/card/discard dialogs. Red rings indicate the current target; other actions give a hint without changing the scenario. Discards remain freely selectable. Scripted friends automatically place pieces, roll, build, trade and end turns, with simulated table chat. Harbor sails use resource colors, icons, names and ratios; clicking a harbor explains its exchange and highlights its coastal endpoints. The robber has a distinct marker and blocked-terrain overlay with a readable dice token.
 
@@ -64,7 +80,7 @@ ISLE gameplay defaults to a larger readable canvas, with larger number tokens, h
 
 Random 19-tile board with separated 6/8 tokens, nine harbors, forward/reverse setup, finite resource bank and pieces, production, seven/discard/robber/steal, player and maritime trade, every base development card, longest road, largest army, and victory at ten points on the player's turn. Trading and building may be interleaved. The bank's remaining cards are displayed as a digital convenience.
 
-This release has no expansions, spectator mode, public matchmaking, or solo AI opponent. Tutorial resources and dice are explicitly scripted teaching examples. Artwork is original; this is not an official CATAN product.
+The 5–6 player paired-turn extension is included. Spectator mode, public matchmaking and solo AI opponents are not included. Tutorial resources and dice are explicitly scripted teaching examples. Artwork is original; this is not an official CATAN product.
 
 Rules references: [official rules](https://www.catan.com/understand-catan/game-rules), [base rules and almanac](https://www.catan.com/sites/default/files/2021-06/catan_base_rules_2020_200707.pdf), and [official FAQ](https://www.catan.com/faq/basegame).
 

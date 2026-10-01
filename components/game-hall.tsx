@@ -1,6 +1,48 @@
 'use client';
 import {useEffect,useState} from 'react';
-import {ArrowRight,Compass,Globe2,Hexagon,Users,ArrowLeft,Gamepad2} from 'lucide-react';
+import {BookOpen,Dices,Users} from 'lucide-react';
 import Isle from './isle';
 import WorldApp from './world/app';
-export default function GameHall(){const [selected,setSelected]=useState<'world'|'isle'|null>(null),[ready,setReady]=useState(false);useEffect(()=>{const p=new URL(location.href).searchParams,game=p.get('game'),room=p.get('room');setSelected(game==='world'||room?.startsWith('W')&&room.length===9?'world':game==='isle'||room?'isle':null);setReady(true);},[]);function choose(game:'world'|'isle'|null){const u=new URL(location.href);u.searchParams.delete('room');if(game)u.searchParams.set('game',game);else u.searchParams.delete('game');history.replaceState(null,'',u);setSelected(game);window.scrollTo(0,0);}if(!ready)return <div className="loading-room">正在打开棋桌…</div>;if(selected==='world')return <WorldApp onExit={()=>choose(null)}/>;if(selected==='isle')return <><div className="hall-isle-return"><button onClick={()=>choose(null)}><ArrowLeft size={13}/>桌游大厅</button></div><Isle/></>;return <main className="game-hall"><header className="hall-header"><div className="hall-brand"><span><Hexagon size={22}/></span><h1>棋牌室</h1></div><span className="hall-online"><i/>无需登录，随时开局</span></header><section className="hall-games"><article className="hall-game world"><button className="hall-art" onClick={()=>choose('world')} aria-label="进入大富翁世界巡游"><img src="/world-city.webp" alt="大富翁世界巡游的微缩城市与海洋"/><div className="hall-art-title"><Globe2 size={23}/><span>WORLD<br/><b>TOUR</b></span></div></button><div className="hall-game-body"><div><span className="hall-game-category">谈判 · 经营 · 运气</span><h2>大富翁 <small>世界巡游</small></h2><p>踩地升级、收租交易，搭配 31 种道具牌。</p></div><div className="hall-game-bottom"><span><Users size={14}/>2–6 人</span><button onClick={()=>choose('world')}>进入游戏<ArrowRight size={18}/></button></div></div></article><article className="hall-game isle"><button className="hall-art" onClick={()=>choose('isle')} aria-label="进入海屿棋局"><img src="/terrain-atlas.webp" className="hall-isle-art" alt="海屿棋局的森林、麦田与山脉"/><div className="hall-isle-hexes" aria-hidden="true">{[0,1,2,3,4,5,6].map((x)=><i key={x} style={{'--hex':x} as React.CSSProperties}/>)}</div><div className="hall-art-title"><Compass size={23}/><span>THE<br/><b>ISLE</b></span></div></button><div className="hall-game-body"><div><span className="hall-game-category">建造 · 交易 · 策略</span><h2>海屿棋局 <small>CATAN 基础与扩展</small></h2><p>收集资源、建造道路与村庄，率先获得 10 分。</p></div><div className="hall-game-bottom"><span><Users size={14}/>3–6 人</span><button onClick={()=>choose('isle')}>进入游戏<ArrowRight size={18}/></button></div></div></article></section><footer className="hall-footer"><span><Gamepad2 size={17}/>实战教学 · 玩法手册</span><p>免安装 · 好友房间 · 刷新续局</p></footer></main>;}
+
+const GAMES = [
+  {id:'world' as const, title:'大富翁', edition:'世界巡游', players:'2–6 人', image:'/world-print.webp', alt:'世界巡游的城市与港口', description:'买地收租，和朋友谈一笔交易。踩中自己的地产可以升级，道具牌让局势随时变化。', detail:'含 31 种道具牌'},
+  {id:'isle' as const, title:'卡坦岛', edition:'海屿棋局', players:'3–6 人', image:'/isle-print.webp', alt:'卡坦岛的森林、麦田与海岸', description:'用手里的资源交换所需，修路、建村庄。选好落脚点，率先拿到 10 分。', detail:'基础版 / 5–6 人扩展'},
+];
+
+export default function GameHall(){
+  const [selected,setSelected]=useState<'world'|'isle'|null>(null),[ready,setReady]=useState(false);
+  useEffect(()=>{
+    const p=new URL(location.href).searchParams,game=p.get('game'),room=p.get('room');
+    setSelected(game==='world'||room?.startsWith('W')&&room.length===9?'world':game==='isle'||room?'isle':null);
+    setReady(true);
+  },[]);
+  function choose(game:'world'|'isle'|null){
+    const u=new URL(location.href);u.searchParams.delete('room');
+    if(game)u.searchParams.set('game',game);else u.searchParams.delete('game');
+    history.replaceState(null,'',u);setSelected(game);window.scrollTo(0,0);
+  }
+  if(!ready)return <div className="loading-room">正在打开棋牌室…</div>;
+  if(selected==='world')return <WorldApp onExit={()=>choose(null)}/>;
+  if(selected==='isle')return <Isle onExit={()=>choose(null)}/>;
+  return <main className="game-hall print-hall">
+    <header className="hall-header">
+      <div className="hall-brand"><span aria-hidden="true"><Dices size={25}/></span><h1>棋牌室</h1></div>
+      <p className="hall-access">无需注册 · 凭房间码加入</p>
+    </header>
+    <div className="hall-section-heading"><h2>选择游戏</h2><span><BookOpen size={16}/>两款均有实战教学</span></div>
+    <section className="hall-games" aria-label="选择桌游">
+      {GAMES.map((game,index)=><article className={`hall-game ${game.id}`} key={game.id}>
+        <button className="hall-art" onClick={()=>choose(game.id)} aria-label={`进入${game.title}`}>
+          <img src={game.image} alt={game.alt} width={1200} height={800} fetchPriority={index===0?'high':'auto'}/>
+        </button>
+        <div className="hall-game-body">
+          <div className="hall-game-label"><span>{game.edition}</span><span><Users size={15}/>{game.players}</span></div>
+          <h2>{game.title}</h2>
+          <p>{game.description}</p>
+          <div className="hall-game-bottom"><span>{game.detail}</span><button onClick={()=>choose(game.id)}>进入游戏</button></div>
+        </div>
+      </article>)}
+    </section>
+    <footer className="hall-footer"><p>创建房间后，把邀请链接发给朋友。</p><span>非官方桌游改编 · 原创美术</span></footer>
+  </main>;
+}

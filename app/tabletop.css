@@ -1,0 +1,224 @@
+/* Print edition: paper for choosing a game, quiet ink surfaces at the table. */
+:root {
+  --table-ink: #213840;
+  --table-paper: #f4f3ee;
+  --table-red: #b83b29;
+  --table-rule: #bac0b9;
+  --table-serif: "Table Serif", "Noto Serif CJK SC", "Source Han Serif SC", "Songti SC", SimSun, serif;
+  --table-shadow: 0 1px 2px #172e3214, 0 7px 18px #172e3210;
+}
+body {font-family: var(--table-ui);}
+button, a, input, select { -webkit-tap-highlight-color: transparent; }
+button:hover:not(:disabled) {filter: none;}
+.print-hall {
+  min-height: 100svh;
+  max-width: none;
+  padding: 0 max(28px, calc((100vw - 1200px) / 2));
+  background: var(--table-paper);
+  color: var(--table-ink);
+  color-scheme: light;
+}
+.print-hall .hall-header {height: 104px; margin-bottom: 0; border-bottom: 2px solid var(--table-ink); justify-content: space-between;}
+.print-hall .hall-brand {gap: 14px;}
+.print-hall .hall-brand > span {width: 42px;height: 42px;border: 1px solid var(--table-red);background: none;color: var(--table-red);border-radius: 4px;transform: none;}
+.print-hall .hall-brand h1 {margin: 0;font: 700 30px var(--table-serif);letter-spacing: .12em;}
+.print-hall .hall-header .hall-access {display: block;margin: 0;font-size: .875rem;color: #526169;}
+.hall-section-heading {display: flex;align-items: center;justify-content: space-between;padding: 30px 0 22px;gap: 18px;}
+.hall-section-heading h2 {font-size: 1rem;font-weight: 600;margin: 0;}
+.hall-section-heading > span {display: flex;align-items: center;gap: 8px;font-size: .875rem;color: #59686b;}
+.print-hall .hall-games {grid-template-columns: 1fr 1fr;gap: 32px;}
+.print-hall .hall-game {border: 0;border-radius: 0;background: none;box-shadow: none;overflow: visible;}
+.print-hall .hall-game:hover {transform: none;}
+.print-hall .hall-art {height: auto;aspect-ratio: 3 / 2;background: #e5e5d9;border-radius: 3px;box-shadow: var(--table-shadow);}
+.print-hall .hall-art:after {display: none;}
+.print-hall .hall-art > img {display: block;filter: none;transform: none;object-fit: cover;}
+.print-hall .hall-art:hover > img {transform: scale(1.025);}
+.print-hall .hall-game-body {padding: 22px 0 0;}
+.hall-game-label {display: flex;justify-content: space-between;align-items: center;gap: 14px;color: #5a6868;font-size: .875rem;}
+.hall-game-label > span:last-child {display: flex;align-items: center;gap: 7px;}
+.print-hall .hall-game h2 {font: 700 clamp(30px, 3vw, 40px)/1.4 var(--table-serif);letter-spacing: .04em;margin: 9px 0 12px;}
+.print-hall .hall-game p {font-size: 1rem;line-height: 1.85;color: #4c5d62;max-width: 31em;min-height: 3.7em;}
+.print-hall .hall-game-bottom {border-top: 1px solid var(--table-rule);padding: 18px 0 0;margin-top: 22px;}
+.print-hall .hall-game-bottom > span {font-size: .875rem;color: #4c5d62;}
+.print-hall .hall-game .hall-game-bottom > button {font-size: 1rem;font-weight: 600;background: var(--table-ink);color: #fffdf5;border: 1px solid var(--table-ink);border-radius: 4px;padding: 12px 25px;min-height: 48px;}
+.print-hall .hall-game-bottom > button:hover {background: var(--table-red);border-color: var(--table-red);}
+.print-hall .hall-footer {margin-top: 35px;padding: 22px 0 28px;border-top: 1px solid var(--table-rule);color: #526169;gap: 16px;}
+.print-hall .hall-footer p {margin: 0;font-size: .875rem;}
+.print-hall .hall-footer > span {font-size: .75rem;}
+.print-hall :is(button,a):focus-visible {outline: 3px solid var(--table-red);outline-offset: 5px;}
+
+/* The two entries share a layout; their actual boards keep their own identities. */
+.isle-app:not(.in-game), .world-app.at-entry {background: var(--table-paper);color: var(--table-ink);color-scheme: light;}
+.isle-app:not(.in-game) > .ocean-backdrop {display: none;}
+.topbar, .world-header {min-height: 82px;height: auto;padding: 18px 4%;border-bottom: 1px solid #a0b5b040;gap: 20px;}
+.wordmark, .world-header .world-brand {font: 600 25px var(--table-serif);letter-spacing: .05em;gap: 12px;}
+.wordmark span, .world-brand > span {font: 400 .875rem/1.5 var(--table-ui);letter-spacing: 0;margin-left: 2px;padding-left: 14px;}
+.world-brand strong {font: inherit;letter-spacing: inherit;}
+.top-actions, .world-header > div {align-items: center;gap: 20px;}
+.top-actions button, .world-header > div button {font-size: .875rem;min-height: 44px;gap: 7px;}
+.isle-app:not(.in-game) .topbar, .world-app.at-entry .world-header {background: var(--table-paper);backdrop-filter: none;border-color: var(--table-rule);}
+.isle-app:not(.in-game) .topbar :is(button,.wordmark span,.sound-setting),
+.world-app.at-entry .world-header :is(button,.world-brand > span) {color: var(--table-ink);}
+.isle-app:not(.in-game) .wordmark svg, .world-app.at-entry .world-brand > svg {color: var(--table-red);}
+.welcome, .world-welcome {max-width: 1400px;margin: 0 auto;padding: 55px 4% 40px;gap: 6%;min-height: calc(100svh - 180px);grid-template-columns: minmax(280px,.8fr) minmax(0,1.2fr);}
+.welcome-copy, .world-welcome-copy {min-width: 0;}
+.world-welcome-copy {grid-row: 1;grid-column: 1;}
+.world-welcome-art {grid-row: 1;grid-column: 2;width: 100%;min-width: 0;height: auto;aspect-ratio: 3 / 2;max-height: none;transform: none;border-radius: 3px;box-shadow: var(--table-shadow);overflow: hidden;}
+.world-welcome-art > img {width: 100%;height: 100%;object-fit: cover;filter: none;}
+.world-welcome-art:after {display: none;}
+.welcome .eyebrow, .world-welcome .world-eyebrow {font-size: .875rem;line-height: 1.6;color: #5a6868;letter-spacing: .08em;margin-bottom: 20px;}
+.welcome h1, .world-welcome h1 {font: 700 clamp(42px,5vw,64px)/1.35 var(--table-serif);color: var(--table-ink);margin: 0 0 22px;letter-spacing: .06em;}
+.welcome .intro, .world-welcome-copy > p {font-size: 1rem;line-height: 1.9;color: #4c5d62;max-width: 26em;margin: 0 0 28px;}
+.start-actions, .world-welcome-buttons {max-width: 360px;gap: 12px;}
+.welcome .primary, .world-welcome .primary {background: var(--table-ink);color: #fffdf5;justify-content: center;gap: 10px;box-shadow: none;}
+.welcome .secondary, .world-welcome .secondary {color: var(--table-ink);border-color: #a8b1ad;background: transparent;justify-content: center;}
+.primary, .secondary {border-radius: 5px;min-height: 48px;line-height: 1.5;}
+.welcome .primary:hover, .world-welcome .primary:hover {background: var(--table-red);}
+.tutorial-link, .world-learn {border-top: 1px solid var(--table-rule);color: var(--table-ink);padding: 16px 0 6px;font-size: 1rem;gap: 12px;}
+.tutorial-link b, .world-learn b {font-size: .8125rem;color: #526169;font-weight: 400;line-height: 1.7;margin-top: 5px;}
+.expansion-tutorial-link {border-top: 0;padding-top: 6px;}
+.welcome .resume-button, .world-welcome .resume-button {color: var(--table-ink);border-color: #c3c8c0;background: #e6e8df;line-height: 1.6;font-size: .875rem;flex-wrap: wrap;}
+.welcome .resume-button span, .world-welcome .resume-button span {color: #526169;font-size: .8125rem;}
+.game-facts, .world-facts {margin-top: 26px;font-size: .875rem;color: #526169;letter-spacing: 0;}
+.welcome .island-stage {background: #193d48;box-shadow: var(--table-shadow);border: 1px solid #214651;border-radius: 4px;padding: 20px 8px 10px;overflow: hidden;}
+.board-kicker {letter-spacing: 0;font-size: .8125rem;color: #c2d3d1;line-height: 1.6;gap: 12px;padding-inline: 15px;}
+.home-footer, .world-footer {font-size: .75rem;line-height: 1.8;letter-spacing: 0;}
+.home-footer {color: #526169;border-top: 1px solid var(--table-rule);}
+.home-footer button {font-size: .75rem;line-height: 1.8;}
+.world-app.at-entry .world-footer {color: #526169;}
+.isle-app:not(.in-game) :is(button,a):focus-visible, .world-app.at-entry :is(button,a):focus-visible {outline-color: var(--table-red);}
+
+/* At the table: reduce ornamental framing and give actionable text more room. */
+.in-game.isle-app {background: #142f38;}
+.in-game .ocean-backdrop {background: #163844;}
+.in-game .ocean-light {background: none;}
+.in-game .ocean-waves {opacity: .055;}
+.in-game .ocean-vignette {background: none;}
+.world-app.at-table {background: #18392f;}
+.compact, .text-button, .entry-form > label {font-size: .875rem;}
+.isle-dialog {background: #18363f;border: 1px solid #647e81;border-radius: 8px!important;box-shadow: 0 3px 8px #0003,0 24px 65px #0005;}
+.isle-dialog [data-slot=dialog-title] {font: 600 1.5rem/1.5 var(--table-serif);}
+.isle-dialog [data-slot=dialog-description] {font-size: .875rem;line-height: 1.8;color: #c4d0ce;}
+.entry-form input, .entry-form select {font-size: 1rem;min-height: 48px;border-radius: 5px;}
+.entry-form input::placeholder {font-size: .875rem;}
+.entry-form .code-input {font-family: var(--table-code);font-size: 1.375rem;}
+.small-note, .setup-options {font-size: .8125rem;line-height: 1.8;color: #bdccc5;}
+.room-lobby .lobby-panel h1, .world-lobby-panel h1 {font: 600 2.25rem/1.5 var(--table-serif);margin-top: 20px;}
+.world-lobby-art {border-radius: 4px;overflow: hidden;}
+.world-lobby-art img {filter: none;}
+.world-lobby-art:after {display: none;}
+.world-field, .world-token-picker button span, .world-seats > div > span {font-size: .875rem;}
+.invite-card, .seat, .player-card {border-radius: 5px;}
+.invite-card > span, .invite-card p, .seat > div > span {font-size: .8125rem;line-height: 1.65;}
+.turn-owner small, .phase-pill, .waiting-text, .hand-heading small {font-size: .8125rem;line-height: 1.6;}
+.build-button {border-radius: 4px;}
+.build-button > span:first-child {font-size: .875rem;}
+.build-button small {font-size: .75rem;}
+.journal h3, .chat-panel h3, .offers h3 {font-size: .875rem;letter-spacing: 0;font-weight: 600;}
+.journal p, .chat-messages p {font-size: .8125rem;line-height: 1.8;color: #b1c6bd;}
+.chat-panel input, .chat-panel input::placeholder {font-size: .875rem;}
+.world-action-panel {border-radius: 5px;box-shadow: none;}
+.world-action-panel .world-panel-label, .world-action-panel .world-panel-label > span {font-size: .75rem;letter-spacing: 0;}
+.world-table .world-action-panel p {font-size: .875rem;line-height: 1.85;}
+.world-table .world-action-panel .compact {font-size: .875rem;min-height: 44px;}
+.world-table .world-section-heading > span, .world-table .world-section-heading > div > span {font-size: .75rem;letter-spacing: 0;}
+.world-table .world-asset-list > button strong {font-size: .875rem;}
+.world-table .world-asset-list small {font-size: .75rem;line-height: 1.6;}
+.world-table .world-deed dl > div {font-size: .875rem;line-height: 1.6;}
+.world-table .world-deed-note {font-size: .8125rem!important;}
+.world-table .world-bottom h3 {font-size: .875rem;letter-spacing: 0;}
+.world-table .world-bottom li, .world-chat {font-size: .8125rem;line-height: 1.8;}
+.world-table .world-bottom li {color: #b7c6b5;}
+.world-table .world-bottom input, .world-check {font-size: .875rem;}
+.world-view-controls button, .world-view-controls output {font-size: .8125rem;}
+.jail-hand-card {flex-basis: 224px;border-radius: 5px;}
+.jail-card {border-radius: 5px;box-shadow: var(--table-shadow);background: #efe9d9;}
+.jail-card:before {border-radius: 2px;}
+.jail-card p {font-size: .875rem!important;line-height: 1.8!important;}
+.jail-card header, .jail-card footer, .jail-card-en {font-size: .75rem;line-height: 1.6;}
+.jail-card header > small {font-size: .75rem;}
+.jail-card-art {background: none;box-shadow: none;border-radius: 4px;border-color: #a7a58e;}
+.jail-hand-card:hover {transform: translateY(-4px);}
+.dev-card-copy h3 {font-size: 1.125rem;}
+.dev-card-copy p {font-size: .875rem;line-height: 1.8;}
+.dev-card-english {font-size: .75rem;letter-spacing: .06em;}
+
+/* Instruction pages use book-sized type; tutorial targets stay red. */
+.rulebook-page {background: var(--table-paper);color: var(--table-ink);font-size: 1rem;line-height: 1.9;}
+.book-chapter-title h2 {font-family: var(--table-serif);}
+.book-chapters > button {font-size: .875rem;min-height: 44px;}
+.book-search input, .book-search input::placeholder {font-size: .875rem;}
+.book-nav-title small, .book-facts > span, .book-resources span, .book-resources small, .book-cost-table small {font-size: .75rem;line-height: 1.6;}
+.book-example > b {font-size: .8125rem;letter-spacing: 0;}
+.world-manual > nav {flex-wrap: wrap;}
+.world-manual > nav button {font-size: .875rem;min-height: 44px;}
+.world-manual p {font-size: 1rem;line-height: 1.9;}
+.world-manual > section > span, .world-manual footer {font-size: .75rem;letter-spacing: 0;}
+.world-manual h3 {font-family: var(--table-serif);}
+.jail-manual-intro {font-size: .875rem;line-height: 1.9;}
+.jail-rules-index a {font-size: .8125rem;line-height: 1.7;padding: 7px 10px;}
+.guide-topline, .guide-chapters button, .world-guide-chapters button {font-size: .875rem;letter-spacing: 0;}
+.guide-topline small, .guide-step-number small, .world-guide-number small {font-size: .75rem;}
+.guide-coach, .world-guide-coach {border-radius: 5px;box-shadow: none;}
+.guide-coach h1, .world-guide-coach h1 {font-size: 1.25rem;line-height: 1.6;}
+.guide-coach p, .world-guide-coach p {font-size: 1rem;line-height: 1.8;}
+.guide-explanation, .world-guide-details {font-size: .875rem;line-height: 1.85;}
+.guide-navigation button, .world-guide-nav button, .guide-locate {font-size: .8125rem;min-height: 40px;}
+@media (max-width: 700px) {
+  .print-hall {padding: 0 22px;}
+  .print-hall .hall-header {height: 86px;gap: 16px;}
+  .print-hall .hall-brand h1 {font-size: 26px;white-space: nowrap;}
+  .print-hall .hall-header .hall-access {font-size: .75rem;max-width: 9em;line-height: 1.7;text-align: right;}
+  .print-hall .hall-games {grid-template-columns: 1fr;gap: 36px;}
+  .hall-section-heading {padding: 24px 0 18px;}
+  .hall-section-heading > span {font-size: .75rem;}
+  .print-hall .hall-game p {min-height: 0;}
+  .print-hall .hall-game-body {padding-top: 18px;}
+  .print-hall .hall-game-bottom {flex-wrap: nowrap;gap: 10px;}
+  .print-hall .hall-game .hall-game-bottom > button {width: auto;margin-top: 0;padding: 11px 20px;flex-shrink: 0;}
+  .print-hall .hall-game-bottom > span {font-size: .8125rem;}
+  .print-hall .hall-footer {align-items: flex-start;flex-direction: column;margin-top: 32px;gap: 10px;}
+}
+@media (max-width: 900px) {
+  .topbar, .world-header {padding: 14px 22px;flex-wrap: wrap;gap: 10px;}
+  .top-actions, .world-header > div {gap: 15px;}
+  .wordmark span {display: none;}
+  .welcome, .world-welcome {padding: 35px 22px;gap: 32px;grid-template-columns: 1fr 1fr;align-items: center;}
+  .world-welcome-art {min-height: 340px;aspect-ratio: auto;}
+  .welcome .island-stage {padding: 14px 0 4px;}
+  .board-kicker {font-size: .75rem;padding-inline: 12px;}
+}
+@media (max-width: 650px) {
+  .topbar, .world-header {padding: 12px 18px;}
+  .wordmark, .world-header .world-brand {font-size: 23px;}
+  .top-actions {gap: 12px;}
+  .top-actions button span, .world-header > div button span {display: inline;font-size: .8125rem;}
+  .top-actions button svg {display: none;}
+  .top-actions .sound-setting svg {width: 16px;}
+  .sound-setting {gap: 6px;}
+  .top-actions, .world-header > div {justify-content: space-between;}
+  .welcome, .world-welcome {display: flex;flex-direction: column;align-items: stretch;padding: 30px 22px 22px;gap: 28px;}
+  .welcome h1, .world-welcome h1 {font-size: 42px;margin-bottom: 15px;}
+  .welcome .eyebrow, .world-welcome .world-eyebrow {margin-bottom: 12px;}
+  .start-actions, .world-welcome-buttons {max-width: none;}
+  .world-welcome-copy {order: 0;}
+  .world-welcome-art {order: 1;min-height: 0;aspect-ratio: 3 / 2;width: 100%;}
+  .welcome .island-stage {width: 100%;}
+  .game-facts, .world-facts {margin-top: 20px;font-size: .8125rem;}
+  .home-footer {padding: 18px 22px;align-items: flex-start;gap: 8px;}
+  .world-footer {padding: 18px 22px;}
+  .guide-topline {flex-wrap: wrap;gap: 8px;}
+  .guide-coach p, .world-guide-coach p {font-size: .875rem;}
+  .world-guide-chapters button {font-size: .8125rem;}
+  .world-guide-coach {position: static;}
+  .rulebook-page {padding: 22px 18px;font-size: 1rem;}
+  .book-chapters > button {font-size: .8125rem;}
+  .jail-hand-card {flex-basis: 216px;}
+  .jail-card-editor .jail-card p {font-size: .875rem!important;}
+  .jail-card-editor select {font-size: .875rem;}
+  .world-table .world-section-heading {flex-wrap: wrap;gap: 8px;}
+}
+@media (prefers-reduced-motion: reduce) {
+  .print-hall .hall-art > img {transition: none;}
+  .print-hall .hall-art:hover > img {transform: none;}
+}

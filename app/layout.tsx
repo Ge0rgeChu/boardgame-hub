@@ -6,6 +6,10 @@ import "./world.css";
 import "./paper-board.css";
 import "./jail.css";
 import "./isle-upgrades.css";
+import "./tabletop.css";
+import "./playing-print.css"; // Shared game surfaces
+import "./font-faces.css";
+import "./typography.css";
 
 export const metadata: Metadata = {
   title: "棋牌室 · 大富翁与卡坦岛",

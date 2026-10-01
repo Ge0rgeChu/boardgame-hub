@@ -1,0 +1,34 @@
+/* Two shared families: print titles, clear interface text and stable figures. */
+:root {
+  --table-ui: "Table Sans", "Noto Sans CJK SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+  --table-serif: "Table Serif", "Noto Serif CJK SC", "Source Han Serif SC", "Songti SC", SimSun, serif;
+  --table-code: "Table Sans", "Noto Sans CJK SC", "Microsoft YaHei", sans-serif;
+}
+body {font-family:var(--table-ui);font-weight:400;font-kerning:normal;}
+button,input,select,textarea {font-family:var(--table-ui);}
+.primary,.secondary,.text-button {font-weight:600;}
+.print-hall .hall-brand h1,.print-hall .hall-game h2,.welcome h1,.world-welcome h1 {font-weight:650;}
+.wordmark,.world-header .world-brand {font-family:var(--table-serif);font-weight:650;}
+.wordmark span,.world-brand>span {font-family:var(--table-ui);font-weight:400;letter-spacing:.02em;}
+.book-chapter-title h2,.book-section h3,.world-manual h3,.dev-card-copy h3,.jail-card h3 {font-weight:650;}
+.book-nav-title {font-family:var(--table-ui);font-size:14px;font-weight:600;color:var(--table-ink);letter-spacing:.03em;}
+.book-nav-title small,.book-chapter-title>span,.book-pagination>span {font-family:var(--table-ui);font-size:12px;color:var(--print-muted);letter-spacing:.04em;}
+.guide-step-number small,.world-guide-number small {font-family:var(--table-ui);font-size:12px;}
+.guide-coach h1,.world-guide-coach h1 {font-weight:600;letter-spacing:.01em;}
+.book-section p,.world-rules p,.world-rules li,.world-manual p,.dev-card-copy p {letter-spacing:.015em;}
+.number-token text {font-family:var(--table-serif);font-weight:700;}
+.paper-board .world-tile strong,.paper-board .world-tile small,.paper-corner-name,.paper-board-title>span {font-family:var(--table-ui);}
+.paper-board-title h2,.paper-board-imprint strong {font-family:var(--table-serif);}
+.resource-card>strong,.player-score,.world-price strong,.world-current-rent>strong,
+.world-player div>span,.dice-readout,.dice-total,.world-dice>span,.counter output,
+.isle-turn-clock,.isle-discard-totals,.isle-discard-cards b,.jail-score-table,
+.world-money-input,.world-banknote-grid,.world-deed table,.isle-score-grid {
+  font-family:var(--table-ui);
+  font-variant-numeric:lining-nums tabular-nums;
+}
+.resource-card>strong,.world-price strong {font-weight:650;letter-spacing:-.025em;}
+.guide-step-number,.world-guide-number {font-family:var(--table-serif);font-variant-numeric:lining-nums tabular-nums;}
+.entry-form .code-input,.code-input,.invite-card>button,.world-invite strong,.room-code,.resume-button span {
+  font-family:var(--table-code);font-variant-numeric:lining-nums tabular-nums;
+  font-weight:600;letter-spacing:.14em;
+}
