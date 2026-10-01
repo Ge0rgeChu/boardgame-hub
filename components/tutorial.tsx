@@ -3,7 +3,7 @@ import {useState,useEffect,useRef} from 'react';
 import {ArrowRight,ArrowLeft,BookOpen,Check,Compass,Flag,RotateCcw} from 'lucide-react';
 import {toast} from 'sonner';
 import {Progress} from './ui/progress';
-import {projectGame,type Game,type Action} from '@/lib/game';
+import {projectGame,type Game,type Action,type GameView} from '@/lib/game';
 import {buildTutorialGuide,guideMove,applyGuideAction,type GuideScene,type GuideMove} from '@/lib/tutorial-guide';
 import GameTable from './game-table';
 import {buildPairedTutorialGuide} from '@/lib/paired-guide';
@@ -42,7 +42,7 @@ function friendSays(move:GuideMove,g:Game){
   if(a==='end')return '我的回合结束，换下一位。';
   return '';
 }
-export default function Tutorial({onExit,variant='base'}:{onExit:()=>void;variant?:'base'|'paired'}){
+export default function Tutorial({onExit,variant='base',onAudioState}:{onExit:()=>void;variant?:'base'|'paired';onAudioState?:(g:GameView|null,blocked?:boolean)=>void}){
   const SAVE_KEY=variant==='paired'?'isle-paired-guide-v1':'isle-guided-voyage-v3';
   const [scenes]=useState(variant==='paired'?buildPairedTutorialGuide:buildTutorialGuide);
   const [session,setSession]=useState<Session>(()=>({game:structuredClone(scenes[0].game),index:0,at:0,done:false,table:0}));
@@ -109,6 +109,6 @@ export default function Tutorial({onExit,variant='base'}:{onExit:()=>void;varian
     </div>
     <div className="guide-details-row"><details className="guide-explanation" open={scene.mode==='welcome'||scene.mode==='finish'}><summary><BookOpen size={14}/>本步讲解与规则 {scene.preparation&&<small>含教学预设</small>}</summary><div><p>{scene.body}</p><p className="guide-tip">{scene.tip}</p>{scene.preparation&&<p className="guide-preparation"><Compass size={14}/>{scene.preparation}</p>}</div></details><div className="guide-navigation"><button className="text-button" disabled={index===0} onClick={()=>enter(index-1)}><ArrowLeft size={13}/>上一步</button><button className="text-button" onClick={()=>enter(index)}><RotateCcw size={13}/>重练</button></div></div>
     {error&&<p className="guide-error" role="alert">{error}</p>}
-    <GameTable key={table} g={g} send={send} busy={busy} onHome={onExit} guide={{action:!busy&&move?.actor===0?move.action:undefined,instruction:done?'本步已完成。先关闭弹窗，再在教学栏点击「下一步」。':task}}/>
+    <GameTable onAudioState={onAudioState} key={table} g={g} send={send} busy={busy} onHome={onExit} guide={{action:!busy&&move?.actor===0?move.action:undefined,instruction:done?'本步已完成。先关闭弹窗，再在教学栏点击「下一步」。':task}}/>
   </section>;
 }

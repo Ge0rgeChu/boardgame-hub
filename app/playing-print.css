@@ -63,10 +63,32 @@
 .build-button > small {font-size:12px;color:var(--print-muted);}
 .build-button.selected {border-color:var(--table-red);background:#fff7df;}
 .build-button .cost-units {opacity:1;}
+.build-button .cost-chips {column-gap:12px;row-gap:4px;}
+.build-button .cost-item {gap:5px;}
+.build-button .cost-units {gap:2px;}
+.build-button .cost-units>span {flex:none;margin:0;background:transparent;}
+.build-button .cost-units svg {width:13px;height:13px;}
+.build-button .cost-units [data-satisfied=false] {opacity:.7;}
+.build-button .cost-item b {font-size:12px;font-variant-numeric:tabular-nums;}
 .build-button .cost-units span {filter:none;}
 .build-button .cost-units [data-satisfied=true],.rulebook-page .cost-units [data-satisfied=true] {filter:brightness(.72);}
 .build-button .cost-chips b {color:#536352;}
 .build-button .cost-met b {color:#31513b;}
+.top-actions .sound-setting {gap:8px;min-height:32px;cursor:pointer;}
+.top-actions .sound-setting [data-slot=switch] {width:42px;height:24px;min-height:24px;transition:background-color .25s,border-color .25s,box-shadow .25s;}
+.top-actions .sound-setting [data-slot=switch-thumb] {width:18px;height:18px;translate:0 0;transform:translateX(2px);box-shadow:0 1px 3px #132c3659;transition:transform .3s cubic-bezier(.22,1,.36,1),background-color .2s;}
+.top-actions .sound-setting [data-slot=switch-thumb][data-state=checked] {translate:0 0;transform:translateX(20px);background:#fff5d9;}
+.top-actions .sound-setting [data-slot=switch]:focus-visible {outline:2px solid #fff0c9;outline-offset:3px;}
+.top-actions .sound-setting .sound-speaker {display:block;flex:none;overflow:visible;transition:color .25s;}
+.sound-setting[data-enabled=true] .sound-speaker {color:#efd08a;}
+.sound-wave {transform-origin:12px 12px;transition:opacity .2s,transform .25s;}
+.sound-setting[data-enabled=false] .sound-wave {opacity:0;transform:scale(.65);}
+.sound-setting[data-enabled=true] .sound-wave {animation:sound-wave-in .55s ease-out both;}
+.sound-setting[data-enabled=true] .sound-wave-far {animation-delay:.09s;}
+.sound-muted-mark {opacity:0;transition:opacity .2s;}
+.sound-setting[data-enabled=false] .sound-muted-mark {opacity:1;}
+@keyframes sound-wave-in {from{opacity:0;transform:scale(.65)}to{opacity:1;transform:scale(1)}}
+@media(prefers-reduced-motion:reduce){.sound-setting *, .top-actions .sound-setting [data-slot=switch-thumb] {animation:none!important;transition:none!important;}}
 .trade-button {background:var(--table-ink);color:#fffdf3;border:0;border-radius:3px;font-size:14px;}
 .table-sidebar {border:0;padding:16px;background:#f0f0e8;color:var(--table-ink);border-radius:4px;align-self:start;}
 .sidebar-title {color:var(--table-ink);font-size:14px;font-weight:650;}

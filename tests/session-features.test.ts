@@ -6,12 +6,36 @@ import {applyTimedAction,advanceExpiredGame,syncClock} from '../lib/turn-clock';
 import {rollDice,uniformIndex,secureRandom} from '../lib/random';
 import {validClockSettings} from '../lib/clock-settings';
 import {offerRecipients} from '../lib/table-insights';
-import {turnCueKey,discardCueKey} from '../lib/audio-cues';
+import {turnCueKey,discardCueKey,attentionCueKey,tableAudioCue} from '../lib/audio-cues';
 function lobby(){const g=createGame('TIMETEST',createPlayer('a','A'),3,seeded(7));for(let i=1;i<3;i++){const p=createPlayer(String(i),String(i),i);p.ready=true;g.players.push(p)}g.turnSeconds=120;g.stepSeconds=30;return g}
 function act(g:Game,a:Action,now=1000,p=g.current){return applyTimedAction(g,g.players[p].id,a,now,seeded(22))}
 function setup(){let g=act(lobby(),{type:'start'});while(g.phase.startsWith('setup'))g=act(g,g.phase==='setup-settlement'?{type:'settlement',at:legalSettlements(g,g.current,true)[0]}:{type:'road',at:legalRoads(g,g.current,g.setupVertex)[0]});return g}
 function invariant(g:Game){for(const r of RESOURCES){assert.equal(g.bank[r]+g.players.reduce((s,p)=>s+p.hand[r],0),19);assert.ok(g.bank[r]>=0);for(const p of g.players)assert.ok(p.hand[r]>=0)}}
 function stock(g:Game,p:number,r:'wood'|'ore',n:number){g.bank[r]-=n;g.players[p].hand[r]+=n}
+test('personal alerts override turn sounds and wait for the dice reveal',()=>{
+ const g=setup(),self=projectGame(g,g.players[0].id),other=projectGame(g,g.players[1].id);
+ assert.equal(tableAudioCue(self)?.cue,'own');assert.equal(tableAudioCue(other)?.cue,'turn');
+ const discard={...other,phase:'discard' as const,pendingDiscards:{1:4,2:5}};
+ assert.equal(tableAudioCue(discard)?.cue,'attention');assert.equal(tableAudioCue(discard,true),null);
+ assert.deepEqual(tableAudioCue(discard),tableAudioCue({...discard,revision:99,pendingDiscards:{1:4}}));
+ assert.equal(attentionCueKey({...discard,pendingDiscards:{2:5}}),'');
+ assert.equal(tableAudioCue({...self,phase:'finished'}) ,null);
+ assert.equal(tableAudioCue(null),null);
+});
+test('robber, theft, free-road and setup prompts only alert the responsible player',()=>{
+ let g=setup();g.players[0].dev.push({id:'audio-knight',kind:'knight',bought:0});
+ g=act(g,{type:'play-dev',cardId:'audio-knight'});
+ const beforeRoll=projectGame(g,g.players[0].id);
+ assert.equal(tableAudioCue(beforeRoll)?.cue,'attention');
+ assert.equal(attentionCueKey(projectGame(g,g.players[1].id)),'');
+ assert.notEqual(attentionCueKey(beforeRoll),attentionCueKey({...beforeRoll,rolled:true}));
+ assert.notEqual(attentionCueKey(beforeRoll),attentionCueKey({...beforeRoll,phase:'steal'}));
+ const roads={...beforeRoll,phase:'free-roads' as const,freeRoads:2};
+ assert.notEqual(attentionCueKey(roads),attentionCueKey({...roads,freeRoads:1}));
+ const opening=act(lobby(),{type:'start'});
+ const placed=act(opening,{type:'settlement',at:legalSettlements(opening,opening.current,true)[0]});
+ assert.equal(tableAudioCue(projectGame(placed,placed.players[placed.current].id))?.cue,'attention');
+});
 test('dice has all 36 ordered outcomes and the exact triangular sum distribution',()=>{const sums=Array(13).fill(0);for(let a=0;a<6;a++)for(let b=0;b<6;b++){let i=0;const d=rollDice(()=>[(a+.5)/6,(b+.5)/6][i++]);assert.deepEqual(d,[a+1,b+1]);sums[d[0]+d[1]]++}assert.deepEqual(sums.slice(2),[1,2,3,4,5,6,5,4,3,2,1]);let draws=0;assert.equal(uniformIndex(6,()=>[4294967295,4294967292,17][draws++]),5);assert.equal(draws,3);assert.throws(()=>uniformIndex(0));assert.deepEqual(shuffled([1,2,3,4],seeded(1)).sort(),[1,2,3,4])});
 test('production cryptographic dice empirical audit and exact finite deck composition',()=>{const n=180000,counts=Array(13).fill(0),pairs=Array(36).fill(0);for(let i=0;i<n;i++){const [a,b]=rollDice();counts[a+b]++;pairs[(a-1)*6+b-1]++}const z=counts.slice(2).map((v,i)=>{const p=(6-Math.abs(i-5))/36;return (v-n*p)/Math.sqrt(n*p*(1-p))});assert.ok(z.every(v=>Math.abs(v)<7),JSON.stringify({counts,z}));assert.ok(pairs.every(v=>Math.abs(v-n/36)<7*Math.sqrt(n/36*35/36)));const g=createGame('DECKTEST',createPlayer('a','A'));assert.deepEqual(Object.fromEntries(['knight','vp','roads','plenty','monopoly'].map(k=>[k,g.deck.filter(c=>c===k).length])),{knight:14,vp:5,roads:2,plenty:2,monopoly:2});assert.ok(secureRandom()>=0&&secureRandom()<1);console.log('CRYPTO_AUDIT',JSON.stringify({n,sums:counts.slice(2),maxAbsZ:Math.max(...z.map(Math.abs))}))});
 test('host-only valid lobby settings reset readiness; legacy games stay untimed',()=>{let g=lobby();assert.throws(()=>act(g,{type:'configure-clock',turnSeconds:90,stepSeconds:45},1000,1));for(const n of [-1,1,29,901,NaN,1.2])assert.equal(validClockSettings(n,60),false);assert.equal(validClockSettings(0,60),true);assert.equal(validClockSettings(90,0),false);g=act(g,{type:'configure-clock',turnSeconds:90,stepSeconds:45});assert.ok(g.players.every(p=>!p.ready));assert.equal(g.turnSeconds,90);delete g.turnSeconds;g.phase='roll';assert.equal(advanceExpiredGame(g,999999),g)});
