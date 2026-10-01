@@ -51,7 +51,12 @@ function applyGameAction(original:Game,actor:string,a:Action,random=secureRandom
    return next;
  }
  if(g.phase==='lobby'){
-   if(a.type==='configure-clock'){requireRule(actor===g.host,'只有房主可以修改计时。');requireRule(validClockSettings(a.turnSeconds,a.stepSeconds),'回合时长须为 30–900 秒（或不限时），特殊操作须为 30–180 秒。');g.turnSeconds=a.turnSeconds;g.stepSeconds=a.stepSeconds;g.players.forEach(x=>x.ready=false);return g}
+   if(a.type==='configure-clock'){
+    requireRule(actor===g.host,'只有房主可以修改计时。');requireRule(validClockSettings(a.turnSeconds,a.stepSeconds),'回合时长须为 30–900 秒（或不限时），特殊操作须为 30–180 秒。');
+    if((g.turnSeconds??0)===a.turnSeconds&&(g.stepSeconds??60)===a.stepSeconds)return g;
+    g.turnSeconds=a.turnSeconds;g.stepSeconds=a.stepSeconds;g.players.forEach(x=>x.ready=false);
+    addLog(g,`${me.name} 将房间计时改为${g.turnSeconds?`每回合 ${g.turnSeconds} 秒，特殊操作 ${g.stepSeconds} 秒`:'不限时'}，请重新准备。`);return g;
+   }
    if(a.type==='ready'){me.ready=!!a.ready;return g}
    if(a.type==='leave'||a.type==='kick'){const id=a.type==='leave'?actor:a.playerId;requireRule(a.type==='leave'||g.host===actor,'只有房主可以移除玩家。');requireRule(id!==g.host||a.type==='leave','不能移除自己。');g.players=g.players.filter(x=>x.id!==id);if(g.host===actor)g.host=g.players[0]?.id||'';return g}
    requireRule(a.type==='start'&&g.host===actor,'等待房主开始游戏。');requireRule(g.players.length>=(g.capacity>4?5:3)&&g.players.length<=g.capacity,g.capacity>4?'扩展版需要 5–6 位玩家。':'基础版需要 3–4 位玩家。');requireRule(g.players.every(x=>x.id===g.host||x.ready),'还有朋友没有准备好。');

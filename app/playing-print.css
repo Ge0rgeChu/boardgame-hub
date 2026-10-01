@@ -121,6 +121,11 @@
 .table-sidebar .offer>strong,.table-sidebar .offer>strong small {color:var(--table-ink)!important;}
 .table-sidebar .isle-offer-responses,.table-sidebar .isle-offer-responses b,.table-sidebar .isle-offer-responses span,.table-sidebar .isle-offer-responses small {color:var(--print-muted);}
 .table-sidebar .isle-reject-button {color:#873b2a;border-color:#c4a78d;background:#f3e8d8;}
+.table-sidebar .accept-button {color:#fffdf4;background:#285548;border-color:#1f463b;font-size:14px;font-weight:600;min-height:44px;}
+.table-sidebar .accept-button:hover:not(:disabled) {background:#356959;filter:none;}
+.table-sidebar .accept-button:disabled {color:#4e5d52;background:#dfe4dc;border-color:#a5b2a4;opacity:1;}
+.table-sidebar .accept-button:focus-visible {outline-color:#963f2e;}
+.table-sidebar .isle-offer-actions button {margin-top:0;white-space:nowrap;font-size:14px;}
 .table-sidebar .offer .text-button {color:#933e2b;}
 .paired-turn {background:#254650;border-color:#607b81;border-radius:3px;}
 .paired-turn-roles strong {font-size:14px;}
@@ -214,6 +219,14 @@
 .lobby-panel .isle-clock-settings,.lobby-panel .isle-time-inputs label {color:var(--table-ink);background:#e6eadf;border-color:#c0caba;}
 .lobby-panel .isle-clock-settings p,.lobby-panel .isle-time-inputs span,.lobby-panel .isle-lobby-clock small {color:var(--print-muted);font-size:13px;}
 .lobby-panel input,.world-lobby-panel select {background:#fffdf5;color:var(--table-ink);border-color:#b5c1af;}
+.isle-clock-summary {display:flex;flex-direction:column;gap:6px;margin-bottom:12px;padding:12px;background:#e6eadf;border:1px solid #b9c5b3;border-radius:3px;line-height:1.6;}
+.isle-clock-summary strong,.isle-clock-summary span {color:var(--table-ink);font-size:14px;}
+.isle-clock-save-state {display:flex;align-items:center;flex-wrap:wrap;gap:8px 14px;margin:10px 0;color:#285548;font-size:14px;}
+.isle-clock-save-state>span {display:flex;align-items:center;gap:6px;line-height:1.7;}
+.isle-clock-save-state.pending {color:#8b432b;}
+.isle-clock-save-state .secondary {width:auto;min-height:40px;}
+.isle-clock-save-state .text-button {min-height:40px;color:#8b432b;}
+.lobby-panel .isle-clock-start-note {color:#8b432b;}
 .world-token-picker button {background:#e9ecdf;border-color:#c1cab7;color:var(--table-ink);border-radius:3px;}
 .world-token-picker button.selected {border-color:#385c50;background:#d8e2cd;}
 .world-seats>div {background:#e8eddf;border-color:#bfccb6;color:var(--table-ink);border-radius:3px;}

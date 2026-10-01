@@ -18,6 +18,21 @@ function write(g:Game){assert.equal(g.code,code);assert.ok(g.players.some(p=>p.n
 const clientFor=(g:Game,p:number)=>clients[g.players[p].name==='Session API QA'?0:Number(g.players[p].name.slice(-1))];
 async function action(c:Client,a:unknown,requestId=crypto.randomUUID(),revision=read().revision){return post(c,{operation:'action',code,requestId,revision,action:a})}
 assert.equal((await action(clients[1],{type:'configure-clock',turnSeconds:60,stepSeconds:30})).status,400);
+await action(clients[1],{type:'ready',ready:true});await action(clients[2],{type:'ready',ready:true});
+const oldRevision=read().revision;
+await action(clients[1],{type:'ready',ready:false});
+const staleSettings=await action(clients[0],{type:'configure-clock',turnSeconds:75,stepSeconds:45},crypto.randomUUID(),oldRevision);
+assert.equal(staleSettings.status,409);assert.equal(staleSettings.game.turnSeconds,90);
+const settingsId=crypto.randomUUID(),settingsRevision=read().revision;
+const savedSettings=await Promise.all([0,1].map(()=>action(clients[0],{type:'configure-clock',turnSeconds:75,stepSeconds:45},settingsId,settingsRevision)));
+assert.ok(savedSettings.every(r=>r.status===200));assert.equal(read().revision,settingsRevision+1);
+for(const c of clients){const v=(await get(c,code,oldRevision)).game;assert.equal(v.turnSeconds,75);assert.equal(v.stepSeconds,45);assert.ok(v.players.every((p:any)=>!p.ready));}
+assert.equal((await post(clients[2],{operation:'join',code,name:'QA 2'})).game.turnSeconds,75);
+await action(clients[1],{type:'ready',ready:true});await action(clients[2],{type:'ready',ready:true});
+await action(clients[0],{type:'configure-clock',turnSeconds:75,stepSeconds:45});
+assert.ok(read().players.filter(p=>p.id!==read().host).every(p=>p.ready));
+await action(clients[0],{type:'configure-clock',turnSeconds:0,stepSeconds:45});
+assert.equal((await get(clients[1],code)).game.turnSeconds,0);assert.ok(read().players.every(p=>!p.ready));
 assert.equal((await action(clients[0],{type:'configure-clock',turnSeconds:60,stepSeconds:30})).status,200);
 let g=read();g.players.forEach(p=>p.ready=true);g=applyAction(g,g.host,{type:'start'},seeded(33));while(g.phase.startsWith('setup'))g=applyAction(g,g.players[g.current].id,g.phase==='setup-settlement'?{type:'settlement',at:legalSettlements(g,g.current,true)[0]}:{type:'road',at:legalRoads(g,g.current,g.setupVertex)[0]},seeded(1));g.phase='main';g.rolled=true;g=syncClock(g,g,Date.now());g.clock!.deadline=Date.now()-1000;write(g);
 const rev=g.revision;assert.equal((await get({cookie:''},code)).status,401);assert.equal(read().revision,rev);
@@ -27,4 +42,4 @@ g=read();g.phase='main';g.clock!.deadline=Date.now()+60000;g.offers=[];for(const
 const sender=clientFor(g,g.current),recipientIndex=(g.current+1)%3,recipient=clientFor(g,recipientIndex);let r=await action(sender,{type:'offer',give:{wood:1},want:{ore:1}});assert.equal(r.status,200);const offerId=r.game.offers[0].id,id=crypto.randomUUID(),revision=read().revision;
 const duplicate=await Promise.all([action(recipient,{type:'reject',offerId},id,revision),action(recipient,{type:'reject',offerId},id,revision)]);assert.ok(duplicate.every(x=>x.status===200));assert.equal(read().revision,revision+1);assert.deepEqual(read().offers[0].rejected,[recipientIndex]);assert.equal((await get(sender,code)).game.offers[0].rejected.length,1);assert.equal((await action(recipient,{type:'accept',offerId})).status,400);
 g=read();g.phase='discard';g.offers=[];g.players[0].hand.wood+=3;g.bank.wood-=3;g.pendingDiscards={0:Math.floor(g.players[0].hand.wood/2)+2};g.pendingDiscards[0]=Math.floor(RESOURCES.reduce((s,r)=>s+g.players[0].hand[r],0)/2);g.clock={key:'discard',startedAt:Date.now()-31000,deadline:Date.now()-1,durationMs:30000,remainingMs:20000,ending:false};g.resumePhase='main';write(g);const held=RESOURCES.reduce((s,r)=>s+g.players[0].hand[r],0),needed=g.pendingDiscards[0];await Promise.all(clients.map(c=>get(c,code)));assert.equal(read().phase,'robber');assert.equal(read().revision,g.revision+1);assert.equal(RESOURCES.reduce((s,r)=>s+read().players[0].hand[r],0),held-needed);
-db.close();console.log(JSON.stringify({ok:true,code,checks:['host-only clock configuration','unauthorized polling cannot advance','three concurrent observers advance once','since polling sees timeout','late manual action rejected with refreshed state','concurrent duplicate rejection stored once','sender sees rejection','rejected offer cannot be accepted','concurrent auto discard executes once']}));
+db.close();console.log(JSON.stringify({ok:true,code,checks:['host-only clock configuration','stale settings rejected with current lobby','duplicate settings stored once','all guests receive saved time and readiness reset','reconnect keeps settings','unchanged settings preserve readiness','unlimited setting synchronizes','unauthorized polling cannot advance','three concurrent observers advance once','since polling sees timeout','late manual action rejected with refreshed state','concurrent duplicate rejection stored once','sender sees rejection','rejected offer cannot be accepted','concurrent auto discard executes once']}));

@@ -1,6 +1,6 @@
 'use client';
 import {useEffect,useRef,useState} from 'react';
-import {Clock3,Timer} from 'lucide-react';
+import {Check,Clock3,LoaderCircle,Timer} from 'lucide-react';
 import {Switch} from './ui/switch';
 import {Progress} from './ui/progress';
 import type {Action,GameView} from '@/lib/game';
@@ -9,11 +9,41 @@ import {validClockSettings} from '@/lib/clock-settings';
 export function ClockFields({turn,step,onTurn,onStep,disabled=false}:{turn:number;step:number;onTurn:(n:number)=>void;onStep:(n:number)=>void;disabled?:boolean}){
  return <div className="isle-clock-settings"><label className="isle-clock-toggle"><span><Timer size={18}/>回合计时</span><Switch aria-label="回合计时" checked={turn!==0} disabled={disabled} onCheckedChange={on=>onTurn(on?120:0)}/></label>{turn!==0?<><div className="isle-time-inputs"><label>每回合<input aria-label="每回合秒数" type="number" min={30} max={900} step={1} value={turn>0?turn:''} disabled={disabled} onChange={e=>onTurn(Number(e.target.value)||-1)}/><span>秒 · 30–900</span></label><label>特殊操作<input aria-label="特殊操作秒数" type="number" min={30} max={180} step={1} value={step||''} disabled={disabled} onChange={e=>onStep(Number(e.target.value))}/><span>秒 · 30–180</span></label></div><p>弃牌、强盗与免费道路单独计时；掷骰动画不占用操作时间。超时自动完成必要操作。开局每组村庄和道路使用一回合时长。</p></>:<p>不限时，由玩家主动结束回合。</p>}</div>;
 }
-export function LobbyClock({g,send,busy}:{g:GameView;send:(a:Action)=>Promise<boolean>;busy:boolean}){
- const [turn,setTurn]=useState(g.turnSeconds),[step,setStep]=useState(g.stepSeconds);const host=g.players[g.self].id===g.host;
- useEffect(()=>{setTurn(g.turnSeconds);setStep(g.stepSeconds)},[g.turnSeconds,g.stepSeconds]);
- const changed=turn!==g.turnSeconds||step!==g.stepSeconds;
- return <section className="isle-lobby-clock"><ClockFields turn={turn} step={step} onTurn={setTurn} onStep={setStep} disabled={!host||busy}/>{host&&changed&&<><button className="secondary compact" disabled={busy||!validClockSettings(turn,step)} onClick={()=>send({type:'configure-clock',turnSeconds:turn,stepSeconds:step})}>保存计时设置</button><small>保存后朋友需要重新准备。</small></>}{!host&&<small>由房主在开局前设置。</small>}</section>;
+export function useLobbyClock(g:GameView,send:(a:Action)=>Promise<boolean>,busy:boolean){
+ const host=g.players[g.self].id===g.host;
+ const [draft,setDraft]=useState<{turn:number;step:number}|null>(null),[saving,setSaving]=useState(false),[failed,setFailed]=useState(false);
+ const sendRef=useRef(send);sendRef.current=send;
+ const turn=host&&draft?draft.turn:g.turnSeconds,step=host&&draft?draft.step:g.stepSeconds;
+ const changed=turn!==g.turnSeconds||step!==g.stepSeconds,valid=validClockSettings(turn,step);
+ useEffect(()=>{setDraft(null);setFailed(false)},[g.code,g.host]);
+ useEffect(()=>{if(draft&&!changed){setDraft(null);setFailed(false)}},[draft,changed]);
+ useEffect(()=>{
+  if(!host||!changed||!valid||busy||saving||failed)return;
+  // Keep incomplete typing local; only confirmed server values count as saved.
+  const timer=setTimeout(async()=>{
+   setSaving(true);
+   try{if(!await sendRef.current({type:'configure-clock',turnSeconds:turn,stepSeconds:step}))setFailed(true)}
+   catch{setFailed(true)}finally{setSaving(false)}
+  },700);
+  return()=>clearTimeout(timer);
+ },[host,changed,valid,busy,saving,failed,turn,step]);
+ function edit(next:{turn:number;step:number}){setDraft(next);setFailed(false)}
+ return {host,turn,step,valid,saving,failed,pending:host&&(changed||saving),
+  onTurn:(n:number)=>edit({turn:n,step}),onStep:(n:number)=>edit({turn,step:n}),
+  retry:()=>setFailed(false),reset:()=>{setDraft(null);setFailed(false)}};
+}
+export function LobbyClock({g,state,busy}:{g:GameView;state:ReturnType<typeof useLobbyClock>;busy:boolean}){
+ const {host,turn,step,valid,saving,failed,pending,onTurn,onStep,retry,reset}=state;
+ return <section className="isle-lobby-clock" aria-label="房间计时设置">
+  <div className="isle-clock-summary" aria-live="polite"><strong>本房间计时</strong><span>{g.turnSeconds?`每回合 ${g.turnSeconds} 秒 · 特殊操作 ${g.stepSeconds} 秒`:'不限时'}</span></div>
+  {host?<><ClockFields turn={turn} step={step} onTurn={onTurn} onStep={onStep} disabled={busy||saving}/>
+   <div className={'isle-clock-save-state'+(pending?' pending':'')} role="status">
+    {pending?<><span>{!valid?'请输入有效时间，尚未保存。':failed?'保存失败，朋友仍使用上方的房间计时。':<><LoaderCircle size={16} className="spinner"/>正在保存到房间…</>}</span>
+     {failed&&valid&&<button className="secondary compact" disabled={busy||saving} onClick={retry}>重试保存</button>}
+     <button className="text-button" disabled={busy||saving} onClick={reset}>撤销修改</button></>:<span><Check size={16}/>已保存到房间</span>}
+   </div><small>修改后自动保存并同步给所有玩家，朋友需要重新准备。</small>
+  </>:<small>房主修改后会自动同步。计时变更后，请重新准备。</small>}
+ </section>;
 }
 export function TurnClock({g}:{g:GameView}){
  const [now,setNow]=useState(g.serverNow),base=useRef({server:g.serverNow,local:0});

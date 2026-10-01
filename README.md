@@ -116,6 +116,8 @@ The ISLE suite now includes 29 checks, with rematch authorization/reset/readines
 
 ### ISLE timed play and responses
 
+Lobby timer edits now save automatically after valid input, with a server-confirmed summary shared by all seats. Pending, invalid or failed edits block the host's Start button; failures retain the draft for retry or cancellation. Settings writes retry bounded lobby revision conflicts caused by joining/readiness changes. Changed settings reset readiness; submitting unchanged values does not. The accept-trade button uses a dark green/ivory palette and a legible disabled state on the paper surface.
+
 New rooms default to 120-second turns and 60-second mandatory steps. Hosts can choose 30–900 seconds or unlimited, with separate 30–180-second discard/robber/free-road deadlines before starting. Server timestamps and compare-and-swap writes govern expiry; polling advances one expired phase at a time. Regular time pauses during mandatory steps and roll presentations. Expired regular turns finish after required actions; expired mandatory steps complete legally and resume the remaining turn. Offline rooms advance on the next authenticated request, without simulating hours of absent turns. Legacy rooms and tutorials remain untimed.
 
 Recipients can reject an offer once, exposing only names/counts to the table; rejection neither moves resources nor reveals hands. Discard selection displays owned, selected and retained counts. Production randomness uses cryptographic uint32 draws with rejection sampling, avoiding integer bucket bias; development cards are shuffled once and drawn without replacement. Tutorial randomness remains injected and scripted.

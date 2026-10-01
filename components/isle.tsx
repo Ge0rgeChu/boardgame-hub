@@ -14,6 +14,7 @@ import {type GameView,type Action} from '@/lib/game';
 import GameTable,{Lobby} from './game-table';
 import Tutorial from './tutorial';
 import {Modal,Rules} from './game-panels';
+class RoomRequestError extends Error{constructor(message:string,public status:number,public game?:GameView){super(message)}}
 export default function Isle({onExit}:{onExit:()=>void}){
  const [g,setG]=useState<GameView|null>(null),[modal,setModal]=useState(''),[tutorial,setTutorial]=useState<false|'base'|'paired'>(false),[name,setName]=useState(''),[code,setCode]=useState(''),[capacity,setCapacity]=useState('4'),[turnSeconds,setTurnSeconds]=useState(120),[stepSeconds,setStepSeconds]=useState(60),[busy,setBusy]=useState(false),[error,setError]=useState(''),[online,setOnline]=useState(true),[lastRoom,setLastRoom]=useState(''),[sound,setSound]=useState(true),[loading,setLoading]=useState(true);
  const gameRef=useRef<GameView|null>(null),busyRef=useRef(false),soundRef=useRef(true),roomRef=useRef('');
@@ -22,8 +23,26 @@ export default function Isle({onExit}:{onExit:()=>void}){
  async function getRoom(room:string,initial=false){try{const res=await fetch(`/api/game?code=${encodeURIComponent(room)}`,{cache:'no-store',signal:AbortSignal.timeout(10000)});const data=await res.json() as {game:GameView;error:string;left?:boolean};if(res.ok){updateGame(data.game);setOnline(true);setModal('');return true}if(initial){setCode(room);setModal('join');if(res.status!==401)setError(data.error)}else toast.error(data.error);return false}catch{setOnline(false);if(initial){setCode(room);setModal('join');setError('暂时连不上棋桌，可以稍后重试。')}return false}}
  useEffect(()=>{let active=true;try{setName(localStorage.getItem('isle-name')||'');setLastRoom(localStorage.getItem('isle-last-room')||'');const savedSound=localStorage.getItem('isle-sound')!=='false';setSound(savedSound);soundRef.current=savedSound}catch{}const room=new URL(location.href).searchParams.get('room');if(room)getRoom(room,true).finally(()=>active&&setLoading(false));else setLoading(false);return()=>{active=false}},[]);
  useEffect(()=>{const room=g?.code;if(!room)return;let stopped=false,timer:ReturnType<typeof setTimeout>;const controller=new AbortController();const poll=async()=>{if(stopped)return;try{const res=await fetch(`/api/game?code=${room}&since=${gameRef.current?.revision??-1}`,{cache:'no-store',signal:AbortSignal.any([controller.signal,AbortSignal.timeout(10000)])});if(stopped)return;if(res.status===204)setOnline(true);else{const data=await res.json() as {game:GameView;error:string;left?:boolean};if(res.ok){if(roomRef.current===room)updateGame(data.game);setOnline(true)}else if(res.status===401){gameRef.current=null;roomRef.current='';setG(null);setError(data.error);setCode(room);setModal('join');return}else setOnline(false)}}catch{if(!stopped)setOnline(false)}finally{if(!stopped)timer=setTimeout(poll,document.hidden?5000:1200)}};timer=setTimeout(poll,1200);return()=>{stopped=true;clearTimeout(timer);controller.abort()}},[g?.code]);
- async function post(body:unknown){const res=await fetch('/api/game',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout(15000)});const data=await res.json() as {game:GameView;error:string;left?:boolean};if(data.game)updateGame(data.game);if(!res.ok)throw new Error(data.error||'操作未完成，请重试。');setOnline(true);return data}
- const send=async(a:Action)=>{const current=gameRef.current;if(!current||busyRef.current)return false;busyRef.current=true;setBusy(true);try{const result=await post({operation:'action',code:current.code,revision:current.revision,requestId:crypto.randomUUID(),action:a});if(result.left){goHome();setLastRoom('');try{localStorage.removeItem('isle-last-room')}catch{}}if(a.type!=='chat')chime();return true}catch(e){toast.error(e instanceof Error?e.message:'操作未完成');void getRoom(current.code);return false}finally{busyRef.current=false;setBusy(false)}};
+ async function post(body:unknown){const res=await fetch('/api/game',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout(15000)});const data=await res.json() as {game:GameView;error:string;left?:boolean};if(data.game)updateGame(data.game);if(!res.ok)throw new RoomRequestError(data.error||'操作未完成，请重试。',res.status,data.game);setOnline(true);return data}
+ const send=async(a:Action)=>{
+  const current=gameRef.current;if(!current||busyRef.current)return false;
+  busyRef.current=true;setBusy(true);const requestId=crypto.randomUUID();
+  try{
+   for(let attempt=0;;attempt++){
+    try{
+     const result=await post({operation:'action',code:current.code,revision:gameRef.current?.revision??current.revision,requestId,action:a});
+     if(result.left){goHome();setLastRoom('');try{localStorage.removeItem('isle-last-room')}catch{}}
+     if(!['chat','configure-clock'].includes(a.type))chime();return true;
+    }catch(e){
+     // A joining/ready player may win the revision race while settings save.
+     // Retry only this host configuration, using the server's refreshed lobby.
+     if(a.type==='configure-clock'&&attempt<2&&e instanceof RoomRequestError&&e.status===409&&e.game?.code===current.code&&e.game.phase==='lobby')continue;
+     throw e;
+    }
+   }
+  }catch(e){toast.error(e instanceof Error?e.message:'操作未完成');void getRoom(current.code);return false}
+  finally{busyRef.current=false;setBusy(false)}
+ };
  async function enter(operation:'create'|'join'){if(busyRef.current)return;setError('');busyRef.current=true;setBusy(true);try{await post({operation,name,capacity:+capacity,code,turnSeconds,stepSeconds});try{localStorage.setItem('isle-name',name)}catch{}setModal('');chime()}catch(e){setError(e instanceof Error?e.message:'暂时无法进入房间')}finally{busyRef.current=false;setBusy(false)}}
  function goHome(){setTutorial(false);setG(null);gameRef.current=null;roomRef.current='';setModal('');setError('');const u=new URL(location.href);u.searchParams.delete('room');history.replaceState(null,'',u)}
  const sendRef=useRef(send);sendRef.current=send;
