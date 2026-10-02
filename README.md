@@ -161,3 +161,16 @@ The dedicated 11-step expansion course assumes the base game is familiar. It tea
 Rule reference: CATAN 2025 5–6 rulebook. Terrain and harbor randomization are retained; number tokens use this site's shuffled/no-adjacent-red layout rather than the official extension's letter-order spiral. Five-player variable setup has no inactive sixth player's buildings. This is an unofficial original-art game.
 
 Validation: `node scripts/test-rules.mjs` includes exact expansion supply/topology, both seating cycles, trade guards, card timing, independent clocks, privacy/rematch, tutorial checkpoints, and four complete expanded game simulations, alongside the existing base rules.
+
+
+## Avalon / Round Table
+
+The hall now includes classic Avalon for 5–10 guests (`?game=avalon`). Create an A-prefixed nine-character room or join through an invitation. Voice is external. Hosts configure optional Percival, Morgana, Mordred and Oberon; Merlin and Assassin are mandatory, and server validation fills exact good/evil counts. Discussion clocks are advisory and never submit secret decisions automatically. Settings are explicitly saved and synchronized to all seats; changes reset readiness.
+
+The server owns cryptographic dealing, private role knowledge, sealed voting, anonymous quest totals, rotating leaders, five rejections, fourth-quest two-fail rules at 7–10 players, and assassination. Public vote history and individual quest cards are deliberately separate. Client responses omit other identities, pending votes, card owners, seat credentials and receipts. Reconnection uses the existing HttpOnly guest cookie; mid-game seat replacement is not supported. CAS updates, bounded retry and actor-scoped request receipts handle simultaneous submissions without double execution. Existing D1 rooms storage is reused without migration.
+
+The real-table tutorial has 21 scripted checkpoints, highlighted allowed actions and next buttons, simulated friends, disclosed setups, and saved progress. Eight manual chapters include all eight role cards. Original lake/council copperplate artwork was generated for this project (`public/avalon-print.webp`); functional symbols use the existing Lucide library. Fonts use the existing licensed Noto sources. Classic Lake Lady, Lancelot and other expansions are not included.
+
+Rules reference: [publisher](https://indieboardsandcards.com/our-games/the-resistance-avalon/) and the original classic rulebook. This is an unofficial original-art adaptation.
+
+Validation: `node scripts/test-avalon.mjs` runs 11 checks, including exact visibility, every tutorial scene, complete games for all seat counts, both assassination outcomes and actual fourth/fifth quest thresholds. `node scripts/test-avalon-api.mjs` creates independent-cookie localhost 5- and 10-player rooms, checks concurrent joins/actions, capacity, synchronized settings, privacy, three quests, assassination deduplication and reconnection. These are functional checks, not a large-scale load or human balance test.

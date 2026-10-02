@@ -11,10 +11,11 @@ import "./playing-print.css"; // Shared game surfaces
 import "./font-faces.css";
 import "./typography.css";
 import "./seafarers.css";
+import "./avalon.css";
 
 export const metadata: Metadata = {
-  title: "棋牌室 · 大富翁与卡坦岛",
-  description: "大富翁与卡坦岛在线桌游，免登录开房、实战教学、刷新续局。",
+  title: "棋牌室 · 阿瓦隆、大富翁与卡坦岛",
+  description: "阿瓦隆、大富翁与卡坦岛在线桌游，免登录开房、实战教学、刷新续局。",
   icons: {
     icon: "/favicon.svg",
     shortcut: "/favicon.svg",
