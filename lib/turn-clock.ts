@@ -1,7 +1,8 @@
+import {legalShips,goldPlayer,land} from './seafarers';
 import {applyAction,addLog,handCount,legalRoads,legalSettlements,secureRandom,type Game,type Action} from './game';
 import {blankHand,RESOURCES} from './board';
 import {randomIndex} from './random';
-import {rollPresentationMs} from './harvest-motion';
+import {rollPresentationMs,harvestStartMs} from './harvest-motion';
 
 import type {GameClock} from './clock-settings';
 export function clockGroup(g:Pick<Game,'phase'|'setupStep'>){return g.phase.startsWith('setup')?'setup-'+g.setupStep:['robber','steal'].includes(g.phase)?'robber':['roll','main'].includes(g.phase)?'turn':g.phase}
@@ -21,6 +22,7 @@ export function syncClock(before:Game,next:Game,now:number,action?:Action):Game{
   const event=next.events?.findLast(e=>e.type==='roll');const pause=rollPresentationMs(event?.type==='roll'?event.harvest:[]);
   const left=Math.max(0,clock.deadline-now);clock={...clock,startedAt:now+pause,deadline:now+pause+left,durationMs:left};
  }
+ if(action?.type==='gold-choice'){const event=next.events?.at(-1);if(event?.type==='sea-harvest'){const pause=rollPresentationMs(event.harvest)-harvestStartMs();clock={...clock,startedAt:Math.max(now,clock.startedAt)+pause,deadline:clock.deadline+pause}}}
  next.clock=clock;return next;
 }
 export function applyTimedAction(g:Game,actor:string,action:Action,now=Date.now(),random=secureRandom){
@@ -39,8 +41,11 @@ export function advanceExpiredGame(original:Game,now=Date.now(),random=secureRan
  const pick=(items:number[])=>items[randomIndex(items.length,random)];
  if(group.startsWith('setup')){
   if(g.phase==='setup-settlement')perform({type:'settlement',at:pick(legalSettlements(g,g.current,true))});
-  if(g.phase==='setup-road')perform({type:'road',at:pick(legalRoads(g,g.current,g.setupVertex))});
+  if(g.phase==='setup-road'){const roads=legalRoads(g,g.current,g.setupVertex);perform(roads.length?{type:'road',at:pick(roads)}:{type:'ship',at:pick(legalShips(g,g.current,g.setupVertex))})}
   addLog(g,`${owner} 开局时间用完，已自动完成这组村庄与道路。`);
+ }else if(group==='gold-choice'){
+  for(let i=0;i<g.players.length&&g.phase==='gold-choice';i++){const p=goldPlayer(g),cards=blankHand();let need=Math.min(g.sea!.pendingGold[p],handCount(g.bank));while(need-->0){const choices=RESOURCES.filter(r=>g.bank[r]>cards[r]),r=choices[randomIndex(choices.length,random)];cards[r]++}perform({type:'gold-choice',cards},p)}
+  addLog(g,'金矿选择时间用完，已从银行随机领取可用资源。');
  }else if(group==='discard'){
   for(const player of Object.keys(g.pendingDiscards).map(Number)){
    const hand={...g.players[player].hand},cards=blankHand(),count=g.pendingDiscards[player];
@@ -49,11 +54,11 @@ export function advanceExpiredGame(original:Game,now=Date.now(),random=secureRan
   }
   addLog(g,'弃牌时间用完，已为尚未提交的玩家随机弃牌。');
  }else if(group==='robber'){
-  if(g.phase==='robber')perform({type:'robber',at:pick(g.board.tiles.filter(t=>t.id!==g.robber).map(t=>t.id))});
+  if(g.phase==='robber')perform({type:'robber',at:pick(g.board.tiles.filter(t=>t.id!==g.robber&&land(t.resource)).map(t=>t.id))});
   if(g.phase==='steal')perform({type:'steal',victim:pick(g.victims)});
   addLog(g,`${owner} 强盗操作超时，已自动完成移动和偷取。`);
  }else if(group==='free-roads'){
-  for(let i=0;i<2&&g.phase==='free-roads';i++)perform({type:'road',at:pick(legalRoads(g,g.current))});
+  for(let i=0;i<2&&g.phase==='free-roads';i++){const roads=legalRoads(g,g.current);perform(roads.length?{type:'road',at:pick(roads)}:{type:'ship',at:pick(legalShips(g,g.current))})}
   addLog(g,`${owner} 修路时间用完，已自动放置剩余免费道路。`);
  }else if(g.phase==='roll'){
   perform({type:'roll'});if(g.clock){g.clock.ending=true;g.clock.remainingMs=0;if((g as Game).phase==='main')g.clock.deadline=g.clock.startedAt}

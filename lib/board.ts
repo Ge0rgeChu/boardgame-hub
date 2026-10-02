@@ -1,17 +1,18 @@
 import {randomIndex} from './random';
 export const RESOURCES = ['wood', 'brick', 'wool', 'grain', 'ore'] as const;
 export type Resource = typeof RESOURCES[number];
-export type Terrain = Resource | 'desert';
+export type Terrain = Resource | 'desert' | 'sea' | 'gold' | 'fog';
+export const isResource=(r:Terrain):r is Resource=>RESOURCES.includes(r as Resource);
 export type Hand = Record<Resource, number>;
-export const LABEL: Record<Terrain,string> = {wood:'木材',brick:'砖块',wool:'羊毛',grain:'麦子',ore:'矿石',desert:'沙漠'};
-export const COLOR: Record<Terrain,string> = {wood:'#357352',brick:'#c47b57',wool:'#8bae66',grain:'#e0ba53',ore:'#7c94a3',desert:'#d6ba87'};
+export const LABEL: Record<Terrain,string> = {wood:'木材',brick:'砖块',wool:'羊毛',grain:'麦子',ore:'矿石',desert:'沙漠',sea:'海域',gold:'金矿',fog:'未知海域'};
+export const COLOR: Record<Terrain,string> = {wood:'#357352',brick:'#c47b57',wool:'#8bae66',grain:'#e0ba53',ore:'#7c94a3',desert:'#d6ba87',sea:'#235563',gold:'#ba9242',fog:'#abbec1'};
 export const PLAYERS = ['#ef9468','#66bfd3','#b9c97b','#d29dc9','#f0ce68','#8a9ff0'];
 export const blankHand = ():Hand => ({wood:0,brick:0,wool:0,grain:0,ore:0});
-export type Tile = {id:number;q:number;r:number;x:number;y:number;resource:Terrain;number:number;vertices:number[]};
+export type Tile = {id:number;q:number;r:number;x:number;y:number;resource:Terrain;number:number;vertices:number[];region?:number};
 export type Vertex = {id:number;x:number;y:number;tiles:number[];edges:number[];neighbors:number[]};
 export type Edge = {id:number;a:number;b:number;tiles:number[]};
-export type Port = {edge:number;resource:Resource|'any'};
-export type Board = {tiles:Tile[];vertices:Vertex[];edges:Edge[];ports:Port[]};
+export type Port = {edge:number;resource:Resource|'any';x?:number;y?:number};
+export type Board = {tiles:Tile[];vertices:Vertex[];edges:Edge[];ports:Port[];viewBox?:string};
 export function shuffled<T>(items:T[],random:()=>number=Math.random):T[] {const a=[...items]; for(let i=a.length-1;i>0;i--){const j=randomIndex(i+1,random);[a[i],a[j]]=[a[j],a[i]]}return a;}
 export function makeBoard(random:()=>number=Math.random,expanded=false):Board {
  const terrains=shuffled<Terrain>(['wood','wood','wood','wood','brick','brick','brick','wool','wool','wool','wool','grain','grain','grain','grain','ore','ore','ore','desert',...(expanded?[...RESOURCES,...RESOURCES,'desert'] as Terrain[]:[])],random);

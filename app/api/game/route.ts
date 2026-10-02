@@ -1,3 +1,6 @@
+import {initSeafarers} from '@/lib/seafarers';
+import {isSeaScenario} from '@/lib/seafarers-maps';
+import {secureRandom} from '@/lib/random';
 import {advanceExpiredGame,applyTimedAction} from '@/lib/turn-clock';
 import {validClockSettings} from '@/lib/clock-settings';
 import {randomIndex} from '@/lib/random';
@@ -33,9 +36,10 @@ export async function POST(req:Request){try{
  const key=await keyOf(token),db=database();
  if(body.operation==='create'){
    const name=typeof body.name==='string'?body.name.trim():'';if(!name||name.length>16)return json({error:'昵称请输入 1–16 个字。'},400);if(![3,4,5,6].includes(body.capacity))return json({error:'请选择 3–6 人房间。'},400);
+   if(body.scenario!==undefined&&!isSeaScenario(body.scenario))return json({error:'航海家场景无效。'},400);
    const turnSeconds=body.turnSeconds??120,stepSeconds=body.stepSeconds??60;if(!validClockSettings(turnSeconds,stepSeconds))return json({error:'计时设置无效：回合 30–900 秒或不限时，特殊操作 30–180 秒。'},400);
    const count=await db.prepare('SELECT COUNT(*) AS n FROM rooms WHERE creator = ? AND updated_at > ?').bind(key,Date.now()-86400000).first<{n:number}>();if(count&&count.n>=20)return json({error:'今天创建的房间较多，请先回到已有房间。'},429);
-   const alphabet='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';for(let n=0;n<4;n++){const code=Array.from({length:8},()=>alphabet[randomIndex(alphabet.length)]).join(''),host=createPlayer(key,name),g=createGame(code,host,body.capacity);g.turnSeconds=turnSeconds;g.stepSeconds=stepSeconds;const r=await db.prepare('INSERT OR IGNORE INTO rooms (code,state,revision,updated_at,creator) VALUES (?,?,?,?,?)').bind(code,JSON.stringify(g),0,Date.now(),key).run();if(r.meta.changes)return json({game:projectGame(g,host.id)},200,cookie)}return json({error:'建房暂时失败，请重试。'},503);
+   const alphabet='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';for(let n=0;n<4;n++){const code=Array.from({length:8},()=>alphabet[randomIndex(alphabet.length)]).join(''),host=createPlayer(key,name),g=createGame(code,host,body.capacity);if(body.scenario)initSeafarers(g,body.scenario,body.capacity,secureRandom);g.turnSeconds=turnSeconds;g.stepSeconds=stepSeconds;const r=await db.prepare('INSERT OR IGNORE INTO rooms (code,state,revision,updated_at,creator) VALUES (?,?,?,?,?)').bind(code,JSON.stringify(g),0,Date.now(),key).run();if(r.meta.changes)return json({game:projectGame(g,host.id)},200,cookie)}return json({error:'建房暂时失败，请重试。'},503);
  }
  const code=normalize(body.code);if(!codePattern.test(code))return json({error:'请输入 8 位房间码。'},400);
  for(let attempt=0;attempt<8;attempt++){

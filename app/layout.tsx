@@ -10,6 +10,7 @@ import "./tabletop.css";
 import "./playing-print.css"; // Shared game surfaces
 import "./font-faces.css";
 import "./typography.css";
+import "./seafarers.css";
 
 export const metadata: Metadata = {
   title: "棋牌室 · 大富翁与卡坦岛",

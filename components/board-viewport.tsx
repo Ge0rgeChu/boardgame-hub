@@ -2,12 +2,12 @@
 import {useLayoutEffect,useRef,useState,type ReactNode} from 'react';
 import {Scan,ZoomIn,ZoomOut} from 'lucide-react';
 
-export default function BoardViewport({expanded,children,overlay}:{expanded:boolean;children:ReactNode;overlay:ReactNode}){
+export default function BoardViewport({expanded,viewBox,children,overlay}:{expanded:boolean;viewBox?:string;children:ReactNode;overlay:ReactNode}){
  const viewport=useRef<HTMLDivElement>(null);
  const center=useRef({x:.5,y:.5});
  const [size,setSize]=useState({width:0,height:0});
  const [view,setView]=useState<'readable'|'fit'|number>('readable');
- const width=expanded?940:820,height=expanded?980:744;
+ const bounds=viewBox?.split(" ").map(Number);const width=bounds?.[2]??(expanded?940:820),height=bounds?.[3]??(expanded?980:744);
  const fit=size.width?Math.min(size.width/width,size.height/height):.72;
  const readable=Math.max(fit,size.width<=600?.82:.72);
  const scale=view==='fit'?fit:view==='readable'?readable:Math.max(fit,view);

@@ -50,6 +50,25 @@ The updated eleven-chapter manual includes all 48 event cards, eight item faces,
 
 Rules reference: [Hasbro classic instructions](https://www.hasbro.com/common/instruct/Monopoly_Vintage.pdf), [current classic product/instruction catalog](https://instructions.hasbro.com/en-us/instruction/monopoly-board-game-classic-game-with-storage-tray-and-larger-tokens-family-games-8), and [2021 Community Chest announcement](https://hasbro.gcs-web.com/node/32896). Current flat taxes and locally retained construction/endings are identified separately; no licensed card artwork is shipped.
 
+## Seafarers: four scenarios
+
+Each new ISLE room chooses one scenario for the entire match. The classic game remains available. All four scenarios support 3–6 players, with the modern paired-player sequence at 5–6 seats.
+
+| Scenario | Target | Main difference |
+| --- | --- | --- |
+| Heading for New Shores | 14 | Sail from a home island; first settlement on each foreign island grants two additional points. |
+| Four / Six Islands | 13 | Starting settlements determine each player's home islands; other islands grant the first-settlement bonus. |
+| Fog Islands | 12 | Reveal bank-shuffled terrain and number tokens by exploration; land pays one discovery resource, gold offers a choice. No settlement exploration bonus. |
+| Through the Desert | 14 | The land beyond the desert strip and the separate islands grant regional settlement bonuses. |
+
+Scenario terrain layouts and resource/token supplies follow the 2025 official [Seafarers rules](https://www.catan.com/seafarers) and 5–6 extension. Harbor types are shuffled over the scenario's coastal port positions. The enlarged New Shores home island uses a shuffled terrain/number pool with no adjacent red numbers. Fog terrain and number order remain server-only. These layout choices are documented separately from the classic game's existing random board.
+
+Ships cost one wood and one wool, with a separate fifteen-piece supply. Once per action turn, a player may move an old open-route end ship; closed routes, newly placed ships and pirate-adjacent ships cannot move. Roads and ships join for longest-route scoring only through the owner's settlement or city. Pirate theft targets adjacent ship owners. Gold uses the ordinary resource bank, ordered choices and bank shortages; clocks and personal audio prompts handle choices outside the current player's turn. The Road Building card can place any mixture of two roads/ships.
+
+The separate 26-checkpoint tutorial assumes base-game familiarity, uses the real board/forms with all options visible, red-ring targets and two scripted friends. It covers coastal setup, buying and moving ships, landing bonuses, closed routes, gold cities and choices, sevens/discards, pirate theft, mixed Road Building, island home regions, fog land/sea discoveries and desert routes. Scripted dice and preparation are disclosed. The nine-chapter Seafarers manual explains the four scenarios, development-card differences and paired turns. New original engraved gold/fog artwork matches the existing ocean and terrain prints.
+
+`node scripts/test-seafarers.mjs` checks scenario topology, all seat counts, rule guards, circular/closed routes, bank conservation, privacy, timeouts, tutorial payloads and eight complete three/six-player games. `ISLE_TEST_ORIGIN=http://localhost:4317 node scripts/test-seafarers-api.mjs` checks independent local guests, concurrent capacity, ships/setup, hidden fog order, duplicate handoff, paired restrictions and reconnect. These are correctness checks, not a multiplayer load test.
+
 ## Play
 
 Create a room with a nickname, share its invitation link, and have friends join from their own browsers. Everyone marks themselves ready; the host starts with at least three players. The interactive tutorial is available from the home screen.

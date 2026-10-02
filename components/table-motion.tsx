@@ -32,7 +32,7 @@ export function useTableMotion(g:GameView){
   const tableCode=useRef(g.code);
   const seen=useRef(new Set((g.events??[]).map(e=>e.id)));
   const timers=useRef<ReturnType<typeof setTimeout>[]>([]);
-  const [roll,setRoll]=useState<Extract<TableEvent,{type:'roll'}>|null>(null);
+  const [roll,setRoll]=useState<(Extract<TableEvent,{type:'roll'}>&{gold?:boolean})|null>(null);
   const [stage,setStage]=useState<'idle'|'rolling'|'settled'|'harvest'>('idle');
   const [batchIndex,setBatchIndex]=useState(0),[reduced,setReduced]=useState(false);
   const batches=useMemo(()=>harvestBatches(roll?.harvest??[]),[roll]);
@@ -44,6 +44,7 @@ export function useTableMotion(g:GameView){
     const events=g.events??[],fresh=events.filter(e=>!seen.current.has(e.id));
     seen.current=new Set(events.map(e=>e.id));
     if(!fresh.length)return;
+    const payout=fresh.findLast(e=>e.type==='sea-harvest');
     const rolling=fresh.findLast(e=>e.type==='roll');
     if(rolling?.type==='roll'){
       timers.current.forEach(clearTimeout);timers.current=[];setRoll(rolling);
@@ -55,11 +56,15 @@ export function useTableMotion(g:GameView){
       }
       timers.current.push(setTimeout(()=>setStage('harvest'),harvestStartMs(minimal)));
       timers.current.push(setTimeout(()=>{setStage('idle');setRoll(null)},rollPresentationMs(rolling.harvest,minimal)));
+    }else if(payout?.type==='sea-harvest'){
+      timers.current.forEach(clearTimeout);timers.current=[];setRoll({...payout,type:'roll',dice:[...g.dice],gold:true});setReduced(window.matchMedia('(prefers-reduced-motion: reduce)').matches);setBatchIndex(0);setStage('harvest');setNotice('');
+      harvestBatches(payout.harvest).slice(1).forEach((b,i)=>timers.current.push(setTimeout(()=>setBatchIndex(i+1),b.start)));
+      timers.current.push(setTimeout(()=>{setStage('idle');setRoll(null)},rollPresentationMs(payout.harvest)-harvestStartMs()));
     }else{
       const event=fresh.at(-1)!;const name=g.players[event.player]?.name||'玩家';
-      const text=event.type==='build'?`${name} ${event.kind==='city'?'升级了城市':event.kind==='road'?'修好了道路':'建好了村庄'}`:
+      const text=event.type==='build'?`${name} ${event.kind==='ship'?'造好了船':event.kind==='city'?'升级了城市':event.kind==='road'?'修好了道路':'建好了村庄'}`:
         event.type==='card'?`${name} 使用了「${DEV_LABEL[event.kind]}」`:
-        event.type==='purchase'?`${name} 获得了一张发展卡`:event.type==='trade'?`${name} 完成了交易`:'强盗已移动';
+        event.type==='purchase'?`${name} 获得了一张发展卡`:event.type==='trade'?`${name} 完成了交易`:event.type==='pirate'?'海盗已移动':event.type==='move-ship'?'航线已调整':event.type==='gold-choice'?`${name} 已领取金矿资源`:'强盗已移动';
       setNotice(text);timers.current.push(setTimeout(()=>setNotice(current=>current===text?'':current),2600));
     }
   },[g.code,g.events,g.players]);
@@ -68,7 +73,7 @@ export function useTableMotion(g:GameView){
   const batch=batches[batchIndex];
   const harvest=stage==='harvest'?(reduced?roll?.harvest??[]:batch?.harvest??[]):[];
   const producingTiles=harvest.length?Array.from(new Set(harvest.map(h=>h.tile))):[];
-  const summary=roll?(total===7?'掷出 7 · 处理弃牌与强盗':batch?(reduced?`掷出 ${total} · 资源已发放`:`掷出 ${total} · ${LABEL[batch.harvest[0].resource]}地块 ${batchIndex+1}/${batches.length} 正在发放`):`掷出 ${total} · 本次没有资源产出`):'';
+  const summary=roll?(roll.gold?`金矿资源 · ${g.players[roll.player].name} 领取自选资源`:total===7?'掷出 7 · 处理弃牌与强盗':batch?(reduced?`掷出 ${total} · 资源已发放`:`掷出 ${total} · ${LABEL[batch.harvest[0].resource]}地块 ${batchIndex+1}/${batches.length} 正在发放`):`掷出 ${total} · 本次没有资源产出`):'';
   return {roll,stage,notice,summary,harvest,producingTiles,batchIndex,arrivingRoll};
 }
 

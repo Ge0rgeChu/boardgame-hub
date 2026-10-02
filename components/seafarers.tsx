@@ -1,0 +1,28 @@
+'use client';
+import {useState} from 'react';
+import {Sailboat,Compass,Gem,CloudFog,Route,Skull,Map} from 'lucide-react';
+import {SEA_SCENARIOS,type SeaScenario} from '@/lib/seafarers-maps';
+import {RESOURCES,LABEL,blankHand} from '@/lib/board';
+import {goldPlayer,seaTarget} from '@/lib/seafarers';
+import {handCount,type GameView,type Action} from '@/lib/game';
+import {ResourceIcon} from './board';
+
+export function ScenarioPicker({value,onChange}:{value:SeaScenario;onChange:(s:SeaScenario)=>void}){return <div className="sea-scenario-picker" role="radiogroup" aria-label="选择航海家场景">{(Object.keys(SEA_SCENARIOS) as SeaScenario[]).map((id,i)=>{const s=SEA_SCENARIOS[id],Icon=[Sailboat,Map,CloudFog,Route][i];return <button type="button" role="radio" aria-checked={value===id} key={id} onClick={()=>onChange(id)} className={value===id?'selected':''}><Icon size={24}/><span><strong>{s.name}<small>{s.target} 分</small></strong><em>{s.description}</em></span></button>})}</div>}
+export function SeaStatus({g}:{g:GameView}){if(!g.sea)return null;const scene=SEA_SCENARIOS[g.sea.scenario];return <section className="sea-status"><Sailboat size={23}/><div><strong>航海家 · {scene.name}<span>{seaTarget(g)} 分获胜</span></strong><p>{scene.description}</p></div><details><summary>本局要点</summary><p>船：1 木材＋1 羊毛。道路与船经自己的村庄或城市连接。每次行动最多移动 1 艘符合条件的旧船。</p><p>{g.sea.scenario==='shores'||g.sea.scenario==='desert'?'初始村庄只能放在主岛。':g.sea.scenario==='islands'?'放置初始村庄的岛是你的家园岛；以后到其他岛定居才有奖励。':'初始村庄放在已知陆地；伸入迷雾的路线会发现新地块。'}</p><p>你的新区域奖励：{g.sea.bonus[g.self]??0} 分。地图按实际开局人数采用官方场景布局；五至六人使用配对回合。</p></details></section>}
+export function GoldChoice({g,send,busy,guided}:{g:GameView;send:(a:Action)=>Promise<boolean>;busy:boolean;guided?:boolean}){
+ const [cards,setCards]=useState(blankHand),p=goldPlayer(g),need=Math.min(g.sea?.pendingGold[p]??0,handCount(g.bank)),count=handCount(cards);
+ return <div className="sea-gold-choice"><p>金矿产出可以换成任意资源。你应领取 <b>{need}</b> 张，已选 <b>{count}</b> 张。</p><div>{RESOURCES.map(r=><label key={r}><ResourceIcon type={r}/><strong>{LABEL[r]}</strong><small>银行 {g.bank[r]} · 你有 {g.players[g.self].hand?.[r]??0}</small><span><button type="button" aria-label={`少选一张${LABEL[r]}`} disabled={busy||!cards[r]} onClick={()=>setCards({...cards,[r]:cards[r]-1})}>−</button><output>{cards[r]}</output><button type="button" aria-label={`多选一张${LABEL[r]}`} disabled={busy||count>=need||cards[r]>=g.bank[r]} onClick={()=>setCards({...cards,[r]:cards[r]+1})}>＋</button></span></label>)}</div><button className={'primary'+(guided?' guide-emphasis':'')} disabled={busy||count!==need||RESOURCES.some(r=>cards[r]>g.bank[r])} onClick={()=>send({type:'gold-choice',cards})}>领取 {need} 张资源</button><p className="small-note">多人同时获得金矿产出时，从当前玩家开始按座位顺序选择；银行不足时领取剩余可用数量。</p></div>
+}
+
+const chapters=[
+ {title:'选场景与开局',icon:Compass,body:['一局只使用一个场景，地图、目标分数和登岛奖励一起确定。创建房间后，所有朋友都能看到同一场景。人数不足时不能开始；三人、四人和五至六人使用相应地图。','初始建筑仍按正序、再倒序放置。沿海村庄旁可以免费放船，也可以放道路；第二座村庄照常领取邻接资源。金矿提供自选资源，海域和沙漠不产资源。','新海岸与穿越沙漠的初始村庄必须在主岛；群岛与迷雾群岛可从已知岛屿中选择。所有村庄仍需满足间距规则，包括狭窄海峡的两岸。']},
+ {title:'造船与登陆',icon:Sailboat,body:['每位玩家有 15 条道路和另外 15 艘船。造一艘船花 1 木材＋1 羊毛，放在海域边缘或海岸，连接自己的船或建筑。不能造在两块陆地之间，也不能越过对手建筑继续延伸。','一条边只能容纳一条道路或一艘船。海岸上两者可以任选，但不能重叠。自己的道路和船必须在自己的村庄或城市处换接；仅仅碰到同一个空交点不算连通。','船接到陆地的合法交点后，支付通常费用建村庄；可以从这个村庄继续修路深入岛上。船本身没有分数，登陆的村庄正常计 1 分，场景奖励另计。']},
+ {title:'移动旧船',icon:Sailboat,body:['每个行动阶段最多免费移动 1 艘船。先选择“移动旧船”，点选可移动的船，再选合法新位置并确认；新位置可以在自己的另一条航线上。','当次行动刚造的船不能移动。只有开放航线的末端船可移动；连接自己两处建筑的封闭航线不能拆，即使后来被对手建筑截断，也不会因此重新开放。','环形航线是例外：环上只有自己一座建筑时，可移动紧邻该建筑的船；环上没有自己的建筑时，可从环中移出一艘。仍须满足旧船、海盗与次数限制。','海盗所在海域边上的船不能移走，也不能把船移到被封锁的边。已移动的船仍计入自己的 15 艘供应。']},
+ {title:'海盗与强盗',icon:Skull,body:['掷出 7 后，先按基础规则弃牌，再选择移动强盗或海盗，不能两个都移动。打出骑士也作同样选择。','强盗只上已发现的陆地，封锁生产并可偷取邻接建筑主人的资源。海盗只去已知海域或外海；可从新海域边上有船的一位对手处随机拿 1 张资源。仅有沿海村庄、没有邻接船的玩家不能被海盗偷取。','海盗阻止在该海域边缘造船及移入、移出船只，不阻止建村庄、城市或道路。海盗不扣分，也不截断最长路线。移到外海时没有偷取对象。']},
+ {title:'金矿与资源库存',icon:Gem,body:['金矿不是第六种手牌。掷中金矿数字时，邻接村庄获得 1 张自选资源，城市获得 2 张，可以选择相同或不同资源。','普通地块先结算；多人获得金矿产出时依次从银行选择。只可领取银行实际存在的资源，不凭空增加库存。选择期间暂停普通行动计时，使用特殊操作倒计时。','到时未选完，系统从可用库存中随机选足应领数量；银行总量不足则只领现有数量。完成全部必要选择后恢复原步骤。']},
+ {title:'四个场景与得分',icon:Map,body:['新海岸 · 14 分：从主岛起步。你首次在每座小岛定居，村庄计 1 分，并额外得到 2 分；不要求你是全桌最早到岛的人。','群岛 · 13 分：三至四人是四岛，五至六人是六岛。初始村庄所在岛是自己的家园岛。每首次在一座非家园岛定居，额外获得 2 分。','迷雾群岛 · 12 分：没有登岛加分。路线到达未知地块边角时发现该地块；产资源的陆地立即给发现者 1 张对应资源，金矿可选 1 张；海域和沙漠没有发现奖励。','穿越沙漠 · 14 分：主岛之外的小岛，以及沙漠另一侧的区域，均可在你首次定居时获得 2 分奖励。可以造船绕行，也可以修路穿越不产资源的沙漠。']},
+ {title:'迷雾探索的细节',icon:CloudFog,body:['未知地块与数字分别洗牌，顺序只保存在服务器上。所有人同时看到发现结果；查看网页不能提前读取未来地形。','建路、造船或移动船到达未知交点时会触发探索。不额外掷骰；如果发现陆地，放上该场景牌堆中的数字。探索数字不套用基础地图“红色数字不相邻”的限制。','发现陆地不会凭空放置村庄，也不意味着立刻获得该地块之后的生产。仍需连通路线、满足间距并付费定居。未发现区域不能放强盗或海盗。']},
+ {title:'最长路线与发展卡',icon:Route,body:['最长道路扩展为最长路线：连续的道路和船都可以计入，首次至少 5 段，奖励 2 分；分支不能全部相加，道路与船的交接必须有自己的建筑。','修路卡：免费放 2 条路、2 艘船，或各一个，依次处理。不能在卡牌两次放置之间插入付费建村庄；没有剩余棋子或合法位置时按实际可放数量完成。','骑士卡：移动强盗或海盗，仍累计骑士数量，最大骑士军队规则保留。丰收、垄断和胜利点卡维持基础效果；新购行动卡仍要等自己下一次行动才能使用。']},
+ {title:'五至六人与计时',icon:Compass,body:['主玩家掷骰、处理生产并行动，然后指定配对玩家获得一次不掷骰的额外行动。额外行动仍可造船、移动 1 艘旧船、海运兑换和使用旧发展卡，但不能与其他玩家交易。','主行动与额外行动分别计算移船和使用行动卡的次数；在自己下一次行动，上一行动买到的发展卡和造好的船不再属于“本次新购”。','达到本场景目标分数时，在自己的主行动或额外行动都可立即获胜。房间倒计时、弃牌、掉线重连和超时结束继续沿用基础版。']}
+];
+export function SeaManual(){const [section,setSection]=useState(0),c=chapters[section];return <div className="sea-manual"><nav aria-label="航海家手册章节">{chapters.map((c,i)=><button key={c.title} aria-current={i===section?'page':undefined} onClick={()=>setSection(i)}>{String(i+1).padStart(2,'0')} {c.title}</button>)}</nav><article><c.icon size={30}/><h2>{c.title}</h2>{c.body.map(p=><p key={p}>{p}</p>)}<footer>规则依据：<a href="https://www.catan.com/seafarers" target="_blank" rel="noreferrer">CATAN 航海家 2025 规则及 5–6 人扩展</a>。原创建模与美术，非官方产品。</footer></article></div>}

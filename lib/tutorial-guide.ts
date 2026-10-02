@@ -12,10 +12,11 @@ export function applyGuideAction(g:Game,expected:GuideMove|undefined,action:Acti
   let matches=!!expected&&expected.actor===0&&target?.type===action.type;
   if(matches&&target){
     if(target.at!==undefined)matches=action.at===target.at;
+    if(target.from!==undefined)matches=matches&&action.from===target.from;
     if(target.victim!==undefined)matches=action.victim===target.victim;
     if(target.type==='bank'||target.type==='offer')matches=sameHand(action.give,target.give)&&sameHand(action.want,target.want)&&(g.current!==0||(action.to??null)===(target.to??null));
     if(target.type==='accept')matches=action.offerId===target.offerId;
-    if(target.type==='play-dev')matches=g.players[0].dev.some(c=>c.id===action.cardId&&c.kind==='knight'&&c.bought<g.turn);
+    if(target.type==='play-dev')matches=g.players[0].dev.some(c=>c.id===action.cardId&&c.kind===(g.players[0].dev.find(x=>x.id===target.cardId)?.kind??'knight')&&c.bought<g.turn);
   }
   if(!matches)throw new Error('先完成红圈标出的教学目标。其他选项会保留，正式对局时可以自由选择。');
   // Discard choices remain free; the real engine checks the count and available cards.
