@@ -1,0 +1,14 @@
+Use case: stylized-concept
+Asset type: original tabletop terrain illustration atlas for a physical-print-style game interface.
+Primary request: Create one raster atlas at EXACTLY 1536 x 1024 pixels, landscape 3:2. The entire canvas is an EXACT 3 columns x 2 rows grid of SIX equal 512 x 512 square illustrations. The grid boundaries are x=512, x=1024 and y=512. Every illustration fills its entire square, touching the adjacent square without gutters, frames, margins, borders, dividers, or overlap. Do not draw any grid lines.
+Exact row-major subjects:
+TOP LEFT: dense forest of broad, clearly shaped evergreen and deciduous trees, deep muted green.
+TOP CENTER: stepped clay and brick quarry with cut terracotta earth, a few unmistakable chunky red bricks, terracotta red.
+TOP RIGHT: rolling sage-green pasture with several large, clearly identifiable ivory sheep.
+BOTTOM LEFT: golden wheat field with broad grouped wheat ears and gently curved crop bands, ochre gold.
+BOTTOM CENTER: rugged ore mountains with large angular bluegray rock faces and a few prominent ore stones, slate bluegray.
+BOTTOM RIGHT: sweeping sand dunes with restrained curved ridges, pale sand cream.
+Style/medium: refined original limited-ink linocut print illustrations, contemporary physical tabletop art. Flat matte ink layers on warm ivory paper, dark bluegray engraved contour lines, clean readable broad silhouettes, sparse deliberate carved marks, restrained muted resource colors. A cohesive handcrafted print language across all six cells.
+Composition/framing: Each is a complete square landscape illustration, full bleed, composed to remain identifiable when later cropped to a hexagon and partly covered by a central round dice-number token. Use large subject shapes visible around the center, with multiple recognizable forms distributed through each square. The token and hexagon are NOT drawn into the image. Avoid relying on tiny details or a single tiny centered object. Keep the top left and top right corners expendable for hex cropping.
+Constraints: Exactly six square cells in the prescribed order and equal size. Original unbranded art. No labels, letters, numbers, symbols resembling text, slogans, logos, watermarks, official brand elements, dice, tokens, hexagonal outlines, card frames, grid lines or paper margins.
+Avoid: 3D render, isometric diorama, glossy shading, shiny AI-art look, photorealism, neon colors, dense noisy hatching, grunge distress, excessive fine detail.

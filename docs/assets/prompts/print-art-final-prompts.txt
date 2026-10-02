@@ -1,0 +1,29 @@
+Built-in image_gen; exactly two independent generation calls in one Promise.allSettled batch; no variants or retries.
+
+ASSET 1: coastal-settlement-print.png
+
+Use case: stylized-concept
+Asset type: standalone original editorial illustration for a Chinese friends' tabletop-game selection panel, paired with another illustration.
+Style/medium: highly skilled contemporary hand-cut linocut combined with a restrained three-ink screenprint sensibility. Confident hand-carved edges, sparse intentional hatching, large natural flat shapes, excellent composition, careful restrained craft, never generic clip art. Subtle ink texture only inside colored shapes. Near-white paper #f4f3ee is the unprinted background.
+Color palette: dark blue-black ink #213840, vermilion #c4462f, ochre #c19846 and muted maritime blue #557e87. Keep a small flat print palette with paper-white cutouts. No other saturated hues.
+Composition/framing: landscape 3:2, one full-bleed coherent scene, key subject stays inside the middle 80% so side crops are safe. Medium visual density, bold large shapes readable as a card thumbnail, plenty of paper-white relief. All forms are grounded in a believable continuous place.
+Constraints: original illustration only. No gradients, no 3D rendering, no isometric floating miniature worlds, no lens or lighting effects, no UI, no text, no typography, no letters, no numbers, no logos, no watermarks, no decorative border, no recognizable licensed game illustrations. No grunge overlay or distressed paper. Return one standalone illustration.
+Primary request and scene: a coastal landscape with a small settlement, a gently curving road crossing fields, pines and a ridge; viewed obliquely from the shore at a natural human-landscape viewpoint. One simple sailboat on a continuous stretch of flat maritime-blue sea with carved paper-white waves. Sparse vermilion roofs, ochre fields, dark ink pines and shoreline. Build depth through overlapping flat landforms and varying scale, without shading or gradients. The settlement and road are the focus; sea and ridge provide quiet balance. No hexagonal board, no game pieces, no floating island.
+
+ASSET 2: port-city-print.png
+
+Use case: stylized-concept
+Asset type: standalone original editorial illustration for a Chinese friends' tabletop-game selection panel, paired with another illustration.
+Style/medium: highly skilled contemporary hand-cut linocut combined with a restrained three-ink screenprint sensibility. Confident hand-carved edges, sparse intentional hatching, large natural flat shapes, excellent composition, careful restrained craft, never generic clip art. Subtle ink texture only inside colored shapes. Near-white paper #f4f3ee is the unprinted background.
+Color palette: dark blue-black ink #213840, vermilion #c4462f, ochre #c19846 and muted maritime blue #557e87. Keep a small flat print palette with paper-white cutouts. No other saturated hues.
+Composition/framing: landscape 3:2, one full-bleed coherent scene, key subject stays inside the middle 80% so side crops are safe. Medium visual density, bold large shapes readable as a card thumbnail, plenty of paper-white relief. All forms are grounded in a believable continuous place.
+Constraints: original illustration only. No gradients, no 3D rendering, no isometric floating miniature worlds, no lens or lighting effects, no UI, no text, no typography, no letters, no numbers, no logos, no watermarks, no decorative border, no recognizable licensed game illustrations. No grunge overlay or distressed paper. Return one standalone illustration.
+Primary request and scene: a coherent lively port-city street corner with a tram line leading into the scene, layered old and modern rooflines, and a small harbor visible in the distance. Strong simple foreground building shapes, ochre building blocks, sparse vermilion awnings, dark ink linework, muted maritime-blue harbor. Buildings join into plausible streets with clear scale and perspective; lively urban rhythm comes from varied windows, rooflines and a modest tram following its rails. No famous landmarks, no signs or lettering. Same restrained print language, palette and medium density as a coastal-settlement companion panel.
+
+
+Integrated website assets (built-in image_gen; originals above were inspected before integration):
+[local source reference]
+[local source reference]
+Both are 1200 x 800, WebP quality 84. Conversion only; no painted edits.
+Art direction: matched print language, not a claim of human-made illustration.
+Local preview only. No deployment.

@@ -1,0 +1,15 @@
+Built-in image_gen edit; reference: pewter-tokens-original.png; transparent_background: true.
+
+Use case: precise-object-edit
+Asset type: transparent production sprite atlas for an original tabletop game website.
+Input image 1 is the EDIT TARGET: the approved six pewter miniatures.
+Primary request: colorize these exact six existing sculptures as tasteful hand-painted enamel on cast metal. Change surface colors only. Preserve every silhouette, pose, angle, sculpted detail, position, scale, cell alignment, and the 1536 x 1024 landscape canvas with its precise 3-column by 2-row square-cell arrangement.
+Color plan, in the existing order:
+Top left sailboat: deep marine-blue hull, warm ivory sails, fine brass mast and trim.
+Top center seated cat: warm amber-orange tabby coat with subtle darker stripes, cream muzzle and chest, restrained green eyes; still unmistakably a small painted metal sculpture, not a live animal.
+Top right rocket: rich vermilion-red body, ivory upper nose and inset accents, brass window rim, dark blue window, muted brushed-metal fins.
+Bottom left vintage racing car: British racing green body, black rubber tires, ivory seat, brass grille and wheel rims.
+Bottom center hot-air balloon: alternating muted plum-purple and warm golden-ochre enamel panels, brass ribs, tawny basket.
+Bottom right swallow: kingfisher-like deep teal-blue head and wings, turquoise feather highlights, warm ivory chest and small coral throat, subtle bronze exposed metal edges.
+Style: premium collectible miniature photography, gently worn satin enamel, visible pewter/brass edging and fine casting detail. Colors clearly distinguish subjects at 32-60px; elegant moderate saturation suited to cream paper cards and dark green tabletop. Keep original three-quarter perspective, soft upper-left light, shadows and dimensional modeling. Avoid plastic, neon colors, cartoon redraw, flat tinting, added bases or symbols.
+Critical invariants: exactly the same six figures and layout, do not crop or reposition, do not add anything. True alpha-transparent negative space throughout, preserve existing transparency; NO painted gray/black/white/checkerboard background, no background gradient, no floor, no labels, no text, no grid lines, no watermark. All objects remain fully within their original square cells.

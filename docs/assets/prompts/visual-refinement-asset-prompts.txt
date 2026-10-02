@@ -1,0 +1,25 @@
+Generated using built-in image_gen. Exactly one request per asset; no variants or retries.
+
+ASSET 1: pewter-tokens-original.png
+transparent_background: true
+
+Use case: stylized-concept
+Asset type: production transparent sprite sheet for an original physical tabletop board game.
+Primary request: exactly six premium sculpted tabletop miniature tokens on actual transparent background.
+Composition: landscape canvas 1536 x 1024 pixels, precise 3-column x 2-row arrangement with equal square cells of 512 x 512. Invisible cell boundaries. EXACT order: top-left sailboat, top-center seated cat, top-right retro rocket; bottom-left vintage racing car, bottom-center hot-air balloon, bottom-right swallow bird. Each figure must be centered entirely inside its own cell with 20 percent transparent margin on every side; no part may cross a cell boundary. Same visual scale and consistent camera angle.
+Subjects: sailboat with recognizable hull and full sail; seated cat with prominent ears and curled tail; upright retro rocket with fins; vintage racing car in side three-quarter view; upright hot-air balloon with envelope and basket; swallow bird with wings raised in a compact flight outline.
+Style and medium: original sculpted satin pewter / brushed warm silver miniatures, polished gentle edges, softly shaded three-quarter overhead perspective. Compact bold silhouettes clearly readable when reduced to 32–48 pixels. Fine material detail remains secondary to silhouette. Soft consistent upper-left studio lighting, restrained dark-slate shading.
+Intended setting: warm paper and ink tabletop game, complement ivory paper cards and dark slate ink.
+Constraints: true alpha transparency throughout all negative space, clean isolated cutout figures, no background pixels, no cast shadow extending far outside the compact subject.
+Avoid: colored circles, circular bases, plinths, pedestals, UI, lettering, numbers, logos, licensed game icons, gridlines, decorative elements, gradients behind the figures, checkerboard pattern painted into the image.
+
+ASSET 2: cartographic-ocean-original.png
+transparent_background: false
+
+Use case: stylized-concept
+Asset type: production ocean background for an original physical paper-and-ink island board game.
+Primary request: an original sea-only top-down cartographic ocean backdrop, landscape 1536 x 1024 pixels.
+Composition: fully flat overhead view of water filling the entire canvas edge to edge. Muted petrol blue outer regions transition very softly to a lighter desaturated teal center. Central 65 percent of the canvas must be calm and low contrast so an island game board placed over it remains readable.
+Style and medium: fine restrained engraved water hatching and faint wavelets scattered sparsely, elegant hand-printed ink texture with subtle paper grain. Understated physical cartographic print, complementing ivory paper cards and dark slate ink. Texture should support rather than compete with game pieces and labels.
+Constraints: ocean water only, no land or island of any kind, no shoreline, no boats, no compass, no text, no numbers, no grid, no decorative border, no horizon. Opaque image, no transparency.
+Avoid: bright tropical blue, glossy water, neon, photorealistic ripples, dramatic lighting, perspective, three-dimensional terrain, conspicuous circular spotlight or vignette.

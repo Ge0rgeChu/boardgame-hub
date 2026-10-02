@@ -1,0 +1,14 @@
+Use case: stylized-concept
+Asset type: original tabletop development-card illustration atlas for a physical-print-style game interface.
+Primary request: Create one raster atlas at EXACTLY 1536 x 1024 pixels, landscape 3:2. The entire canvas is an EXACT 3 columns x 2 rows grid of SIX equal 512 x 512 square illustrations. The grid boundaries are x=512, x=1024 and y=512. Every illustration fills its entire square, touching the adjacent square without gutters, frames, margins, borders, dividers, or overlap. Do not draw any grid lines.
+Exact row-major subjects:
+TOP LEFT: a large knight helmet and shield, composed together as a clear bold emblematic still life, slate blue.
+TOP CENTER: a stone road curving across a sturdy arched stone bridge, terracotta accents.
+TOP RIGHT: abundant wheat and produce baskets with large visible ears of wheat and rounded vegetables, muted olive and ochre.
+BOTTOM LEFT: merchant balance scales and a few sturdy wooden crates, rust red accents.
+BOTTOM CENTER: a civic guildhall with a prominent simple star crest integrated on its facade, muted gold accents.
+BOTTOM RIGHT: an elegant nontext decorative cardback pattern in ink blue, using broad interlocking botanical and geometric print forms across the entire square, no frame, no lettering.
+Style/medium: refined original limited-ink linocut print illustrations, contemporary physical tabletop art. Flat matte ink layers on warm ivory paper, dark bluegray engraved contour lines, clean readable broad silhouettes, sparse deliberate carved marks, restrained muted colors. A cohesive handcrafted print language across all six cells.
+Composition/framing: Each is a complete full-bleed square illustration that will appear in the upper artwork area of a card, cropped approximately square. Main subject large and easily readable at small scale, within the central 80 percent; background extends to all edges. Keep compositions simple and visually balanced, with clear ivory negative space and bold ink shapes. These are illustration assets only, not complete card mockups.
+Constraints: Exactly six square cells in the prescribed order and equal size. Original unbranded art. No labels, letters, numbers, slogans, logos, watermarks, official brand elements, readable text, grid lines, card frames or paper margins.
+Avoid: 3D render, isometric diorama, glossy shading, shiny AI-art look, photorealism, neon colors, dense noisy hatching, grunge distress, excessive fine detail.

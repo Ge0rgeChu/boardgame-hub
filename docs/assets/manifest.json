@@ -1,0 +1,147 @@
+[
+  {
+    "path": "public/avalon-print.webp",
+    "bytes": 433654,
+    "sha256": "fc71ad92d2f6b73db5b0db940a26c556e0642bbb4cf73b994043a801ff6566dc"
+  },
+  {
+    "path": "public/avalon-roles/assassin-v2.webp",
+    "bytes": 190484,
+    "sha256": "98bf942b2ff2455082549139cfd01f003ee008876b04674026ca9ff26fa252a7"
+  },
+  {
+    "path": "public/avalon-roles/loyal-v2.webp",
+    "bytes": 195290,
+    "sha256": "57a539725d8dbff171e16a95520e47a3b499a0016c5b54486d4c3a5f76372a4d"
+  },
+  {
+    "path": "public/avalon-roles/merlin-v2.webp",
+    "bytes": 220024,
+    "sha256": "86b27f5983c0b2292d2d43fd3a1a24d49256fb98115e9f841cfb2a03350b7bc5"
+  },
+  {
+    "path": "public/avalon-roles/minion-v2.webp",
+    "bytes": 189044,
+    "sha256": "f53624deb6ddc082d81c6afa9d67aabb30e8b642756ec023bb280c1c33397c01"
+  },
+  {
+    "path": "public/avalon-roles/mordred-v2.webp",
+    "bytes": 208490,
+    "sha256": "c57479ca1121a232b3745fcb85f5a9ad64f8502eb0fcbca3e99de8a91320756d"
+  },
+  {
+    "path": "public/avalon-roles/morgana-v2.webp",
+    "bytes": 189496,
+    "sha256": "b5d212c4913017dc5b70c9c952ad632b7101c9c20aaef732ca2f4234846745c1"
+  },
+  {
+    "path": "public/avalon-roles/oberon-v2.webp",
+    "bytes": 208276,
+    "sha256": "daaba930898053ef2b576f1e6ad57aa2aa2002ebe51d240b8f512e7ca3438324"
+  },
+  {
+    "path": "public/avalon-roles/percival-v2.webp",
+    "bytes": 229758,
+    "sha256": "042ac97736341a3235d5c58b570f02e22ccf13e84cd22f586feaa235cfd5b009"
+  },
+  {
+    "path": "public/development-atlas.webp",
+    "bytes": 806898,
+    "sha256": "9334d1cf8f64ab5b98303fcbb8a771a884ef5ddf1cc4fac3f46371930c6f9da4"
+  },
+  {
+    "path": "public/development-print.webp",
+    "bytes": 376172,
+    "sha256": "b76cd72b52846e33fe8b53922144b27c87cc82fcec14f0906c244341484d83c1"
+  },
+  {
+    "path": "public/favicon.svg",
+    "bytes": 278,
+    "sha256": "21968dc855699752d15d1262f8371c3f77bebbf2c62b5336abc32364afc23adf"
+  },
+  {
+    "path": "public/fonts/manifest.json",
+    "bytes": 731,
+    "sha256": "81090b4758531e77a22aac54a27aca59b8dc01e738328fdb5fc6761662f5f788"
+  },
+  {
+    "path": "public/fonts/noto-sans-sc-cjk.woff2",
+    "bytes": 296608,
+    "sha256": "d0a1fddc0ef172af9e7ff6d4d3aa184f161d6890ade158d7840b9af10f4e3731"
+  },
+  {
+    "path": "public/fonts/noto-sans-sc-latin.woff2",
+    "bytes": 60260,
+    "sha256": "e0c5c6838c06d77bdaf7e8c80d56d4756f52fa2dc1f419695576a3dc492885c2"
+  },
+  {
+    "path": "public/fonts/noto-serif-sc-cjk.woff2",
+    "bytes": 379516,
+    "sha256": "6c430667d077f21eca108f1ec31e834d7ee9ed19352e6fe5a9ac9548d25f8c1b"
+  },
+  {
+    "path": "public/fonts/noto-serif-sc-latin.woff2",
+    "bytes": 85804,
+    "sha256": "1969c974780e4324502df46a318a9b4416e04e69dbe6eecfe7d72201a0dfb9e6"
+  },
+  {
+    "path": "public/fonts/NotoSansSC-OFL.txt",
+    "bytes": 4388,
+    "sha256": "1c05c68c34f9708415aada51f17e1b0092d2cea709bf4a94cd38114f9e73d7d9"
+  },
+  {
+    "path": "public/fonts/NotoSerifSC-OFL.txt",
+    "bytes": 4350,
+    "sha256": "5e0da210fb04058a8c0087985d2d456b931c2579811a49655721d3cf0c36b6d6"
+  },
+  {
+    "path": "public/fonts/README.md",
+    "bytes": 1479,
+    "sha256": "8d86d5288e5fbdef18e0be32929e1328b70f6165609cdef7cbac453bbf2c1f52"
+  },
+  {
+    "path": "public/isle-print.webp",
+    "bytes": 252680,
+    "sha256": "968837815308b1f6502716ee97acb761c293aa08210a4d9d68801fd0750b409d"
+  },
+  {
+    "path": "public/isle-sea-print.webp",
+    "bytes": 250684,
+    "sha256": "4d60493935eb9080d538e424205b010ad410997c1ef17771f420020c8edc79ac"
+  },
+  {
+    "path": "public/seafarers-terrain.webp",
+    "bytes": 222046,
+    "sha256": "931a123a2344ba4c62cb84e63cef37240c7ce686445808d628706fa79ccbf4f5"
+  },
+  {
+    "path": "public/terrain-atlas.webp",
+    "bytes": 869460,
+    "sha256": "0f63be8ef14e452981a5e716f4c97dc351f9c230d1fa580179fcd0f37721cb42"
+  },
+  {
+    "path": "public/terrain-print.webp",
+    "bytes": 375822,
+    "sha256": "706b62b9f4e2aa37a109e59522763cf83231e64db1c0bf797e4c98918fb4ec72"
+  },
+  {
+    "path": "public/world-city.webp",
+    "bytes": 497988,
+    "sha256": "b4f0314faf3140ed0b2445e415e0402f6db256e290960f0e65b40d50fcbb039c"
+  },
+  {
+    "path": "public/world-print.webp",
+    "bytes": 280608,
+    "sha256": "669a386ca001e4e4552e8380711536c866c3ebd343b071d1b9b83ca0c13685a3"
+  },
+  {
+    "path": "public/world-tokens-colored.webp",
+    "bytes": 100608,
+    "sha256": "bd962fbbd1f979a5b356c0acd3ca696695cf78f9252f2c22bcb980a90ddd08c4"
+  },
+  {
+    "path": "public/world-tokens-pewter.webp",
+    "bytes": 88598,
+    "sha256": "229625acbaa4d6428f10dfe5c7b2db997eb1151cbb31bb403cdb900643233d83"
+  }
+]
