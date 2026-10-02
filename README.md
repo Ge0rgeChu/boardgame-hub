@@ -1,3 +1,11 @@
+## 航海家九场景（2026-10-02）
+
+每局选择一个场景，全部支持 3–6 人。原有新海岸、群岛、迷雾群岛、穿越沙漠之外，加入遗忘的部族（海上礼物与港口迁移）、卡坦布匹（村落贸易与布匹得分）、海盗群岛（战船、巡航舰队与要塞）、卡坦奇迹（独占建筑和四级竞赛）、新世界（随机地形与轮流放港口）。依据 CATAN 2025 Seafarers 及 5–6 Player 规则；不包含另售 Legend of the Sea Robbers。
+
+新世界采用数字版随机开图，未提供手工地图编辑器。教程以会玩基础版为前提，共 53 个实战检查点、两个模拟朋友；手册 15 章。教程准备局面和示范骰点明确标出；在线对局继续使用服务器安全随机数。私人部族奖励牌不会发送给其他玩家。
+
+验证命令：`node scripts/test-seafarers-advanced.mjs`、`node scripts/test-seafarers.mjs`、`node scripts/test-rules.mjs`；本地 HTTP 集成另运行 `ISLE_TEST_ORIGIN=http://localhost:4317 node scripts/test-seafarers-api.mjs`。新场景覆盖真实初始化、特殊动作和结束条件，原有场景覆盖完整模拟对局；这些是正确性检查，不是所有人类策略的平衡性证明。既有保存的四场景对局兼容，不迁移房间数据。
+
 # 棋牌室
 
 A no-login board-game collection for friends. The hall includes **WORLD TOUR**, an original-map Monopoly adaptation with Chance, Community Chest and restrained items for 2–6 players, and **ISLE**, CATAN for 3–4 players and the 5–6 player paired-turn extension. Existing ISLE invitation links and saved rooms remain compatible.

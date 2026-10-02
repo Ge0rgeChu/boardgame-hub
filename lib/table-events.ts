@@ -29,11 +29,11 @@ export function publicHarvest(before:Game, after:Game, total:number):Harvest[] {
 export function appendTableEvent(before:Game, after:Game, action:Action, player:number):void {
   const id=crypto.randomUUID();let event:TableEvent|undefined;
   if(action.type==='roll'){
-    const total=after.dice[0]+after.dice[1],harvest=publicHarvest(before,after,total);
+    const total=after.dice[0]+after.dice[1],harvest=after.production??publicHarvest(before,after,total);
     const missed=after.players.map((_,p)=>{
       let blocked=0,eligible=0;
       for(const t of before.board.tiles){if(t.number!==total||!isResource(t.resource))continue;for(const v of t.vertices){const b=before.buildings[v];if(b?.owner===p){if(t.id===before.robber)blocked+=b.level;else eligible+=b.level}}}
-      return {player:p,blocked,shortage:Math.max(0,eligible-harvest.filter(h=>h.player===p).reduce((n,h)=>n+h.amount,0))};
+      return {player:p,blocked,shortage:after.sea?.advanced?.pendingRoll?0:Math.max(0,eligible-harvest.filter(h=>h.player===p).reduce((n,h)=>n+h.amount,0))};
     });
     event={id,type:'roll',player,dice:[...after.dice],harvest,missed};
   }
@@ -49,6 +49,7 @@ export function appendTableEvent(before:Game, after:Game, action:Action, player:
   if(action.type==='gold-choice'&&before.sea?.goldSources?.[player]?.length){
     const left={...action.cards},harvest:Harvest[]=[];
     for(const source of before.sea.goldSources[player]){let need=source.count;for(const resource of RESOURCES){const amount=Math.min(need,left[resource]??0);if(amount){harvest.push({tile:source.tile,player,resource,amount});left[resource]=(left[resource]??0)-amount;need-=amount}}}
+    if(before.sea?.advanced?.pendingRoll!==undefined&&after.sea?.advanced?.pendingRoll===undefined)harvest.push(...after.production??[]);
     if(harvest.length)event={id,type:'sea-harvest',player,harvest};
   }
   // Never publish stolen resource types, purchased card kinds, or hand contents.

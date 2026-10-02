@@ -11,6 +11,7 @@ export function applyGuideAction(g:Game,expected:GuideMove|undefined,action:Acti
   const sameHand=(a:Partial<Hand>|undefined,b:Partial<Hand>|undefined)=>RESOURCES.every(r=>(a?.[r]??0)===(b?.[r]??0));
   let matches=!!expected&&expected.actor===0&&target?.type===action.type;
   if(matches&&target){
+    if(target.wonderId!==undefined)matches=action.wonderId===target.wonderId;
     if(target.at!==undefined)matches=action.at===target.at;
     if(target.from!==undefined)matches=matches&&action.from===target.from;
     if(target.victim!==undefined)matches=action.victim===target.victim;

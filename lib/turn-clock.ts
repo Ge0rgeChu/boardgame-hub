@@ -1,3 +1,4 @@
+import {legalPortEdges,legalRobberTiles,advanced} from './seafarers-advanced';
 import {legalShips,goldPlayer,land} from './seafarers';
 import {applyAction,addLog,handCount,legalRoads,legalSettlements,secureRandom,type Game,type Action} from './game';
 import {blankHand,RESOURCES} from './board';
@@ -39,7 +40,9 @@ export function advanceExpiredGame(original:Game,now=Date.now(),random=secureRan
  let g=structuredClone(original);const group=clockGroup(g),owner=g.players[g.current].name;
  const perform=(action:Action,player=g.current)=>{g=syncClock(g,applyAction(g,g.players[player].id,action,random),now,action)};
  const pick=(items:number[])=>items[randomIndex(items.length,random)];
- if(group.startsWith('setup')){
+ if(g.phase==='setup-port'||g.phase==='place-port'){
+  perform({type:'place-port',at:pick(legalPortEdges(g,g.phase==='setup-port'?undefined:g.current)),from:0});addLog(g,'港口选择超时，已自动放在合法海岸。');
+ }else if(group.startsWith('setup')){
   if(g.phase==='setup-settlement')perform({type:'settlement',at:pick(legalSettlements(g,g.current,true))});
   if(g.phase==='setup-road'){const roads=legalRoads(g,g.current,g.setupVertex);perform(roads.length?{type:'road',at:pick(roads)}:{type:'ship',at:pick(legalShips(g,g.current,g.setupVertex))})}
   addLog(g,`${owner} 开局时间用完，已自动完成这组村庄与道路。`);
@@ -54,7 +57,7 @@ export function advanceExpiredGame(original:Game,now=Date.now(),random=secureRan
   }
   addLog(g,'弃牌时间用完，已为尚未提交的玩家随机弃牌。');
  }else if(group==='robber'){
-  if(g.phase==='robber')perform({type:'robber',at:pick(g.board.tiles.filter(t=>t.id!==g.robber&&land(t.resource)).map(t=>t.id))});
+  if(g.phase==='robber')perform({type:'robber',at:pick(legalRobberTiles(g))});
   if(g.phase==='steal')perform({type:'steal',victim:pick(g.victims)});
   addLog(g,`${owner} 强盗操作超时，已自动完成移动和偷取。`);
  }else if(group==='free-roads'){

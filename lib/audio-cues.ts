@@ -7,7 +7,7 @@ export function attentionCueKey(g:GameView|null){
  if(!g)return '';
  if(g.phase==='gold-choice'&&goldPlayer(g)===g.self)return `${g.code}:${g.turn}:gold:${g.self}`;
  const discard=discardCueKey(g);if(discard)return discard;
- if(g.self!==g.current||!['setup-road','robber','steal','free-roads'].includes(g.phase))return '';
+ if(g.self!==g.current||!['setup-road','setup-port','place-port','robber','steal','free-roads'].includes(g.phase))return '';
  return `${turnCueKey(g)}:${g.phase}:${g.rolled?'rolled':'unrolled'}:${g.phase==='free-roads'?g.freeRoads:''}`;
 }
 export type TableCue='turn'|'own'|'attention'|'action';

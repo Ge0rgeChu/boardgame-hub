@@ -27,3 +27,16 @@ for(const n of [3,6]){
  assert.equal((await post(extra,{operation:'join',code,name:'Ignored name'})).game.self,g.current);
  console.log(JSON.stringify({ok:true,players:n,code,checks:['concurrent capacity','unique colors','setup','private seats','single paired handoff under duplicate requests','secondary roll/trade guards','next primary','reconnect']}));
 }
+
+import {legalPortEdges,legalRobberTiles} from '../lib/seafarers-advanced';
+for(const scenario of ['tribes','cloth','pirates','wonders','world'])for(const n of [3,6]){
+ const cs:Client[]=Array.from({length:n},()=>({cookie:''}));let result=await post(cs[0],{operation:'create',name:'Scenario QA',capacity:n,turnSeconds:0,scenario});assert.equal(result.status,200);let g=result.game;const code=g.code;
+ for(const [i,c] of cs.slice(1).entries())assert.equal((await post(c,{operation:'join',code,name:'QA '+i})).status,200);
+ const send=async(c:Client,action:unknown)=>{const view=await get(c,code);const r=await post(c,{operation:'action',code,revision:view.revision,requestId:crypto.randomUUID(),action});assert.equal(r.status,200,r.error);g=r.game};
+ for(const c of cs.slice(1))await send(c,{type:'ready',ready:true});await send(cs[0],{type:'start'});
+ while(g.phase.startsWith('setup')||g.phase==='gold-choice'){
+  const who=g.phase==='gold-choice'?goldPlayer(g):g.current,c=cs.find(c=>c.id===g.players[who].id)!;
+  const a=g.phase==='setup-port'?{type:'place-port',at:legalPortEdges(g)[0]}:g.phase==='gold-choice'?{type:'gold-choice',cards:{wood:g.sea!.pendingGold[who]}}:g.phase==='setup-settlement'?{type:'settlement',at:legalSettlements(g,who,true)[0]}:legalShips(g,who,g.setupVertex).length?{type:'ship',at:legalShips(g,who,g.setupVertex)[0]}:{type:'road',at:legalRoads(g,who,g.setupVertex)[0]};await send(c,a);
+ }
+ assert.equal(g.phase,'roll');for(const c of cs){const view=await get(c,code);assert.equal(view.sea!.scenario,scenario);assert.equal(view.players.filter(p=>p.hand!==null).length,1);assert(!('tribeCards' in view.sea!));assert(!('deck' in view));assert.deepEqual(view.sea!.advanced,g.sea!.advanced)}console.log({ok:true,scenario,n,code,checks:'independent guests/setup/port placement/public sync/private hands/decks'});
+}

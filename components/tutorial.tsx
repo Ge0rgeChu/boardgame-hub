@@ -1,4 +1,5 @@
 'use client';
+import {buildAdvancedSeaGuide} from '@/lib/seafarers-advanced-guide';
 import {buildSeaTutorialGuide} from '@/lib/seafarers-guide';
 import {useState,useEffect,useRef} from 'react';
 import {ArrowRight,ArrowLeft,BookOpen,Check,Compass,Flag,RotateCcw} from 'lucide-react';
@@ -45,8 +46,8 @@ function friendSays(move:GuideMove,g:Game){
   return '';
 }
 export default function Tutorial({onExit,variant='base',onAudioState}:{onExit:()=>void;variant?:'base'|'paired'|'sea';onAudioState?:(g:GameView|null,blocked?:boolean)=>void}){
-  const SAVE_KEY=variant==='sea'?'isle-seafarers-guide-v1':variant==='paired'?'isle-paired-guide-v1':'isle-guided-voyage-v3';
-  const [scenes]=useState(variant==='sea'?buildSeaTutorialGuide:variant==='paired'?buildPairedTutorialGuide:buildTutorialGuide);
+  const SAVE_KEY=variant==='sea'?'isle-seafarers-guide-v2':variant==='paired'?'isle-paired-guide-v1':'isle-guided-voyage-v3';
+  const [scenes]=useState(variant==='sea'?()=>[...buildSeaTutorialGuide(),...buildAdvancedSeaGuide()]:variant==='paired'?buildPairedTutorialGuide:buildTutorialGuide);
   const [session,setSession]=useState<Session>(()=>({game:structuredClone(scenes[0].game),index:0,at:0,done:false,table:0}));
   const [cooldown,setCooldown]=useState(0),[resume,setResume]=useState<number|null>(null),[error,setError]=useState('');
   const live=useRef(session),lock=useRef(false),root=useRef<HTMLElement>(null),title=useRef<HTMLHeadingElement>(null);
@@ -67,7 +68,7 @@ export default function Tutorial({onExit,variant='base',onAudioState}:{onExit:()
   function commit(nextGame:Game,acted:GuideMove){
     const state=live.current,finished=state.at+1===scenes[state.index].moves.length;
     // Forced dialogs and victory must never wait for a covered next-step button.
-    const follow=finished&&(nextGame.phase==='discard'||nextGame.phase==='gold-choice'||nextGame.phase==='finished')&&state.index<scenes.length-1;
+    const follow=finished&&(nextGame.phase==='discard'||nextGame.phase==='gold-choice'||nextGame.phase==='finished')&&state.index<scenes.length-1&&!scenes[state.index+1].preparation;
     update({...state,game:nextGame,index:state.index+(follow?1:0),at:follow?0:state.at+1,done:follow?false:finished});
     if(follow)save(state.index+1);
     setError('');lock.current=true;
@@ -102,7 +103,7 @@ export default function Tutorial({onExit,variant='base',onAudioState}:{onExit:()
   }
   return <section className="guided-voyage" ref={root} aria-label="正式棋桌引导教学" data-guide-step={index+1}>
     <div className="guide-topline"><span><Compass size={17}/>{variant==='paired'?'扩展教学':variant==='sea'?'航海家教学':'新手教学'} <small>{variant==='paired'?'已会基础版 · 只学 5–6 人差异':'两位模拟朋友 · 实战棋桌'}</small></span><button className="text-button" onClick={onExit}>保存并退出<ArrowRight size={14}/></button></div>
-    <nav className="guide-chapters" aria-label="教学章节">{chapters.map((chapter,i)=><button key={chapter} aria-current={scene.chapter===chapter?'step':undefined} onClick={()=>enter(scenes.findIndex(s=>s.chapter===chapter))}><span>0{i+1}</span>{chapter.slice(3)}</button>)}</nav>
+    <nav className="guide-chapters" aria-label="教学章节">{chapters.map((chapter,i)=><button key={chapter} aria-current={scene.chapter===chapter?'step':undefined} onClick={()=>enter(scenes.findIndex(s=>s.chapter===chapter))}><span>{String(i+1).padStart(2,'0')}</span>{chapter.slice(3)}</button>)}</nav>
     <div className={`guide-coach ${done?'guide-complete':''}`}>
       <div className="guide-step-number">{String(index+1).padStart(2,'0')}<small>/ {scenes.length}</small></div>
       <div className="guide-coach-copy"><h1 ref={title} tabIndex={-1}>{scene.title}</h1><p role="status">{done?<><Check size={15}/>{scene.result}</>:task}</p></div>

@@ -7,7 +7,7 @@ import {seeded,RESOURCES,blankHand} from '../lib/board';
 import {advanceExpiredGame,syncClock} from '../lib/turn-clock';
 import {buildSeaTutorialGuide} from '../lib/seafarers-guide';
 import {applyGuideAction,guideMove} from '../lib/tutorial-guide';
-const scenarios=Object.keys(SEA_SCENARIOS) as SeaScenario[];
+const scenarios=['shores','islands','fog','desert'] as const;
 function game(s:SeaScenario='shores',n=3){const random=seeded(9300+n),g=createGame('SEATEST1',createPlayer('sea-0','你'),n,random);for(let i=1;i<n;i++)g.players.push(createPlayer('sea-'+i,'玩家'+i,i));initSeafarers(g,s,n,random);return g}
 const act=(g:Game,a:Action,p=g.current)=>applyAction(g,g.players[p].id,a,seeded(301));
 function stock(g:Game,p:number,h:Partial<Game['bank']>){for(const r of RESOURCES){g.bank[r]+=g.players[p].hand[r];g.players[p].hand[r]=h[r]??0;g.bank[r]-=g.players[p].hand[r]}}
