@@ -12,7 +12,7 @@ const phaseName={lobby:'等待入座',reveal:'确认身份',team:'队长组队',
 export function RoleCard({role}:{role:Role}){
  const r=ROLES[role],Icon=ICON[role];
  return <article className={'av-role av-identity-card '+(r.evil?'evil':'good')} aria-label={r.name+'身份牌'}>
-  <div className="av-role-art"><img src={'/avalon-roles/'+role+'.webp'} alt={r.name+'人物插画'} width={480} height={720} loading="lazy" decoding="async"/><span className="av-role-seal" aria-hidden="true"><Icon size={22}/></span></div>
+  <div className="av-role-art"><img src={'/avalon-roles/'+role+'-v2.webp'} alt={r.name+'人物插画'} width={480} height={720} loading="lazy" decoding="async"/><span className="av-role-seal" aria-hidden="true"><Icon size={22}/></span></div>
   <div className="av-role-copy"><small>{r.evil?'邪恶阵营':'正义阵营'}</small><h3>{r.name}</h3><p>{r.text}</p></div>
  </article>
 }
