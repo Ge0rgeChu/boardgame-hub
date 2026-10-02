@@ -3,3 +3,20 @@
 .av-app .av-quests .success,.av-app .av-quests .failure{color:#fff3dc}
 
 .av-header .sound-setting{display:flex}.av-tutorial-nav>button{white-space:nowrap}.av-app .av-ballot:disabled{opacity:.72}
+
+/* Original illustrated identities. Keep the artwork's portrait proportions. */
+.av-identity-card{padding:9px;border:1px solid #a98c58;border-top:1px solid #a98c58;border-radius:10px;background:#f3eddc;box-shadow:0 4px 12px #172d3020,inset 0 0 0 3px #e0d2b0;overflow:hidden;max-width:340px;width:100%;margin-inline:auto;align-self:start}
+.av-identity-card.evil{background:#eee2d2;border-color:#95634f;box-shadow:0 4px 12px #172d3020,inset 0 0 0 3px #d5bba3}
+.av-role-art{position:relative;border:1px solid #ae956a;background:#203b3c;border-radius:5px 5px 0 0;overflow:hidden}
+.av-role-art img{display:block;width:100%;height:auto;aspect-ratio:2/3;object-fit:contain}
+.av-role-seal{position:absolute;right:10px;bottom:10px;display:grid;place-items:center;width:40px;height:40px;border:double 3px #b4985d;border-radius:50%;background:#f1e7ce;color:#315650;box-shadow:0 2px 7px #152b3150}
+.evil .av-role-seal{color:#843d35;background:#efdfca;border-color:#a07554}
+.av-role-copy{padding:19px 14px 12px;border-top:3px double #b69e6c;margin-top:4px}
+.av-role-copy>small{font-size:14px;letter-spacing:.14em;color:#4b6861}
+.evil .av-role-copy>small{color:#864b42}
+.av-identity-card .av-role-copy h3{font-size:25px;line-height:1.5;margin:5px 0 12px}
+.av-identity-card .av-role-copy p{font-size:15px;line-height:1.8;margin:0;text-align:left;color:#344b47}
+.av-private-dialog .av-identity-card{max-width:268px}
+.av-private-dialog .av-role-copy{padding:13px 10px 8px}
+.av-role-catalog{align-items:start}
+@media(max-width:650px){.av-private-dialog .av-identity-card{max-width:240px}.av-role-catalog .av-identity-card{max-width:300px}.av-role-copy{padding:16px 12px 10px}}

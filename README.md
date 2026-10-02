@@ -174,3 +174,8 @@ The real-table tutorial has 21 scripted checkpoints, highlighted allowed actions
 Rules reference: [publisher](https://indieboardsandcards.com/our-games/the-resistance-avalon/) and the original classic rulebook. This is an unofficial original-art adaptation.
 
 Validation: `node scripts/test-avalon.mjs` runs 11 checks, including exact visibility, every tutorial scene, complete games for all seat counts, both assassination outcomes and actual fourth/fifth quest thresholds. `node scripts/test-avalon-api.mjs` creates independent-cookie localhost 5- and 10-player rooms, checks concurrent joins/actions, capacity, synchronized settings, privacy, three quests, assassination deduplication and reconnection. These are functional checks, not a large-scale load or human balance test.
+
+
+### Illustrated Avalon identities
+
+All eight roles have separate original hand-colored engraving portraits in `public/avalon-roles/`. Identity dialogs and the role manual use the same framed card, with accessible HTML names, faction labels and rules outside the image. Portraits retain their 2:3 proportions; lazy-loaded WebP assets keep the hall and other games light. These illustrations do not change dealing, role knowledge or game rules.
