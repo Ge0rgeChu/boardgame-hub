@@ -47,7 +47,7 @@ export default function Avalon({onExit}:{onExit:()=>void}){
  return <main className={`av-app ${g||tutorial?'at-table':'at-entry'}`} onPointerDown={unlock}>
   <header className="av-header">
    <button className="av-brand" aria-label="返回阿瓦隆首页" disabled={busy||loading} onClick={home}><Shield size={27}/><strong>阿瓦隆</strong><span>圆桌密议</span></button>
-   <div className="av-header-actions">{g&&<span className={'av-connection'+(!online?' offline':'')}>{online?<Wifi size={15}/>:<WifiOff size={15}/>}<span>{online?'已连接':'重连中'}</span></span>}
+   <div className="av-header-actions top-actions">{g&&<span className={'av-connection'+(!online?' offline':'')}>{online?<Wifi size={15}/>:<WifiOff size={15}/>}<span>{online?'已连接':'重连中'}</span></span>}
     <button onClick={()=>setManual(true)}><BookOpen size={17}/><span>玩法手册</span></button>
     <button disabled={busy||loading} onClick={()=>{home();onExit()}}><ArrowLeft size={16}/><span>桌游大厅</span></button>
     <SoundToggle enabled={sound} onChange={v=>{setSound(v);localStorage.setItem('avalon-sound',v?'on':'off');unlock();if(v&&ctx.current)playTableCue(ctx.current,'own')}}/>
@@ -62,7 +62,7 @@ export default function Avalon({onExit}:{onExit:()=>void}){
       <button className="av-learn" onClick={()=>setTutorial(true)}><BookOpen size={20}/><span>新手教学<small>在实际棋桌上练习身份、发言与投票</small></span></button>
       {last&&<button className="av-resume" onClick={()=>void load(last)}><RotateCcw size={16}/>回到上次棋桌<span>{last}</span></button>}
      </div><p className="av-entry-note">无需注册 · 语音请使用你们自己的通话工具</p>
-    </div><img className="av-welcome-art" src="/avalon-print.webp" alt="烛光下的古老圆桌与湖畔城堡" width="1200" height="800"/>
+    </div><figure className="av-welcome-print"><div className="av-print-mat"><img className="av-welcome-art" src="/avalon-print.webp" alt="烛光下的古老圆桌与湖畔城堡" width="1200" height="800"/></div><figcaption><span>AVALON · THE ROUND TABLE</span><span>湖畔城堡 · 圆桌密议</span></figcaption></figure>
    </section>:<>
     <div className="av-roomline"><button onClick={()=>void copyInvite(g.code)}><Copy size={16}/>房间 {g.code} · 复制邀请</button><button disabled={busy} onClick={()=>setLeaving(true)}><LogOut size={16}/>{g.phase==='lobby'?'离开房间':'离开棋桌'}</button></div>
     {g.phase==='lobby'?<Lobby g={g} send={send} busy={busy}/>:<Table g={g} send={send} busy={busy}/>}
