@@ -1,7 +1,12 @@
 import { build } from "esbuild";
 import { spawnSync } from "node:child_process";
 await build({
-  entryPoints: ["tests/sanguosha.test.ts"],
+  stdin: {
+    contents:
+      'import "./tests/sanguosha.test.ts"; import "./tests/sanguosha-engine.test.ts";',
+    resolveDir: process.cwd(),
+    loader: "ts",
+  },
   bundle: true,
   platform: "node",
   format: "esm",
