@@ -53,3 +53,13 @@ GitHub `Ge0rgeChu/boardgame-hub` 是维护入口，main 保存审阅后的源码
 - 多个隔离真实浏览器的联机验收仍未执行；不把 HTTP 会话检查等同于多浏览器检查。
 - 回退目标：Sites v30 / `16eb0cf8f42fdd9970b2e01c53c1d3e9777d6416`，继续保留同一 DB。
 - Windows 打包使用 Git Bash 和 `TAR_OPTIONS=--force-local`，避免把盘符解释成远端主机；成功使用官方 workflow 打包并上传。
+
+## 2026-10-04 发布：阿瓦隆版画桌面
+
+- 完成时间：2026-10-04 00:01 EDT（04:01 UTC）。PR #6 已合并，GitHub `ddd5e79da0c004aba7219ac8f232a58ff754a56d`。
+- Sites 源码 `44f59964b1017e632469c93a4b119bd42cd5c981`，与 GitHub 完整 tree 均为 `356919e79684c81a0c1f3ccb98905e134445eb6b`。
+- Sites v32：`appgprj_6ab34b72a1548191ac91622a58183484~appgver_f06b8916601c8191858ac68f62ed67cb`。
+- Deployment `appgdep_6ac1cf994610819180f038bb3e25b985`，平台确认 `succeeded`，原项目、网址、public audience 与 DB 绑定不变。
+- 本地 typecheck/build、PR CI 的 typecheck/规则测试/build 通过；真实浏览器桌面及 390px 检查通过，选队确认和发言交接正常，手机操作仍位于座位前，无横向溢出。
+- 本次只修改 Avalon 样式、装饰性标记与两个本地 SVG，保留原画及角色卡；没有服务端、数据库或房间数据变更。没有重跑生产多人完整对局，沿用 v31 的联机验证边界。
+- 回退目标为 Sites v31 / `4cb7959be067232945c6ded1ad64bd745c26f266`，保留同一 DB。
