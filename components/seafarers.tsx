@@ -1,13 +1,14 @@
 'use client';
 import {useState} from 'react';
-import {Sailboat,Compass,Gem,CloudFog,Route,Skull,Map,Anchor,Spool,Landmark,Globe} from 'lucide-react';
+import {uniformIndex} from '@/lib/random';
+import {Sailboat,Compass,Gem,CloudFog,Route,Skull,Map,Anchor,Spool,Landmark,Globe,Shuffle} from 'lucide-react';
 import {SEA_SCENARIOS,type SeaScenario} from '@/lib/seafarers-maps';
 import {RESOURCES,LABEL,blankHand} from '@/lib/board';
 import {goldPlayer,seaTarget} from '@/lib/seafarers';
 import {handCount,type GameView,type Action} from '@/lib/game';
 import {ResourceIcon} from './board';
 
-export function ScenarioPicker({value,onChange}:{value:SeaScenario;onChange:(s:SeaScenario)=>void}){return <div className="sea-scenario-picker" role="radiogroup" aria-label="选择航海家场景">{(Object.keys(SEA_SCENARIOS) as SeaScenario[]).map((id,i)=>{const s=SEA_SCENARIOS[id],Icon=[Sailboat,Map,CloudFog,Route,Anchor,Spool,Skull,Landmark,Globe][i];return <button type="button" role="radio" aria-checked={value===id} key={id} onClick={()=>onChange(id)} className={value===id?'selected':''}><Icon size={24}/><span><strong>{s.name}<small>{id==='wonders'?'奇迹竞赛':id==='pirates'?'10 分＋要塞':`${s.target} 分`}</small></strong><em>{s.description}</em></span></button>})}</div>}
+export function ScenarioPicker({value,onChange}:{value:SeaScenario;onChange:(s:SeaScenario)=>void}){const [drawn,setDrawn]=useState(false);const ids=Object.keys(SEA_SCENARIOS) as SeaScenario[];return <><div className="sea-random-row"><button type="button" onClick={()=>{onChange(ids[uniformIndex(ids.length)]);setDrawn(true)}}><Shuffle size={18}/>随机选一个场景</button><p role="status">{drawn?`随机选中：${SEA_SCENARIOS[value].name}`:"仅从航海家九个场景中等概率选择"}</p></div><div className="sea-scenario-picker" role="radiogroup" aria-label="选择航海家场景">{(Object.keys(SEA_SCENARIOS) as SeaScenario[]).map((id,i)=>{const s=SEA_SCENARIOS[id],Icon=[Sailboat,Map,CloudFog,Route,Anchor,Spool,Skull,Landmark,Globe][i];return <button type="button" role="radio" aria-checked={value===id} key={id} onClick={()=>{onChange(id);setDrawn(false)}} className={value===id?'selected':''}><Icon size={24}/><span><strong>{s.name}<small>{id==='wonders'?'奇迹竞赛':id==='pirates'?'10 分＋要塞':`${s.target} 分`}</small></strong><em>{s.description}</em></span></button>})}</div></>}
 export function SeaStatus({g}:{g:GameView}){if(!g.sea)return null;const scene=SEA_SCENARIOS[g.sea.scenario];return <section className="sea-status"><Sailboat size={23}/><div><strong>航海家 · {scene.name}<span>{g.sea.scenario==='wonders'?'奇迹竞赛':g.sea.scenario==='pirates'?'10 分＋夺回要塞':`${seaTarget(g)} 分获胜`}</span></strong><p>{scene.description}</p></div><details><summary>本局要点</summary><p>船：1 木材＋1 羊毛。道路与船经自己的村庄或城市连接。每次行动最多移动 1 艘符合条件的旧船。</p><p>{g.sea.scenario==='shores'||g.sea.scenario==='desert'?'初始村庄只能放在主岛。':g.sea.scenario==='islands'?'放置初始村庄的岛是你的家园岛；以后到其他岛定居才有奖励。':g.sea.scenario==='fog'?'初始村庄放在已知陆地；伸入迷雾的路线会发现新地块。':scene.description}</p><p>你的新区域奖励：{g.sea.bonus[g.self]??0} 分。地图按实际开局人数采用官方场景布局；五至六人使用配对回合。</p></details></section>}
 export function GoldChoice({g,send,busy,guided}:{g:GameView;send:(a:Action)=>Promise<boolean>;busy:boolean;guided?:boolean}){
  const [cards,setCards]=useState(blankHand),p=goldPlayer(g),need=Math.min(g.sea?.pendingGold[p]??0,handCount(g.bank)),count=handCount(cards);
