@@ -9,7 +9,7 @@ export interface PlayingCard {
   ex: boolean;
 }
 export type RandomIndex = (size: number) => number;
-export const RULESET = "classic-standard-weapons-v2";
+export const RULESET = "classic-standard-card-skills-v3";
 // Factual card inventory, independently represented by suit/rank groups.
 // Sources and edition decisions: docs/SANGUOSHA_RULES.md.
 const inventory: [string, string, string, string, string][] = [
