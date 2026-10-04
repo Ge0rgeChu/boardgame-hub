@@ -1,4 +1,5 @@
 import { uniformIndex } from "../random";
+import { coreGeneral, hasSkill, type GeneralId } from "./skills";
 import {
   createDeck,
   isRed,
@@ -16,6 +17,7 @@ export interface Player {
   id: string;
   name: string;
   role: Role;
+  general: GeneralId | null;
   sex: "male" | "female" | "none";
   hp: number;
   maxHp: number;
@@ -35,12 +37,13 @@ interface Effect {
 }
 interface VirtualCard {
   id: string;
-  name: "slash";
+  name: "slash" | "jink";
   suit: PlayingCard["suit"] | "none";
-  rank: 0;
+  rank: number;
   ex: false;
   color: "red" | "black" | "none";
   subcards: string[];
+  fromHand: boolean;
 }
 type Weapon = "double_sword" | "blade" | "axe" | "kylin_bow" | "ice_sword";
 type Task =
@@ -77,6 +80,8 @@ export type Pending =
       need: "slash" | "jink";
       duel: boolean;
       ignoreArmor: boolean;
+      armorAttempted: boolean;
+      remaining: number;
     }
   | {
       kind: "rescue";
@@ -127,6 +132,12 @@ export type Action =
   | { type: "play"; card: string; targets?: string[] }
   | { type: "respond"; card: string; targets?: string[] }
   | { type: "spear"; cards: string[]; targets?: string[] }
+  | {
+      type: "convert";
+      skill: "wusheng" | "longdan";
+      card: string;
+      targets?: string[];
+    }
   | { type: "invoke" }
   | { type: "pass" }
   | { type: "end" }
@@ -407,6 +418,12 @@ function applyEffect(
           c.name === "duel" || c.name === "savage_assault" ? "slash" : "jink",
         duel: c.name === "duel",
         ignoreArmor,
+        armorAttempted: false,
+        remaining:
+          (c.name === "slash" || c.name === "duel") &&
+          hasSkill(source, "wushuang")
+            ? 2
+            : 1,
       };
       return;
     }
@@ -542,9 +559,14 @@ function drain(g: Game, random: RandomIndex) {
   }
 }
 
-/** Engine-only setup: blank generals, no online endpoint or skill selection. */
+/** Trusted core setup only; online character selection is not connected. */
 export function createGame(
-  seats: { id: string; name: string; sex?: Player["sex"] }[],
+  seats: {
+    id: string;
+    name: string;
+    sex?: Player["sex"];
+    general?: GeneralId;
+  }[],
   includeEx = true,
   random: RandomIndex = uniformIndex,
 ): Game {
@@ -559,14 +581,22 @@ export function createGame(
       ),
     "座位或昵称无效",
   );
+  const selected = seats.flatMap((p) =>
+    p.general === undefined ? [] : [p.general],
+  );
+  requireRule(new Set(selected).size === selected.length, "武将不能重复");
+  for (const id of selected) coreGeneral(id);
   const roles = shuffled(rolesFor(seats.length), random),
     roster = shuffled(seats, random);
   const players: Player[] = roster.map((seat, i) => {
-    const maxHp = roles[i] === "lord" && seats.length >= 5 ? 5 : 4;
+    const general = seat.general ? coreGeneral(seat.general) : null;
+    const maxHp =
+      (general?.hp ?? 4) + (roles[i] === "lord" && seats.length >= 5 ? 1 : 0);
     return {
       ...seat,
       role: roles[i],
-      sex: seat.sex ?? "none",
+      general: seat.general ?? null,
+      sex: general ? "male" : (seat.sex ?? "none"),
       hp: maxHp,
       maxHp,
       alive: true,
@@ -648,7 +678,7 @@ function play(
     requireRule(targets.length === 0, "装备不需要指定目标");
   } else if (c.name === "slash") {
     const maximum =
-      equipped(g, p, "weapon") === "halberd" && p.hand.length === 1 ? 3 : 1;
+      equipped(g, p, "weapon") === "halberd" && lastHand(g, p, c.id) ? 3 : 1;
     requireRule(
       targets.length >= 1 && targets.length <= maximum,
       "杀的目标数量无效",
@@ -656,7 +686,9 @@ function play(
     for (const target of targets)
       otherTarget(g, p, [target], attackRange(g, p.id));
     requireRule(
-      g.slashUsed === 0 || equipped(g, p, "weapon") === "crossbow",
+      g.slashUsed === 0 ||
+        equipped(g, p, "weapon") === "crossbow" ||
+        hasSkill(p, "paoxiao"),
       "本阶段已使用过杀",
     );
     effectTargets = aliveOrder(g).filter((id) => targets.includes(id));
@@ -739,6 +771,28 @@ function play(
     ...(c.name === "amazing_grace" ? [{ kind: "graceEnd" as const }] : []),
     { kind: "finish", card: c.id },
   );
+}
+function lastHand(g: Game, p: Player, id: string) {
+  return p.hand.length === 1 && (g.virtual[id]?.fromHand ?? true);
+}
+function completeResponse(
+  g: Game,
+  pending: Extract<Pending, { kind: "respond" }>,
+) {
+  if (--pending.remaining > 0) {
+    pending.armorAttempted = false;
+    return;
+  }
+  if (pending.duel) {
+    g.pending = {
+      ...pending,
+      actor: pending.source,
+      source: pending.actor,
+      remaining: hasSkill(player(g, pending.actor), "wushuang") ? 2 : 1,
+      armorAttempted: false,
+    };
+  } else if (pending.need === "jink") afterDodge(g, pending);
+  else g.pending = null;
 }
 function afterDodge(g: Game, pending: Extract<Pending, { kind: "respond" }>) {
   g.pending = null;
@@ -826,7 +880,7 @@ function forcedSlash(
   requireRule(
     extras.length === 0 ||
       (equipped(g, p, "weapon") === "halberd" &&
-        p.hand.length === 1 &&
+        lastHand(g, p, id) &&
         extras.length <= 2),
     "不能增加杀的目标",
   );
@@ -878,10 +932,55 @@ function spear(
     rank: 0,
     ex: false,
     subcards: [...a.cards],
+    fromHand: true,
   };
   for (const part of a.cards) p.hand.splice(p.hand.indexOf(part), 1);
   p.hand.push(id);
   if (pending) respond(g, p, id, a.targets ?? []);
+  else play(g, p, { type: "play", card: id, targets: a.targets }, random);
+}
+function convert(
+  g: Game,
+  p: Player,
+  a: Extract<Action, { type: "convert" }>,
+  random: RandomIndex,
+) {
+  requireRule(
+    (a.skill === "wusheng" || a.skill === "longdan") && hasSkill(p, a.skill),
+    "不能发动该技能",
+  );
+  const inHand = p.hand.includes(a.card);
+  const slot = Object.entries(p.equipment).find(
+    ([, id]) => id === a.card,
+  )?.[0] as Slot | undefined;
+  requireRule(inHand || (a.skill === "wusheng" && slot), "技能用牌区域无效");
+  const original = g.cards[a.card];
+  requireRule(
+    original &&
+      (a.skill === "wusheng"
+        ? isRed(original)
+        : ["slash", "jink"].includes(original.name)),
+    "技能转换牌不合法",
+  );
+  const name =
+    a.skill === "wusheng" || original.name === "jink" ? "slash" : "jink";
+  const id = `virtual-${g.revision}-${p.id}`;
+  requireRule(!g.virtual[id], "虚拟牌编号冲突");
+  g.virtual[id] = {
+    id,
+    name,
+    suit: original.suit,
+    rank: original.rank,
+    ex: false,
+    color: isRed(original) ? "red" : "black",
+    subcards: [a.card],
+    fromHand: inHand,
+  };
+  // Remove equipment before validating range, distance, and weapon effects.
+  if (inHand) p.hand.splice(p.hand.indexOf(a.card), 1);
+  else delete p.equipment[slot!];
+  p.hand.push(id);
+  if (g.pending) respond(g, p, id, a.targets ?? []);
   else play(g, p, { type: "play", card: id, targets: a.targets }, random);
 }
 function invoke(g: Game, p: Player, random: RandomIndex) {
@@ -995,10 +1094,7 @@ function respond(g: Game, p: Player, id: string, extras: string[] = []) {
     return;
   }
   if (pending.kind === "respond") {
-    if (pending.duel)
-      g.pending = { ...pending, actor: pending.source, source: p.id };
-    else if (pending.need === "jink") afterDodge(g, pending);
-    else g.pending = null;
+    completeResponse(g, pending);
     return;
   }
 }
@@ -1174,6 +1270,7 @@ export function applyAction(
   if (g.pending) requireRule(g.pending.actor === actor, "请等待当前响应者");
   if (action.type === "play") play(g, p, action, random);
   else if (action.type === "spear") spear(g, p, action, random);
+  else if (action.type === "convert") convert(g, p, action, random);
   else if (action.type === "invoke") invoke(g, p, random);
   else if (action.type === "respond") {
     requireRule(g.pending, "没有响应窗口");
@@ -1196,16 +1293,17 @@ export function applyAction(
       pending?.kind === "respond" &&
         pending.need === "jink" &&
         !pending.ignoreArmor &&
+        !pending.armorAttempted &&
         equipped(g, p, "armor") === "eight_diagram",
       "不能发动八卦阵",
     );
     if (pending?.kind === "respond") {
-      pending.ignoreArmor = true;
+      pending.armorAttempted = true;
       const id = pull(g, random);
       if (id) {
         g.discard.push(id);
         note(g, `八卦阵判定：${card(g, id).suit} ${card(g, id).rank}。`);
-        if (isRed(card(g, id))) afterDodge(g, pending);
+        if (isRed(card(g, id))) completeResponse(g, pending);
       }
     }
   } else if (action.type === "end") {
@@ -1262,7 +1360,17 @@ export function project(g: Game, viewer: string) {
         kind: pending.kind,
         actor: pending.actor,
         ...(pending.kind === "respond"
-          ? { need: pending.need, source: pending.source }
+          ? {
+              need: pending.need,
+              source: pending.source,
+              remaining: pending.remaining,
+              armorAllowed:
+                pending.need === "jink" &&
+                !pending.ignoreArmor &&
+                !pending.armorAttempted &&
+                equipped(g, player(g, pending.actor), "armor") ===
+                  "eight_diagram",
+            }
           : {}),
         ...(pending.kind === "rescue" ? { victim: pending.victim } : {}),
         ...(pending.kind === "choose" ? { target: pending.target } : {}),
@@ -1306,6 +1414,7 @@ export function project(g: Game, viewer: string) {
       id: p.id,
       name: p.name,
       sex: p.sex,
+      general: p.general,
       hp: p.hp,
       maxHp: p.maxHp,
       alive: p.alive,
