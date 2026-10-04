@@ -1,0 +1,79 @@
+
+/* Avalon: the same printed game collection, with an engraved round-table motif. */
+.av-app {
+  --av-felt: #18392f;
+  --av-brass: #b09a68;
+  background-color: var(--av-felt);
+  background-image: url('/avalon-paper.svg'), radial-gradient(ellipse at 65% 0, #74826529, transparent 70%);
+  background-size: 160px 160px, 100% 850px;
+  background-repeat: repeat, no-repeat;
+}
+.av-app.at-entry {
+  background-color: var(--table-paper);
+  background-image: url('/avalon-paper.svg'), radial-gradient(ellipse at 80% 30%, #dfd7bc38, transparent 60%);
+}
+.av-header {min-height:82px;border-bottom:1px solid #b09a684f;}
+.at-entry .av-header {border-color:var(--table-rule);}
+.av-brand>svg {color:var(--av-brass);}
+.at-entry .av-brand>svg {color:var(--table-red);}
+.av-welcome {grid-template-columns:minmax(280px,.8fr) minmax(0,1.2fr);gap:6%;max-width:1320px;min-height:calc(100svh - 180px);margin:0 auto;padding:40px 2% 30px;}
+.av-welcome h1 {font-weight:700;font-size:clamp(42px,5vw,64px);letter-spacing:.06em;}
+.av-eyebrow {display:flex;align-items:center;gap:14px;letter-spacing:.08em;}
+.av-eyebrow:before {content:'';height:1px;width:26px;background:var(--table-red);}
+.av-welcome-buttons {max-width:360px;}
+.av-welcome .primary {background:var(--table-ink);border-color:var(--table-ink);box-shadow:none;}
+.av-welcome .primary:hover {background:var(--table-red);border-color:var(--table-red);}
+.av-welcome .secondary {background:transparent;}
+.av-welcome .av-learn {background:none;border:0;border-top:1px solid var(--table-rule);border-radius:0;padding:17px 0 6px;}
+.av-welcome .av-resume {background:#e6e8df;border:1px solid #c3c8c0;border-radius:4px;padding:10px;}
+.av-welcome-print {margin:0;min-width:0;}
+.av-print-mat {padding:12px;background:#ece8db url('/avalon-paper.svg');border:1px solid #aaa58e;box-shadow:0 2px 2px #21382c15,0 16px 28px #21382c12;position:relative;}
+.av-print-mat:before {content:'';position:absolute;inset:5px;border:1px solid #b8b49e;pointer-events:none;}
+.av-print-mat .av-welcome-art {border:1px solid #9a9f89;border-radius:0;box-shadow:none;}
+.av-welcome-print figcaption {display:flex;justify-content:space-between;gap:16px;margin-top:14px;color:#687268;font-size:11px;letter-spacing:.08em;line-height:1.7;}
+.av-welcome-print figcaption>span:first-child {font-family:var(--table-serif);}
+.av-lobby,.av-status,.av-actions,.av-history,.av-lesson {
+  background-color:var(--table-paper);
+  background-image:url('/avalon-paper.svg');
+  border-color:#b4b7a5;
+  box-shadow:0 1px 0 #ffffff3b inset,0 4px 12px #081f241a;
+}
+.av-status {border-top:3px double var(--av-brass);}
+.av-lobby {border-top:3px double var(--av-brass);}
+.av-status h2,.av-lobby h2 {letter-spacing:.04em;}
+.av-status small,.av-lobby>div>small {letter-spacing:.06em;}
+.av-history {border-top:3px double var(--av-brass);}
+.av-history h3 {font-family:var(--table-serif);font-size:19px;border-bottom:1px solid var(--table-rule);padding-bottom:15px;}
+.av-quests>div {position:relative;background:#f1efdf url('/avalon-paper.svg');border-radius:3px;box-shadow:0 3px 0 #a5aa91,0 5px 9px #10271e30;}
+.av-quests>div>span {border-bottom:1px solid #b8b798;width:30px;padding-bottom:5px;}
+.av-quests>div.current {background:#fbf4db url('/avalon-paper.svg');border-color:#a88c43;}
+.av-seats {
+  position:relative;isolation:isolate;overflow:hidden;
+  background:#214638 url('/avalon-paper.svg');
+  border:1px solid #a79868;border-radius:7px;padding:24px 26px 30px;gap:16px;
+  box-shadow:inset 0 0 0 5px #19392d,inset 0 0 0 6px #8e845b80,inset 0 0 65px #0d291e80,0 7px 20px #0c241f35;
+}
+.av-seats:before {content:'';position:absolute;inset:0;background:url('/avalon-roundel.svg') center/520px 520px no-repeat;z-index:-1;pointer-events:none;}
+.av-table-mark {grid-column:1/-1;display:flex;justify-content:center;align-items:center;gap:12px;color:#d5c28e;font:14px var(--table-serif);letter-spacing:.16em;min-height:32px;margin-bottom:4px;}
+.av-table-mark>span:first-child,.av-table-mark>span:last-child {height:1px;width:55px;background:linear-gradient(90deg,transparent,#b09a6899);}
+.av-table-mark>span:last-child {transform:rotate(180deg);}
+.av-seat {background:#f3f0e0 url('/avalon-paper.svg');border:1px solid #b5b197;box-shadow:0 3px 0 #b1ae92,0 6px 12px #0b271f4d;gap:12px;padding:18px 6px;}
+.av-seat-number {width:42px;height:42px;border:3px double #9d9470;border-radius:50%;background:#e9e6d4;box-shadow:0 0 0 3px #b2ac8830;font-size:23px;}
+.av-seat.leader {border-top:3px solid #b89a55;}
+.av-seat.on-team {background:#fff3cf url('/avalon-paper.svg');}
+.av-seat.speaking {background:#fff8ed url('/avalon-paper.svg');}
+.av-ballot {background:#faf5e6 url('/avalon-paper.svg');border-width:3px;border-style:double;box-shadow:0 3px 0 #c6bea5,0 7px 12px #29474b18;}
+.av-private {border-color:#9f9f84;background:#ecebdd;border-radius:3px;}
+.av-lesson {border-left:3px solid var(--table-red);}
+.av-roomline,.av-tutorial-nav {color:#d5d6bf;}
+@media(max-width:850px){.av-welcome{gap:30px;padding:28px 1%;grid-template-columns:1fr 1fr;}.av-print-mat{padding:8px;}.av-print-mat:before{inset:3px;}}
+@media(max-width:650px){
+  .av-welcome{grid-template-columns:1fr;gap:30px;margin:0;padding:25px 8px 10px;min-height:0;}
+  .av-welcome h1{font-size:42px;}.av-welcome-buttons{max-width:none;}
+  .av-welcome-art{max-height:none;}.av-welcome-print figcaption{font-size:10px;gap:8px;}
+  .av-seats{padding:16px 18px 24px;gap:14px;}.av-seats:before{background-size:440px;}
+  .av-table-mark{font-size:13px;gap:9px;margin-bottom:0;}
+  .av-table-mark>span:first-child,.av-table-mark>span:last-child{width:30px;}
+  .av-seat{min-height:144px;padding:16px 5px;}.av-seat-number{width:38px;height:38px;}
+}
+.av-app.at-entry .sound-setting{color:var(--table-ink)}
