@@ -3,7 +3,7 @@ import { spawnSync } from "node:child_process";
 await build({
   stdin: {
     contents:
-      'import "./tests/sanguosha.test.ts"; import "./tests/sanguosha-engine.test.ts";',
+      'import "./tests/sanguosha.test.ts"; import "./tests/sanguosha-engine.test.ts"; import "./tests/sanguosha-weapons.test.ts";',
     resolveDir: process.cwd(),
     loader: "ts",
   },

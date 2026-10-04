@@ -2,6 +2,7 @@ import { uniformIndex } from "../random";
 import {
   createDeck,
   isRed,
+  isBlack,
   rolesFor,
   RULESET,
   shuffled,
@@ -15,6 +16,7 @@ export interface Player {
   id: string;
   name: string;
   role: Role;
+  sex: "male" | "female" | "none";
   hp: number;
   maxHp: number;
   alive: boolean;
@@ -29,7 +31,18 @@ interface Effect {
   card: string;
   mode: "normal" | "judgment";
   secondary?: string;
+  doubleSwordDone?: boolean;
 }
+interface VirtualCard {
+  id: string;
+  name: "slash";
+  suit: PlayingCard["suit"] | "none";
+  rank: 0;
+  ex: false;
+  color: "red" | "black" | "none";
+  subcards: string[];
+}
+type Weapon = "double_sword" | "blade" | "axe" | "kylin_bow" | "ice_sword";
 type Task =
   | Effect
   | { kind: "finish"; card: string }
@@ -38,6 +51,16 @@ type Task =
   | { kind: "play"; player: string }
   | { kind: "graceEnd" };
 export type Pending =
+  | {
+      kind: "weapon";
+      weapon: Weapon;
+      actor: string;
+      target: string;
+      card: string;
+      effect?: Effect;
+    }
+  | { kind: "doubleSword"; actor: string; source: string; effect: Effect }
+  | { kind: "iceDiscard"; actor: string; target: string; remaining: number }
   | {
       kind: "nullify";
       actor: string;
@@ -85,6 +108,7 @@ export interface Game {
   status: "active" | "finished";
   players: Player[];
   cards: Record<string, PlayingCard>;
+  virtual: Record<string, VirtualCard>;
   deck: string[];
   discard: string[];
   processing: string[];
@@ -101,7 +125,9 @@ export interface Game {
 }
 export type Action =
   | { type: "play"; card: string; targets?: string[] }
-  | { type: "respond"; card: string }
+  | { type: "respond"; card: string; targets?: string[] }
+  | { type: "spear"; cards: string[]; targets?: string[] }
+  | { type: "invoke" }
   | { type: "pass" }
   | { type: "end" }
   | { type: "armor" }
@@ -123,17 +149,6 @@ const weaponRange: Record<string, number> = {
   kylin_bow: 5,
   ice_sword: 2,
 };
-/** Explicitly unavailable until optional/nested equipment triggers are implemented. */
-export const DEFERRED_EQUIPMENT = [
-  "double_sword",
-  "blade",
-  "spear",
-  "axe",
-  "halberd",
-  "kylin_bow",
-  "ice_sword",
-] as const;
-const deferred = new Set<string>(DEFERRED_EQUIPMENT);
 export function equipmentSlot(name: string): Slot | null {
   if (name in weaponRange) return "weapon";
   if (["eight_diagram", "renwang_shield"].includes(name)) return "armor";
@@ -147,8 +162,8 @@ const player = (g: Game, id: string) => {
   if (!p) throw new Error("座位不存在");
   return p;
 };
-const card = (g: Game, id: string) => {
-  const c = g.cards[id];
+const card = (g: Game, id: string): PlayingCard | VirtualCard => {
+  const c = g.cards[id] ?? g.virtual[id];
   if (!c) throw new Error("牌不存在");
   return c;
 };
@@ -209,7 +224,8 @@ function finishCard(g: Game, id: string) {
   const i = g.processing.indexOf(id);
   if (i >= 0) {
     g.processing.splice(i, 1);
-    g.discard.push(id);
+    g.discard.push(...(g.virtual[id]?.subcards ?? [id]));
+    delete g.virtual[id];
   }
 }
 function transferProcessing(g: Game, id: string) {
@@ -228,8 +244,8 @@ function endGame(g: Game, winner: Game["winner"]) {
   g.winner = winner;
   g.pending = null;
   g.tasks = [];
-  g.discard.push(...g.processing, ...g.market);
-  g.processing = [];
+  for (const id of [...g.processing]) finishCard(g, id);
+  g.discard.push(...g.market);
   g.market = [];
   note(
     g,
@@ -352,6 +368,24 @@ function applyEffect(
     case "archery_attack":
     case "duel": {
       if (!source?.alive) return;
+      if (
+        c.name === "slash" &&
+        !e.doubleSwordDone &&
+        equipped(g, source, "weapon") === "double_sword" &&
+        source.sex !== "none" &&
+        p.sex !== "none" &&
+        source.sex !== p.sex
+      ) {
+        g.pending = {
+          kind: "weapon",
+          weapon: "double_sword",
+          actor: source.id,
+          target: p.id,
+          card: c.id,
+          effect: { ...e, doubleSwordDone: true },
+        };
+        return;
+      }
       const ignoreArmor =
         c.name === "slash" &&
         equipped(g, source, "weapon") === "qinggang_sword";
@@ -359,7 +393,7 @@ function applyEffect(
         c.name === "slash" &&
         !ignoreArmor &&
         equipped(g, p, "armor") === "renwang_shield" &&
-        !isRed(c)
+        isBlack(c)
       ) {
         note(g, "仁王盾令黑色杀无效。");
         return;
@@ -510,7 +544,7 @@ function drain(g: Game, random: RandomIndex) {
 
 /** Engine-only setup: blank generals, no online endpoint or skill selection. */
 export function createGame(
-  seats: { id: string; name: string }[],
+  seats: { id: string; name: string; sex?: Player["sex"] }[],
   includeEx = true,
   random: RandomIndex = uniformIndex,
 ): Game {
@@ -520,7 +554,8 @@ export function createGame(
         (p) =>
           /^[a-zA-Z0-9_-]{1,64}$/.test(p.id) &&
           p.name.trim().length > 0 &&
-          p.name.length <= 16,
+          p.name.length <= 16 &&
+          (p.sex === undefined || ["male", "female", "none"].includes(p.sex)),
       ),
     "座位或昵称无效",
   );
@@ -531,6 +566,7 @@ export function createGame(
     return {
       ...seat,
       role: roles[i],
+      sex: seat.sex ?? "none",
       hp: maxHp,
       maxHp,
       alive: true,
@@ -548,6 +584,7 @@ export function createGame(
     status: "active",
     players,
     cards: Object.fromEntries(cards.map((c) => [c.id, c])),
+    virtual: {},
     deck: shuffled(
       cards.map((c) => c.id),
       random,
@@ -607,19 +644,22 @@ function play(
   const slot = equipmentSlot(c.name);
   let effectTargets: string[] = [];
   let secondary: string | undefined;
-  requireRule(
-    !deferred.has(c.name),
-    "该装备的触发技能尚未接入，本阶段不能使用",
-  );
   if (slot) {
     requireRule(targets.length === 0, "装备不需要指定目标");
   } else if (c.name === "slash") {
-    const t = otherTarget(g, p, targets, attackRange(g, p.id));
+    const maximum =
+      equipped(g, p, "weapon") === "halberd" && p.hand.length === 1 ? 3 : 1;
+    requireRule(
+      targets.length >= 1 && targets.length <= maximum,
+      "杀的目标数量无效",
+    );
+    for (const target of targets)
+      otherTarget(g, p, [target], attackRange(g, p.id));
     requireRule(
       g.slashUsed === 0 || equipped(g, p, "weapon") === "crossbow",
       "本阶段已使用过杀",
     );
-    effectTargets = [t.id];
+    effectTargets = aliveOrder(g).filter((id) => targets.includes(id));
   } else if (c.name === "peach") {
     requireRule(targets.length === 0 && p.hp < p.maxHp, "桃只能用于受伤的自己");
     effectTargets = [p.id];
@@ -700,7 +740,217 @@ function play(
     { kind: "finish", card: c.id },
   );
 }
-function respond(g: Game, p: Player, id: string) {
+function afterDodge(g: Game, pending: Extract<Pending, { kind: "respond" }>) {
+  g.pending = null;
+  if (card(g, pending.card).name !== "slash") return;
+  const source = player(g, pending.source),
+    target = player(g, pending.actor);
+  if (!source.alive || !target.alive) return;
+  const weapon = equipped(g, source, "weapon");
+  if (
+    weapon === "blade" &&
+    source.hand.length > 0 &&
+    distance(g, source.id, target.id) <= attackRange(g, source.id)
+  )
+    g.pending = {
+      kind: "weapon",
+      weapon,
+      actor: source.id,
+      target: target.id,
+      card: pending.card,
+    };
+  if (
+    weapon === "axe" &&
+    source.hand.length + Object.keys(source.equipment).length - 1 >= 2
+  )
+    g.pending = {
+      kind: "weapon",
+      weapon,
+      actor: source.id,
+      target: target.id,
+      card: pending.card,
+    };
+}
+function beforeSlashDamage(
+  g: Game,
+  pending: Extract<Pending, { kind: "respond" }>,
+) {
+  g.pending = null;
+  const source = player(g, pending.source),
+    target = player(g, pending.actor);
+  const weapon = equipped(g, source, "weapon");
+  if (card(g, pending.card).name === "slash") {
+    if (
+      weapon === "kylin_bow" &&
+      (target.equipment.offensive || target.equipment.defensive)
+    ) {
+      g.pending = {
+        kind: "weapon",
+        weapon,
+        actor: source.id,
+        target: target.id,
+        card: pending.card,
+      };
+      return;
+    }
+    if (
+      weapon === "ice_sword" &&
+      (target.hand.length || Object.keys(target.equipment).length)
+    ) {
+      g.pending = {
+        kind: "weapon",
+        weapon,
+        actor: source.id,
+        target: target.id,
+        card: pending.card,
+      };
+      return;
+    }
+  }
+  damage(g, target.id, source.id, 1);
+}
+function forcedSlash(
+  g: Game,
+  p: Player,
+  id: string,
+  target: string,
+  extras: string[],
+) {
+  requireRule(
+    Array.isArray(extras) &&
+      extras.every((x) => typeof x === "string") &&
+      new Set([target, ...extras]).size === extras.length + 1,
+    "附加目标无效",
+  );
+  // The Slash is still in hand here: last-hand status is checked before consumption.
+  requireRule(
+    extras.length === 0 ||
+      (equipped(g, p, "weapon") === "halberd" &&
+        p.hand.length === 1 &&
+        extras.length <= 2),
+    "不能增加杀的目标",
+  );
+  for (const t of [target, ...extras])
+    otherTarget(g, p, [t], attackRange(g, p.id));
+  removeHand(g, p, id);
+  g.pending = null;
+  const targets = aliveOrder(g).filter((x) => [target, ...extras].includes(x));
+  g.tasks.unshift(
+    ...targets.map((target) => ({
+      kind: "effect" as const,
+      source: p.id,
+      target,
+      card: id,
+      mode: "normal" as const,
+    })),
+    { kind: "finish", card: id },
+  );
+}
+function spear(
+  g: Game,
+  p: Player,
+  a: Extract<Action, { type: "spear" }>,
+  random: RandomIndex,
+) {
+  requireRule(equipped(g, p, "weapon") === "spear", "没有装备丈八蛇矛");
+  requireRule(
+    Array.isArray(a.cards) &&
+      a.cards.length === 2 &&
+      new Set(a.cards).size === 2 &&
+      a.cards.every((id) => p.hand.includes(id)),
+    "丈八需要两张不同的手牌",
+  );
+  const pending = g.pending;
+  requireRule(
+    !pending ||
+      pending.kind === "collateral" ||
+      (pending.kind === "respond" && pending.need === "slash"),
+    "当前不能将手牌当杀",
+  );
+  const parts = a.cards.map((id) => card(g, id));
+  const id = `virtual-${g.revision}-${p.id}`;
+  requireRule(!g.virtual[id], "虚拟牌编号冲突");
+  g.virtual[id] = {
+    id,
+    name: "slash",
+    suit: "none",
+    color: parts.every(isRed) ? "red" : parts.every(isBlack) ? "black" : "none",
+    rank: 0,
+    ex: false,
+    subcards: [...a.cards],
+  };
+  for (const part of a.cards) p.hand.splice(p.hand.indexOf(part), 1);
+  p.hand.push(id);
+  if (pending) respond(g, p, id, a.targets ?? []);
+  else play(g, p, { type: "play", card: id, targets: a.targets }, random);
+}
+function invoke(g: Game, p: Player, random: RandomIndex) {
+  const pending = g.pending;
+  requireRule(pending?.kind === "weapon", "现在没有可发动的武器");
+  if (pending?.kind !== "weapon") return;
+  if (pending.weapon === "double_sword") {
+    const target = player(g, pending.target);
+    if (target.hand.length)
+      g.pending = {
+        kind: "doubleSword",
+        actor: target.id,
+        source: p.id,
+        effect: pending.effect!,
+      };
+    else {
+      g.pending = null;
+      draw(g, p.id, 1, random);
+      applyEffect(g, pending.effect!, random);
+    }
+    note(g, "发动雌雄双股剑。");
+    return;
+  }
+  if (pending.weapon === "ice_sword") {
+    g.pending = {
+      kind: "iceDiscard",
+      actor: p.id,
+      target: pending.target,
+      remaining: 2,
+    };
+    note(g, "寒冰剑防止本次伤害，改为依次弃牌。");
+    return;
+  }
+  throw new Error("此武器需要提交出牌或弃牌选择");
+}
+function discardCost(
+  g: Game,
+  p: Player,
+  ids: string[],
+  count: number,
+  handOnly = false,
+  excluded?: string,
+) {
+  requireRule(
+    Array.isArray(ids) &&
+      ids.length === count &&
+      new Set(ids).size === count &&
+      ids.every(
+        (id) =>
+          typeof id === "string" &&
+          id !== excluded &&
+          (p.hand.includes(id) ||
+            (!handOnly && Object.values(p.equipment).includes(id))),
+      ),
+    "武器弃牌费用无效",
+  );
+  for (const id of ids) {
+    const i = p.hand.indexOf(id);
+    if (i >= 0) p.hand.splice(i, 1);
+    else {
+      const slot = Object.entries(p.equipment).find(
+        ([, v]) => v === id,
+      )![0] as Slot;
+      delete p.equipment[slot];
+    }
+    g.discard.push(id);
+  }
+}
+function respond(g: Game, p: Player, id: string, extras: string[] = []) {
   const pending = g.pending!;
   requireRule(p.hand.includes(id), "只能使用自己的手牌");
   const c = card(g, id);
@@ -711,10 +961,23 @@ function respond(g: Game, p: Player, id: string) {
         ? "peach"
         : pending.kind === "respond"
           ? pending.need
-          : pending.kind === "collateral"
+          : pending.kind === "collateral" ||
+              (pending.kind === "weapon" && pending.weapon === "blade")
             ? "slash"
             : null;
   requireRule(expected && c.name === expected, "响应牌类型不正确");
+  if (
+    pending.kind === "collateral" ||
+    (pending.kind === "weapon" && pending.weapon === "blade")
+  ) {
+    forcedSlash(g, p, id, pending.target, extras);
+    note(g, `${p.name}应要求使用杀。`);
+    return;
+  }
+  requireRule(
+    Array.isArray(extras) && extras.length === 0,
+    "本次响应不能指定目标",
+  );
   removeHand(g, p, id);
   finishCard(g, id);
   note(g, `${p.name}响应${c.name}。`);
@@ -734,24 +997,9 @@ function respond(g: Game, p: Player, id: string) {
   if (pending.kind === "respond") {
     if (pending.duel)
       g.pending = { ...pending, actor: pending.source, source: p.id };
+    else if (pending.need === "jink") afterDodge(g, pending);
     else g.pending = null;
     return;
-  }
-  if (pending.kind === "collateral") {
-    g.pending = null;
-    // The supplied Slash must remain in processing throughout its response window.
-    g.discard.splice(g.discard.lastIndexOf(id), 1);
-    g.processing.push(id);
-    g.tasks.unshift(
-      {
-        kind: "effect",
-        source: p.id,
-        target: pending.target,
-        card: id,
-        mode: "normal",
-      },
-      { kind: "finish", card: id },
-    );
   }
 }
 function pass(g: Game, random: RandomIndex) {
@@ -775,8 +1023,21 @@ function pass(g: Game, random: RandomIndex) {
     return;
   }
   if (pending.kind === "respond") {
+    beforeSlashDamage(g, pending);
+    return;
+  }
+  if (pending.kind === "weapon") {
     g.pending = null;
-    damage(g, pending.actor, pending.source, 1);
+    if (pending.weapon === "double_sword")
+      applyEffect(g, pending.effect!, random);
+    if (pending.weapon === "kylin_bow" || pending.weapon === "ice_sword")
+      damage(g, pending.target, pending.actor, 1);
+    return;
+  }
+  if (pending.kind === "doubleSword") {
+    g.pending = null;
+    draw(g, pending.source, 1, random);
+    applyEffect(g, pending.effect, random);
     return;
   }
   if (pending.kind === "collateral") {
@@ -798,9 +1059,32 @@ function choose(
   random: RandomIndex,
 ) {
   const pending = g.pending;
-  requireRule(pending?.kind === "choose", "当前不需要选牌");
-  if (pending?.kind !== "choose") return;
+  requireRule(
+    pending?.kind === "choose" ||
+      pending?.kind === "iceDiscard" ||
+      (pending?.kind === "weapon" && pending.weapon === "kylin_bow"),
+    "当前不需要选牌",
+  );
+  if (
+    pending?.kind !== "choose" &&
+    pending?.kind !== "iceDiscard" &&
+    pending?.kind !== "weapon"
+  )
+    return;
   const t = player(g, pending.target);
+  if (pending.kind === "weapon")
+    requireRule(
+      a.zone === "equipment" &&
+        (a.card === t.equipment.offensive ||
+          a.card === t.equipment.defensive) &&
+        typeof a.card === "string",
+      "麒麟弓只能弃置目标坐骑",
+    );
+  if (pending.kind === "iceDiscard")
+    requireRule(
+      a.zone === "hand" || a.zone === "equipment",
+      "寒冰剑不能弃判定区的牌",
+    );
   let selected: string;
   if (a.zone === "hand") {
     requireRule(
@@ -826,6 +1110,24 @@ function choose(
     selected = a.card!;
     t.judging.splice(t.judging.indexOf(selected), 1);
   } else throw new Error("区域无效");
+  if (pending.kind === "weapon") {
+    g.discard.push(selected);
+    g.pending = null;
+    note(g, "麒麟弓弃置坐骑。");
+    damage(g, t.id, p.id, 1);
+    return;
+  }
+  if (pending.kind === "iceDiscard") {
+    g.discard.push(selected);
+    pending.remaining--;
+    note(g, "寒冰剑弃置一张牌。");
+    if (
+      pending.remaining === 0 ||
+      t.hand.length + Object.keys(t.equipment).length === 0
+    )
+      g.pending = null;
+    return;
+  }
   if (pending.mode === "snatch") p.hand.push(selected);
   else g.discard.push(selected);
   note(
@@ -871,9 +1173,11 @@ export function applyAction(
   requireRule(p.alive, "已阵亡角色不能行动");
   if (g.pending) requireRule(g.pending.actor === actor, "请等待当前响应者");
   if (action.type === "play") play(g, p, action, random);
+  else if (action.type === "spear") spear(g, p, action, random);
+  else if (action.type === "invoke") invoke(g, p, random);
   else if (action.type === "respond") {
     requireRule(g.pending, "没有响应窗口");
-    respond(g, p, action.card);
+    respond(g, p, action.card, action.targets ?? []);
   } else if (action.type === "pass") {
     requireRule(g.pending, "没有响应窗口");
     pass(g, random);
@@ -901,7 +1205,7 @@ export function applyAction(
       if (id) {
         g.discard.push(id);
         note(g, `八卦阵判定：${card(g, id).suit} ${card(g, id).rank}。`);
-        if (isRed(card(g, id))) g.pending = null;
+        if (isRed(card(g, id))) afterDodge(g, pending);
       }
     }
   } else if (action.type === "end") {
@@ -913,22 +1217,34 @@ export function applyAction(
     if (p.hand.length <= p.hp)
       g.tasks.push({ kind: "begin", player: nextLiving(g, p.id) });
   } else if (action.type === "discard") {
-    requireRule(
-      !g.pending && g.turn === actor && g.phase === "discard",
-      "现在不是弃牌阶段",
-    );
-    requireRule(
-      Array.isArray(action.cards) &&
-        new Set(action.cards).size === action.cards.length &&
-        action.cards.length === Math.max(0, p.hand.length - p.hp) &&
-        action.cards.every((id) => p.hand.includes(id)),
-      "必须弃至当前体力值张手牌",
-    );
-    for (const id of action.cards) {
-      p.hand.splice(p.hand.indexOf(id), 1);
-      g.discard.push(id);
+    const pending = g.pending;
+    if (pending?.kind === "doubleSword") {
+      discardCost(g, p, action.cards, 1, true);
+      g.pending = null;
+      applyEffect(g, pending.effect, random);
+    } else if (pending?.kind === "weapon" && pending.weapon === "axe") {
+      discardCost(g, p, action.cards, 2, false, p.equipment.weapon);
+      g.pending = null;
+      note(g, "贯石斧强制命中。");
+      damage(g, pending.target, p.id, 1);
+    } else {
+      requireRule(
+        !g.pending && g.turn === actor && g.phase === "discard",
+        "现在不是弃牌阶段",
+      );
+      requireRule(
+        Array.isArray(action.cards) &&
+          new Set(action.cards).size === action.cards.length &&
+          action.cards.length === Math.max(0, p.hand.length - p.hp) &&
+          action.cards.every((id) => p.hand.includes(id)),
+        "必须弃至当前体力值张手牌",
+      );
+      for (const id of action.cards) {
+        p.hand.splice(p.hand.indexOf(id), 1);
+        g.discard.push(id);
+      }
+      g.tasks.push({ kind: "begin", player: nextLiving(g, p.id) });
     }
-    g.tasks.push({ kind: "begin", player: nextLiving(g, p.id) });
   } else throw new Error("未知动作");
   drain(g, random);
   g.revision++;
@@ -958,6 +1274,17 @@ export function project(g: Game, viewer: string) {
             }
           : {}),
         ...(pending.kind === "collateral" ? { target: pending.target } : {}),
+        ...(pending.kind === "weapon"
+          ? {
+              weapon: pending.weapon,
+              target: pending.target,
+              card: card(g, pending.card),
+            }
+          : {}),
+        ...(pending.kind === "doubleSword" ? { source: pending.source } : {}),
+        ...(pending.kind === "iceDiscard"
+          ? { target: pending.target, remaining: pending.remaining }
+          : {}),
       }
     : null;
   return structuredClone({
@@ -978,6 +1305,7 @@ export function project(g: Game, viewer: string) {
     players: g.players.map((p) => ({
       id: p.id,
       name: p.name,
+      sex: p.sex,
       hp: p.hp,
       maxHp: p.maxHp,
       alive: p.alive,
@@ -1002,7 +1330,7 @@ export function assertConservation(g: Game) {
   const ids = [
     ...g.deck,
     ...g.discard,
-    ...g.processing,
+    ...g.processing.flatMap((id) => g.virtual[id]?.subcards ?? [id]),
     ...g.market,
     ...g.players.flatMap((p) => [
       ...p.hand,
@@ -1015,5 +1343,9 @@ export function assertConservation(g: Game) {
       new Set(ids).size === ids.length &&
       ids.every((id) => Boolean(g.cards[id])),
     "牌区守恒检查失败",
+  );
+  requireRule(
+    Object.keys(g.virtual).every((id) => g.processing.includes(id)),
+    "虚拟牌未在结算区",
   );
 }

@@ -9,7 +9,7 @@ export interface PlayingCard {
   ex: boolean;
 }
 export type RandomIndex = (size: number) => number;
-export const RULESET = "classic-standard-core-v1";
+export const RULESET = "classic-standard-weapons-v2";
 // Factual card inventory, independently represented by suit/rank groups.
 // Sources and edition decisions: docs/SANGUOSHA_RULES.md.
 const inventory: [string, string, string, string, string][] = [
@@ -90,8 +90,14 @@ export function shuffled<T>(
   }
   return copy;
 }
-export const isRed = (card: PlayingCard) =>
-  card.suit === "heart" || card.suit === "diamond";
+export const isRed = (card: { suit: string; color?: string }) =>
+  card.color
+    ? card.color === "red"
+    : card.suit === "heart" || card.suit === "diamond";
+export const isBlack = (card: { suit: string; color?: string }) =>
+  card.color
+    ? card.color === "black"
+    : card.suit === "spade" || card.suit === "club";
 export type Role = "lord" | "loyalist" | "rebel" | "renegade";
 /** Canonical single-renegade setup, except ten players where there are two. */
 export const ROLE_COUNTS: Record<

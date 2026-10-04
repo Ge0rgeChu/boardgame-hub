@@ -1,11 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import {
-  createDeck,
-  rolesFor,
-  shuffled,
-  type PlayingCard,
-} from "../lib/sanguosha/deck";
+import { createDeck, rolesFor, shuffled } from "../lib/sanguosha/deck";
 import {
   applyAction,
   assertConservation,
@@ -13,101 +8,20 @@ import {
   distance,
   project,
   type Action,
-  type Game,
 } from "../lib/sanguosha/engine";
 
-let serial = 0;
-const seats = Array.from({ length: 5 }, (_, i) => ({
-  id: `p${i}`,
-  name: `玩家${i}`,
-}));
-const fixed = () => 0;
-function fixture() {
-  const g = createGame(seats, true, fixed);
-  g.players.sort((a, b) => a.id.localeCompare(b.id));
-  g.players.forEach((p, i) => {
-    p.role = (["lord", "rebel", "loyalist", "rebel", "renegade"] as const)[i];
-    p.hand = [];
-    p.equipment = {};
-    p.judging = [];
-    p.hp = p.maxHp = i === 0 ? 5 : 4;
-  });
-  g.deck = Object.keys(g.cards);
-  g.discard = [];
-  g.processing = [];
-  g.market = [];
-  g.turn = "p0";
-  g.phase = "play";
-  g.tasks = [];
-  g.pending = null;
-  g.events = [];
-  return g;
-}
-function give(
-  g: Game,
-  who: string,
-  name: string,
-  filter: (c: PlayingCard) => boolean = () => true,
-) {
-  const id = g.deck.find(
-    (id) => g.cards[id].name === name && filter(g.cards[id]),
-  );
-  assert.ok(id, `missing ${name}`);
-  g.deck.splice(g.deck.indexOf(id), 1);
-  g.players.find((p) => p.id === who)!.hand.push(id);
-  return id;
-}
-function equip(
-  g: Game,
-  who: string,
-  name: string,
-  slot: "weapon" | "armor" | "offensive" | "defensive",
-) {
-  const id = give(g, who, name),
-    p = g.players.find((p) => p.id === who)!;
-  p.hand.splice(p.hand.indexOf(id), 1);
-  p.equipment[slot] = id;
-  return id;
-}
-function putJudgment(g: Game, who: string, name: string) {
-  const id = give(g, who, name),
-    p = g.players.find((p) => p.id === who)!;
-  p.hand.splice(p.hand.indexOf(id), 1);
-  p.judging.push(id);
-  return id;
-}
-function top(g: Game, predicate: (c: PlayingCard) => boolean) {
-  const i = g.deck.findIndex((id) => predicate(g.cards[id]));
-  assert.ok(i >= 0);
-  const id = g.deck.splice(i, 1)[0];
-  g.deck.unshift(id);
-  return id;
-}
-function act(g: Game, actor: string, action: Action) {
-  return applyAction(
-    g,
-    actor,
-    action,
-    { revision: g.revision, requestId: `test-request-${++serial}` },
-    fixed,
-  );
-}
-function nullPass(g: Game) {
-  let n = 0;
-  while (g.pending?.kind === "nullify") {
-    assert.ok(++n < 100);
-    g = act(g, g.pending.actor, { type: "pass" });
-  }
-  return g;
-}
-function rescuePass(g: Game) {
-  let n = 0;
-  while (g.pending?.kind === "rescue") {
-    assert.ok(++n < 100);
-    g = act(g, g.pending.actor, { type: "pass" });
-  }
-  return g;
-}
+import {
+  fixture,
+  give,
+  equip,
+  putJudgment,
+  top,
+  act,
+  nullPass,
+  rescuePass,
+  seats,
+  fixed,
+} from "./sanguosha-fixtures";
 
 test("physical deck has 104 standard cards and four EX with correct duplicate ranks", () => {
   const standard = createDeck(false),
@@ -608,7 +522,7 @@ test("Collateral forces a Slash without turn quota or transfers the weapon on re
     assertConservation(g);
   }
 });
-test("reshuffle cannot recycle the resolving trick; unsupported equipment fails explicitly", () => {
+test("reshuffle cannot recycle the resolving trick", () => {
   let g = fixture();
   const c = give(g, "p0", "ex_nihilo");
   g.discard.push(...g.deck.splice(0));
@@ -618,10 +532,6 @@ test("reshuffle cannot recycle the resolving trick; unsupported equipment fails 
   assert.ok(!g.players[0].hand.includes(c));
   assert.ok(g.discard.includes(c));
   assertConservation(g);
-  const f = fixture(),
-    blade = give(f, "p0", "blade");
-  assert.throws(() => act(f, "p0", { type: "play", card: blade }), /尚未接入/);
-  assert.ok(f.players[0].hand.includes(blade));
 });
 test("private projection excludes opponents hands, deck order, roles, internal queues and receipts", () => {
   const g = createGame(seats, true, fixed);
@@ -730,7 +640,7 @@ test("several deterministic core matches finish without losing cards or exposing
               // Only candidate-legality errors are expected. Invariants or runtime faults must fail the match.
               if (
                 !(error instanceof Error) ||
-                !/^(需要一名目标|目标须为其他存活角色|目标超出距离|该装备的触发技能尚未接入，本阶段不能使用|装备不需要指定目标|本阶段已使用过杀|桃只能用于受伤的自己|该牌不需要指定目标|判定区已有闪电|群体锦囊自动选择目标|目标判定区已有乐不思蜀|目标没有可选牌|借刀杀人需要两名目标|借刀目标无效|该牌只能在对应响应窗口使用)$/.test(
+                !/^(杀的目标数量无效|需要一名目标|目标须为其他存活角色|目标超出距离|该装备的触发技能尚未接入，本阶段不能使用|装备不需要指定目标|本阶段已使用过杀|桃只能用于受伤的自己|该牌不需要指定目标|判定区已有闪电|群体锦囊自动选择目标|目标判定区已有乐不思蜀|目标没有可选牌|借刀杀人需要两名目标|借刀目标无效|该牌只能在对应响应窗口使用)$/.test(
                   error.message,
                 )
               )
