@@ -1,0 +1,1019 @@
+import { uniformIndex } from "../random";
+import {
+  createDeck,
+  isRed,
+  rolesFor,
+  RULESET,
+  shuffled,
+  type PlayingCard,
+  type RandomIndex,
+  type Role,
+} from "./deck";
+
+export type Slot = "weapon" | "armor" | "offensive" | "defensive";
+export interface Player {
+  id: string;
+  name: string;
+  role: Role;
+  hp: number;
+  maxHp: number;
+  alive: boolean;
+  hand: string[];
+  equipment: Partial<Record<Slot, string>>;
+  judging: string[];
+}
+interface Effect {
+  kind: "effect";
+  source: string | null;
+  target: string;
+  card: string;
+  mode: "normal" | "judgment";
+  secondary?: string;
+}
+type Task =
+  | Effect
+  | { kind: "finish"; card: string }
+  | { kind: "begin"; player: string }
+  | { kind: "draw"; player: string }
+  | { kind: "play"; player: string }
+  | { kind: "graceEnd" };
+export type Pending =
+  | {
+      kind: "nullify";
+      actor: string;
+      order: string[];
+      index: number;
+      canceled: boolean;
+      effect: Effect;
+    }
+  | {
+      kind: "respond";
+      actor: string;
+      source: string;
+      card: string;
+      need: "slash" | "jink";
+      duel: boolean;
+      ignoreArmor: boolean;
+    }
+  | {
+      kind: "rescue";
+      actor: string;
+      source: string | null;
+      victim: string;
+      order: string[];
+      index: number;
+    }
+  | {
+      kind: "choose";
+      actor: string;
+      target: string;
+      mode: "snatch" | "dismantlement";
+    }
+  | { kind: "grace"; actor: string }
+  | {
+      kind: "collateral";
+      actor: string;
+      source: string;
+      target: string;
+      card: string;
+    };
+export interface Game {
+  kind: "sanguosha";
+  ruleset: typeof RULESET;
+  includeEx: boolean;
+  revision: number;
+  status: "active" | "finished";
+  players: Player[];
+  cards: Record<string, PlayingCard>;
+  deck: string[];
+  discard: string[];
+  processing: string[];
+  market: string[];
+  turn: string;
+  phase: "resolving" | "play" | "discard";
+  slashUsed: number;
+  skipPlay: boolean;
+  tasks: Task[];
+  pending: Pending | null;
+  winner: "lord" | "rebel" | "renegade" | null;
+  events: string[];
+  receipts: { actor: string; id: string }[];
+}
+export type Action =
+  | { type: "play"; card: string; targets?: string[] }
+  | { type: "respond"; card: string }
+  | { type: "pass" }
+  | { type: "end" }
+  | { type: "armor" }
+  | { type: "discard"; cards: string[] }
+  | { type: "choose"; zone: "hand" | "equipment" | "judging"; card?: string }
+  | { type: "take"; card: string };
+export interface Envelope {
+  revision: number;
+  requestId: string;
+}
+const weaponRange: Record<string, number> = {
+  crossbow: 1,
+  double_sword: 2,
+  qinggang_sword: 2,
+  blade: 3,
+  spear: 3,
+  axe: 3,
+  halberd: 4,
+  kylin_bow: 5,
+  ice_sword: 2,
+};
+/** Explicitly unavailable until optional/nested equipment triggers are implemented. */
+export const DEFERRED_EQUIPMENT = [
+  "double_sword",
+  "blade",
+  "spear",
+  "axe",
+  "halberd",
+  "kylin_bow",
+  "ice_sword",
+] as const;
+const deferred = new Set<string>(DEFERRED_EQUIPMENT);
+export function equipmentSlot(name: string): Slot | null {
+  if (name in weaponRange) return "weapon";
+  if (["eight_diagram", "renwang_shield"].includes(name)) return "armor";
+  if (["chitu", "dayuan", "zixing"].includes(name)) return "offensive";
+  if (["dilu", "jueying", "zhuahuangfeidian"].includes(name))
+    return "defensive";
+  return null;
+}
+const player = (g: Game, id: string) => {
+  const p = g.players.find((p) => p.id === id);
+  if (!p) throw new Error("座位不存在");
+  return p;
+};
+const card = (g: Game, id: string) => {
+  const c = g.cards[id];
+  if (!c) throw new Error("牌不存在");
+  return c;
+};
+const requireRule = (condition: unknown, message: string) => {
+  if (!condition) throw new Error(message);
+};
+const equipped = (g: Game, p: Player, slot: Slot) =>
+  p.equipment[slot] ? card(g, p.equipment[slot]!).name : null;
+function note(g: Game, text: string) {
+  g.events.push(text);
+  if (g.events.length > 80) g.events.shift();
+}
+function aliveOrder(g: Game, start = g.turn) {
+  const i = g.players.findIndex((p) => p.id === start);
+  return [...g.players.slice(i), ...g.players.slice(0, i)]
+    .filter((p) => p.alive)
+    .map((p) => p.id);
+}
+export function distance(g: Game, from: string, to: string): number {
+  if (from === to) return 0;
+  const a = player(g, from),
+    b = player(g, to);
+  requireRule(a.alive && b.alive, "已阵亡角色没有距离");
+  const living = g.players.filter((p) => p.alive),
+    delta = Math.abs(living.indexOf(a) - living.indexOf(b));
+  return Math.max(
+    1,
+    Math.min(delta, living.length - delta) -
+      (a.equipment.offensive ? 1 : 0) +
+      (b.equipment.defensive ? 1 : 0),
+  );
+}
+export function attackRange(g: Game, id: string) {
+  return weaponRange[equipped(g, player(g, id), "weapon") ?? ""] ?? 1;
+}
+function pull(g: Game, random: RandomIndex): string | null {
+  if (!g.deck.length && g.discard.length) {
+    g.deck = shuffled(g.discard, random);
+    g.discard = [];
+    note(g, "弃牌堆重新洗入摸牌堆。");
+  }
+  return g.deck.shift() ?? null;
+}
+function draw(g: Game, id: string, count: number, random: RandomIndex) {
+  const p = player(g, id);
+  for (let i = 0; i < count; i++) {
+    const c = pull(g, random);
+    if (c) p.hand.push(c);
+  }
+  note(g, `${p.name}摸牌。`);
+}
+function removeHand(g: Game, p: Player, id: string) {
+  requireRule(p.hand.includes(id), "只能使用自己的手牌");
+  p.hand.splice(p.hand.indexOf(id), 1);
+  g.processing.push(id);
+}
+function finishCard(g: Game, id: string) {
+  const i = g.processing.indexOf(id);
+  if (i >= 0) {
+    g.processing.splice(i, 1);
+    g.discard.push(id);
+  }
+}
+function transferProcessing(g: Game, id: string) {
+  const i = g.processing.indexOf(id);
+  requireRule(i >= 0, "结算区缺牌");
+  g.processing.splice(i, 1);
+}
+function discardZones(g: Game, p: Player) {
+  g.discard.push(...p.hand, ...Object.values(p.equipment), ...p.judging);
+  p.hand = [];
+  p.equipment = {};
+  p.judging = [];
+}
+function endGame(g: Game, winner: Game["winner"]) {
+  g.status = "finished";
+  g.winner = winner;
+  g.pending = null;
+  g.tasks = [];
+  g.discard.push(...g.processing, ...g.market);
+  g.processing = [];
+  g.market = [];
+  note(
+    g,
+    `对局结束：${winner === "lord" ? "主公与忠臣" : winner === "rebel" ? "反贼" : "内奸"}获胜。`,
+  );
+}
+function death(
+  g: Game,
+  victim: string,
+  source: string | null,
+  random: RandomIndex,
+) {
+  const p = player(g, victim);
+  p.alive = false;
+  discardZones(g, p);
+  note(g, `${p.name}阵亡，身份为${p.role}。`);
+  const living = g.players.filter((p) => p.alive);
+  if (p.role === "lord") {
+    endGame(
+      g,
+      living.length === 1 && living[0].role === "renegade"
+        ? "renegade"
+        : "rebel",
+    );
+    return;
+  }
+  if (!living.some((p) => p.role === "rebel" || p.role === "renegade")) {
+    endGame(g, "lord");
+    return;
+  }
+  if (source) {
+    const killer = player(g, source);
+    if (killer.alive) {
+      if (p.role === "rebel") draw(g, source, 3, random);
+      else if (p.role === "loyalist" && killer.role === "lord") {
+        g.discard.push(...killer.hand, ...Object.values(killer.equipment));
+        killer.hand = [];
+        killer.equipment = {};
+        note(g, "主公误杀忠臣，弃置全部手牌和装备。");
+      }
+    }
+  }
+}
+function damage(
+  g: Game,
+  target: string,
+  source: string | null,
+  amount: number,
+) {
+  const p = player(g, target);
+  if (!p.alive) return;
+  p.hp -= amount;
+  note(g, `${p.name}受到 ${amount} 点伤害，体力 ${p.hp}。`);
+  if (p.hp <= 0) {
+    const order = aliveOrder(g);
+    g.pending = {
+      kind: "rescue",
+      actor: order[0],
+      victim: target,
+      source,
+      order,
+      index: 0,
+    };
+  }
+}
+function heal(g: Game, p: Player) {
+  p.hp = Math.min(p.maxHp, p.hp + 1);
+  note(g, `${p.name}回复 1 点体力。`);
+}
+function nextLiving(g: Game, id: string) {
+  return aliveOrder(g, id).find((x) => x !== id) ?? id;
+}
+function passLightning(g: Game, id: string, target: string) {
+  const order = aliveOrder(g, target).slice(1);
+  const recipient = order.find(
+    (pid) =>
+      !player(g, pid).judging.some((cid) => card(g, cid).name === "lightning"),
+  );
+  if (recipient) {
+    transferProcessing(g, id);
+    player(g, recipient).judging.push(id);
+    note(g, "闪电传至下一位可接收的角色。");
+  }
+}
+function applyEffect(
+  g: Game,
+  e: Effect,
+  random: RandomIndex,
+  canceled = false,
+) {
+  const p = player(g, e.target);
+  if (!p.alive) return;
+  const c = card(g, e.card),
+    source = e.source ? player(g, e.source) : null;
+  if (e.mode === "judgment") {
+    if (canceled) {
+      if (c.name === "lightning") passLightning(g, c.id, p.id);
+      return;
+    }
+    const judged = pull(g, random);
+    if (!judged) {
+      if (c.name === "lightning") passLightning(g, c.id, p.id);
+      return;
+    }
+    g.discard.push(judged);
+    const result = card(g, judged);
+    note(g, `${p.name}判定：${result.suit} ${result.rank}。`);
+    if (c.name === "indulgence" && result.suit !== "heart") g.skipPlay = true;
+    if (c.name === "lightning") {
+      if (result.suit === "spade" && result.rank >= 2 && result.rank <= 9)
+        damage(g, p.id, null, 3);
+      else passLightning(g, c.id, p.id);
+    }
+    return;
+  }
+  if (canceled) return;
+  switch (c.name) {
+    case "slash":
+    case "savage_assault":
+    case "archery_attack":
+    case "duel": {
+      if (!source?.alive) return;
+      const ignoreArmor =
+        c.name === "slash" &&
+        equipped(g, source, "weapon") === "qinggang_sword";
+      if (
+        c.name === "slash" &&
+        !ignoreArmor &&
+        equipped(g, p, "armor") === "renwang_shield" &&
+        !isRed(c)
+      ) {
+        note(g, "仁王盾令黑色杀无效。");
+        return;
+      }
+      g.pending = {
+        kind: "respond",
+        actor: p.id,
+        source: source.id,
+        card: c.id,
+        need:
+          c.name === "duel" || c.name === "savage_assault" ? "slash" : "jink",
+        duel: c.name === "duel",
+        ignoreArmor,
+      };
+      return;
+    }
+    case "peach":
+    case "god_salvation":
+      if (p.hp < p.maxHp) heal(g, p);
+      return;
+    case "ex_nihilo":
+      draw(g, p.id, 2, random);
+      return;
+    case "snatch":
+    case "dismantlement":
+      if (
+        source?.alive &&
+        (p.hand.length || Object.keys(p.equipment).length || p.judging.length)
+      )
+        g.pending = {
+          kind: "choose",
+          actor: source.id,
+          target: p.id,
+          mode: c.name,
+        };
+      return;
+    case "amazing_grace":
+      if (g.market.length) g.pending = { kind: "grace", actor: p.id };
+      return;
+    case "collateral":
+      if (
+        source?.alive &&
+        e.secondary &&
+        p.equipment.weapon &&
+        player(g, e.secondary).alive
+      )
+        g.pending = {
+          kind: "collateral",
+          actor: p.id,
+          source: source.id,
+          target: e.secondary,
+          card: c.id,
+        };
+      return;
+    case "indulgence":
+    case "lightning":
+      transferProcessing(g, c.id);
+      p.judging.push(c.id);
+      return;
+    default:
+      throw new Error("该牌的效果尚未实现");
+  }
+}
+function drain(g: Game, random: RandomIndex) {
+  let steps = 0;
+  while (!g.pending && g.tasks.length && g.status === "active") {
+    if (++steps > 256) throw new Error("结算任务过多");
+    const task = g.tasks.shift()!;
+    if (task.kind === "finish") {
+      finishCard(g, task.card);
+      continue;
+    }
+    if (task.kind === "graceEnd") {
+      g.discard.push(...g.market);
+      g.market = [];
+      continue;
+    }
+    if (task.kind === "begin") {
+      const p = player(g, task.player);
+      if (!p.alive) {
+        g.tasks.unshift({ kind: "begin", player: nextLiving(g, p.id) });
+        continue;
+      }
+      g.turn = p.id;
+      g.phase = "resolving";
+      g.slashUsed = 0;
+      g.skipPlay = false;
+      note(g, `${p.name}的回合开始。`);
+      const judgments = p.judging.splice(0).reverse();
+      g.processing.push(...judgments);
+      const jobs: Task[] = judgments.flatMap((id) => [
+        {
+          kind: "effect",
+          source: null,
+          target: p.id,
+          card: id,
+          mode: "judgment",
+        } as Task,
+        { kind: "finish", card: id },
+      ]);
+      g.tasks.unshift(
+        ...jobs,
+        { kind: "draw", player: p.id },
+        { kind: "play", player: p.id },
+      );
+      continue;
+    }
+    if (task.kind === "draw") {
+      if (player(g, task.player).alive) draw(g, task.player, 2, random);
+      continue;
+    }
+    if (task.kind === "play") {
+      const p = player(g, task.player);
+      if (!p.alive) {
+        g.tasks.unshift({ kind: "begin", player: nextLiving(g, p.id) });
+        continue;
+      }
+      g.phase = g.skipPlay ? "discard" : "play";
+      if (g.phase === "discard" && p.hand.length <= p.hp)
+        g.tasks.unshift({ kind: "begin", player: nextLiving(g, p.id) });
+      continue;
+    }
+    if (!player(g, task.target).alive) continue;
+    const c = card(g, task.card);
+    // Delayed tricks can be nullified when resolving, not when placed.
+    if (
+      c.name === "god_salvation" &&
+      player(g, task.target).hp >= player(g, task.target).maxHp
+    )
+      continue;
+    if (
+      task.mode === "judgment" ||
+      (!equipmentSlot(c.name) &&
+        !["slash", "jink", "peach", "indulgence", "lightning"].includes(c.name))
+    ) {
+      const order = aliveOrder(g);
+      g.pending = {
+        kind: "nullify",
+        actor: order[0],
+        order,
+        index: 0,
+        canceled: false,
+        effect: task,
+      };
+    } else applyEffect(g, task, random);
+  }
+}
+
+/** Engine-only setup: blank generals, no online endpoint or skill selection. */
+export function createGame(
+  seats: { id: string; name: string }[],
+  includeEx = true,
+  random: RandomIndex = uniformIndex,
+): Game {
+  requireRule(
+    new Set(seats.map((p) => p.id)).size === seats.length &&
+      seats.every(
+        (p) =>
+          /^[a-zA-Z0-9_-]{1,64}$/.test(p.id) &&
+          p.name.trim().length > 0 &&
+          p.name.length <= 16,
+      ),
+    "座位或昵称无效",
+  );
+  const roles = shuffled(rolesFor(seats.length), random),
+    roster = shuffled(seats, random);
+  const players: Player[] = roster.map((seat, i) => {
+    const maxHp = roles[i] === "lord" && seats.length >= 5 ? 5 : 4;
+    return {
+      ...seat,
+      role: roles[i],
+      hp: maxHp,
+      maxHp,
+      alive: true,
+      hand: [],
+      equipment: {},
+      judging: [],
+    };
+  });
+  const cards = createDeck(includeEx);
+  const g: Game = {
+    kind: "sanguosha",
+    ruleset: RULESET,
+    includeEx,
+    revision: 0,
+    status: "active",
+    players,
+    cards: Object.fromEntries(cards.map((c) => [c.id, c])),
+    deck: shuffled(
+      cards.map((c) => c.id),
+      random,
+    ),
+    discard: [],
+    processing: [],
+    market: [],
+    turn: players.find((p) => p.role === "lord")!.id,
+    phase: "resolving",
+    slashUsed: 0,
+    skipPlay: false,
+    tasks: [],
+    pending: null,
+    winner: null,
+    events: [],
+    receipts: [],
+  };
+  for (const p of g.players) draw(g, p.id, 4, random);
+  g.tasks.push({ kind: "begin", player: g.turn });
+  drain(g, random);
+  return g;
+}
+function otherTarget(
+  g: Game,
+  p: Player,
+  targets: string[],
+  maxDistance = Infinity,
+) {
+  requireRule(targets.length === 1, "需要一名目标");
+  const t = player(g, targets[0]);
+  requireRule(t.alive && t.id !== p.id, "目标须为其他存活角色");
+  requireRule(distance(g, p.id, t.id) <= maxDistance, "目标超出距离");
+  return t;
+}
+function play(
+  g: Game,
+  p: Player,
+  a: Extract<Action, { type: "play" }>,
+  random: RandomIndex,
+) {
+  requireRule(
+    !g.pending && g.phase === "play" && g.turn === p.id,
+    "现在不是你的出牌时机",
+  );
+  requireRule(
+    typeof a.card === "string" && p.hand.includes(a.card),
+    "只能使用自己的手牌",
+  );
+  const c = card(g, a.card),
+    targets = a.targets ?? [];
+  requireRule(
+    Array.isArray(targets) &&
+      targets.every((t) => typeof t === "string") &&
+      new Set(targets).size === targets.length,
+    "目标格式无效",
+  );
+  const slot = equipmentSlot(c.name);
+  let effectTargets: string[] = [];
+  let secondary: string | undefined;
+  requireRule(
+    !deferred.has(c.name),
+    "该装备的触发技能尚未接入，本阶段不能使用",
+  );
+  if (slot) {
+    requireRule(targets.length === 0, "装备不需要指定目标");
+  } else if (c.name === "slash") {
+    const t = otherTarget(g, p, targets, attackRange(g, p.id));
+    requireRule(
+      g.slashUsed === 0 || equipped(g, p, "weapon") === "crossbow",
+      "本阶段已使用过杀",
+    );
+    effectTargets = [t.id];
+  } else if (c.name === "peach") {
+    requireRule(targets.length === 0 && p.hp < p.maxHp, "桃只能用于受伤的自己");
+    effectTargets = [p.id];
+  } else if (c.name === "ex_nihilo" || c.name === "lightning") {
+    requireRule(targets.length === 0, "该牌不需要指定目标");
+    requireRule(
+      c.name !== "lightning" ||
+        !p.judging.some((id) => card(g, id).name === "lightning"),
+      "判定区已有闪电",
+    );
+    effectTargets = [p.id];
+  } else if (
+    [
+      "savage_assault",
+      "archery_attack",
+      "god_salvation",
+      "amazing_grace",
+    ].includes(c.name)
+  ) {
+    requireRule(targets.length === 0, "群体锦囊自动选择目标");
+    effectTargets = aliveOrder(g).filter(
+      (id) =>
+        !["savage_assault", "archery_attack"].includes(c.name) || id !== p.id,
+    );
+  } else if (
+    ["duel", "indulgence", "snatch", "dismantlement"].includes(c.name)
+  ) {
+    const t = otherTarget(g, p, targets, c.name === "snatch" ? 1 : Infinity);
+    if (c.name === "indulgence")
+      requireRule(
+        !t.judging.some((id) => card(g, id).name === "indulgence"),
+        "目标判定区已有乐不思蜀",
+      );
+    if (c.name === "snatch" || c.name === "dismantlement")
+      requireRule(
+        t.hand.length + Object.keys(t.equipment).length + t.judging.length > 0,
+        "目标没有可选牌",
+      );
+    effectTargets = [t.id];
+  } else if (c.name === "collateral") {
+    requireRule(targets.length === 2, "借刀杀人需要两名目标");
+    const holder = otherTarget(g, p, [targets[0]]),
+      victim = player(g, targets[1]);
+    requireRule(
+      holder.equipment.weapon &&
+        victim.alive &&
+        victim.id !== holder.id &&
+        distance(g, holder.id, victim.id) <= attackRange(g, holder.id),
+      "借刀目标无效",
+    );
+    effectTargets = [holder.id];
+    secondary = victim.id;
+  } else throw new Error("该牌只能在对应响应窗口使用");
+  removeHand(g, p, c.id);
+  note(g, `${p.name}使用${c.name}。`);
+  if (slot) {
+    if (p.equipment[slot]) g.discard.push(p.equipment[slot]!);
+    transferProcessing(g, c.id);
+    p.equipment[slot] = c.id;
+    return;
+  }
+  if (c.name === "slash") g.slashUsed++;
+  if (c.name === "amazing_grace")
+    for (let i = 0; i < effectTargets.length; i++) {
+      const id = pull(g, random);
+      if (id) g.market.push(id);
+    }
+  g.tasks.push(
+    ...effectTargets.map((target) => ({
+      kind: "effect" as const,
+      source: p.id,
+      target,
+      card: c.id,
+      mode: "normal" as const,
+      ...(secondary ? { secondary } : {}),
+    })),
+    ...(c.name === "amazing_grace" ? [{ kind: "graceEnd" as const }] : []),
+    { kind: "finish", card: c.id },
+  );
+}
+function respond(g: Game, p: Player, id: string) {
+  const pending = g.pending!;
+  requireRule(p.hand.includes(id), "只能使用自己的手牌");
+  const c = card(g, id);
+  const expected =
+    pending.kind === "nullify"
+      ? "nullification"
+      : pending.kind === "rescue"
+        ? "peach"
+        : pending.kind === "respond"
+          ? pending.need
+          : pending.kind === "collateral"
+            ? "slash"
+            : null;
+  requireRule(expected && c.name === expected, "响应牌类型不正确");
+  removeHand(g, p, id);
+  finishCard(g, id);
+  note(g, `${p.name}响应${c.name}。`);
+  if (pending.kind === "nullify") {
+    pending.canceled = !pending.canceled;
+    pending.order = aliveOrder(g);
+    pending.index = 0;
+    pending.actor = pending.order[0];
+    return;
+  }
+  if (pending.kind === "rescue") {
+    const victim = player(g, pending.victim);
+    heal(g, victim);
+    if (victim.hp > 0) g.pending = null;
+    return;
+  }
+  if (pending.kind === "respond") {
+    if (pending.duel)
+      g.pending = { ...pending, actor: pending.source, source: p.id };
+    else g.pending = null;
+    return;
+  }
+  if (pending.kind === "collateral") {
+    g.pending = null;
+    // The supplied Slash must remain in processing throughout its response window.
+    g.discard.splice(g.discard.lastIndexOf(id), 1);
+    g.processing.push(id);
+    g.tasks.unshift(
+      {
+        kind: "effect",
+        source: p.id,
+        target: pending.target,
+        card: id,
+        mode: "normal",
+      },
+      { kind: "finish", card: id },
+    );
+  }
+}
+function pass(g: Game, random: RandomIndex) {
+  const pending = g.pending!;
+  if (pending.kind === "nullify") {
+    if (++pending.index < pending.order.length) {
+      pending.actor = pending.order[pending.index];
+      return;
+    }
+    g.pending = null;
+    applyEffect(g, pending.effect, random, pending.canceled);
+    return;
+  }
+  if (pending.kind === "rescue") {
+    if (++pending.index < pending.order.length) {
+      pending.actor = pending.order[pending.index];
+      return;
+    }
+    g.pending = null;
+    death(g, pending.victim, pending.source, random);
+    return;
+  }
+  if (pending.kind === "respond") {
+    g.pending = null;
+    damage(g, pending.actor, pending.source, 1);
+    return;
+  }
+  if (pending.kind === "collateral") {
+    g.pending = null;
+    const p = player(g, pending.actor),
+      weapon = p.equipment.weapon;
+    if (weapon) {
+      delete p.equipment.weapon;
+      player(g, pending.source).hand.push(weapon);
+    }
+    return;
+  }
+  throw new Error("此选择不能跳过");
+}
+function choose(
+  g: Game,
+  p: Player,
+  a: Extract<Action, { type: "choose" }>,
+  random: RandomIndex,
+) {
+  const pending = g.pending;
+  requireRule(pending?.kind === "choose", "当前不需要选牌");
+  if (pending?.kind !== "choose") return;
+  const t = player(g, pending.target);
+  let selected: string;
+  if (a.zone === "hand") {
+    requireRule(
+      a.card === undefined && t.hand.length > 0,
+      "暗手牌只允许随机选择",
+    );
+    const index = random(t.hand.length);
+    requireRule(
+      Number.isInteger(index) && index >= 0 && index < t.hand.length,
+      "Invalid random index",
+    );
+    selected = t.hand.splice(index, 1)[0];
+  } else if (a.zone === "equipment") {
+    const entry = Object.entries(t.equipment).find(([, id]) => id === a.card);
+    requireRule(entry, "装备不存在");
+    selected = entry![1];
+    delete t.equipment[entry![0] as Slot];
+  } else if (a.zone === "judging") {
+    requireRule(
+      typeof a.card === "string" && t.judging.includes(a.card),
+      "判定牌不存在",
+    );
+    selected = a.card!;
+    t.judging.splice(t.judging.indexOf(selected), 1);
+  } else throw new Error("区域无效");
+  if (pending.mode === "snatch") p.hand.push(selected);
+  else g.discard.push(selected);
+  note(
+    g,
+    pending.mode === "snatch"
+      ? `${p.name}获得目标的一张牌。`
+      : `${p.name}弃置目标的一张牌。`,
+  );
+  g.pending = null;
+}
+/** Pure transition. Invalid/stale requests throw without changing the input state. */
+export function applyAction(
+  state: Game,
+  actor: string,
+  action: Action,
+  envelope: Envelope,
+  random: RandomIndex = uniformIndex,
+): Game {
+  requireRule(
+    envelope &&
+      typeof envelope.requestId === "string" &&
+      /^[a-zA-Z0-9_-]{10,80}$/.test(envelope.requestId),
+    "请求编号无效",
+  );
+  requireRule(state.ruleset === RULESET, "不支持的规则版本");
+  player(state, actor);
+  if (
+    state.receipts.some((r) => r.actor === actor && r.id === envelope.requestId)
+  )
+    return state;
+  requireRule(
+    Number.isSafeInteger(envelope.revision) &&
+      envelope.revision === state.revision,
+    "房间状态已更新，请重试",
+  );
+  requireRule(state.status === "active", "对局已结束");
+  requireRule(
+    action && typeof action === "object" && typeof action.type === "string",
+    "动作格式无效",
+  );
+  const g = structuredClone(state),
+    p = player(g, actor);
+  requireRule(p.alive, "已阵亡角色不能行动");
+  if (g.pending) requireRule(g.pending.actor === actor, "请等待当前响应者");
+  if (action.type === "play") play(g, p, action, random);
+  else if (action.type === "respond") {
+    requireRule(g.pending, "没有响应窗口");
+    respond(g, p, action.card);
+  } else if (action.type === "pass") {
+    requireRule(g.pending, "没有响应窗口");
+    pass(g, random);
+  } else if (action.type === "choose") choose(g, p, action, random);
+  else if (action.type === "take") {
+    requireRule(
+      g.pending?.kind === "grace" && g.market.includes(action.card),
+      "不能选择这张五谷牌",
+    );
+    g.market.splice(g.market.indexOf(action.card), 1);
+    p.hand.push(action.card);
+    g.pending = null;
+  } else if (action.type === "armor") {
+    const pending = g.pending;
+    requireRule(
+      pending?.kind === "respond" &&
+        pending.need === "jink" &&
+        !pending.ignoreArmor &&
+        equipped(g, p, "armor") === "eight_diagram",
+      "不能发动八卦阵",
+    );
+    if (pending?.kind === "respond") {
+      pending.ignoreArmor = true;
+      const id = pull(g, random);
+      if (id) {
+        g.discard.push(id);
+        note(g, `八卦阵判定：${card(g, id).suit} ${card(g, id).rank}。`);
+        if (isRed(card(g, id))) g.pending = null;
+      }
+    }
+  } else if (action.type === "end") {
+    requireRule(
+      !g.pending && g.turn === actor && g.phase === "play",
+      "现在不能结束出牌",
+    );
+    g.phase = "discard";
+    if (p.hand.length <= p.hp)
+      g.tasks.push({ kind: "begin", player: nextLiving(g, p.id) });
+  } else if (action.type === "discard") {
+    requireRule(
+      !g.pending && g.turn === actor && g.phase === "discard",
+      "现在不是弃牌阶段",
+    );
+    requireRule(
+      Array.isArray(action.cards) &&
+        new Set(action.cards).size === action.cards.length &&
+        action.cards.length === Math.max(0, p.hand.length - p.hp) &&
+        action.cards.every((id) => p.hand.includes(id)),
+      "必须弃至当前体力值张手牌",
+    );
+    for (const id of action.cards) {
+      p.hand.splice(p.hand.indexOf(id), 1);
+      g.discard.push(id);
+    }
+    g.tasks.push({ kind: "begin", player: nextLiving(g, p.id) });
+  } else throw new Error("未知动作");
+  drain(g, random);
+  g.revision++;
+  g.receipts.push({ actor, id: envelope.requestId });
+  g.receipts = g.receipts.slice(-256);
+  assertConservation(g);
+  return g;
+}
+/** Use an allowlist: no deck identities/order, receipts, tasks or opponent hand IDs. */
+export function project(g: Game, viewer: string) {
+  player(g, viewer);
+  const pending = g.pending;
+  const prompt = pending
+    ? {
+        kind: pending.kind,
+        actor: pending.actor,
+        ...(pending.kind === "respond"
+          ? { need: pending.need, source: pending.source }
+          : {}),
+        ...(pending.kind === "rescue" ? { victim: pending.victim } : {}),
+        ...(pending.kind === "choose" ? { target: pending.target } : {}),
+        ...(pending.kind === "nullify"
+          ? {
+              target: pending.effect.target,
+              card: card(g, pending.effect.card),
+              canceled: pending.canceled,
+            }
+          : {}),
+        ...(pending.kind === "collateral" ? { target: pending.target } : {}),
+      }
+    : null;
+  return structuredClone({
+    kind: g.kind,
+    ruleset: g.ruleset,
+    includeEx: g.includeEx,
+    revision: g.revision,
+    status: g.status,
+    turn: g.turn,
+    phase: g.phase,
+    winner: g.winner,
+    slashUsed: g.slashUsed,
+    deckCount: g.deck.length,
+    discard: g.discard.map((id) => card(g, id)),
+    processing: g.processing.map((id) => card(g, id)),
+    market: g.market.map((id) => card(g, id)),
+    pending: prompt,
+    players: g.players.map((p) => ({
+      id: p.id,
+      name: p.name,
+      hp: p.hp,
+      maxHp: p.maxHp,
+      alive: p.alive,
+      role:
+        p.id === viewer ||
+        p.role === "lord" ||
+        !p.alive ||
+        g.status === "finished"
+          ? p.role
+          : null,
+      handCount: p.hand.length,
+      hand: p.id === viewer ? p.hand.map((id) => card(g, id)) : null,
+      equipment: Object.fromEntries(
+        Object.entries(p.equipment).map(([slot, id]) => [slot, card(g, id)]),
+      ),
+      judging: p.judging.map((id) => card(g, id)),
+    })),
+    events: [...g.events],
+  });
+}
+export function assertConservation(g: Game) {
+  const ids = [
+    ...g.deck,
+    ...g.discard,
+    ...g.processing,
+    ...g.market,
+    ...g.players.flatMap((p) => [
+      ...p.hand,
+      ...Object.values(p.equipment),
+      ...p.judging,
+    ]),
+  ];
+  requireRule(
+    ids.length === Object.keys(g.cards).length &&
+      new Set(ids).size === ids.length &&
+      ids.every((id) => Boolean(g.cards[id])),
+    "牌区守恒检查失败",
+  );
+}
