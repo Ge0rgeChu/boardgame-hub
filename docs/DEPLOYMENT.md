@@ -63,3 +63,14 @@ GitHub `Ge0rgeChu/boardgame-hub` 是维护入口，main 保存审阅后的源码
 - 本地 typecheck/build、PR CI 的 typecheck/规则测试/build 通过；真实浏览器桌面及 390px 检查通过，选队确认和发言交接正常，手机操作仍位于座位前，无横向溢出。
 - 本次只修改 Avalon 样式、装饰性标记与两个本地 SVG，保留原画及角色卡；没有服务端、数据库或房间数据变更。没有重跑生产多人完整对局，沿用 v31 的联机验证边界。
 - 回退目标为 Sites v31 / `4cb7959be067232945c6ded1ad64bd745c26f266`，保留同一 DB。
+
+## 2026-10-04 发布：浅纸背景、卡片排版与随机场景
+
+- 完成时间：2026-10-04 00:29 EDT（04:29 UTC）。PR #8 已合并，GitHub `110ff258ac5f280975ec1e62bbe212e65db1fdd2`。
+- Sites 源码 `0df8821e81ee71545fbd3bf375df0191dc7d4824`，与 GitHub 完整 tree 均为 `5149b1be1ff7aeaffa57f509e97d9dbf030849bd`。
+- Sites v33：`appgprj_6ab34b72a1548191ac91622a58183484~appgver_2c309e3725f48191a6a62b46b1c5e722`。
+- Deployment `appgdep_6ac1d61ad94481918a4b8f4fd4b6f76e`，原生平台确认 `succeeded`。原站、public audience 与 DB 绑定保留，无服务端规则、数据库结构或已有房间变更。
+- 本地 typecheck、167 项规则测试、production build 和 PR CI 通过。1280px／390px 卡片检查、三游戏教程与手册抽查通过；检查范围见 TESTING，不代表所有设备与所有对局状态。
+- 本地随机选到卡坦奇迹后创建测试房，房间保留该场景及奇迹竞赛目标，退出通过。上线后真实浏览器确认阿瓦隆教学棋桌浅纸背景、随机选中群岛，以及全部九张场景卡片的内容高度没有越过边框。
+- 本次没有执行生产多人完整对局，也未读取或修改真实玩家房间；保留此前联机验收边界。
+- 回退目标：Sites v32 / `44f59964b1017e632469c93a4b119bd42cd5c981`，保留同一 DB。v32 的绿色背景已被当前浅纸方案替代。
