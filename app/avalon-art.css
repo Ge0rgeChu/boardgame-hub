@@ -77,3 +77,22 @@
   .av-seat{min-height:144px;padding:16px 5px;}.av-seat-number{width:38px;height:38px;}
 }
 .av-app.at-entry .sound-setting{color:var(--table-ink)}
+
+/* The entire Avalon surface uses the same light paper as the game home. */
+.av-app,.av-app.at-entry,.av-app.at-table {
+  background-color:var(--table-paper);
+  background-image:url('/avalon-paper.svg');
+  color:var(--table-ink);
+}
+.av-header,.av-app.at-entry .av-header {border-color:var(--table-rule);}
+.av-roomline,.av-tutorial-nav,.av-rejects,.av-rejects small {color:#526169;}
+.av-connection {color:#476453;}.av-connection.offline {color:#915534;}
+.av-brand>svg {color:var(--table-red);}
+.av-seats {
+  background:#ecebdd url('/avalon-paper.svg');border-color:#aaa88d;
+  box-shadow:inset 0 0 0 5px #f4f3ee,inset 0 0 0 6px #b6b49c,0 4px 12px #21384014;
+}
+.av-table-mark {color:#6f6547;}
+.av-seat {box-shadow:0 2px 0 #c4c0aa,0 4px 8px #21384012;}
+.av-app .sound-setting {color:var(--table-ink);}
+.av-tutorial-nav select,.av-status,.av-actions,.av-lobby,.av-history {min-width:0;}
