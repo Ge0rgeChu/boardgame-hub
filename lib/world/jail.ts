@@ -205,9 +205,10 @@ export function applyJail(source:Game,actor:string,a:Action,rng=secureRandom):Ga
  if(g.phase==='lobby'){
   if(a.type!=='start')return classic.apply(g,actor,a,rng);
   must(g.host===actor&&g.players.length>=2&&g.players.every(p=>p.ready),'请等所有玩家准备，由房主开始。');
+  g.players=shuffle(g.players,rng);
   x.ownTurns=g.players.map(()=>1);g.players.forEach((v,i)=>{x.notes[i]=startingNotes();if(!balanced(g))drawCards(g,i,'normal',2,true);});
   let candidates=g.players.map((_,i)=>i);for(let tries=0;candidates.length>1&&tries<100;tries++){const rolls=candidates.map(player=>({player,n:dice(rng)})),high=Math.max(...rolls.map(r=>r.n));log(g,`争先骰：${rolls.map(r=>`${g.players[r.player].name} ${r.n}`).join(' · ')}`);candidates=rolls.filter(r=>r.n===high).map(r=>r.player);}
-  g.current=candidates[randomIndex(candidates.length,rng)];x.starter=g.current;g.phase='roll';x.resume='roll';log(g,`${g.players[g.current].name} 先行。`);return g;
+  g.current=candidates[randomIndex(candidates.length,rng)];x.starter=g.current;g.phase='roll';x.resume='roll';log(g,`座位顺序已随机，${g.players[g.current].name} 先行。`);return g;
  }
  if(a.type==='rematch'){must(g.phase==='finished'&&g.host===actor,'对局结束后由房主再开一局。');const next=createBalanced(g.code,{...g.players[0],cash:1500,position:0,jail:0,out:false,ready:false,cards:[]},g.capacity,rng);next.players=g.players.map(v=>({...v,cash:1500,position:0,jail:0,out:false,ready:false,cards:[]}));next.host=g.host;next.revision=g.revision;next.receipts=g.receipts;return next;}
  must(g.phase!=='finished'&&!me.out,'对局已结束。');
