@@ -1,5 +1,5 @@
 import {spawnSync} from 'node:child_process';
-const suites=['rules','seafarers','seafarers-advanced','world','jail','balanced','avalon'];
+const suites=['rules','seafarers','seafarers-advanced','world','jail','balanced','avalon','sanguosha'];
 for (const suite of suites) {
   console.log(`\nRunning ${suite} checks`);
   const result=spawnSync(process.execPath,[`scripts/test-${suite}.mjs`],{stdio:'inherit'});
