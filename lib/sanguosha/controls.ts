@@ -1,0 +1,244 @@
+import type { project } from "./engine";
+import { hasSkill } from "./skills";
+export type TableView = ReturnType<typeof project>;
+export type Mode =
+  | "normal"
+  | "wusheng"
+  | "longdan"
+  | "qixi"
+  | "jijiu"
+  | "spear"
+  | "zhiheng"
+  | "qingnang"
+  | "tuxi";
+const range: Record<string, number> = {
+  crossbow: 1,
+  double_sword: 2,
+  qinggang_sword: 2,
+  blade: 3,
+  spear: 3,
+  axe: 3,
+  halberd: 4,
+  kylin_bow: 5,
+  ice_sword: 2,
+};
+/** Hints use only the viewer's projection; server validation remains authoritative. */
+export function selection(
+  g: TableView,
+  viewer: string,
+  mode: Mode,
+  ids: string[],
+  targets: string[],
+) {
+  const me = g.players.find((p) => p.id === viewer)!,
+    pending = g.pending;
+  const own = [...(me.hand ?? []), ...Object.values(me.equipment)],
+    cards = ids.map((id) => own.find((c) => c.id === id)).filter((c) => !!c);
+  const turn =
+    g.status === "active" &&
+    (pending ? pending.actor === viewer : g.turn === viewer);
+  const materials =
+    mode === "wusheng" ||
+    mode === "qixi" ||
+    mode === "jijiu" ||
+    mode === "zhiheng" ||
+    (pending?.kind === "weapon" && pending.weapon === "axe");
+  const equipment = { ...me.equipment };
+  if (mode === "wusheng")
+    for (const [slot, c] of Object.entries(equipment))
+      if (ids.includes(c.id)) delete equipment[slot];
+  const living = g.players.filter((p) => p.alive);
+  const dist = (from: string, to: string) => {
+    const a = living.findIndex((p) => p.id === from),
+      b = living.findIndex((p) => p.id === to),
+      delta = Math.abs(a - b),
+      f = g.players.find((p) => p.id === from)!,
+      t = g.players.find((p) => p.id === to)!;
+    const e = from === viewer ? equipment : f.equipment;
+    return Math.max(
+      1,
+      Math.min(delta, living.length - delta) -
+        (e.offensive ? 1 : 0) +
+        (t.equipment.defensive ? 1 : 0),
+    );
+  };
+  const name =
+    mode === "spear" || mode === "wusheng"
+      ? "slash"
+      : mode === "qixi"
+        ? "dismantlement"
+        : mode === "longdan"
+          ? cards[0]?.name === "jink"
+            ? "slash"
+            : "jink"
+          : mode === "jijiu"
+            ? "peach"
+            : cards[0]?.name;
+  let min = 0,
+    max = 0;
+  const tuxi = pending?.kind === "drawSkill" && pending.skill === "tuxi";
+  if (tuxi) {
+    min = 1;
+    max = 2;
+  } else if (mode === "qingnang") {
+    min = 1;
+    max = 1;
+  } else if (!pending && g.phase === "play" && mode !== "zhiheng") {
+    if (name === "slash") {
+      min = 1;
+      max =
+        equipment.weapon?.name === "halberd" &&
+        me.handCount === 1 &&
+        ids.length === 1 &&
+        (me.hand ?? []).some((c) => c.id === ids[0])
+          ? 3
+          : 1;
+    } else if (
+      ["duel", "snatch", "dismantlement", "indulgence"].includes(name ?? "")
+    ) {
+      min = 1;
+      max = 1;
+    } else if (name === "collateral") {
+      min = 2;
+      max = 2;
+    }
+  } else if (
+    pending?.kind === "collateral" &&
+    equipment.weapon?.name === "halberd" &&
+    me.handCount === 1 &&
+    ids.length === 1
+  )
+    max = 2;
+  function targetAllowed(id: string) {
+    if (!turn || !max) return false;
+    const t = g.players.find((p) => p.id === id);
+    if (!t?.alive) return false;
+    if (tuxi) return id !== viewer && t.handCount > 0;
+    if (mode === "qingnang") return t.hp < t.maxHp;
+    if (name === "collateral" && !pending) {
+      if (targets.length === 0) return id !== viewer && !!t.equipment.weapon;
+      const holder = g.players.find((p) => p.id === targets[0])!;
+      return (
+        id !== holder.id &&
+        dist(holder.id, id) <= (range[holder.equipment.weapon?.name ?? ""] ?? 1)
+      );
+    }
+    if (id === viewer) return false;
+    if (name === "slash")
+      return (
+        id !== pending?.target &&
+        dist(viewer, id) <= (range[equipment.weapon?.name ?? ""] ?? 1)
+      );
+    if (name === "snatch" && dist(viewer, id) > 1) return false;
+    if (
+      ["snatch", "dismantlement"].includes(name ?? "") &&
+      t.handCount + Object.keys(t.equipment).length + t.judging.length === 0
+    )
+      return false;
+    if (name === "indulgence" && t.judging.some((c) => c.name === "indulgence"))
+      return false;
+    return true;
+  }
+  let valid =
+    turn &&
+    cards.length === ids.length &&
+    targets.length >= min &&
+    targets.length <= max;
+  if (name === "collateral" && !pending && targets.length === 2) {
+    const holder = g.players.find((p) => p.id === targets[0]),
+      victim = g.players.find((p) => p.id === targets[1]);
+    valid =
+      valid &&
+      !!holder?.alive &&
+      !!victim?.alive &&
+      holder.id !== viewer &&
+      holder.id !== victim.id &&
+      !!holder.equipment.weapon &&
+      dist(holder.id, victim.id) <= (range[holder.equipment.weapon.name] ?? 1);
+  } else if (targets.some((id) => !targetAllowed(id))) valid = false;
+  if (tuxi) valid = valid && ids.length === 0;
+  else if (mode === "zhiheng") valid = valid && ids.length > 0;
+  else if (mode === "qingnang")
+    valid =
+      valid && ids.length === 1 && (me.hand ?? []).some((c) => c.id === ids[0]);
+  else if (mode === "spear")
+    valid =
+      valid &&
+      ids.length === 2 &&
+      cards.every((c) => (me.hand ?? []).some((h) => h.id === c.id));
+  else if (mode !== "normal")
+    valid =
+      valid &&
+      ids.length === 1 &&
+      (mode === "longdan"
+        ? ["slash", "jink"].includes(cards[0]?.name ?? "") &&
+          (me.hand ?? []).some((c) => c.id === ids[0])
+        : mode === "qixi"
+          ? ["spade", "club"].includes(cards[0]?.suit ?? "")
+          : ["heart", "diamond"].includes(cards[0]?.suit ?? ""));
+  else if (!pending && g.phase === "discard")
+    valid =
+      valid &&
+      ids.length === Math.max(0, me.handCount - me.hp) &&
+      cards.every((c) => (me.hand ?? []).some((h) => h.id === c.id));
+  else if (pending?.kind === "doubleSword")
+    valid =
+      valid && ids.length === 1 && (me.hand ?? []).some((c) => c.id === ids[0]);
+  else if (pending?.kind === "weapon" && pending.weapon === "axe")
+    valid =
+      valid && ids.length === 2 && !ids.includes(me.equipment.weapon?.id ?? "");
+  else
+    valid =
+      valid && ids.length === 1 && (me.hand ?? []).some((c) => c.id === ids[0]);
+  if (
+    mode !== "qingnang" &&
+    mode !== "zhiheng" &&
+    !tuxi &&
+    g.phase !== "discard" &&
+    pending?.kind !== "doubleSword" &&
+    !(pending?.kind === "weapon" && pending.weapon === "axe")
+  ) {
+    if (!pending) {
+      if (["jink", "nullification"].includes(name ?? "")) valid = false;
+      if (name === "peach" && me.hp >= me.maxHp) valid = false;
+      if (
+        name === "slash" &&
+        g.slashUsed > 0 &&
+        equipment.weapon?.name !== "crossbow" &&
+        !hasSkill(me, "paoxiao")
+      )
+        valid = false;
+      if (
+        name === "lightning" &&
+        me.judging.some((c) => c.name === "lightning")
+      )
+        valid = false;
+    } else {
+      const need =
+        pending.kind === "respond"
+          ? pending.need
+          : pending.kind === "rescue"
+            ? "peach"
+            : pending.kind === "nullify"
+              ? "nullification"
+              : pending.kind === "collateral" ||
+                  (pending.kind === "weapon" && pending.weapon === "blade")
+                ? "slash"
+                : null;
+      if (!need || name !== need) valid = false;
+    }
+  }
+  return {
+    valid,
+    materials,
+    targetAllowed,
+    maxTargets: max,
+    hint: tuxi
+      ? "选择一至两名有手牌的其他角色。"
+      : g.phase === "discard" && !pending
+        ? `请选择 ${Math.max(0, me.handCount - me.hp)} 张手牌弃置。`
+        : max
+          ? `选择 ${min === max ? min : `${min}–${max}`} 名目标；可选目标已启用。`
+          : "这项操作不需要指定目标。",
+  };
+}
