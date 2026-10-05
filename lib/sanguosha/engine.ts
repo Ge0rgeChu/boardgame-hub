@@ -34,6 +34,8 @@ interface Effect {
   mode: "normal" | "judgment";
   secondary?: string;
   doubleSwordDone?: boolean;
+  tiejiDone?: boolean;
+  cannotJink?: boolean;
 }
 interface VirtualCard {
   id: string;
@@ -55,6 +57,7 @@ type Task =
   | { kind: "kurouDraw"; player: string }
   | { kind: "graceEnd" };
 export type Pending =
+  | { kind: "tieji"; actor: string; effect: Effect }
   | { kind: "drawSkill"; actor: string; skill: "tuxi" | "luoyi" }
   | { kind: "keji"; actor: string }
   | {
@@ -214,7 +217,8 @@ export function distance(g: Game, from: string, to: string): number {
     1,
     Math.min(delta, living.length - delta) -
       (a.equipment.offensive ? 1 : 0) +
-      (b.equipment.defensive ? 1 : 0),
+      (b.equipment.defensive ? 1 : 0) -
+      (hasSkill(a, "mashu") ? 1 : 0),
   );
 }
 export function attackRange(g: Game, id: string) {
@@ -403,6 +407,14 @@ function applyEffect(
     case "archery_attack":
     case "duel": {
       if (!source?.alive) return;
+      if (c.name === "slash" && hasSkill(source, "tieji") && !e.tiejiDone) {
+        g.pending = {
+          kind: "tieji",
+          actor: source.id,
+          effect: { ...e, tiejiDone: true },
+        };
+        return;
+      }
       if (
         c.name === "slash" &&
         !e.doubleSwordDone &&
@@ -449,6 +461,8 @@ function applyEffect(
             ? 2
             : 1,
       };
+      // Tieji prevents Jink, not armor cancellation or damage-stage weapons.
+      if (c.name === "slash" && e.cannotJink) beforeSlashDamage(g, g.pending);
       return;
     }
     case "peach":
@@ -1139,6 +1153,20 @@ function activeSkill(
 }
 function invoke(g: Game, p: Player, random: RandomIndex) {
   const pending = g.pending;
+  if (pending?.kind === "tieji") {
+    const id = pull(g, random);
+    g.pending = null;
+    if (id) {
+      g.discard.push(id);
+      pending.effect.cannotJink = isRed(card(g, id));
+      note(
+        g,
+        `${p.name}发动铁骑，判定：${card(g, id).suit} ${card(g, id).rank}，${pending.effect.cannotJink ? "目标不能出闪" : "目标仍可出闪"}。`,
+      );
+    } else note(g, `${p.name}发动铁骑，但没有可用判定牌。`);
+    applyEffect(g, pending.effect, random);
+    return;
+  }
   if (pending?.kind === "keji") {
     g.pending = null;
     note(g, `${p.name}发动克己，跳过弃牌。`);
@@ -1273,6 +1301,11 @@ function respond(g: Game, p: Player, id: string, extras: string[] = []) {
 }
 function pass(g: Game, random: RandomIndex) {
   const pending = g.pending!;
+  if (pending.kind === "tieji") {
+    g.pending = null;
+    applyEffect(g, pending.effect, random);
+    return;
+  }
   if (pending.kind === "drawSkill") {
     g.pending = null;
     draw(g, pending.actor, 2, random);
@@ -1542,6 +1575,12 @@ export function project(g: Game, viewer: string) {
         kind: pending.kind,
         actor: pending.actor,
         ...(pending.kind === "drawSkill" ? { skill: pending.skill } : {}),
+        ...(pending.kind === "tieji"
+          ? {
+              target: pending.effect.target,
+              card: card(g, pending.effect.card),
+            }
+          : {}),
         ...(pending.kind === "respond"
           ? {
               need: pending.need,
