@@ -6,13 +6,21 @@ export const ENABLED_GENERALS = [
   "zhangfei",
   "zhaoyun",
   "lvbu",
+  "sunquan",
+  "ganning",
+  "huanggai",
+  "huatuo",
 ] as const;
 export type GeneralId = (typeof ENABLED_GENERALS)[number];
 export const GENERAL_SKILLS = {
-  guanyu: "wusheng",
-  zhangfei: "paoxiao",
-  zhaoyun: "longdan",
-  lvbu: "wushuang",
+  guanyu: ["wusheng"],
+  zhangfei: ["paoxiao"],
+  zhaoyun: ["longdan"],
+  lvbu: ["wushuang"],
+  sunquan: ["zhiheng", "jiuyuan"],
+  ganning: ["qixi"],
+  huanggai: ["kurou"],
+  huatuo: ["jijiu", "qingnang"],
 } as const;
 export function coreGeneral(id: string) {
   if (!(ENABLED_GENERALS as readonly string[]).includes(id))
@@ -21,7 +29,10 @@ export function coreGeneral(id: string) {
 }
 export function hasSkill(
   player: { general: GeneralId | null },
-  skill: (typeof GENERAL_SKILLS)[GeneralId],
+  skill: (typeof GENERAL_SKILLS)[GeneralId][number],
 ) {
-  return player.general !== null && GENERAL_SKILLS[player.general] === skill;
+  return (
+    player.general !== null &&
+    (GENERAL_SKILLS[player.general] as readonly string[]).includes(skill)
+  );
 }

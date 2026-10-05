@@ -8,7 +8,11 @@ import {
   type Action,
   type Game,
 } from "../lib/sanguosha/engine";
-import { ENABLED_GENERALS, type GeneralId } from "../lib/sanguosha/skills";
+import {
+  ENABLED_GENERALS,
+  coreGeneral,
+  type GeneralId,
+} from "../lib/sanguosha/skills";
 import {
   act,
   equip,
@@ -34,14 +38,21 @@ function illegal(g: Game, who: string, action: Action) {
   assert.deepEqual(g, before);
   assertConservation(g);
 }
-test("core setup enables four complete generals, rejects duplicates and deferred generals", () => {
+test("core setup enables complete generals, rejects duplicates and deferred generals", () => {
   const g = createGame(
-    seats.map((p, i) => ({ ...p, general: ENABLED_GENERALS[i] })),
+    ENABLED_GENERALS.map((general, i) => ({
+      id: `p${i}`,
+      name: `玩家${i}`,
+      general,
+    })),
     true,
     fixed,
   );
   for (const p of g.players) {
-    assert.equal(p.maxHp, p.role === "lord" ? 5 : 4);
+    assert.equal(
+      p.maxHp,
+      coreGeneral(p.general!).hp + (p.role === "lord" ? 1 : 0),
+    );
     assert.equal(p.sex, p.general ? "male" : "none");
   }
   assert.deepEqual(

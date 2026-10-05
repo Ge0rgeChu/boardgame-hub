@@ -37,7 +37,7 @@ interface Effect {
 }
 interface VirtualCard {
   id: string;
-  name: "slash" | "jink";
+  name: "slash" | "jink" | "peach" | "dismantlement";
   suit: PlayingCard["suit"] | "none";
   rank: number;
   ex: false;
@@ -52,6 +52,7 @@ type Task =
   | { kind: "begin"; player: string }
   | { kind: "draw"; player: string }
   | { kind: "play"; player: string }
+  | { kind: "kurouDraw"; player: string }
   | { kind: "graceEnd" };
 export type Pending =
   | {
@@ -121,6 +122,7 @@ export interface Game {
   turn: string;
   phase: "resolving" | "play" | "discard";
   slashUsed: number;
+  skillUses: ("zhiheng" | "qingnang")[];
   skipPlay: boolean;
   tasks: Task[];
   pending: Pending | null;
@@ -134,10 +136,13 @@ export type Action =
   | { type: "spear"; cards: string[]; targets?: string[] }
   | {
       type: "convert";
-      skill: "wusheng" | "longdan";
+      skill: "wusheng" | "longdan" | "qixi" | "jijiu";
       card: string;
       targets?: string[];
     }
+  | { type: "skill"; skill: "zhiheng"; cards: string[] }
+  | { type: "skill"; skill: "qingnang"; cards: string[]; target: string }
+  | { type: "skill"; skill: "kurou" }
   | { type: "invoke" }
   | { type: "pass" }
   | { type: "end" }
@@ -310,21 +315,25 @@ function damage(
   if (!p.alive) return;
   p.hp -= amount;
   note(g, `${p.name}受到 ${amount} 点伤害，体力 ${p.hp}。`);
+  enterDying(g, p, source);
+}
+function enterDying(g: Game, p: Player, source: string | null) {
   if (p.hp <= 0) {
     const order = aliveOrder(g);
     g.pending = {
       kind: "rescue",
       actor: order[0],
-      victim: target,
+      victim: p.id,
       source,
       order,
       index: 0,
     };
   }
 }
-function heal(g: Game, p: Player) {
-  p.hp = Math.min(p.maxHp, p.hp + 1);
-  note(g, `${p.name}回复 1 点体力。`);
+function heal(g: Game, p: Player, amount = 1) {
+  const recovered = Math.min(p.maxHp - p.hp, amount);
+  p.hp += recovered;
+  note(g, `${p.name}回复 ${recovered} 点体力。`);
 }
 function nextLiving(g: Game, id: string) {
   return aliveOrder(g, id).find((x) => x !== id) ?? id;
@@ -497,6 +506,7 @@ function drain(g: Game, random: RandomIndex) {
       g.turn = p.id;
       g.phase = "resolving";
       g.slashUsed = 0;
+      g.skillUses = [];
       g.skipPlay = false;
       note(g, `${p.name}的回合开始。`);
       const judgments = p.judging.splice(0).reverse();
@@ -516,6 +526,12 @@ function drain(g: Game, random: RandomIndex) {
         { kind: "draw", player: p.id },
         { kind: "play", player: p.id },
       );
+      continue;
+    }
+    if (task.kind === "kurouDraw") {
+      if (player(g, task.player).alive) draw(g, task.player, 2, random);
+      else
+        g.tasks.unshift({ kind: "begin", player: nextLiving(g, task.player) });
       continue;
     }
     if (task.kind === "draw") {
@@ -625,6 +641,7 @@ export function createGame(
     turn: players.find((p) => p.role === "lord")!.id,
     phase: "resolving",
     slashUsed: 0,
+    skillUses: [],
     skipPlay: false,
     tasks: [],
     pending: null,
@@ -946,24 +963,38 @@ function convert(
   random: RandomIndex,
 ) {
   requireRule(
-    (a.skill === "wusheng" || a.skill === "longdan") && hasSkill(p, a.skill),
+    ["wusheng", "longdan", "qixi", "jijiu"].includes(a.skill) &&
+      hasSkill(p, a.skill),
     "不能发动该技能",
   );
   const inHand = p.hand.includes(a.card);
   const slot = Object.entries(p.equipment).find(
     ([, id]) => id === a.card,
   )?.[0] as Slot | undefined;
-  requireRule(inHand || (a.skill === "wusheng" && slot), "技能用牌区域无效");
+  requireRule(inHand || (a.skill !== "longdan" && slot), "技能用牌区域无效");
+  if (a.skill === "jijiu")
+    requireRule(
+      g.turn !== p.id && g.pending?.kind === "rescue",
+      "急救只能在回合外救援时使用",
+    );
   const original = g.cards[a.card];
   requireRule(
     original &&
-      (a.skill === "wusheng"
-        ? isRed(original)
-        : ["slash", "jink"].includes(original.name)),
+      (a.skill === "longdan"
+        ? ["slash", "jink"].includes(original.name)
+        : a.skill === "qixi"
+          ? isBlack(original)
+          : isRed(original)),
     "技能转换牌不合法",
   );
   const name =
-    a.skill === "wusheng" || original.name === "jink" ? "slash" : "jink";
+    a.skill === "qixi"
+      ? "dismantlement"
+      : a.skill === "jijiu"
+        ? "peach"
+        : a.skill === "wusheng" || original.name === "jink"
+          ? "slash"
+          : "jink";
   const id = `virtual-${g.revision}-${p.id}`;
   requireRule(!g.virtual[id], "虚拟牌编号冲突");
   g.virtual[id] = {
@@ -982,6 +1013,48 @@ function convert(
   p.hand.push(id);
   if (g.pending) respond(g, p, id, a.targets ?? []);
   else play(g, p, { type: "play", card: id, targets: a.targets }, random);
+}
+function activeSkill(
+  g: Game,
+  p: Player,
+  a: Extract<Action, { type: "skill" }>,
+  random: RandomIndex,
+) {
+  requireRule(
+    !g.pending && g.phase === "play" && g.turn === p.id,
+    "现在不是你的出牌时机",
+  );
+  requireRule(
+    ["zhiheng", "qingnang", "kurou"].includes(a.skill) && hasSkill(p, a.skill),
+    "不能发动该技能",
+  );
+  if (a.skill === "kurou") {
+    // HP loss has no damage source or damage-trigger event. Rescue resolves before drawing.
+    g.tasks.push({ kind: "kurouDraw", player: p.id });
+    p.hp--;
+    note(g, `${p.name}发动苦肉，失去 1 点体力。`);
+    enterDying(g, p, null);
+    return;
+  }
+  requireRule(!g.skillUses.includes(a.skill), "本阶段已发动该技能");
+  if (a.skill === "zhiheng") {
+    requireRule(
+      Array.isArray(a.cards) && a.cards.length > 0,
+      "制衡至少弃一张牌",
+    );
+    discardCost(g, p, a.cards, a.cards.length);
+    g.skillUses.push(a.skill);
+    draw(g, p.id, a.cards.length, random);
+  } else {
+    const target = player(g, a.target);
+    requireRule(
+      target.alive && target.hp < target.maxHp,
+      "青囊目标须为受伤的存活角色",
+    );
+    discardCost(g, p, a.cards, 1, true);
+    g.skillUses.push(a.skill);
+    heal(g, target);
+  }
 }
 function invoke(g: Game, p: Player, random: RandomIndex) {
   const pending = g.pending;
@@ -1035,7 +1108,7 @@ function discardCost(
           (p.hand.includes(id) ||
             (!handOnly && Object.values(p.equipment).includes(id))),
       ),
-    "武器弃牌费用无效",
+    "弃牌费用无效",
   );
   for (const id of ids) {
     const i = p.hand.indexOf(id);
@@ -1089,7 +1162,13 @@ function respond(g: Game, p: Player, id: string, extras: string[] = []) {
   }
   if (pending.kind === "rescue") {
     const victim = player(g, pending.victim);
-    heal(g, victim);
+    const bonus =
+      victim.role === "lord" &&
+      hasSkill(victim, "jiuyuan") &&
+      p.id !== victim.id &&
+      p.general !== null &&
+      coreGeneral(p.general).faction === "吴";
+    heal(g, victim, bonus ? 2 : 1);
     if (victim.hp > 0) g.pending = null;
     return;
   }
@@ -1271,6 +1350,7 @@ export function applyAction(
   if (action.type === "play") play(g, p, action, random);
   else if (action.type === "spear") spear(g, p, action, random);
   else if (action.type === "convert") convert(g, p, action, random);
+  else if (action.type === "skill") activeSkill(g, p, action, random);
   else if (action.type === "invoke") invoke(g, p, random);
   else if (action.type === "respond") {
     requireRule(g.pending, "没有响应窗口");
@@ -1405,6 +1485,7 @@ export function project(g: Game, viewer: string) {
     phase: g.phase,
     winner: g.winner,
     slashUsed: g.slashUsed,
+    skillUses: g.skillUses,
     deckCount: g.deck.length,
     discard: g.discard.map((id) => card(g, id)),
     processing: g.processing.map((id) => card(g, id)),
