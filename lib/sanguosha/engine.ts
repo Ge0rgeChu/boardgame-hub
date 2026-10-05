@@ -55,6 +55,8 @@ type Task =
   | { kind: "kurouDraw"; player: string }
   | { kind: "graceEnd" };
 export type Pending =
+  | { kind: "drawSkill"; actor: string; skill: "tuxi" | "luoyi" }
+  | { kind: "keji"; actor: string }
   | {
       kind: "weapon";
       weapon: Weapon;
@@ -122,6 +124,8 @@ export interface Game {
   turn: string;
   phase: "resolving" | "play" | "discard";
   slashUsed: number;
+  slashPlayed: boolean;
+  luoyi: boolean;
   skillUses: ("zhiheng" | "qingnang")[];
   skipPlay: boolean;
   tasks: Task[];
@@ -143,6 +147,7 @@ export type Action =
   | { type: "skill"; skill: "zhiheng"; cards: string[] }
   | { type: "skill"; skill: "qingnang"; cards: string[]; target: string }
   | { type: "skill"; skill: "kurou" }
+  | { type: "skill"; skill: "tuxi"; targets: string[] }
   | { type: "invoke" }
   | { type: "pass" }
   | { type: "end" }
@@ -233,6 +238,8 @@ function draw(g: Game, id: string, count: number, random: RandomIndex) {
 }
 function removeHand(g: Game, p: Player, id: string) {
   requireRule(p.hand.includes(id), "只能使用自己的手牌");
+  if (g.turn === p.id && g.phase === "play" && card(g, id).name === "slash")
+    g.slashPlayed = true;
   p.hand.splice(p.hand.indexOf(id), 1);
   g.processing.push(id);
 }
@@ -310,9 +317,17 @@ function damage(
   target: string,
   source: string | null,
   amount: number,
+  cardName?: string,
 ) {
   const p = player(g, target);
   if (!p.alive) return;
+  if (
+    g.luoyi &&
+    source === g.turn &&
+    g.phase === "play" &&
+    (cardName === "slash" || cardName === "duel")
+  )
+    amount++;
   p.hp -= amount;
   note(g, `${p.name}受到 ${amount} 点伤害，体力 ${p.hp}。`);
   enterDying(g, p, source);
@@ -483,6 +498,16 @@ function applyEffect(
       throw new Error("该牌的效果尚未实现");
   }
 }
+function finishDiscardIfEmpty(g: Game, p: Player) {
+  if (p.hand.length <= p.hp)
+    g.tasks.unshift({ kind: "begin", player: nextLiving(g, p.id) });
+}
+function beginDiscard(g: Game, p: Player) {
+  g.phase = "discard";
+  if (hasSkill(p, "keji") && !g.slashPlayed)
+    g.pending = { kind: "keji", actor: p.id };
+  else finishDiscardIfEmpty(g, p);
+}
 function drain(g: Game, random: RandomIndex) {
   let steps = 0;
   while (!g.pending && g.tasks.length && g.status === "active") {
@@ -506,6 +531,8 @@ function drain(g: Game, random: RandomIndex) {
       g.turn = p.id;
       g.phase = "resolving";
       g.slashUsed = 0;
+      g.slashPlayed = false;
+      g.luoyi = false;
       g.skillUses = [];
       g.skipPlay = false;
       note(g, `${p.name}的回合开始。`);
@@ -535,7 +562,17 @@ function drain(g: Game, random: RandomIndex) {
       continue;
     }
     if (task.kind === "draw") {
-      if (player(g, task.player).alive) draw(g, task.player, 2, random);
+      const p = player(g, task.player);
+      if (p.alive) {
+        if (
+          hasSkill(p, "tuxi") &&
+          g.players.some((t) => t.alive && t.id !== p.id && t.hand.length)
+        )
+          g.pending = { kind: "drawSkill", actor: p.id, skill: "tuxi" };
+        else if (hasSkill(p, "luoyi"))
+          g.pending = { kind: "drawSkill", actor: p.id, skill: "luoyi" };
+        else draw(g, p.id, 2, random);
+      }
       continue;
     }
     if (task.kind === "play") {
@@ -544,9 +581,8 @@ function drain(g: Game, random: RandomIndex) {
         g.tasks.unshift({ kind: "begin", player: nextLiving(g, p.id) });
         continue;
       }
-      g.phase = g.skipPlay ? "discard" : "play";
-      if (g.phase === "discard" && p.hand.length <= p.hp)
-        g.tasks.unshift({ kind: "begin", player: nextLiving(g, p.id) });
+      if (g.skipPlay) beginDiscard(g, p);
+      else g.phase = "play";
       continue;
     }
     if (!player(g, task.target).alive) continue;
@@ -641,6 +677,8 @@ export function createGame(
     turn: players.find((p) => p.role === "lord")!.id,
     phase: "resolving",
     slashUsed: 0,
+    slashPlayed: false,
+    luoyi: false,
     skillUses: [],
     skipPlay: false,
     tasks: [],
@@ -878,7 +916,7 @@ function beforeSlashDamage(
       return;
     }
   }
-  damage(g, target.id, source.id, 1);
+  damage(g, target.id, source.id, 1, card(g, pending.card).name);
 }
 function forcedSlash(
   g: Game,
@@ -1020,6 +1058,38 @@ function activeSkill(
   a: Extract<Action, { type: "skill" }>,
   random: RandomIndex,
 ) {
+  if (a.skill === "tuxi") {
+    requireRule(
+      g.pending?.kind === "drawSkill" &&
+        g.pending.skill === "tuxi" &&
+        hasSkill(p, "tuxi"),
+      "现在不能发动突袭",
+    );
+    requireRule(
+      Array.isArray(a.targets) &&
+        a.targets.length >= 1 &&
+        a.targets.length <= 2 &&
+        new Set(a.targets).size === a.targets.length,
+      "突袭需要一至两名不同目标",
+    );
+    const targets = a.targets.map((id) => otherTarget(g, p, [id]));
+    requireRule(
+      targets.every((t) => t.hand.length > 0),
+      "突袭目标须有手牌",
+    );
+    g.pending = null;
+    for (const id of aliveOrder(g).filter((id) => a.targets.includes(id))) {
+      const target = player(g, id),
+        index = random(target.hand.length);
+      requireRule(
+        Number.isInteger(index) && index >= 0 && index < target.hand.length,
+        "随机结果无效",
+      );
+      p.hand.push(target.hand.splice(index, 1)[0]);
+    }
+    note(g, `${p.name}发动突袭，获得 ${targets.length} 张手牌。`);
+    return;
+  }
   requireRule(
     !g.pending && g.phase === "play" && g.turn === p.id,
     "现在不是你的出牌时机",
@@ -1058,6 +1128,19 @@ function activeSkill(
 }
 function invoke(g: Game, p: Player, random: RandomIndex) {
   const pending = g.pending;
+  if (pending?.kind === "keji") {
+    g.pending = null;
+    note(g, `${p.name}发动克己，跳过弃牌。`);
+    g.tasks.unshift({ kind: "begin", player: nextLiving(g, p.id) });
+    return;
+  }
+  if (pending?.kind === "drawSkill" && pending.skill === "luoyi") {
+    g.pending = null;
+    g.luoyi = true;
+    draw(g, p.id, 1, random);
+    note(g, `${p.name}发动裸衣。`);
+    return;
+  }
   requireRule(pending?.kind === "weapon", "现在没有可发动的武器");
   if (pending?.kind !== "weapon") return;
   if (pending.weapon === "double_sword") {
@@ -1179,6 +1262,16 @@ function respond(g: Game, p: Player, id: string, extras: string[] = []) {
 }
 function pass(g: Game, random: RandomIndex) {
   const pending = g.pending!;
+  if (pending.kind === "drawSkill") {
+    g.pending = null;
+    draw(g, pending.actor, 2, random);
+    return;
+  }
+  if (pending.kind === "keji") {
+    g.pending = null;
+    finishDiscardIfEmpty(g, player(g, pending.actor));
+    return;
+  }
   if (pending.kind === "nullify") {
     if (++pending.index < pending.order.length) {
       pending.actor = pending.order[pending.index];
@@ -1206,7 +1299,7 @@ function pass(g: Game, random: RandomIndex) {
     if (pending.weapon === "double_sword")
       applyEffect(g, pending.effect!, random);
     if (pending.weapon === "kylin_bow" || pending.weapon === "ice_sword")
-      damage(g, pending.target, pending.actor, 1);
+      damage(g, pending.target, pending.actor, 1, "slash");
     return;
   }
   if (pending.kind === "doubleSword") {
@@ -1289,7 +1382,7 @@ function choose(
     g.discard.push(selected);
     g.pending = null;
     note(g, "麒麟弓弃置坐骑。");
-    damage(g, t.id, p.id, 1);
+    damage(g, t.id, p.id, 1, "slash");
     return;
   }
   if (pending.kind === "iceDiscard") {
@@ -1391,9 +1484,7 @@ export function applyAction(
       !g.pending && g.turn === actor && g.phase === "play",
       "现在不能结束出牌",
     );
-    g.phase = "discard";
-    if (p.hand.length <= p.hp)
-      g.tasks.push({ kind: "begin", player: nextLiving(g, p.id) });
+    beginDiscard(g, p);
   } else if (action.type === "discard") {
     const pending = g.pending;
     if (pending?.kind === "doubleSword") {
@@ -1404,7 +1495,7 @@ export function applyAction(
       discardCost(g, p, action.cards, 2, false, p.equipment.weapon);
       g.pending = null;
       note(g, "贯石斧强制命中。");
-      damage(g, pending.target, p.id, 1);
+      damage(g, pending.target, p.id, 1, "slash");
     } else {
       requireRule(
         !g.pending && g.turn === actor && g.phase === "discard",
@@ -1439,6 +1530,7 @@ export function project(g: Game, viewer: string) {
     ? {
         kind: pending.kind,
         actor: pending.actor,
+        ...(pending.kind === "drawSkill" ? { skill: pending.skill } : {}),
         ...(pending.kind === "respond"
           ? {
               need: pending.need,
@@ -1485,6 +1577,8 @@ export function project(g: Game, viewer: string) {
     phase: g.phase,
     winner: g.winner,
     slashUsed: g.slashUsed,
+    slashPlayed: g.slashPlayed,
+    luoyi: g.luoyi,
     skillUses: g.skillUses,
     deckCount: g.deck.length,
     discard: g.discard.map((id) => card(g, id)),

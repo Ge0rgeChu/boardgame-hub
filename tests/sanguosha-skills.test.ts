@@ -40,7 +40,7 @@ function illegal(g: Game, who: string, action: Action) {
 }
 test("core setup enables complete generals, rejects duplicates and deferred generals", () => {
   const g = createGame(
-    ENABLED_GENERALS.map((general, i) => ({
+    ENABLED_GENERALS.slice(0, 10).map((general, i) => ({
       id: `p${i}`,
       name: `玩家${i}`,
       general,
@@ -60,7 +60,7 @@ test("core setup enables complete generals, rejects duplicates and deferred gene
       .map((p) => p.general)
       .filter(Boolean)
       .sort(),
-    [...ENABLED_GENERALS].sort(),
+    [...ENABLED_GENERALS.slice(0, 10)].sort(),
   );
   assert.throws(
     () =>

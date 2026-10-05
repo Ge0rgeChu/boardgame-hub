@@ -10,6 +10,9 @@ export const ENABLED_GENERALS = [
   "ganning",
   "huanggai",
   "huatuo",
+  "lvmeng",
+  "zhangliao",
+  "xuchu",
 ] as const;
 export type GeneralId = (typeof ENABLED_GENERALS)[number];
 export const GENERAL_SKILLS = {
@@ -21,6 +24,9 @@ export const GENERAL_SKILLS = {
   ganning: ["qixi"],
   huanggai: ["kurou"],
   huatuo: ["jijiu", "qingnang"],
+  lvmeng: ["keji"],
+  zhangliao: ["tuxi"],
+  xuchu: ["luoyi"],
 } as const;
 export function coreGeneral(id: string) {
   if (!(ENABLED_GENERALS as readonly string[]).includes(id))
