@@ -32,7 +32,7 @@ export default function GameHall(){
       <div className="hall-brand"><span aria-hidden="true"><Dices size={25}/></span><h1>棋牌室</h1></div>
       <p className="hall-access">无需注册 · 凭房间码加入</p>
     </header>
-    <div className="hall-section-heading"><h2>选择游戏</h2><span><BookOpen size={16}/>三款均有实战教学</span></div>
+    <div className="hall-section-heading"><h2>选择游戏</h2><span><BookOpen size={16}/>三款实战教学 · 三国杀测试版</span></div>
     <section className="hall-games" aria-label="选择桌游">
       {GAMES.map((game,index)=><article className={`hall-game ${game.id}`} key={game.id}>
         <button className="hall-art" onClick={()=>choose(game.id)} aria-label={`进入${game.title}`}>
@@ -45,7 +45,11 @@ export default function GameHall(){
           <div className="hall-game-bottom"><span>{game.detail}</span><button onClick={()=>choose(game.id)}>进入游戏</button></div>
         </div>
       </article>)}
+      <article className="hall-game sanguosha">
+        <button className="hall-art" onClick={()=>{location.href="/sanguosha";}} aria-label="进入三国杀测试版"><img src="/sanguosha/generals/100201.png" alt="三国杀原版关羽肖像" width={574} height={761} style={{objectPosition:'center 25%'}}/></button>
+        <div className="hall-game-body"><div className="hall-game-label"><span>经典身份局 · 测试版</span><span><Users size={15}/>5 人</span></div><h2>三国杀</h2><p>隐藏身份，选择武将，与朋友同桌出牌。现开放 11 名经典武将，支持掉线恢复。</p><div className="hall-game-bottom"><span>标准牌＋EX · 规则速查</span><button onClick={()=>{location.href="/sanguosha";}}>进入测试版</button></div></div>
+      </article>
     </section>
-    <footer className="hall-footer"><p>创建房间后，把邀请链接发给朋友。</p><span>非官方桌游改编 · 原创美术</span></footer>
+    <footer className="hall-footer"><p>创建房间后，把邀请链接发给朋友。</p><span>非官方桌游改编 · 三国杀使用原版数字素材</span></footer>
   </main>;
 }

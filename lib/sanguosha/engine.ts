@@ -621,6 +621,7 @@ export function createGame(
   }[],
   includeEx = true,
   random: RandomIndex = uniformIndex,
+  setup?: { roles: Role[] },
 ): Game {
   requireRule(
     new Set(seats.map((p) => p.id)).size === seats.length &&
@@ -638,8 +639,18 @@ export function createGame(
   );
   requireRule(new Set(selected).size === selected.length, "武将不能重复");
   for (const id of selected) coreGeneral(id);
-  const roles = shuffled(rolesFor(seats.length), random),
-    roster = shuffled(seats, random);
+  // Only the trusted room initializer supplies a previously dealt seating/role
+  // layout. Never accept this option from a client action.
+  requireRule(
+    !setup ||
+      JSON.stringify([...setup.roles].sort()) ===
+        JSON.stringify(rolesFor(seats.length).sort()),
+    "身份配比无效",
+  );
+  const roles = setup
+      ? [...setup.roles]
+      : shuffled(rolesFor(seats.length), random),
+    roster = setup ? seats : shuffled(seats, random);
   const players: Player[] = roster.map((seat, i) => {
     const general = seat.general ? coreGeneral(seat.general) : null;
     const maxHp =
@@ -1534,6 +1545,7 @@ export function project(g: Game, viewer: string) {
         ...(pending.kind === "respond"
           ? {
               need: pending.need,
+              card: card(g, pending.card),
               source: pending.source,
               remaining: pending.remaining,
               armorAllowed:
@@ -1545,7 +1557,9 @@ export function project(g: Game, viewer: string) {
             }
           : {}),
         ...(pending.kind === "rescue" ? { victim: pending.victim } : {}),
-        ...(pending.kind === "choose" ? { target: pending.target } : {}),
+        ...(pending.kind === "choose"
+          ? { target: pending.target, mode: pending.mode }
+          : {}),
         ...(pending.kind === "nullify"
           ? {
               target: pending.effect.target,
