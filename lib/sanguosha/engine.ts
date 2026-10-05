@@ -49,6 +49,7 @@ interface VirtualCard {
 }
 type Weapon = "double_sword" | "blade" | "axe" | "kylin_bow" | "ice_sword";
 type Task =
+  | { kind: "ganglie"; player: string; source: string | null }
   | Effect
   | { kind: "finish"; card: string }
   | { kind: "begin"; player: string }
@@ -57,6 +58,8 @@ type Task =
   | { kind: "kurouDraw"; player: string }
   | { kind: "graceEnd" };
 export type Pending =
+  | { kind: "ganglie"; actor: string; source: string | null }
+  | { kind: "ganglieCost"; actor: string; source: string }
   | { kind: "tieji"; actor: string; effect: Effect }
   | { kind: "drawSkill"; actor: string; skill: "tuxi" | "luoyi" }
   | { kind: "keji"; actor: string }
@@ -334,6 +337,9 @@ function damage(
     amount++;
   p.hp -= amount;
   note(g, `${p.name}受到 ${amount} 点伤害，体力 ${p.hp}。`);
+  // One classic Ganglie opportunity per damage event, after any dying rescue.
+  if (hasSkill(p, "ganglie"))
+    g.tasks.unshift({ kind: "ganglie", player: p.id, source });
   enterDying(g, p, source);
 }
 function enterDying(g: Game, p: Player, source: string | null) {
@@ -524,9 +530,25 @@ function beginDiscard(g: Game, p: Player) {
 }
 function drain(g: Game, random: RandomIndex) {
   let steps = 0;
-  while (!g.pending && g.tasks.length && g.status === "active") {
+  while (
+    !g.pending &&
+    g.status === "active" &&
+    (g.tasks.length || !player(g, g.turn).alive)
+  ) {
     if (++steps > 256) throw new Error("结算任务过多");
+    // Reflected damage can kill the current player. Finish queued effects first.
+    if (!g.tasks.length)
+      g.tasks.push({ kind: "begin", player: nextLiving(g, g.turn) });
     const task = g.tasks.shift()!;
+    if (task.kind === "ganglie") {
+      if (player(g, task.player).alive)
+        g.pending = {
+          kind: "ganglie",
+          actor: task.player,
+          source: task.source,
+        };
+      continue;
+    }
     if (task.kind === "finish") {
       finishCard(g, task.card);
       continue;
@@ -1153,6 +1175,26 @@ function activeSkill(
 }
 function invoke(g: Game, p: Player, random: RandomIndex) {
   const pending = g.pending;
+  if (pending?.kind === "ganglie") {
+    g.pending = null;
+    const id = pull(g, random);
+    if (id) {
+      g.discard.push(id);
+      const result = card(g, id);
+      note(g, `${p.name}发动刚烈，判定：${result.suit} ${result.rank}。`);
+      if (
+        result.suit !== "heart" &&
+        pending.source &&
+        player(g, pending.source).alive
+      )
+        g.pending = {
+          kind: "ganglieCost",
+          actor: pending.source,
+          source: p.id,
+        };
+    }
+    return;
+  }
   if (pending?.kind === "tieji") {
     const id = pull(g, random);
     g.pending = null;
@@ -1301,6 +1343,12 @@ function respond(g: Game, p: Player, id: string, extras: string[] = []) {
 }
 function pass(g: Game, random: RandomIndex) {
   const pending = g.pending!;
+  if (pending.kind === "ganglie" || pending.kind === "ganglieCost") {
+    g.pending = null;
+    if (pending.kind === "ganglieCost")
+      damage(g, pending.actor, pending.source, 1);
+    return;
+  }
   if (pending.kind === "tieji") {
     g.pending = null;
     applyEffect(g, pending.effect, random);
@@ -1531,7 +1579,11 @@ export function applyAction(
     beginDiscard(g, p);
   } else if (action.type === "discard") {
     const pending = g.pending;
-    if (pending?.kind === "doubleSword") {
+    if (pending?.kind === "ganglieCost") {
+      discardCost(g, p, action.cards, 2, true);
+      note(g, `${p.name}弃置两张手牌，免受刚烈伤害。`);
+      g.pending = null;
+    } else if (pending?.kind === "doubleSword") {
       discardCost(g, p, action.cards, 1, true);
       g.pending = null;
       applyEffect(g, pending.effect, random);
@@ -1575,6 +1627,9 @@ export function project(g: Game, viewer: string) {
         kind: pending.kind,
         actor: pending.actor,
         ...(pending.kind === "drawSkill" ? { skill: pending.skill } : {}),
+        ...(pending.kind === "ganglie" || pending.kind === "ganglieCost"
+          ? { source: pending.source }
+          : {}),
         ...(pending.kind === "tieji"
           ? {
               target: pending.effect.target,
