@@ -1,5 +1,10 @@
 # 变更记录
 
+## Unreleased — Avalon discussion before team selection
+
+- Add a pre-selection speaking round before every new team, retaining discussion after nomination and secret voting.
+- Preserve existing active-room flows; new rooms and rematches use the new order. Update the shared tutorial and manual. No deployment.
+
 ## 未发布 — 三国杀五人联机测试版
 
 - 将现有 11 将连接到真实五人身份局：房间、准备、私有选将、牌桌动作与技能响应、结算和重赛。
