@@ -19,7 +19,7 @@ test('fourth mission resolves one versus two fails and fifth needs one again',()
 
 
 test('only the current speaker may hand off; every seat speaks before voting and timers only remind',()=>{
- for(let n=5;n<=10;n++){let g=ready(n);g.discussionSeconds=60;g=discuss(g);g=act(g,g.leader,{type:'propose',team:[0,1].concat(n>=8?[2]:[])});
+ for(let n=5;n<=10;n++){let g=ready(n);g.discussionSeconds=60;g=discuss(g);delete g.discussionBeforeTeam;g=act(g,g.leader,{type:'propose',team:[0,1].concat(n>=8?[2]:[])});
  const order=g.players.map((_,i)=>(g.leader+i)%n);assert.deepEqual(g.speech!.order,order);
  for(let i=0;i<n;i++){assert.equal(g.phase,'discussion');const who=order[i];assert.throws(()=>act(g,(who+1)%n,{type:'end-speech'}));assert.throws(()=>act(g,who,{type:'vote',choice:true}));const v=project(g,g.players[who].id);assert.equal(v.speech!.index,i);assert(!('votes' in v));assert(!('cards' in v));assert.throws(()=>apply(g,g.players[(who+1)%n].id,{type:'end-speech'},()=>.42,Date.now()+600000));g=apply(g,g.players[who].id,{type:'end-speech'},()=>.42,1000+i);assert.equal(g.discussionStarted,1000+i)}
  assert.equal(g.phase,'vote');assert.equal(g.speech,undefined);assert.equal(g.rejects,0)
@@ -44,7 +44,7 @@ test('new games discuss before selection on every proposal; handoff survives ser
   assert.equal(original.phase,'team-discussion');assert.equal(original.speech!.index,0);assert.equal(g.phase,'team');assert.equal(g.speech,undefined);
   const team=Array.from({length:SIZES[n][0]},(_,i)=>i);
   assert.throws(()=>act(g,(g.leader+1)%n,{type:'propose',team}));
-  g=act(g,g.leader,{type:'propose',team});assert.equal(g.phase,'discussion');g=discuss(g);
+  g=act(g,g.leader,{type:'propose',team});assert.equal(g.phase,'vote');assert.equal(g.speech,undefined);assert.throws(()=>act(g,g.leader,{type:'end-speech'}));
   for(let i=0;i<n;i++)g=act(g,i,{type:'vote',choice:false});
   g=act(g,g.leader,{type:'continue'});assert.equal(g.phase,'team-discussion');assert.deepEqual(g.team,[]);assert.equal(g.rejects,1);
   g=mission(g,team);g=act(g,g.leader,{type:'continue'});assert.equal(g.phase,'team-discussion');assert.equal(g.quests.length,1);
@@ -55,4 +55,10 @@ test('existing ordered rooms retain post-selection discussion until rematch',()=
  assert.equal(g.phase,'team');g=act(g,g.leader,{type:'propose',team:[0,1]});assert.equal(g.phase,'discussion');g=discuss(g);
  for(let i=0;i<5;i++)g=act(g,i,{type:'vote',choice:false});g=act(g,g.leader,{type:'continue'});assert.equal(g.phase,'team');
  g.phase='finished';g=act(g,g.players.findIndex(p=>p.id===g.host),{type:'rematch'});assert.equal(g.discussionBeforeTeam,true);
+});
+
+test('v36 rooms already discussing finish that round, then nominate directly into voting',()=>{
+ let g=ready();g=discuss(g);g.team=[0,1];g.phase='discussion';g.speech={order:g.players.map((_,i)=>(g.leader+i)%g.capacity),index:2};
+ g=discuss(g);assert.equal(g.phase,'vote');for(let i=0;i<5;i++)g=act(g,i,{type:'vote',choice:false});
+ g=act(g,g.leader,{type:'continue'});assert.equal(g.phase,'team-discussion');g=discuss(g);g=act(g,g.leader,{type:'propose',team:[0,1]});assert.equal(g.phase,'vote');
 });
