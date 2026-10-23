@@ -38,7 +38,7 @@ function illegal(g: Game, who: string, action: Action) {
   assert.deepEqual(g, before);
   assertConservation(g);
 }
-test("core setup enables complete generals, rejects duplicates and deferred generals", () => {
+test("core setup enables complete generals, rejects duplicates and unknown generals", () => {
   const g = createGame(
     ENABLED_GENERALS.slice(0, 10).map((general, i) => ({
       id: `p${i}`,
@@ -76,7 +76,7 @@ test("core setup enables complete generals, rejects duplicates and deferred gene
       createGame(
         seats.map((p, i) => ({
           ...p,
-          general: i === 0 ? ("caocao" as GeneralId) : undefined,
+          general: i === 0 ? ("unknown-general" as GeneralId) : undefined,
         })),
         true,
         fixed,

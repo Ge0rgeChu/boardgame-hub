@@ -1,5 +1,10 @@
 # 变更记录
 
+## Unreleased — Complete classic 25-general pool
+
+- Add Liu Bei Rende/Jijiang and Cao Cao Jianxiong/Hujia, with private serialized aid and damage-card acquisition choices.
+- Deal classic five-choice lord and three-choice private candidates to other seats in new five-player matches; preserve saved candidate offers.
+
 ## Unreleased — Da Qiao, Diao Chan, and Zhuge Liang
 
 - Add classic Guose/Liuli, Lijian/Biyue, and private Guanxing/Kongcheng with physical card identity and existing save compatibility.

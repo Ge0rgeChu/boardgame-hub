@@ -16,7 +16,9 @@ export type Mode =
   | "jieyin"
   | "guose"
   | "liuli"
-  | "lijian";
+  | "lijian"
+  | "rende"
+  | "jijiang";
 const range: Record<string, number> = {
   crossbow: 1,
   double_sword: 2,
@@ -71,7 +73,7 @@ export function selection(
     );
   };
   const name =
-    mode === "spear" || mode === "wusheng"
+    mode === "jijiang" || mode === "spear" || mode === "wusheng"
       ? "slash"
       : mode === "guose"
         ? "indulgence"
@@ -90,7 +92,9 @@ export function selection(
     max = 0;
   const tuxi = pending?.kind === "drawSkill" && pending.skill === "tuxi";
   const emptyKongcheng = (p: TableView["players"][number]) => hasSkill(p, "kongcheng") && p.handCount === 0;
-  if (mode === "liuli" && pending?.kind === "liuli") {
+  if ((mode === "rende" || mode === "jijiang") && !pending && g.phase === "play") {
+    min = max = 1;
+  } else if (mode === "liuli" && pending?.kind === "liuli") {
     min = max = 1;
   } else if (mode === "lijian" && !pending && g.phase === "play") {
     min = max = 2;
@@ -139,6 +143,8 @@ export function selection(
     if (!turn || !max) return false;
     const t = g.players.find((p) => p.id === id);
     if (!t?.alive) return false;
+    if (mode === "rende")
+      return !pending && g.phase === "play" && hasSkill(me, "rende") && id !== viewer;
     if (mode === "liuli")
       return pending?.kind === "liuli" && hasSkill(me, "liuli") &&
         id !== viewer && id !== pending.source && !emptyKongcheng(t) &&
@@ -206,7 +212,14 @@ export function selection(
         return !!t?.alive && t.sex === "male" && id !== viewer;
       }) && !emptyKongcheng(g.players.find(p => p.id === targets[1])!);
   } else if (targets.some((id) => !targetAllowed(id))) valid = false;
-  if (mode === "liuli")
+  if (mode === "rende")
+    valid = valid && !pending && g.phase === "play" && hasSkill(me, "rende") &&
+      ids.length > 0 && new Set(ids).size === ids.length &&
+      cards.every((c) => (me.hand ?? []).some((h) => h.id === c.id));
+  else if (mode === "jijiang")
+    valid = valid && !pending && g.phase === "play" && me.role === "lord" &&
+      hasSkill(me, "jijiang") && ids.length === 0;
+  else if (mode === "liuli")
     valid = valid && pending?.kind === "liuli" && hasSkill(me, "liuli") && ids.length === 1;
   else if (mode === "lijian")
     valid = valid && !pending && g.phase === "play" && hasSkill(me, "lijian") &&
@@ -238,7 +251,7 @@ export function selection(
       ids.length === 2 &&
       cards.every((c) => (me.hand ?? []).some((h) => h.id === c.id));
   else if (mode === "qingguo")
-    valid = valid && hasSkill(me, "qingguo") && pending?.kind === "respond" &&
+    valid = valid && hasSkill(me, "qingguo") && (pending?.kind === "respond" || pending?.kind === "lordAid") &&
       pending.need === "jink" && ids.length === 1 &&
       ["spade", "club"].includes(cards[0]?.suit ?? "") &&
       (me.hand ?? []).some((c) => c.id === ids[0]);
@@ -272,6 +285,7 @@ export function selection(
     valid =
       valid && ids.length === 1 && (me.hand ?? []).some((c) => c.id === ids[0]);
   if (
+    mode !== "rende" &&
     mode !== "liuli" && mode !== "lijian" &&
     mode !== "jieyin" &&
     mode !== "fanjian" &&
@@ -302,7 +316,7 @@ export function selection(
         valid = false;
     } else {
       const need =
-        pending.kind === "respond"
+        pending.kind === "respond" || pending.kind === "lordAid"
           ? pending.need
           : pending.kind === "rescue"
             ? "peach"
@@ -325,7 +339,13 @@ export function selection(
     targetAllowed,
     maxTargets: max,
     hint:
-      mode === "liuli"
+      pending?.kind === "lordAid"
+        ? `代主公提供${pending.need === "slash" ? "杀" : "闪"}。目标已固定，不需要重新选择；可放弃。`
+        : mode === "rende"
+          ? "选择任意数量的手牌和一名其他角色；本回合累计给出至少两张时回复 1 点体力。"
+          : mode === "jijiang"
+            ? "选择主公攻击范围内的一名合法目标，请其他蜀势力角色提供杀。"
+            : mode === "liuli"
         ? "选择一张手牌或装备，再选一名你弃牌后的攻击范围内角色；不能选出杀者、自己或空城角色。"
         : mode === "lijian"
           ? "选择一张手牌或装备，再依次选决斗发起者和目标（目标先出杀）。两人须为其他男性，空城只能选作发起者。"
