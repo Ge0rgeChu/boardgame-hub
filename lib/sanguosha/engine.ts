@@ -593,10 +593,30 @@ function drain(g: Game, random: RandomIndex) {
     if (task.kind === "fanjianGive") {
       const target = player(g, task.player);
       if (target.alive) {
-        transferProcessing(g, task.card);
+        // The classic FAQ keeps this card in Zhou Yu's hand during damage.
+        // It may have been used for rescue or discarded to Ganglie meanwhile.
+        const zones = [
+          g.deck,
+          g.discard,
+          g.processing,
+          g.market,
+          ...g.players.flatMap((p) => [p.hand, p.judging]),
+        ];
+        const zone = zones.find((ids) => ids.includes(task.card));
+        if (zone) zone.splice(zone.indexOf(task.card), 1);
+        else {
+          const holder = g.players.find((p) =>
+            Object.values(p.equipment).includes(task.card),
+          );
+          requireRule(holder, "反间展示牌不在任何牌区");
+          const slot = Object.entries(holder!.equipment).find(
+            ([, id]) => id === task.card,
+          )![0] as Slot;
+          delete holder!.equipment[slot];
+        }
         target.hand.push(task.card);
         note(g, `${target.name}获得反间展示的牌。`);
-      } else finishCard(g, task.card);
+      }
       continue;
     }
     if (task.kind === "graceEnd") {
@@ -1644,9 +1664,8 @@ export function applyAction(
         Number.isInteger(index) && index >= 0 && index < source.hand.length,
         "随机结果无效",
       );
-      const id = source.hand.splice(index, 1)[0];
-      g.processing.push(id);
-      // Original classic physical timing: reveal, resolve damage/rescue, then obtain.
+      const id = source.hand[index];
+      // Original classic physical timing: reveal in source hand, damage/rescue, obtain.
       g.tasks.unshift({ kind: "fanjianGive", player: p.id, card: id });
       g.pending = null;
       const result = card(g, id);

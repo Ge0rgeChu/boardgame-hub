@@ -239,13 +239,13 @@ test("Fanjian revealed Peach cannot save the target before acquisition", () => {
   g = act(g, "p0", { type: "skill", skill: "fanjian", target: "p1" });
   g = act(g, "p1", { type: "suit", suit: "spade" });
   assert.equal(g.pending?.kind, "rescue");
-  assert(g.processing.includes(peach));
+  assert(me(g).hand.includes(peach));
   assert(!me(g, "p1").hand.includes(peach));
   g = act(g, "p0", { type: "pass" });
   assert.throws(() => act(g, "p1", { type: "respond", card: peach }));
   g = rescuePass(g);
   assert.equal(me(g, "p1").alive, false);
-  assert(g.discard.includes(peach));
+  assert(me(g).hand.includes(peach));
   assertConservation(g);
 });
 test("Fanjian acquisition follows rescue and survives serialized continuation", () => {
@@ -266,7 +266,7 @@ test("Fanjian acquisition follows rescue and survives serialized continuation", 
   assert(!g.processing.includes(shown));
   assertConservation(g);
 });
-test("Fanjian reserved card is acquired even if Ganglie kills Zhou Yu first", () => {
+test("Fanjian shown card is acquired even if Ganglie kills Zhou Yu first", () => {
   let g = zhouyu();
   me(g).hp = 1;
   me(g).role = "loyalist";
@@ -295,7 +295,7 @@ test("Fanjian death receives ordinary rewards and respects victory", () => {
   g = act(g, "p1", { type: "suit", suit: "spade" });
   g = rescuePass(g);
   assert.equal(me(g, "p1").alive, false);
-  assert.equal(me(g).hand.length, 3);
+  assert.equal(me(g).hand.length, 4);
   assert.equal(g.status, "active");
   assertConservation(g);
 });
@@ -376,5 +376,41 @@ test("declining Jizhi finishes its Nullification before countering resumes", () 
   g = act(g, "p0", { type: "pass" });
   assert(g.discard.includes(n));
   assert.equal(g.pending?.kind, "nullify");
+  assertConservation(g);
+});
+
+test("Zhou Yu can use the shown Fanjian Peach to rescue, then the target obtains it", () => {
+  let g = zhouyu();
+  me(g, "p1").hp = 1;
+  const shown = give(g, "p0", "peach");
+  g = act(g, "p0", { type: "skill", skill: "fanjian", target: "p1" });
+  g = act(g, "p1", { type: "suit", suit: "spade" });
+  assert.equal(g.pending?.kind, "rescue");
+  assert(me(g).hand.includes(shown));
+  g = act(g, "p0", { type: "respond", card: shown });
+  assert.equal(me(g, "p1").hp, 1);
+  assert(me(g, "p1").hand.includes(shown));
+  assert(!me(g).hand.includes(shown));
+  assert(!g.discard.includes(shown));
+  assertConservation(g);
+});
+test("Zhou Yu can pay Ganglie with the shown card, then Fanjian retrieves it", () => {
+  let g = zhouyu();
+  me(g, "p1").general = "xiahoudun";
+  const shown = give(g, "p0", "peach"),
+    extra = give(g, "p0", "jink");
+  const i = g.deck.findIndex((id) => g.cards[id].suit !== "heart");
+  g.deck.unshift(g.deck.splice(i, 1)[0]);
+  g = act(g, "p0", { type: "skill", skill: "fanjian", target: "p1" });
+  g = act(g, "p1", { type: "suit", suit: "spade" });
+  assert.equal(g.pending?.kind, "ganglie");
+  g = act(g, "p1", { type: "invoke" });
+  assert.equal(g.pending?.kind, "ganglieCost");
+  assert(me(g).hand.includes(shown));
+  g = act(g, "p0", { type: "discard", cards: [shown, extra] });
+  assert.equal(me(g).hp, 5);
+  assert(me(g, "p1").hand.includes(shown));
+  assert(g.discard.includes(extra));
+  assert(!g.discard.includes(shown));
   assertConservation(g);
 });
