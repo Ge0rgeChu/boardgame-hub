@@ -328,6 +328,8 @@ function damage(
 ) {
   const p = player(g, target);
   if (!p.alive) return;
+  // A card continues resolving after its user dies, but later damage has no source.
+  source = source && player(g, source).alive ? source : null;
   if (
     g.luoyi &&
     source === g.turn &&
@@ -412,8 +414,13 @@ function applyEffect(
     case "savage_assault":
     case "archery_attack":
     case "duel": {
-      if (!source?.alive) return;
-      if (c.name === "slash" && hasSkill(source, "tieji") && !e.tiejiDone) {
+      if (!source) return;
+      if (
+        source.alive &&
+        c.name === "slash" &&
+        hasSkill(source, "tieji") &&
+        !e.tiejiDone
+      ) {
         g.pending = {
           kind: "tieji",
           actor: source.id,
@@ -423,6 +430,7 @@ function applyEffect(
       }
       if (
         c.name === "slash" &&
+        source.alive &&
         !e.doubleSwordDone &&
         equipped(g, source, "weapon") === "double_sword" &&
         source.sex !== "none" &&
@@ -935,7 +943,7 @@ function beforeSlashDamage(
   const source = player(g, pending.source),
     target = player(g, pending.actor);
   const weapon = equipped(g, source, "weapon");
-  if (card(g, pending.card).name === "slash") {
+  if (source.alive && card(g, pending.card).name === "slash") {
     if (
       weapon === "kylin_bow" &&
       (target.equipment.offensive || target.equipment.defensive)

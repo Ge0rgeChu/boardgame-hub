@@ -196,3 +196,71 @@ test("An area attack resumes its next target after Ganglie finishes", () => {
   assert.equal(g.pending?.actor, "p2");
   assertConservation(g);
 });
+
+for (const name of ["archery_attack", "savage_assault"]) {
+  test(`${name} finishes every target after Ganglie kills its user`, () => {
+    let g = setup();
+    g.players[0].role = "loyalist";
+    g.players[2].role = "lord";
+    g.players[0].hp = 1;
+    const c = give(g, "p0", name);
+    g = nullPass(act(g, "p0", { type: "play", card: c }));
+    g = invoke(act(g, "p1", { type: "pass" }));
+    g = rescuePass(act(g, "p0", { type: "pass" }));
+    assert.equal(g.players[0].alive, false);
+    for (const target of ["p2", "p3", "p4"]) {
+      g = nullPass(g);
+      assert.equal(g.pending?.kind, "respond");
+      assert.equal(g.pending?.actor, target);
+      assert.equal(g.turn, "p0", "do not start the next turn mid-card");
+      g = act(g, target, { type: "pass" });
+      assert.equal(g.players.find((p) => p.id === target)!.hp, 3);
+      assertConservation(g);
+    }
+    assert.equal(g.turn, "p1");
+    assert.equal(g.phase, "play");
+    assert.equal(g.processing.length, 0);
+  });
+}
+
+test("later area damage has no dead source for rescue or death credit", () => {
+  let g = setup();
+  g.players[0].role = "loyalist";
+  g.players[2].role = "lord";
+  g.players[0].hp = 1;
+  g.players[2].hp = 1;
+  const c = give(g, "p0", "archery_attack");
+  g = nullPass(act(g, "p0", { type: "play", card: c }));
+  g = invoke(act(g, "p1", { type: "pass" }));
+  g = nullPass(rescuePass(act(g, "p0", { type: "pass" })));
+  g = act(g, "p2", { type: "pass" });
+  assert.equal(g.pending?.kind, "rescue");
+  assert.equal(g.pending?.source, null);
+  assertConservation(g);
+});
+
+test("Halberd targets still respond after Ganglie kills Ma Chao without dead Tieji prompts", () => {
+  let g = setup();
+  g.players[0].general = "machao";
+  g.players[0].role = "loyalist";
+  g.players[2].role = "lord";
+  g.players[0].hp = 1;
+  equip(g, "p0", "halberd", "weapon");
+  const c = give(g, "p0", "slash");
+  g = act(g, "p0", { type: "play", card: c, targets: ["p1", "p2", "p3"] });
+  assert.equal(g.pending?.kind, "tieji");
+  g = act(g, "p0", { type: "pass" });
+  g = invoke(act(g, "p1", { type: "pass" }));
+  g = rescuePass(act(g, "p0", { type: "pass" }));
+  assert.equal(g.players[0].alive, false);
+  for (const target of ["p2", "p3"]) {
+    assert.equal(g.pending?.kind, "respond");
+    assert.equal(g.pending?.actor, target);
+    g = act(g, target, { type: "pass" });
+    assert.equal(g.players.find((p) => p.id === target)!.hp, 3);
+    assertConservation(g);
+  }
+  assert.equal(g.players[4].hp, 4);
+  assert.equal(g.turn, "p1");
+  assert.equal(g.processing.length, 0);
+});
