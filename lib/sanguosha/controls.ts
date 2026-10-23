@@ -5,6 +5,7 @@ export type Mode =
   | "normal"
   | "wusheng"
   | "longdan"
+  | "qingguo"
   | "qixi"
   | "jijiu"
   | "spear"
@@ -73,13 +74,18 @@ export function selection(
           ? cards[0]?.name === "jink"
             ? "slash"
             : "jink"
-          : mode === "jijiu"
+          : mode === "qingguo"
+            ? "jink"
+            : mode === "jijiu"
             ? "peach"
             : cards[0]?.name;
   let min = 0,
     max = 0;
   const tuxi = pending?.kind === "drawSkill" && pending.skill === "tuxi";
-  if (tuxi) {
+  if (pending?.kind === "yijiGive") {
+    min = 1;
+    max = 1;
+  } else if (tuxi) {
     min = 1;
     max = 2;
   } else if (mode === "fanjian" && !pending && g.phase === "play") {
@@ -118,6 +124,7 @@ export function selection(
     if (!turn || !max) return false;
     const t = g.players.find((p) => p.id === id);
     if (!t?.alive) return false;
+    if (pending?.kind === "yijiGive") return true;
     if (tuxi) return id !== viewer && t.handCount > 0;
     if (mode === "qingnang") return t.hp < t.maxHp;
     if (mode === "fanjian")
@@ -164,7 +171,13 @@ export function selection(
       !!holder.equipment.weapon &&
       dist(holder.id, victim.id) <= (range[holder.equipment.weapon.name] ?? 1);
   } else if (targets.some((id) => !targetAllowed(id))) valid = false;
-  if (mode === "fanjian")
+  if (pending?.kind === "yijiGive")
+    valid = valid && mode === "normal" && ids.length === 1 &&
+      !!pending.cards?.some((c) => c.id === ids[0]);
+  else if (pending?.kind === "guicai")
+    valid = valid && mode === "normal" && ids.length === 1 &&
+      (me.hand ?? []).some((c) => c.id === ids[0]);
+  else if (mode === "fanjian")
     valid = valid && !pending && g.phase === "play" && hasSkill(me, "fanjian") &&
       !g.skillUses.includes("fanjian") && me.handCount > 0 && ids.length === 0;
   else if (tuxi) valid = valid && ids.length === 0;
@@ -177,6 +190,11 @@ export function selection(
       valid &&
       ids.length === 2 &&
       cards.every((c) => (me.hand ?? []).some((h) => h.id === c.id));
+  else if (mode === "qingguo")
+    valid = valid && hasSkill(me, "qingguo") && pending?.kind === "respond" &&
+      pending.need === "jink" && ids.length === 1 &&
+      ["spade", "club"].includes(cards[0]?.suit ?? "") &&
+      (me.hand ?? []).some((c) => c.id === ids[0]);
   else if (mode !== "normal")
     valid =
       valid &&
@@ -214,6 +232,8 @@ export function selection(
     g.phase !== "discard" &&
     pending?.kind !== "doubleSword" &&
     pending?.kind !== "ganglieCost" &&
+    pending?.kind !== "guicai" &&
+    pending?.kind !== "yijiGive" &&
     !(pending?.kind === "weapon" && pending.weapon === "axe")
   ) {
     if (!pending) {
@@ -252,7 +272,11 @@ export function selection(
     targetAllowed,
     maxTargets: max,
     hint:
-      mode === "fanjian"
+      pending?.kind === "guicai"
+        ? "选择一张手牌替换当前判定牌，或放弃鬼才。不能用装备区的牌。"
+        : pending?.kind === "yijiGive"
+          ? "从本次遗计牌中选一张，再选一名存活角色（可选自己），逐张分配。"
+          : mode === "fanjian"
         ? "选择一名其他角色。随机抽出一张手牌，猜错先受到 1 点伤害；结算后存活才获得该牌。"
         : pending?.kind === "ganglieCost"
         ? "选择两张不同的手牌弃置（不能用装备），或选择受到 1 点伤害。"

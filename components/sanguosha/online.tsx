@@ -37,6 +37,12 @@ const skillText: Record<string, string> = {
     "马术：计算与其他角色的距离减一。铁骑：对杀的目标可判定，红色则该目标不能出闪；不忽略仁王盾。",
   xiahoudun:
     "刚烈：每次受伤后可判定，非红桃时伤害来源选择弃两张手牌或受到一点伤害。濒死先完成救援。",
+  simayi:
+    "反馈：受伤后可获得伤害来源的一张手牌或装备。鬼才：判定生效前，可用一张手牌替换判定牌。",
+  guojia:
+    "天妒：判定生效后可获得判定牌。遗计：每受到一点伤害，可摸两张牌并分配给任意存活角色。",
+  zhenji:
+    "倾国：黑色手牌当闪。洛神：回合开始可连续判定，获得黑色牌；红色或主动放弃时停止。",
   huangyueying:
     "集智：使用非延时锦囊时，可摸一张牌。奇才：使用锦囊不受距离限制。",
   zhouyu:
@@ -86,6 +92,18 @@ function promptText(g: View, name: (id?: string) => string) {
       ? `弃牌至当前体力值（${name(g.turn)}）`
       : `${name(g.turn)}的出牌阶段`;
   switch (p.kind) {
+    case "guicai":
+      return `${name(p.actor)}：可用一张手牌替换${name(p.target)}的判定牌，或放弃鬼才`;
+    case "tiandu":
+      return `${name(p.actor)}：是否发动天妒，获得判定牌？`;
+    case "fankui":
+      return `${name(p.actor)}：是否发动反馈，获得${name(p.source ?? undefined)}的一张手牌或装备？`;
+    case "yiji":
+      return `${name(p.actor)}：是否发动遗计，摸两张牌并分配？`;
+    case "yijiGive":
+      return `${name(p.actor)}：分配本次遗计牌（剩余 ${p.cardCount ?? 0} 张），可以交给自己`;
+    case "luoshen":
+      return `${name(p.actor)}：是否发动洛神？黑色判定牌归你，之后可继续`;
     case "jizhi":
       return `${name(p.actor)}：是否发动集智，摸一张牌？`;
     case "fanjian":
@@ -286,7 +304,9 @@ export default function Sanguosha() {
   function submit() {
     if (!g || !myAction) return;
     let action: Action;
-    if (mode === "zhiheng") action = { type: "skill", skill: "zhiheng", cards };
+    if (p?.kind === "yijiGive")
+      action = { type: "give", card: cards[0], target: targets[0] };
+    else if (mode === "zhiheng") action = { type: "skill", skill: "zhiheng", cards };
     else if (mode === "qingnang")
       action = { type: "skill", skill: "qingnang", cards, target: targets[0] };
     else if (mode === "fanjian")
@@ -294,7 +314,7 @@ export default function Sanguosha() {
     else if (mode === "tuxi" || (p?.kind === "drawSkill" && p.skill === "tuxi"))
       action = { type: "skill", skill: "tuxi", targets };
     else if (mode === "spear") action = { type: "spear", cards, targets };
-    else if (["wusheng", "longdan", "qixi", "jijiu"].includes(mode)) {
+    else if (["wusheng", "longdan", "qixi", "jijiu", "qingguo"].includes(mode)) {
       if (cards.length !== 1) {
         setError("请选一张转换材料。");
         return;
@@ -329,9 +349,10 @@ export default function Sanguosha() {
       ? g?.players.find((s) => s.id === p.target)
       : null;
   const choiceOnly = p?.kind === "jizhi" || p?.kind === "fanjian" ||
+    p?.kind === "tiandu" || p?.kind === "fankui" || p?.kind === "yiji" || p?.kind === "luoshen" ||
     (p?.kind === "drawSkill" && p.skill === "yingzi");
-  const canPass = !!p && !["choose", "iceDiscard", "grace", "fanjian"].includes(p.kind);
-  const usableModes: [Mode, string][] = [["normal", "直接用牌"]];
+  const canPass = !!p && !["choose", "iceDiscard", "grace", "fanjian", "yijiGive"].includes(p.kind);
+  const usableModes: [Mode, string][] = [["normal", p?.kind === "guicai" ? "鬼才换判" : p?.kind === "yijiGive" ? "分配遗计牌" : "直接用牌"]];
   if (me && myAction) {
     if (
       hasSkill(me, "wusheng") &&
@@ -349,6 +370,8 @@ export default function Sanguosha() {
         (p?.kind === "weapon" && p.weapon === "blade"))
     )
       usableModes.push(["longdan", "龙胆"]);
+    if (hasSkill(me, "qingguo") && p?.kind === "respond" && p.need === "jink")
+      usableModes.push(["qingguo", "倾国"]);
     if (hasSkill(me, "qixi") && !p && g?.phase === "play")
       usableModes.push(["qixi", "奇袭"]);
     if (hasSkill(me, "jijiu") && p?.kind === "rescue" && g?.turn !== me.id)
@@ -626,6 +649,12 @@ export default function Sanguosha() {
                       )
                     ) : myAction ? (
                       <>
+                        {(p?.kind === "guicai" || p?.kind === "tiandu") && p.card && (
+                          <div className="sg-judgment-card" aria-label="当前判定牌">
+                            <p>{playerName(p.target)}的判定牌</p>
+                            <Art card={p.card} />
+                          </div>
+                        )}
                         {!chooseTarget && p?.kind !== "grace" && !choiceOnly && (
                           <>
                             <div className="sg-buttons">
@@ -640,7 +669,11 @@ export default function Sanguosha() {
                               ))}
                             </div>
                             <p className="sg-muted">
-                              {mode === "normal"
+                              {p?.kind === "guicai"
+                                ? "选择一张手牌换判；新牌的花色和点数决定判定结果。"
+                                : p?.kind === "yijiGive"
+                                  ? "只能分配本次遗计摸到的牌，选目标后逐张确认。"
+                                  : mode === "normal"
                                 ? "点击自己的手牌；需要目标时，再按顺序点击角色。借刀先选持武器者，再选杀的目标。"
                                 : mode === "zhiheng"
                                   ? "选至少一张手牌或装备，确认后弃置并摸等量牌。"
@@ -664,7 +697,11 @@ export default function Sanguosha() {
                                 onClick={submit}
                               >
                                 确认
-                                {p?.kind === "ganglieCost"
+                                {p?.kind === "guicai"
+                                  ? "换判"
+                                  : p?.kind === "yijiGive"
+                                    ? "分配"
+                                    : p?.kind === "ganglieCost"
                                   ? "弃牌"
                                   : p?.kind === "drawSkill" &&
                                       p.skill === "tuxi"
@@ -699,7 +736,8 @@ export default function Sanguosha() {
                                   : "放弃响应 / 技能"}
                             </button>
                           )}
-                          {(p?.kind === "jizhi" ||
+                          {(p?.kind === "tiandu" || p?.kind === "fankui" || p?.kind === "yiji" || p?.kind === "luoshen" ||
+                            p?.kind === "jizhi" ||
                             p?.kind === "ganglie" ||
                             p?.kind === "tieji" ||
                             p?.kind === "keji" ||
@@ -713,7 +751,15 @@ export default function Sanguosha() {
                               onClick={() => perform({ type: "invoke" })}
                             >
                               发动
-                              {p.kind === "jizhi"
+                              {p.kind === "tiandu"
+                                ? "天妒"
+                                : p.kind === "fankui"
+                                  ? "反馈"
+                                  : p.kind === "yiji"
+                                    ? "遗计"
+                                    : p.kind === "luoshen"
+                                      ? "洛神"
+                                      : p.kind === "jizhi"
                                 ? "集智"
                                 : p.kind === "ganglie"
                                 ? "刚烈"
@@ -799,7 +845,7 @@ export default function Sanguosha() {
                                   装备 · {cardName(c.name)}
                                 </button>
                               ))}
-                            {p?.kind === "choose" &&
+                            {p?.kind === "choose" && p.mode !== "fankui" &&
                               chooseTarget.judging.map((c) => (
                                 <button
                                   key={c.id}
@@ -815,6 +861,19 @@ export default function Sanguosha() {
                                   判定 · {cardName(c.name)}
                                 </button>
                               ))}
+                          </div>
+                        )}
+                        {p?.kind === "yijiGive" && (
+                          <div className="sg-hand" aria-label="本次遗计牌">
+                            {(p.cards ?? []).map((c) => (
+                              <button key={c.id} disabled={busy || offline}
+                                aria-label={`分配${cardName(c.name)} ${c.suit} ${c.rank}`}
+                                aria-pressed={cards.includes(c.id)}
+                                onClick={() => toggleCard(c.id)}>
+                                <Art card={c} />
+                                {cards.includes(c.id) && <span className="sg-picked">已选</span>}
+                              </button>
+                            ))}
                           </div>
                         )}
                         {p?.kind === "grace" && (
@@ -848,7 +907,7 @@ export default function Sanguosha() {
                       {me.hand?.map((c) => (
                         <button
                           key={c.id}
-                          disabled={!myAction || busy || choiceOnly || mode === "fanjian"}
+                          disabled={!myAction || busy || choiceOnly || mode === "fanjian" || p?.kind === "yijiGive"}
                           aria-label={`${cardName(c.name)} ${c.suit} ${c.rank}`}
                           aria-pressed={cards.includes(c.id)}
                           onClick={() => toggleCard(c.id)}

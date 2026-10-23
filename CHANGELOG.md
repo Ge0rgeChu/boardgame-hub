@@ -1,5 +1,10 @@
 # 变更记录
 
+## Unreleased — Sima Yi, Guo Jia, and Zhen Ji
+
+- Add serializable judgment replacement and acquisition, damage skill choices, private Yiji distribution, and Luoshen/Qingguo with real table controls.
+- Preserve existing v5 rooms and all prior rules fixes.
+
 ## Unreleased — Huang Yueying and Zhou Yu
 
 - Add classic Jizhi/Qicai and Yingzi/Fanjian with optional decisions, private projections, and real table controls.
