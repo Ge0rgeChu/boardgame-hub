@@ -52,6 +52,7 @@ interface VirtualCard {
 }
 type Weapon = "double_sword" | "blade" | "axe" | "kylin_bow" | "ice_sword";
 type JudgmentContinuation =
+  | { kind: "aidArmor"; aid: Extract<Pending, { kind: "lordAid" }> }
   | { kind: "delayed"; effect: Effect }
   | { kind: "armor"; response: Extract<Pending, { kind: "respond" }> }
   | { kind: "tieji"; effect: Effect }
@@ -75,7 +76,9 @@ type Task =
       source: string | null;
       amount: number;
       cardName?: string;
+      cause?: string;
     }
+  | { kind: "jianxiong"; player: string; card: string }
   | { kind: "fankui"; player: string; source: string | null }
   | { kind: "yiji"; player: string; remaining: number }
   | { kind: "turnPhases"; player: string }
@@ -90,6 +93,19 @@ type Task =
   | { kind: "graceStart"; count: number }
   | { kind: "graceEnd" };
 export type Pending =
+  | {
+      kind: "lordAid";
+      actor: string;
+      lord: string;
+      need: "slash" | "jink";
+      use: "play" | "response" | "forced";
+      targets: string[];
+      order: string[];
+      index: number;
+      armorAttempted: boolean;
+      resume: Pending | null;
+    }
+  | { kind: "jianxiong"; actor: string; damageCard: string }
   | { kind: "liuli"; actor: string; effect: Effect }
   | { kind: "guanxing" | "biyue"; actor: string }
   | { kind: "guanxingArrange"; actor: string; cards: string[] }
@@ -125,6 +141,7 @@ export type Pending =
       target: string;
       card: string;
       effect?: Effect;
+      aidTried?: boolean;
     }
   | { kind: "doubleSword"; actor: string; source: string; effect: Effect }
   | { kind: "iceDiscard"; actor: string; target: string; remaining: number }
@@ -146,6 +163,7 @@ export type Pending =
       ignoreArmor: boolean;
       armorAttempted: boolean;
       remaining: number;
+      aidTried?: boolean;
     }
   | {
       kind: "rescue";
@@ -168,6 +186,7 @@ export type Pending =
       source: string;
       target: string;
       card: string;
+      aidTried?: boolean;
     };
 export interface Game {
   kind: "sanguosha";
@@ -188,6 +207,7 @@ export interface Game {
   slashUsed: number;
   slashPlayed: boolean;
   luoyi: boolean;
+  rendeGiven?: number;
   skillUses: ("zhiheng" | "qingnang" | "fanjian" | "jieyin" | "lijian")[];
   skipPlay: boolean;
   tasks: Task[];
@@ -214,6 +234,8 @@ export type Action =
   | { type: "skill"; skill: "jieyin"; cards: string[]; target: string }
   | { type: "skill"; skill: "liuli"; cards: string[]; target: string }
   | { type: "skill"; skill: "lijian"; cards: string[]; targets: string[] }
+  | { type: "skill"; skill: "rende"; cards: string[]; target: string }
+  | { type: "lord-aid"; targets?: string[] }
   | { type: "suit"; suit: PlayingCard["suit"] }
   | { type: "invoke" }
   | { type: "pass" }
@@ -255,7 +277,8 @@ const player = (g: Game, id: string) => {
 const card = (g: Game, id: string): PlayingCard | VirtualCard => {
   const c = g.cards[id] ?? g.virtual[id];
   if (!c) throw new Error("牌不存在");
-  if (g.convertedJudgments?.[id]) return { ...c, name: g.convertedJudgments[id] };
+  if (g.convertedJudgments?.[id])
+    return { ...c, name: g.convertedJudgments[id] };
   return c;
 };
 const requireRule = (condition: unknown, message: string) => {
@@ -334,6 +357,142 @@ function finishLossChoice(
     if (pending.finishCard) finishCard(g, pending.finishCard);
     g.pending = pending.resume;
   }
+}
+function canJijiang(p: Player) {
+  return p.alive && p.role === "lord" && hasSkill(p, "jijiang");
+}
+function beginLordAid(g: Game, p: Player, targets: string[] = []) {
+  let need: "slash" | "jink", use: "play" | "response" | "forced";
+  const resume = g.pending;
+  requireRule(
+    Array.isArray(targets) && targets.every((t) => typeof t === "string"),
+    "激将目标格式无效",
+  );
+  if (!resume) {
+    requireRule(
+      canJijiang(p) && g.turn === p.id && g.phase === "play",
+      "现在不能发动激将",
+    );
+    const target = otherTarget(g, p, targets, attackRange(g, p.id));
+    requireAttackTarget(g, target.id);
+    requireRule(
+      g.slashUsed === 0 || equipped(g, p, "weapon") === "crossbow",
+      "本阶段已使用过杀",
+    );
+    need = "slash";
+    use = "play";
+  } else {
+    requireRule(
+      targets.length === 0 && resume.actor === p.id,
+      "响应援助不能改变目标",
+    );
+    requireRule(
+      resume.kind === "respond" ||
+        resume.kind === "collateral" ||
+        (resume.kind === "weapon" && resume.weapon === "blade"),
+      "当前不能请求援助",
+    );
+    if (!(
+      resume.kind === "respond" ||
+      resume.kind === "collateral" ||
+      resume.kind === "weapon"
+    ))
+      return;
+    requireRule(!resume.aidTried, "本次用牌需求已经请求过援助");
+    need = resume.kind === "respond" ? resume.need : "slash";
+    requireRule(
+      p.role === "lord" && hasSkill(p, need === "slash" ? "jijiang" : "hujia"),
+      "没有对应主公技能",
+    );
+    use = resume.kind === "respond" ? "response" : "forced";
+    if (use === "forced") {
+      const target = player(
+        g,
+        (resume as Extract<Pending, { kind: "weapon" | "collateral" }>).target,
+      );
+      requireRule(
+        target.alive &&
+          target.id !== p.id &&
+          distance(g, p.id, target.id) <= attackRange(g, p.id),
+        "目标超出距离",
+      );
+      requireAttackTarget(g, target.id);
+      targets = [target.id];
+    }
+    resume.aidTried = true;
+  }
+  const faction = need === "slash" ? "蜀" : "魏";
+  const order = aliveOrder(g).filter((id) => {
+    const helper = player(g, id);
+    return (
+      id !== p.id &&
+      helper.general !== null &&
+      coreGeneral(helper.general).faction === faction
+    );
+  });
+  if (!order.length) return;
+  g.pending = {
+    kind: "lordAid",
+    actor: order[0],
+    lord: p.id,
+    need,
+    use,
+    targets: [...targets],
+    order,
+    index: 0,
+    armorAttempted: false,
+    resume,
+  };
+  note(
+    g,
+    `${p.name}发动${need === "slash" ? "激将" : "护驾"}，依次请求同势力角色提供${need === "slash" ? "杀" : "闪"}。`,
+  );
+}
+function completeLordAid(
+  g: Game,
+  aid: Extract<Pending, { kind: "lordAid" }>,
+  id: string | null,
+  random: RandomIndex,
+) {
+  const lord = player(g, aid.lord),
+    helper = player(g, aid.actor);
+  g.pending = aid.resume;
+  if (id === null) {
+    requireRule(
+      aid.need === "jink" && aid.resume?.kind === "respond",
+      "援助响应无效",
+    );
+    if (aid.resume?.kind === "respond") completeResponse(g, aid.resume);
+  } else {
+    requireRule(
+      helper.hand.includes(id) && card(g, id).name === aid.need,
+      "提供的援助牌类型不正确",
+    );
+    helper.hand.splice(helper.hand.indexOf(id), 1);
+    lord.hand.push(id);
+    if (aid.use === "play")
+      play(
+        g,
+        lord,
+        { type: "play", card: id, targets: aid.targets },
+        random,
+        true,
+      );
+    else if (aid.use === "forced")
+      forcedSlash(g, lord, id, aid.targets[0], [], true);
+    else respond(g, lord, id, [], random);
+  }
+  note(
+    g,
+    `${helper.name}为${lord.name}提供${aid.need === "slash" ? "杀" : "闪"}。`,
+  );
+}
+function canTakeDamageCard(g: Game, id: string) {
+  return (
+    g.processing.includes(id) &&
+    (!g.virtual[id] || g.virtual[id].subcards.length > 0) &&
+    g.virtual[id]?.originSkill !== "lijian"
+  );
 }
 function aliveOrder(g: Game, start = g.turn) {
   const i = g.players.findIndex((p) => p.id === start);
@@ -460,6 +619,7 @@ function damage(
   source: string | null,
   amount: number,
   cardName?: string,
+  cause?: string,
 ) {
   const p = player(g, target);
   if (!p.alive) return;
@@ -474,6 +634,8 @@ function damage(
     amount++;
   p.hp -= amount;
   note(g, `${p.name}受到 ${amount} 点伤害，体力 ${p.hp}。`);
+  if (cause && hasSkill(p, "jianxiong") && canTakeDamageCard(g, cause))
+    g.tasks.unshift({ kind: "jianxiong", player: p.id, card: cause });
   // One classic Ganglie opportunity per damage event, after any dying rescue.
   if (hasSkill(p, "ganglie"))
     g.tasks.unshift({ kind: "ganglie", player: p.id, source });
@@ -531,9 +693,13 @@ function continueJudgment(
       g.skipPlay = true;
     if (delayed.name === "lightning") {
       if (result?.suit === "spade" && result.rank >= 2 && result.rank <= 9)
-        damage(g, e.target, null, 3);
+        damage(g, e.target, null, 3, "lightning", e.card);
       else passLightning(g, e.card, e.target);
     }
+  } else if (continuation.kind === "aidArmor") {
+    g.pending = continuation.aid;
+    if (result && isRed(result))
+      completeLordAid(g, continuation.aid, null, random);
   } else if (continuation.kind === "armor") {
     g.pending = continuation.response;
     if (result && isRed(result)) completeResponse(g, continuation.response);
@@ -654,9 +820,17 @@ function applyEffect(
     case "duel": {
       if (!source) return;
       if (c.name === "duel" && !source.alive) return;
-      if (c.name === "slash" && hasSkill(p, "liuli") && !e.liuliDone &&
-        (p.hand.length || Object.keys(p.equipment).length)) {
-        g.pending = { kind: "liuli", actor: p.id, effect: { ...e, liuliDone: true } };
+      if (
+        c.name === "slash" &&
+        hasSkill(p, "liuli") &&
+        !e.liuliDone &&
+        (p.hand.length || Object.keys(p.equipment).length)
+      ) {
+        g.pending = {
+          kind: "liuli",
+          actor: p.id,
+          effect: { ...e, liuliDone: true },
+        };
         return;
       }
       if (
@@ -760,7 +934,10 @@ function applyEffect(
           target: e.secondary,
           card: c.id,
         };
-      if (g.pending?.kind === "collateral" && emptyKongcheng(player(g, g.pending.target)))
+      if (
+        g.pending?.kind === "collateral" &&
+        emptyKongcheng(player(g, g.pending.target))
+      )
         pass(g, random);
       return;
     case "indulgence":
@@ -768,7 +945,10 @@ function applyEffect(
       transferProcessing(g, c.id);
       if (g.virtual[c.id]) {
         const physical = g.virtual[c.id].subcards[0];
-        requireRule(c.name === "indulgence" && g.virtual[c.id].subcards.length === 1, "延时转换牌无效");
+        requireRule(
+          c.name === "indulgence" && g.virtual[c.id].subcards.length === 1,
+          "延时转换牌无效",
+        );
         p.judging.push(physical);
         (g.convertedJudgments ??= {})[physical] = "indulgence";
         delete g.virtual[c.id];
@@ -779,8 +959,7 @@ function applyEffect(
   }
 }
 function finishDiscardIfEmpty(g: Game, p: Player) {
-  if (p.hand.length <= p.hp)
-    g.tasks.unshift({ kind: "endTurn", player: p.id });
+  if (p.hand.length <= p.hp) g.tasks.unshift({ kind: "endTurn", player: p.id });
 }
 function beginDiscard(g: Game, p: Player) {
   g.phase = "discard";
@@ -803,7 +982,8 @@ function drain(g: Game, random: RandomIndex) {
     if (task.kind === "endTurn") {
       const p = player(g, task.player);
       g.tasks.unshift({ kind: "begin", player: nextLiving(g, p.id) });
-      if (p.alive && hasSkill(p, "biyue")) g.pending = { kind: "biyue", actor: p.id };
+      if (p.alive && hasSkill(p, "biyue"))
+        g.pending = { kind: "biyue", actor: p.id };
       continue;
     }
     if (task.kind === "equip") {
@@ -816,7 +996,23 @@ function drain(g: Game, random: RandomIndex) {
       continue;
     }
     if (task.kind === "damage") {
-      damage(g, task.target, task.source, task.amount, task.cardName);
+      damage(
+        g,
+        task.target,
+        task.source,
+        task.amount,
+        task.cardName,
+        task.cause,
+      );
+      continue;
+    }
+    if (task.kind === "jianxiong") {
+      if (player(g, task.player).alive && canTakeDamageCard(g, task.card))
+        g.pending = {
+          kind: "jianxiong",
+          actor: task.player,
+          damageCard: task.card,
+        };
       continue;
     }
     if (task.kind === "fankui") {
@@ -898,12 +1094,14 @@ function drain(g: Game, random: RandomIndex) {
       g.slashUsed = 0;
       g.slashPlayed = false;
       g.luoyi = false;
+      g.rendeGiven = 0;
       g.skillUses = [];
       g.skipPlay = false;
       note(g, `${p.name}的回合开始。`);
       g.tasks.unshift({ kind: "turnPhases", player: p.id });
       if (hasSkill(p, "luoshen")) g.pending = { kind: "luoshen", actor: p.id };
-      else if (hasSkill(p, "guanxing")) g.pending = { kind: "guanxing", actor: p.id };
+      else if (hasSkill(p, "guanxing"))
+        g.pending = { kind: "guanxing", actor: p.id };
       continue;
     }
     if (task.kind === "turnPhases") {
@@ -969,9 +1167,12 @@ function drain(g: Game, random: RandomIndex) {
     )
       continue;
     if (
-      !task.uncounterable && (task.mode === "judgment" ||
-      (!equipmentSlot(c.name) &&
-        !["slash", "jink", "peach", "indulgence", "lightning"].includes(c.name)))
+      !task.uncounterable &&
+      (task.mode === "judgment" ||
+        (!equipmentSlot(c.name) &&
+          !["slash", "jink", "peach", "indulgence", "lightning"].includes(
+            c.name,
+          )))
     ) {
       const order = aliveOrder(g);
       g.pending = {
@@ -1065,6 +1266,7 @@ export function createGame(
     slashUsed: 0,
     slashPlayed: false,
     luoyi: false,
+    rendeGiven: 0,
     skillUses: [],
     skipPlay: false,
     tasks: [],
@@ -1094,13 +1296,17 @@ function emptyKongcheng(p: Player) {
   return hasSkill(p, "kongcheng") && p.hand.length === 0;
 }
 function requireAttackTarget(g: Game, id: string) {
-  requireRule(!emptyKongcheng(player(g, id)), "空城角色不能成为杀或决斗的新目标");
+  requireRule(
+    !emptyKongcheng(player(g, id)),
+    "空城角色不能成为杀或决斗的新目标",
+  );
 }
 function play(
   g: Game,
   p: Player,
   a: Extract<Action, { type: "play" }>,
   random: RandomIndex,
+  aidValidated = false,
 ) {
   requireRule(
     !g.pending && g.phase === "play" && g.turn === p.id,
@@ -1125,14 +1331,18 @@ function play(
     requireRule(targets.length === 0, "装备不需要指定目标");
   } else if (c.name === "slash") {
     const maximum =
-      equipped(g, p, "weapon") === "halberd" && lastHand(g, p, c.id) ? 3 : 1;
+      !aidValidated &&
+      equipped(g, p, "weapon") === "halberd" &&
+      lastHand(g, p, c.id)
+        ? 3
+        : 1;
     requireRule(
       targets.length >= 1 && targets.length <= maximum,
       "杀的目标数量无效",
     );
     for (const target of targets) {
       otherTarget(g, p, [target], attackRange(g, p.id));
-      requireAttackTarget(g, target);
+      if (!aidValidated) requireAttackTarget(g, target);
     }
     requireRule(
       g.slashUsed === 0 ||
@@ -1244,6 +1454,7 @@ function completeResponse(
 ) {
   if (--pending.remaining > 0) {
     pending.armorAttempted = false;
+    pending.aidTried = false;
     return;
   }
   if (pending.duel) {
@@ -1253,6 +1464,7 @@ function completeResponse(
       source: pending.actor,
       remaining: hasSkill(player(g, pending.actor), "wushuang") ? 2 : 1,
       armorAttempted: false,
+      aidTried: false,
     };
   } else if (pending.need === "jink") afterDodge(g, pending);
   else g.pending = null;
@@ -1267,7 +1479,7 @@ function afterDodge(g: Game, pending: Extract<Pending, { kind: "respond" }>) {
   if (
     weapon === "blade" &&
     !emptyKongcheng(target) &&
-    source.hand.length > 0 &&
+    (source.hand.length > 0 || canJijiang(source)) &&
     distance(g, source.id, target.id) <= attackRange(g, source.id)
   )
     g.pending = {
@@ -1325,7 +1537,7 @@ function beforeSlashDamage(
       return;
     }
   }
-  damage(g, target.id, source.id, 1, card(g, pending.card).name);
+  damage(g, target.id, source.id, 1, card(g, pending.card).name, pending.card);
 }
 function forcedSlash(
   g: Game,
@@ -1333,6 +1545,7 @@ function forcedSlash(
   id: string,
   target: string,
   extras: string[],
+  aidValidated = false,
 ) {
   requireRule(
     Array.isArray(extras) &&
@@ -1350,7 +1563,7 @@ function forcedSlash(
   );
   for (const t of [target, ...extras]) {
     otherTarget(g, p, [t], attackRange(g, p.id));
-    requireAttackTarget(g, t);
+    if (!aidValidated) requireAttackTarget(g, t);
   }
   removeHand(g, p, id);
   g.pending = null;
@@ -1384,7 +1597,8 @@ function spear(
   requireRule(
     !pending ||
       pending.kind === "collateral" ||
-      (pending.kind === "respond" && pending.need === "slash"),
+      (pending.kind === "respond" && pending.need === "slash") ||
+      (pending.kind === "lordAid" && pending.need === "slash"),
     "当前不能将手牌当杀",
   );
   const parts = a.cards.map((id) => card(g, id));
@@ -1412,8 +1626,9 @@ function convert(
   random: RandomIndex,
 ) {
   requireRule(
-    ["wusheng", "longdan", "qixi", "jijiu", "qingguo", "guose"].includes(a.skill) &&
-      hasSkill(p, a.skill),
+    ["wusheng", "longdan", "qixi", "jijiu", "qingguo", "guose"].includes(
+      a.skill,
+    ) && hasSkill(p, a.skill),
     "不能发动该技能",
   );
   const inHand = p.hand.includes(a.card);
@@ -1436,20 +1651,23 @@ function convert(
         ? ["slash", "jink"].includes(original.name)
         : a.skill === "qixi" || a.skill === "qingguo"
           ? isBlack(original)
-          : a.skill === "guose" ? original.suit === "diamond"
-          : isRed(original)),
+          : a.skill === "guose"
+            ? original.suit === "diamond"
+            : isRed(original)),
     "技能转换牌不合法",
   );
   const name =
-    a.skill === "guose" ? "indulgence" : a.skill === "qingguo"
-      ? "jink"
-      : a.skill === "qixi"
-        ? "dismantlement"
-        : a.skill === "jijiu"
-          ? "peach"
-          : a.skill === "wusheng" || original.name === "jink"
-            ? "slash"
-            : "jink";
+    a.skill === "guose"
+      ? "indulgence"
+      : a.skill === "qingguo"
+        ? "jink"
+        : a.skill === "qixi"
+          ? "dismantlement"
+          : a.skill === "jijiu"
+            ? "peach"
+            : a.skill === "wusheng" || original.name === "jink"
+              ? "slash"
+              : "jink";
   const id = `virtual-${g.revision}-${p.id}`;
   requireRule(!g.virtual[id], "虚拟牌编号冲突");
   g.virtual[id] = {
@@ -1477,12 +1695,21 @@ function activeSkill(
 ) {
   if (a.skill === "liuli") {
     const pending = g.pending;
-    requireRule(pending?.kind === "liuli" && hasSkill(p, "liuli"), "现在不能发动流离");
+    requireRule(
+      pending?.kind === "liuli" && hasSkill(p, "liuli"),
+      "现在不能发动流离",
+    );
     if (pending?.kind !== "liuli") return;
     const target = player(g, a.target);
-    requireRule(target.alive && target.id !== p.id && target.id !== pending.effect.source, "流离目标无效");
+    requireRule(
+      target.alive && target.id !== p.id && target.id !== pending.effect.source,
+      "流离目标无效",
+    );
     discardCost(g, p, a.cards, 1);
-    requireRule(distance(g, p.id, target.id) <= attackRange(g, p.id), "弃牌后流离目标超出攻击范围");
+    requireRule(
+      distance(g, p.id, target.id) <= attackRange(g, p.id),
+      "弃牌后流离目标超出攻击范围",
+    );
     requireAttackTarget(g, target.id);
     g.pending = null;
     applyEffect(g, { ...pending.effect, target: target.id }, random);
@@ -1524,18 +1751,69 @@ function activeSkill(
     !g.pending && g.phase === "play" && g.turn === p.id,
     "现在不是你的出牌时机",
   );
+  if (a.skill === "rende") {
+    requireRule(hasSkill(p, "rende"), "不能发动仁德");
+    const target = otherTarget(g, p, [a.target]);
+    requireRule(
+      Array.isArray(a.cards) &&
+        a.cards.length > 0 &&
+        new Set(a.cards).size === a.cards.length &&
+        a.cards.every((id) => p.hand.includes(id)),
+      "仁德只能交出自己的不同手牌",
+    );
+    const before = g.rendeGiven ?? 0;
+    for (const id of a.cards) {
+      p.hand.splice(p.hand.indexOf(id), 1);
+      target.hand.push(id);
+    }
+    g.rendeGiven = before + a.cards.length;
+    note(g, `${p.name}发动仁德，交给${target.name}${a.cards.length}张手牌。`);
+    if (before < 2 && g.rendeGiven >= 2) heal(g, p);
+    return;
+  }
   if (a.skill === "lijian") {
-    requireRule(hasSkill(p, "lijian") && !g.skillUses.includes("lijian"), "本阶段不能发动离间");
-    requireRule(Array.isArray(a.targets) && a.targets.length === 2 && new Set(a.targets).size === 2, "离间需要两名不同男性角色");
-    const [user, target] = a.targets.map(id => otherTarget(g, p, [id]));
-    requireRule(user.sex === "male" && target.sex === "male", "离间只能选择其他男性角色");
+    requireRule(
+      hasSkill(p, "lijian") && !g.skillUses.includes("lijian"),
+      "本阶段不能发动离间",
+    );
+    requireRule(
+      Array.isArray(a.targets) &&
+        a.targets.length === 2 &&
+        new Set(a.targets).size === 2,
+      "离间需要两名不同男性角色",
+    );
+    const [user, target] = a.targets.map((id) => otherTarget(g, p, [id]));
+    requireRule(
+      user.sex === "male" && target.sex === "male",
+      "离间只能选择其他男性角色",
+    );
     requireAttackTarget(g, target.id);
     discardCost(g, p, a.cards, 1);
     g.skillUses.push("lijian");
     const id = `virtual-lijian-${g.revision}-${p.id}`;
-    g.virtual[id] = { id, name: "duel", suit: "none", rank: 0, ex: false, color: "none", subcards: [], fromHand: false, originSkill: "lijian" };
+    g.virtual[id] = {
+      id,
+      name: "duel",
+      suit: "none",
+      rank: 0,
+      ex: false,
+      color: "none",
+      subcards: [],
+      fromHand: false,
+      originSkill: "lijian",
+    };
     g.processing.push(id);
-    g.tasks.push({ kind: "effect", source: user.id, target: target.id, card: id, mode: "normal", uncounterable: true }, { kind: "finish", card: id });
+    g.tasks.push(
+      {
+        kind: "effect",
+        source: user.id,
+        target: target.id,
+        card: id,
+        mode: "normal",
+        uncounterable: true,
+      },
+      { kind: "finish", card: id },
+    );
     note(g, `${p.name}发动离间，由${user.name}对${target.name}决斗。`);
     return;
   }
@@ -1602,13 +1880,36 @@ function activeSkill(
 }
 function invoke(g: Game, p: Player, random: RandomIndex) {
   const pending = g.pending;
+  if (pending?.kind === "jianxiong") {
+    requireRule(canTakeDamageCard(g, pending.damageCard), "伤害牌已不在结算区");
+    const virtual = g.virtual[pending.damageCard];
+    if (virtual) {
+      p.hand.push(...virtual.subcards);
+      virtual.subcards = [];
+    } else {
+      transferProcessing(g, pending.damageCard);
+      p.hand.push(pending.damageCard);
+    }
+    g.pending = null;
+    note(g, `${p.name}发动奸雄，获得造成伤害的牌。`);
+    return;
+  }
   if (pending?.kind === "guanxing") {
     const cards: string[] = [];
-    for (let i = 0; i < Math.min(5, g.players.filter(p => p.alive).length); i++) {
+    for (
+      let i = 0;
+      i < Math.min(5, g.players.filter((p) => p.alive).length);
+      i++
+    ) {
       const id = pull(g, random);
-      if (id) { cards.push(id); g.processing.push(id); }
+      if (id) {
+        cards.push(id);
+        g.processing.push(id);
+      }
     }
-    g.pending = cards.length ? { kind: "guanxingArrange", actor: p.id, cards } : null;
+    g.pending = cards.length
+      ? { kind: "guanxingArrange", actor: p.id, cards }
+      : null;
     return;
   }
   if (pending?.kind === "biyue") {
@@ -1783,6 +2084,14 @@ function respond(
   random: RandomIndex = uniformIndex,
 ) {
   const pending = g.pending!;
+  if (pending.kind === "lordAid") {
+    requireRule(
+      Array.isArray(extras) && extras.length === 0,
+      "援助者不能改变原目标",
+    );
+    completeLordAid(g, pending, id, random);
+    return;
+  }
   if (pending.kind === "guicai") {
     requireRule(
       p.hand.includes(id) &&
@@ -1862,8 +2171,32 @@ function respond(
 }
 function pass(g: Game, random: RandomIndex) {
   const pending = g.pending!;
-  if (pending.kind === "liuli") { g.pending = null; applyEffect(g, pending.effect, random); return; }
-  if (pending.kind === "guanxing" || pending.kind === "biyue") { g.pending = null; return; }
+  if (pending.kind === "lordAid") {
+    do {
+      pending.index++;
+    } while (
+      pending.index < pending.order.length &&
+      !player(g, pending.order[pending.index]).alive
+    );
+    if (pending.index < pending.order.length) {
+      pending.actor = pending.order[pending.index];
+      pending.armorAttempted = false;
+    } else g.pending = pending.resume;
+    return;
+  }
+  if (pending.kind === "jianxiong") {
+    g.pending = null;
+    return;
+  }
+  if (pending.kind === "liuli") {
+    g.pending = null;
+    applyEffect(g, pending.effect, random);
+    return;
+  }
+  if (pending.kind === "guanxing" || pending.kind === "biyue") {
+    g.pending = null;
+    return;
+  }
   if (pending.kind === "lossSkill") {
     finishLossChoice(g, pending);
     return;
@@ -1939,7 +2272,7 @@ function pass(g: Game, random: RandomIndex) {
     if (pending.weapon === "double_sword")
       applyEffect(g, pending.effect!, random);
     if (pending.weapon === "kylin_bow" || pending.weapon === "ice_sword")
-      damage(g, pending.target, pending.actor, 1, "slash");
+      damage(g, pending.target, pending.actor, 1, "slash", pending.card);
     return;
   }
   if (pending.kind === "doubleSword") {
@@ -2034,6 +2367,7 @@ function choose(
       source: p.id,
       amount: 1,
       cardName: "slash",
+      cause: pending.card,
     });
     return;
   }
@@ -2094,7 +2428,8 @@ export function applyAction(
   let responseFinish: string | undefined;
   requireRule(p.alive, "已阵亡角色不能行动");
   if (g.pending) requireRule(g.pending.actor === actor, "请等待当前响应者");
-  if (action.type === "play") play(g, p, action, random);
+  if (action.type === "lord-aid") beginLordAid(g, p, action.targets);
+  else if (action.type === "play") play(g, p, action, random);
   else if (action.type === "spear")
     responseFinish = spear(g, p, action, random);
   else if (action.type === "convert") convert(g, p, action, random);
@@ -2103,16 +2438,23 @@ export function applyAction(
     const pending = g.pending;
     requireRule(pending?.kind === "guanxingArrange", "现在不能安排观星牌");
     if (pending?.kind === "guanxingArrange") {
-      requireRule(Array.isArray(action.top) && Array.isArray(action.bottom), "观星顺序格式无效");
+      requireRule(
+        Array.isArray(action.top) && Array.isArray(action.bottom),
+        "观星顺序格式无效",
+      );
       const ids = [...action.top, ...action.bottom];
-      requireRule(ids.length === pending.cards.length && new Set(ids).size === ids.length && ids.every(id => pending.cards.includes(id)), "观星须将所有牌恰好安排一次");
+      requireRule(
+        ids.length === pending.cards.length &&
+          new Set(ids).size === ids.length &&
+          ids.every((id) => pending.cards.includes(id)),
+        "观星须将所有牌恰好安排一次",
+      );
       for (const id of ids) transferProcessing(g, id);
       g.deck = [...action.top, ...g.deck, ...action.bottom];
       g.pending = null;
       note(g, `${p.name}完成观星。`);
     }
-  }
-  else if (action.type === "suit") {
+  } else if (action.type === "suit") {
     const pending = g.pending;
     requireRule(pending?.kind === "fanjian", "现在不需要选择花色");
     requireRule(
@@ -2173,23 +2515,40 @@ export function applyAction(
     g.pending = null;
   } else if (action.type === "armor") {
     const pending = g.pending;
-    requireRule(
-      pending?.kind === "respond" &&
+    if (pending?.kind === "lordAid") {
+      requireRule(
         pending.need === "jink" &&
-        !pending.ignoreArmor &&
-        !pending.armorAttempted &&
-        equipped(g, p, "armor") === "eight_diagram",
-      "不能发动八卦阵",
-    );
-    if (pending?.kind === "respond") {
+          !pending.armorAttempted &&
+          equipped(g, p, "armor") === "eight_diagram",
+        "不能为护驾发动八卦阵",
+      );
       pending.armorAttempted = true;
       startJudgment(
         g,
         p.id,
         "armor",
-        { kind: "armor", response: pending },
+        { kind: "aidArmor", aid: pending },
         random,
       );
+    } else {
+      requireRule(
+        pending?.kind === "respond" &&
+          pending.need === "jink" &&
+          !pending.ignoreArmor &&
+          !pending.armorAttempted &&
+          equipped(g, p, "armor") === "eight_diagram",
+        "不能发动八卦阵",
+      );
+      if (pending?.kind === "respond") {
+        pending.armorAttempted = true;
+        startJudgment(
+          g,
+          p.id,
+          "armor",
+          { kind: "armor", response: pending },
+          random,
+        );
+      }
     }
   } else if (action.type === "end") {
     requireRule(
@@ -2217,6 +2576,7 @@ export function applyAction(
         source: p.id,
         amount: 1,
         cardName: "slash",
+        cause: pending.card,
       });
     } else {
       requireRule(
@@ -2257,11 +2617,45 @@ export function project(g: Game, viewer: string) {
     ? {
         kind: pending.kind,
         actor: pending.actor,
-        ...(pending.kind === "liuli" ? { source: pending.effect.source, card: card(g, pending.effect.card) } : {}),
-        ...(pending.kind === "guanxingArrange" ? {
-          cardCount: pending.cards.length,
-          cards: viewer === pending.actor ? pending.cards.map(id => card(g, id)) : null,
-        } : {}),
+        ...(pending.kind === "lordAid"
+          ? {
+              lord: pending.lord,
+              need: pending.need,
+              use: pending.use,
+              targets: [...pending.targets],
+              armorAllowed:
+                pending.need === "jink" &&
+                !pending.armorAttempted &&
+                equipped(g, player(g, pending.actor), "armor") ===
+                  "eight_diagram",
+              ...(pending.resume && "card" in pending.resume
+                ? { card: card(g, pending.resume.card) }
+                : {}),
+            }
+          : {}),
+        ...(pending.kind === "jianxiong"
+          ? { damageCard: card(g, pending.damageCard) }
+          : {}),
+        ...(pending.kind === "respond" ||
+        pending.kind === "collateral" ||
+        pending.kind === "weapon"
+          ? { aidTried: pending.aidTried ?? false }
+          : {}),
+        ...(pending.kind === "liuli"
+          ? {
+              source: pending.effect.source,
+              card: card(g, pending.effect.card),
+            }
+          : {}),
+        ...(pending.kind === "guanxingArrange"
+          ? {
+              cardCount: pending.cards.length,
+              cards:
+                viewer === pending.actor
+                  ? pending.cards.map((id) => card(g, id))
+                  : null,
+            }
+          : {}),
         ...(pending.kind === "lossSkill"
           ? { skill: pending.skill, remaining: pending.remaining }
           : {}),
@@ -2348,10 +2742,16 @@ export function project(g: Game, viewer: string) {
     slashUsed: g.slashUsed,
     slashPlayed: g.slashPlayed,
     luoyi: g.luoyi,
+    rendeGiven: g.rendeGiven ?? 0,
     skillUses: g.skillUses,
     deckCount: g.deck.length,
     discard: g.discard.map((id) => card(g, id)),
-    processing: g.processing.filter(id => pending?.kind !== "guanxingArrange" || !pending.cards.includes(id)).map((id) => card(g, id)),
+    processing: g.processing
+      .filter(
+        (id) =>
+          pending?.kind !== "guanxingArrange" || !pending.cards.includes(id),
+      )
+      .map((id) => card(g, id)),
     market: g.market.map((id) => card(g, id)),
     pending: prompt,
     players: g.players.map((p) => ({

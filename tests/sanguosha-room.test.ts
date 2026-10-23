@@ -76,7 +76,8 @@ test("only the lord selects first; candidates are private, disjoint and supporte
   let r = selecting();
   const lord = r.players.find((p) => p.role === "lord")!,
     other = r.players.find((p) => p.id !== lord.id)!;
-  assert.equal(lord.offers.length, 3);
+  assert.equal(lord.offers.length, 5);
+  assert.ok(["caocao", "liubei", "sunquan"].every(id => lord.offers.includes(id as typeof lord.offers[number])));
   assert.ok(lord.offers.includes("sunquan"));
   assert.equal(projectRoom(r, other.id).offers.length, 0);
   assert.throws(
@@ -85,8 +86,8 @@ test("only the lord selects first; candidates are private, disjoint and supporte
   );
   r = act(r, lord.id, { type: "select", general: "sunquan" });
   const offers = r.players.flatMap((p) => p.offers);
-  assert.equal(offers.length, 8);
-  assert.equal(new Set(offers).size, 8);
+  assert.equal(offers.length, 12);
+  assert.equal(new Set(offers).size, 12);
   assert.ok(!offers.includes("sunquan"));
   const p = r.players.find((p) => p.id === other.id)!;
   const chosen = p.offers[0];
@@ -208,4 +209,18 @@ test("target hints recompute range after equipment conversion and allow self hea
     selection(project(g, p.id), p.id, "qingnang", [], []).targetAllowed(p.id),
     true,
   );
+});
+
+test("saved two-candidate selections remain valid after classic pool expansion", () => {
+  let r = selecting();
+  const lord = r.players.find(p => p.role === "lord")!;
+  r = act(r, lord.id, { type: "select", general: "sunquan" });
+  for (const p of r.players.filter(p => p.role !== "lord")) p.offers = p.offers.slice(0, 2);
+  r = JSON.parse(JSON.stringify(r));
+  for (const p of r.players.filter(p => p.role !== "lord")) {
+    assert.equal(projectRoom(r, p.id).offers.length, 2);
+    r = act(r, p.id, { type: "select", general: p.offers[0] });
+  }
+  assert.equal(r.phase, "active");
+  assertConservation(r.game!);
 });

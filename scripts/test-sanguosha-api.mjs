@@ -104,13 +104,15 @@ for (let match = 0; match < 2; match++) {
     400,
   );
   assert.equal(wv.offers.length, 0);
+  assert.equal(lv.offers.length, 5);
+  assert.ok(["caocao", "liubei", "sunquan"].every(id => lv.offers.includes(id)));
   await action(lc, { type: "select", general: lv.offers[0] });
   await Promise.all(
     members
       .filter((c) => c !== lc)
       .map(async (c) => {
         const v = (await get(c, code)).room;
-        assert.equal(v.offers.length, 2);
+        assert.equal(v.offers.length, 3);
         return action(c, { type: "select", general: v.offers[0] });
       }),
   );

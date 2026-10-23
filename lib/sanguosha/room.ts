@@ -154,10 +154,11 @@ export function applyRoom(
         s.offers = [];
       });
       const lord = next.players.find((s) => s.role === "lord")!;
+      const lordGenerals: GeneralId[] = ["caocao", "liubei", "sunquan"];
       lord.offers = [
-        "sunquan",
+        ...lordGenerals,
         ...shuffled(
-          ENABLED_GENERALS.filter((id) => id !== "sunquan"),
+          ENABLED_GENERALS.filter((id) => !lordGenerals.includes(id)),
           random,
         ).slice(0, 2),
       ];
@@ -181,7 +182,7 @@ export function applyRoom(
         next.players
           .filter((s) => s.id !== actor)
           .forEach((s, i) => {
-            s.offers = pool.slice(i * 2, i * 2 + 2);
+            s.offers = pool.slice(i * 3, i * 3 + 3);
           });
       }
       if (next.players.every((s) => s.general)) {

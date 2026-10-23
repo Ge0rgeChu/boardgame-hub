@@ -7,12 +7,13 @@
 | ISLE / 卡坦岛 | 3–6 | 基础版、5–6 人配对回合、航海家九场景 |
 | WORLD TOUR / 大富翁 | 2–6 | 原创地图、机会与命运、有限的普通道具 |
 | ROUND TABLE / 阿瓦隆 | 5–10 | 经典角色与可选角色、秘密投票、任务和刺杀 |
+| 三国杀 | 5 | 经典25将、104张标准牌＋可选EX、真人身份局 |
 
 [线上网站](https://isle-friends-table.q-chu.chatgpt.site/) · [当前进度](docs/STATUS.md) · [开发说明](docs/DEVELOPMENT.md) · [维护流程](CONTRIBUTING.md)
 
 这是非官方桌游改编，现有三款游戏的插画为本项目生成；开发中的三国杀原版数字素材另见[素材来源](docs/ASSETS.md)。大富翁保留部分自定义规则，卡坦地图也有数字版布局差异，详见[规则边界](docs/GAME_RULES.md)。阿瓦隆的语音沟通由玩家自行安排。
 
-开发分支还包含 `/sanguosha` 五人联机测试版（11 将），与线上发布状态分开。见[开发范围](docs/SANGUOSHA.md)。
+`/sanguosha` 提供五人联机身份局，当前源码开放经典25将；实际线上版本与未发布增量见当前进度和发布记录。见[开发范围](docs/SANGUOSHA.md)。
 
 ## 本地启动
 

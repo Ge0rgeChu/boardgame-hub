@@ -37,6 +37,10 @@ const skillText: Record<string, string> = {
     "马术：计算与其他角色的距离减一。铁骑：对杀的目标可判定，红色则该目标不能出闪；不忽略仁王盾。",
   xiahoudun:
     "刚烈：每次受伤后可判定，非红桃时伤害来源选择弃两张手牌或受到一点伤害。濒死先完成救援。",
+  liubei:
+    "仁德：将任意数量手牌交给其他角色；本回合累计至少两张时回复一点体力，限一次。激将：主公可请其他蜀势力角色提供杀。",
+  caocao:
+    "奸雄：受伤后可获得造成此次伤害的牌。护驾：主公需要闪时，可请其他魏势力角色提供。",
   daqiao:
     "国色：方块手牌或装备当乐不思蜀。流离：成为杀的目标时，可弃一张牌，转给弃牌后攻击范围内的其他角色，不能转给出杀者。",
   diaochan:
@@ -102,6 +106,10 @@ function promptText(g: View, name: (id?: string) => string) {
       ? `弃牌至当前体力值（${name(g.turn)}）`
       : `${name(g.turn)}的出牌阶段`;
   switch (p.kind) {
+    case "lordAid":
+      return `${name(p.actor)}：是否为${name(p.lord)}提供${p.need === "slash" ? "杀" : "闪"}？目标由主公固定，可放弃`;
+    case "jianxiong":
+      return `${name(p.actor)}：是否发动奸雄，获得造成此次伤害的牌？`;
     case "liuli":
       return `${name(p.actor)}：可弃一张牌发动流离，转移${name(p.source ?? undefined)}的杀，或放弃`;
     case "guanxing":
@@ -331,6 +339,10 @@ export default function Sanguosha() {
     if (p?.kind === "yijiGive")
       action = { type: "give", card: cards[0], target: targets[0] };
     else if (mode === "zhiheng") action = { type: "skill", skill: "zhiheng", cards };
+    else if (mode === "rende")
+      action = { type: "skill", skill: "rende", cards, target: targets[0] };
+    else if (mode === "jijiang")
+      action = { type: "lord-aid", targets };
     else if (mode === "liuli")
       action = { type: "skill", skill: "liuli", cards, target: targets[0] };
     else if (mode === "lijian")
@@ -378,7 +390,7 @@ export default function Sanguosha() {
     (p?.kind === "weapon" && p.weapon === "kylin_bow")
       ? g?.players.find((s) => s.id === p.target)
       : null;
-  const choiceOnly = p?.kind === "guanxing" || p?.kind === "guanxingArrange" || p?.kind === "biyue" || p?.kind === "lossSkill" || p?.kind === "jizhi" || p?.kind === "fanjian" ||
+  const choiceOnly = p?.kind === "jianxiong" || p?.kind === "guanxing" || p?.kind === "guanxingArrange" || p?.kind === "biyue" || p?.kind === "lossSkill" || p?.kind === "jizhi" || p?.kind === "fanjian" ||
     p?.kind === "tiandu" || p?.kind === "fankui" || p?.kind === "yiji" || p?.kind === "luoshen" ||
     (p?.kind === "drawSkill" && p.skill === "yingzi");
   const canPass = !!p && !["choose", "iceDiscard", "grace", "fanjian", "yijiGive", "guanxingArrange"].includes(p.kind);
@@ -387,7 +399,7 @@ export default function Sanguosha() {
     if (
       hasSkill(me, "wusheng") &&
       ((!p && g?.phase === "play") ||
-        (p?.kind === "respond" && p.need === "slash") ||
+        ((p?.kind === "respond" || p?.kind === "lordAid") && p.need === "slash") ||
         p?.kind === "collateral" ||
         (p?.kind === "weapon" && p.weapon === "blade"))
     )
@@ -395,12 +407,12 @@ export default function Sanguosha() {
     if (
       hasSkill(me, "longdan") &&
       ((!p && g?.phase === "play") ||
-        p?.kind === "respond" ||
+        p?.kind === "respond" || p?.kind === "lordAid" ||
         p?.kind === "collateral" ||
         (p?.kind === "weapon" && p.weapon === "blade"))
     )
       usableModes.push(["longdan", "龙胆"]);
-    if (hasSkill(me, "qingguo") && p?.kind === "respond" && p.need === "jink")
+    if (hasSkill(me, "qingguo") && (p?.kind === "respond" || p?.kind === "lordAid") && p.need === "jink")
       usableModes.push(["qingguo", "倾国"]);
     if (hasSkill(me, "liuli") && p?.kind === "liuli")
       usableModes.push(["liuli", "流离"]);
@@ -413,13 +425,17 @@ export default function Sanguosha() {
     if (
       me.equipment.weapon?.name === "spear" &&
       ((!p && g?.phase === "play") ||
-        (p?.kind === "respond" && p.need === "slash") ||
+        ((p?.kind === "respond" || p?.kind === "lordAid") && p.need === "slash") ||
         p?.kind === "collateral")
     )
       usableModes.push(["spear", "丈八蛇矛"]);
     if (!p && g?.phase === "play") {
       if (hasSkill(me, "zhiheng") && !g.skillUses.includes("zhiheng"))
         usableModes.push(["zhiheng", "制衡"]);
+      if (hasSkill(me, "rende") && me.handCount > 0)
+        usableModes.push(["rende", "仁德"]);
+      if (hasSkill(me, "jijiang") && me.role === "lord")
+        usableModes.push(["jijiang", "激将"]);
       if (hasSkill(me, "lijian") && !g.skillUses.includes("lijian"))
         usableModes.push(["lijian", "离间"]);
       if (hasSkill(me, "jieyin") && !g.skillUses.includes("jieyin") && me.handCount >= 2)
@@ -453,7 +469,7 @@ export default function Sanguosha() {
     <main className="sgs-shell sg-online">
       <header className="sgs-top">
         <a href="/">棋牌室</a>
-        <span>三国杀 · 五人测试版</span>
+        <span>三国杀 · 五人身份局</span>
         <button onClick={() => setHelp(true)}>规则速查</button>
       </header>
       <div className="sg-feedback" aria-live="polite">
@@ -651,7 +667,7 @@ export default function Sanguosha() {
                         : "等待主公选将"}
                   </h1>
                   <p>
-                    本测试版主公从孙权和两名随机武将中选一名；其他玩家各获两名不重复的候选，选定后统一亮将。
+                    主公从曹操、刘备、孙权和两名随机武将中选一名；其他玩家各获三名不重复的候选，选定后统一亮将。
                   </p>
                   <div className="sg-generals">
                     {room.offers.map((id) => (
@@ -699,6 +715,14 @@ export default function Sanguosha() {
                       )
                     ) : myAction ? (
                       <>
+                        {p?.kind === "jianxiong" && p.damageCard && (
+                          <div aria-label="造成伤害的牌" style={{ width: 112 }}>
+                            <Art card={p.damageCard} />
+                          </div>
+                        )}
+                        {p?.kind === "lordAid" && (
+                          <p>主公：{playerName(p.lord)}；固定目标：{p.targets?.map(playerName).join("、") || "响应主公当前需求"}。</p>
+                        )}
                         {(p?.kind === "guicai" || p?.kind === "tiandu") && p.card && (
                           <div className="sg-judgment-card" aria-label="当前判定牌">
                             <p>{playerName(p.target)}的判定牌</p>
@@ -727,7 +751,11 @@ export default function Sanguosha() {
                                 ? "点击自己的手牌；需要目标时，再按顺序点击角色。借刀先选持武器者，再选杀的目标。"
                                 : mode === "zhiheng"
                                   ? "选至少一张手牌或装备，确认后弃置并摸等量牌。"
-                                  : mode === "guose"
+                                  : mode === "rende"
+                                    ? "仅选择自己的手牌，可以一次给出多张，再选择一名其他角色。"
+                                    : mode === "jijiang"
+                                      ? "不用选择自己的牌，选择目标后请其他蜀势力角色提供杀。"
+                                      : mode === "guose"
                                     ? "选一张方块手牌或装备，再选择没有乐不思蜀且不受谦逊保护的目标。"
                                     : mode === "liuli"
                                       ? "弃牌后重新计算攻击范围，选择另一名合法目标。"
@@ -794,7 +822,7 @@ export default function Sanguosha() {
                                   : "放弃响应 / 技能"}
                             </button>
                           )}
-                          {(p?.kind === "guanxing" || p?.kind === "biyue" || p?.kind === "lossSkill" || p?.kind === "tiandu" || p?.kind === "fankui" || p?.kind === "yiji" || p?.kind === "luoshen" ||
+                          {(p?.kind === "jianxiong" || p?.kind === "guanxing" || p?.kind === "biyue" || p?.kind === "lossSkill" || p?.kind === "tiandu" || p?.kind === "fankui" || p?.kind === "yiji" || p?.kind === "luoshen" ||
                             p?.kind === "jizhi" ||
                             p?.kind === "ganglie" ||
                             p?.kind === "tieji" ||
@@ -809,7 +837,9 @@ export default function Sanguosha() {
                               onClick={() => perform({ type: "invoke" })}
                             >
                               发动
-                              {p.kind === "guanxing"
+                              {p.kind === "jianxiong"
+                                ? "奸雄"
+                                : p.kind === "guanxing"
                                 ? "观星"
                                 : p.kind === "biyue"
                                   ? "闭月"
@@ -834,6 +864,17 @@ export default function Sanguosha() {
                                     : p.kind === "drawSkill"
                                       ? p.skill === "yingzi" ? "英姿" : "裸衣"
                                       : cardName(p.weapon!)}
+                            </button>
+                          )}
+                          {me.role === "lord" && !p?.aidTried && (
+                            (hasSkill(me, "hujia") && p?.kind === "respond" && p.need === "jink") ||
+                            (hasSkill(me, "jijiang") && (
+                              p?.kind === "respond" && p.need === "slash" ||
+                              p?.kind === "collateral" || p?.kind === "weapon" && p.weapon === "blade"
+                            ))
+                          ) && (
+                            <button disabled={busy || offline} onClick={() => perform({ type: "lord-aid" })}>
+                              {hasSkill(me, "jijiang") ? "发动激将，请蜀将出杀" : "发动护驾，请魏将出闪"}
                             </button>
                           )}
                           {p?.armorAllowed && (
@@ -993,7 +1034,7 @@ export default function Sanguosha() {
                       {me.hand?.map((c) => (
                         <button
                           key={c.id}
-                          disabled={!myAction || busy || choiceOnly || mode === "fanjian" || p?.kind === "yijiGive"}
+                          disabled={!myAction || busy || choiceOnly || mode === "fanjian" || mode === "jijiang" || p?.kind === "yijiGive"}
                           aria-label={`${cardName(c.name)} ${c.suit} ${c.rank}`}
                           aria-pressed={cards.includes(c.id)}
                           onClick={() => toggleCard(c.id)}
@@ -1148,9 +1189,9 @@ export default function Sanguosha() {
       <Dialog open={help} onOpenChange={setHelp}>
         <DialogContent className="sg-help">
           <DialogHeader>
-            <DialogTitle>五人身份局 · 测试版</DialogTitle>
+            <DialogTitle>经典 25 将 · 五人身份局</DialogTitle>
             <DialogDescription>
-              经典标准 104 张牌，可加 4 张 EX。限定 {ENABLED_GENERALS.length} 名已完成武将。
+              经典标准 104 张牌，可加 4 张 EX。包含 {ENABLED_GENERALS.length} 名经典武将。
             </DialogDescription>
           </DialogHeader>
           <p>
@@ -1166,8 +1207,7 @@ export default function Sanguosha() {
             点自己的手牌或装备、点目标，再确认。借刀按顺序选择持刀者与被杀者。取消选择不出牌。
           </p>
           <p>
-            选将候选数量是当前 {ENABLED_GENERALS.length} 将测试池的安排，不是完整 25
-            将模式。没有跨设备恢复、观战或中途替补。
+            五位真人同桌。主公五选一，其他玩家三选一；没有机器人、跨设备恢复、观战或中途替补。
           </p>
           <a href="/sanguosha-preview" target="_blank" rel="noreferrer">
             查看 32 种牌面与图鉴（独立演示）

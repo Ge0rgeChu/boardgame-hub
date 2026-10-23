@@ -1,5 +1,6 @@
 "use client";
 import { useReducer, useState } from "react";
+import { ENABLED_GENERALS } from "@/lib/sanguosha/skills";
 import { ArrowLeft, BookOpen, RotateCcw, Search, X } from "lucide-react";
 import {
   Dialog,
@@ -99,7 +100,7 @@ export default function Preview() {
         <p>
           原版武将与牌面 · 本地操作演示
           <br />
-          <small><a href="/sanguosha">进入五人联机测试版（13 将）</a> · 此页仍是独立演示</small>
+          <small><a href="/sanguosha">进入五人联机版（{ENABLED_GENERALS.length} 将）</a> · 此页仍是独立演示</small>
         </p>
       </section>
       <Tabs
