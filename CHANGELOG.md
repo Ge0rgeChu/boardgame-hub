@@ -6,6 +6,11 @@
 - 救援后再发动，阵亡不触发，反伤正常结算奖惩与胜负；修复当前回合玩家被反伤杀死后的回合交接。
 - 保留 v5 房间兼容、原版肖像和浅纸界面，无数据库迁移；未合并或发布。
 
+## Unreleased — Avalon discussion before team selection
+
+- Add a pre-selection speaking round before every new team, retaining discussion after nomination and secret voting.
+- Preserve existing active-room flows; new rooms and rematches use the new order. Update the shared tutorial and manual. No deployment.
+
 ## 未发布 — 马超与旧房间兼容
 
 - 接入经典马超的马术和可选铁骑，五人选将池扩至 12 将；沿用原版肖像与浅纸牌桌。
