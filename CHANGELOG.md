@@ -36,6 +36,11 @@
 - 同步距离提示、目标判定、发动/放弃按钮和规则速查；覆盖防具、武器、虚拟杀、重试与重连。
 - 保持线上 v5 状态和同一数据库兼容，无房间迁移；本批尚未合并或发布。
 
+## Unreleased — Avalon discussion before team selection
+
+- Add a pre-selection speaking round before every new team, retaining discussion after nomination and secret voting.
+- Preserve existing active-room flows; new rooms and rematches use the new order. Update the shared tutorial and manual. No deployment.
+
 ## 未发布 — 三国杀五人联机测试版
 
 - 将现有 11 将连接到真实五人身份局：房间、准备、私有选将、牌桌动作与技能响应、结算和重赛。
@@ -138,3 +143,7 @@
 - 统一纸面印刷视觉、自托管 Noto 字体与中文说明。
 
 精确开发顺序和代码差异请查 Git log。本记录按功能归纳，不把过去每次局部验证等同于当前全量测试。
+
+## 2026-10-10 阿瓦隆流程简化（待发布）
+
+选队前轮流发言，队长提名后直接全员投票，不再进行第二轮发言。同步按钮、教学与手册；已有第二轮发言完成后正常投票，下次提名应用新流程。无数据库迁移。
