@@ -59,7 +59,8 @@ export function selection(
       1,
       Math.min(delta, living.length - delta) -
         (e.offensive ? 1 : 0) +
-        (t.equipment.defensive ? 1 : 0),
+        (t.equipment.defensive ? 1 : 0) -
+        (hasSkill(f, "mashu") ? 1 : 0),
     );
   };
   const name =

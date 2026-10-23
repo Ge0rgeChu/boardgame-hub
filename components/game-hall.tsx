@@ -47,7 +47,7 @@ export default function GameHall(){
       </article>)}
       <article className="hall-game sanguosha">
         <button className="hall-art" onClick={()=>{location.href="/sanguosha";}} aria-label="进入三国杀测试版"><img src="/sanguosha/generals/100201.png" alt="三国杀原版关羽肖像" width={574} height={761} style={{objectPosition:'center 25%'}}/></button>
-        <div className="hall-game-body"><div className="hall-game-label"><span>经典身份局 · 测试版</span><span><Users size={15}/>5 人</span></div><h2>三国杀</h2><p>隐藏身份，选择武将，与朋友同桌出牌。现开放 11 名经典武将，支持掉线恢复。</p><div className="hall-game-bottom"><span>标准牌＋EX · 规则速查</span><button onClick={()=>{location.href="/sanguosha";}}>进入测试版</button></div></div>
+        <div className="hall-game-body"><div className="hall-game-label"><span>经典身份局 · 测试版</span><span><Users size={15}/>5 人</span></div><h2>三国杀</h2><p>隐藏身份，选择武将，与朋友同桌出牌。现开放 12 名经典武将，支持掉线恢复。</p><div className="hall-game-bottom"><span>标准牌＋EX · 规则速查</span><button onClick={()=>{location.href="/sanguosha";}}>进入测试版</button></div></div>
       </article>
     </section>
     <footer className="hall-footer"><p>创建房间后，把邀请链接发给朋友。</p><span>非官方桌游改编 · 三国杀使用原版数字素材</span></footer>
