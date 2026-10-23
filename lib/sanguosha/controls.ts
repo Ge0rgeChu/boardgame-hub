@@ -13,7 +13,10 @@ export type Mode =
   | "qingnang"
   | "tuxi"
   | "fanjian"
-  | "jieyin";
+  | "jieyin"
+  | "guose"
+  | "liuli"
+  | "lijian";
 const range: Record<string, number> = {
   crossbow: 1,
   double_sword: 2,
@@ -45,9 +48,10 @@ export function selection(
     mode === "qixi" ||
     mode === "jijiu" ||
     mode === "zhiheng" ||
+    mode === "guose" || mode === "liuli" || mode === "lijian" ||
     (pending?.kind === "weapon" && pending.weapon === "axe");
   const equipment = { ...me.equipment };
-  if (mode === "wusheng")
+  if (mode === "wusheng" || mode === "liuli")
     for (const [slot, c] of Object.entries(equipment))
       if (ids.includes(c.id)) delete equipment[slot];
   const living = g.players.filter((p) => p.alive);
@@ -69,7 +73,9 @@ export function selection(
   const name =
     mode === "spear" || mode === "wusheng"
       ? "slash"
-      : mode === "qixi"
+      : mode === "guose"
+        ? "indulgence"
+        : mode === "qixi"
         ? "dismantlement"
         : mode === "longdan"
           ? cards[0]?.name === "jink"
@@ -83,7 +89,12 @@ export function selection(
   let min = 0,
     max = 0;
   const tuxi = pending?.kind === "drawSkill" && pending.skill === "tuxi";
-  if (pending?.kind === "yijiGive") {
+  const emptyKongcheng = (p: TableView["players"][number]) => hasSkill(p, "kongcheng") && p.handCount === 0;
+  if (mode === "liuli" && pending?.kind === "liuli") {
+    min = max = 1;
+  } else if (mode === "lijian" && !pending && g.phase === "play") {
+    min = max = 2;
+  } else if (pending?.kind === "yijiGive") {
     min = 1;
     max = 1;
   } else if (tuxi) {
@@ -128,6 +139,14 @@ export function selection(
     if (!turn || !max) return false;
     const t = g.players.find((p) => p.id === id);
     if (!t?.alive) return false;
+    if (mode === "liuli")
+      return pending?.kind === "liuli" && hasSkill(me, "liuli") &&
+        id !== viewer && id !== pending.source && !emptyKongcheng(t) &&
+        dist(viewer, id) <= (range[equipment.weapon?.name ?? ""] ?? 1);
+    if (mode === "lijian")
+      return !pending && g.phase === "play" && hasSkill(me, "lijian") &&
+        !g.skillUses.includes("lijian") && id !== viewer && t.sex === "male" &&
+        (targets.length === 0 || id !== targets[0] && !emptyKongcheng(t));
     if (pending?.kind === "yijiGive") return true;
     if (tuxi) return id !== viewer && t.handCount > 0;
     if (mode === "jieyin")
@@ -142,11 +161,12 @@ export function selection(
       if (targets.length === 0) return id !== viewer && !!t.equipment.weapon;
       const holder = g.players.find((p) => p.id === targets[0])!;
       return (
-        id !== holder.id &&
+        id !== holder.id && !emptyKongcheng(t) &&
         dist(holder.id, id) <= (range[holder.equipment.weapon?.name ?? ""] ?? 1)
       );
     }
     if (id === viewer) return false;
+    if (["slash", "duel"].includes(name ?? "") && emptyKongcheng(t)) return false;
     if (["snatch", "indulgence"].includes(name ?? "") && hasSkill(t, "qianxun")) return false;
     if (name === "slash")
       return (
@@ -176,11 +196,25 @@ export function selection(
       !!holder?.alive &&
       !!victim?.alive &&
       holder.id !== viewer &&
-      holder.id !== victim.id &&
+      holder.id !== victim.id && !emptyKongcheng(victim) &&
       !!holder.equipment.weapon &&
       dist(holder.id, victim.id) <= (range[holder.equipment.weapon.name] ?? 1);
+  } else if (mode === "lijian") {
+    valid = valid && !pending && g.phase === "play" && targets.length === 2 &&
+      new Set(targets).size === 2 && targets.every(id => {
+        const t = g.players.find(p => p.id === id);
+        return !!t?.alive && t.sex === "male" && id !== viewer;
+      }) && !emptyKongcheng(g.players.find(p => p.id === targets[1])!);
   } else if (targets.some((id) => !targetAllowed(id))) valid = false;
-  if (pending?.kind === "yijiGive")
+  if (mode === "liuli")
+    valid = valid && pending?.kind === "liuli" && hasSkill(me, "liuli") && ids.length === 1;
+  else if (mode === "lijian")
+    valid = valid && !pending && g.phase === "play" && hasSkill(me, "lijian") &&
+      !g.skillUses.includes("lijian") && ids.length === 1;
+  else if (mode === "guose")
+    valid = valid && !pending && g.phase === "play" && hasSkill(me, "guose") &&
+      ids.length === 1 && cards[0]?.suit === "diamond";
+  else if (pending?.kind === "yijiGive")
     valid = valid && mode === "normal" && ids.length === 1 &&
       !!pending.cards?.some((c) => c.id === ids[0]);
   else if (pending?.kind === "guicai")
@@ -238,6 +272,7 @@ export function selection(
     valid =
       valid && ids.length === 1 && (me.hand ?? []).some((c) => c.id === ids[0]);
   if (
+    mode !== "liuli" && mode !== "lijian" &&
     mode !== "jieyin" &&
     mode !== "fanjian" &&
     mode !== "qingnang" &&
@@ -278,6 +313,10 @@ export function selection(
                 ? "slash"
                 : null;
       if (!need || name !== need) valid = false;
+      if (pending.kind === "collateral" || pending.kind === "weapon" && pending.weapon === "blade") {
+        const victim = g.players.find(p => p.id === pending.target);
+        if (victim && emptyKongcheng(victim)) valid = false;
+      }
     }
   }
   return {
@@ -286,7 +325,11 @@ export function selection(
     targetAllowed,
     maxTargets: max,
     hint:
-      pending?.kind === "guicai"
+      mode === "liuli"
+        ? "选择一张手牌或装备，再选一名你弃牌后的攻击范围内角色；不能选出杀者、自己或空城角色。"
+        : mode === "lijian"
+          ? "选择一张手牌或装备，再依次选决斗发起者和目标（目标先出杀）。两人须为其他男性，空城只能选作发起者。"
+          : pending?.kind === "guicai"
         ? "选择一张手牌替换当前判定牌，或放弃鬼才。不能用装备区的牌。"
         : pending?.kind === "yijiGive"
           ? "从本次遗计牌中选一张，再选一名存活角色（可选自己），逐张分配。"

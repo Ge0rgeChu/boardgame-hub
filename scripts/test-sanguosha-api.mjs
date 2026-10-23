@@ -219,6 +219,7 @@ for (let match = 0; match < 2; match++) {
           const target = living.find(
             (s, i) =>
               s.id !== actor &&
+              !(s.general === "zhugeliang" && s.handCount === 0) &&
               Math.max(
                 1,
                 Math.min(Math.abs(my - i), living.length - Math.abs(my - i)) -
@@ -237,13 +238,12 @@ for (let match = 0; match < 2; match++) {
           }
         }
         if (["duel", "savage_assault", "archery_attack"].includes(card.name)) {
+          const duelTarget = living.find((s) => s.id !== actor && !(s.general === "zhugeliang" && s.handCount === 0));
+          if (card.name === "duel" && !duelTarget) continue;
           a = {
             type: "play",
             card: card.id,
-            targets:
-              card.name === "duel"
-                ? [living.find((s) => s.id !== actor).id]
-                : [],
+            targets: card.name === "duel" ? [duelTarget.id] : [],
           };
           break;
         }

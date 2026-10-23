@@ -37,6 +37,12 @@ const skillText: Record<string, string> = {
     "马术：计算与其他角色的距离减一。铁骑：对杀的目标可判定，红色则该目标不能出闪；不忽略仁王盾。",
   xiahoudun:
     "刚烈：每次受伤后可判定，非红桃时伤害来源选择弃两张手牌或受到一点伤害。濒死先完成救援。",
+  daqiao:
+    "国色：方块手牌或装备当乐不思蜀。流离：成为杀的目标时，可弃一张牌，转给弃牌后攻击范围内的其他角色，不能转给出杀者。",
+  diaochan:
+    "离间：每回合一次，弃一张牌，使另外两名男性决斗，不能无懈。闭月：回合结束时可摸一张牌。",
+  zhugeliang:
+    "观星：回合开始可看牌堆顶至多五张牌，按任意顺序放回顶部或底部。空城：没有手牌时，不能成为杀或决斗的新目标。",
   luxun:
     "谦逊：不能成为顺手牵羊或乐不思蜀的目标。连营：每次失去最后一张手牌后，可立即摸一张。",
   sunshangxiang:
@@ -96,6 +102,14 @@ function promptText(g: View, name: (id?: string) => string) {
       ? `弃牌至当前体力值（${name(g.turn)}）`
       : `${name(g.turn)}的出牌阶段`;
   switch (p.kind) {
+    case "liuli":
+      return `${name(p.actor)}：可弃一张牌发动流离，转移${name(p.source ?? undefined)}的杀，或放弃`;
+    case "guanxing":
+      return `${name(p.actor)}：是否发动观星，调整牌堆顶和底？`;
+    case "guanxingArrange":
+      return `${name(p.actor)}：排列观星牌（共 ${p.cardCount ?? 0} 张），牌名仅自己可见`;
+    case "biyue":
+      return `${name(p.actor)}：是否发动闭月，摸一张牌？`;
     case "lossSkill":
       return `${name(p.actor)}：是否发动${p.skill === "lianying" ? "连营，摸一张牌" : "枭姬，摸两张牌"}？`;
     case "guicai":
@@ -158,7 +172,9 @@ export default function Sanguosha() {
     [leave, setLeave] = useState(false);
   const [cards, setCards] = useState<string[]>([]),
     [targets, setTargets] = useState<string[]>([]),
-    [mode, setMode] = useState<Mode>("normal");
+    [mode, setMode] = useState<Mode>("normal"),
+    [topOrder, setTopOrder] = useState<string[]>([]),
+    [bottomOrder, setBottomOrder] = useState<string[]>([]);
   const current = useRef<RoomView | null>(null),
     pending = useRef(false),
     epoch = useRef(0);
@@ -187,6 +203,8 @@ export default function Sanguosha() {
     setCards([]);
     setTargets([]);
     setMode("normal");
+    setTopOrder([]);
+    setBottomOrder([]);
   }, [room?.revision, room?.code]);
   useEffect(() => {
     if (!room) return;
@@ -313,6 +331,10 @@ export default function Sanguosha() {
     if (p?.kind === "yijiGive")
       action = { type: "give", card: cards[0], target: targets[0] };
     else if (mode === "zhiheng") action = { type: "skill", skill: "zhiheng", cards };
+    else if (mode === "liuli")
+      action = { type: "skill", skill: "liuli", cards, target: targets[0] };
+    else if (mode === "lijian")
+      action = { type: "skill", skill: "lijian", cards, targets };
     else if (mode === "jieyin")
       action = { type: "skill", skill: "jieyin", cards, target: targets[0] };
     else if (mode === "qingnang")
@@ -322,7 +344,7 @@ export default function Sanguosha() {
     else if (mode === "tuxi" || (p?.kind === "drawSkill" && p.skill === "tuxi"))
       action = { type: "skill", skill: "tuxi", targets };
     else if (mode === "spear") action = { type: "spear", cards, targets };
-    else if (["wusheng", "longdan", "qixi", "jijiu", "qingguo"].includes(mode)) {
+    else if (["wusheng", "longdan", "qixi", "jijiu", "qingguo", "guose"].includes(mode)) {
       if (cards.length !== 1) {
         setError("请选一张转换材料。");
         return;
@@ -356,10 +378,10 @@ export default function Sanguosha() {
     (p?.kind === "weapon" && p.weapon === "kylin_bow")
       ? g?.players.find((s) => s.id === p.target)
       : null;
-  const choiceOnly = p?.kind === "lossSkill" || p?.kind === "jizhi" || p?.kind === "fanjian" ||
+  const choiceOnly = p?.kind === "guanxing" || p?.kind === "guanxingArrange" || p?.kind === "biyue" || p?.kind === "lossSkill" || p?.kind === "jizhi" || p?.kind === "fanjian" ||
     p?.kind === "tiandu" || p?.kind === "fankui" || p?.kind === "yiji" || p?.kind === "luoshen" ||
     (p?.kind === "drawSkill" && p.skill === "yingzi");
-  const canPass = !!p && !["choose", "iceDiscard", "grace", "fanjian", "yijiGive"].includes(p.kind);
+  const canPass = !!p && !["choose", "iceDiscard", "grace", "fanjian", "yijiGive", "guanxingArrange"].includes(p.kind);
   const usableModes: [Mode, string][] = [["normal", p?.kind === "guicai" ? "鬼才换判" : p?.kind === "yijiGive" ? "分配遗计牌" : "直接用牌"]];
   if (me && myAction) {
     if (
@@ -380,6 +402,10 @@ export default function Sanguosha() {
       usableModes.push(["longdan", "龙胆"]);
     if (hasSkill(me, "qingguo") && p?.kind === "respond" && p.need === "jink")
       usableModes.push(["qingguo", "倾国"]);
+    if (hasSkill(me, "liuli") && p?.kind === "liuli")
+      usableModes.push(["liuli", "流离"]);
+    if (hasSkill(me, "guose") && !p && g?.phase === "play")
+      usableModes.push(["guose", "国色"]);
     if (hasSkill(me, "qixi") && !p && g?.phase === "play")
       usableModes.push(["qixi", "奇袭"]);
     if (hasSkill(me, "jijiu") && p?.kind === "rescue" && g?.turn !== me.id)
@@ -394,6 +420,8 @@ export default function Sanguosha() {
     if (!p && g?.phase === "play") {
       if (hasSkill(me, "zhiheng") && !g.skillUses.includes("zhiheng"))
         usableModes.push(["zhiheng", "制衡"]);
+      if (hasSkill(me, "lijian") && !g.skillUses.includes("lijian"))
+        usableModes.push(["lijian", "离间"]);
       if (hasSkill(me, "jieyin") && !g.skillUses.includes("jieyin") && me.handCount >= 2)
         usableModes.push(["jieyin", "结姻"]);
       if (hasSkill(me, "qingnang") && !g.skillUses.includes("qingnang"))
@@ -402,6 +430,18 @@ export default function Sanguosha() {
         usableModes.push(["fanjian", "反间"]);
     }
   }
+  const guanxingCards = p?.kind === "guanxingArrange" ? p.cards : null;
+  const orderedIds = [...topOrder, ...bottomOrder];
+  const arrangementReady = !!guanxingCards && orderedIds.length === guanxingCards.length &&
+    new Set(orderedIds).size === orderedIds.length && guanxingCards.every(c => orderedIds.includes(c.id));
+  function arrangeCard(id: string, zone: "top" | "bottom" | null) {
+    setTopOrder(v => zone === "top" ? [...v.filter(x => x !== id), id] : v.filter(x => x !== id));
+    setBottomOrder(v => zone === "bottom" ? [...v.filter(x => x !== id), id] : v.filter(x => x !== id));
+  }
+  const orderText = (ids: string[]) => ids.map((id, i) => {
+    const c = guanxingCards?.find(c => c.id === id);
+    return `${i + 1}. ${cardName(c?.name ?? id)} ${c?.suit ?? ""} ${c?.rank ?? ""}`;
+  }).join("；") || "无";
   const role = me?.role ?? seat?.role ?? null;
   if (!initialized)
     return (
@@ -687,7 +727,13 @@ export default function Sanguosha() {
                                 ? "点击自己的手牌；需要目标时，再按顺序点击角色。借刀先选持武器者，再选杀的目标。"
                                 : mode === "zhiheng"
                                   ? "选至少一张手牌或装备，确认后弃置并摸等量牌。"
-                                  : mode === "jieyin"
+                                  : mode === "guose"
+                                    ? "选一张方块手牌或装备，再选择没有乐不思蜀且不受谦逊保护的目标。"
+                                    : mode === "liuli"
+                                      ? "弃牌后重新计算攻击范围，选择另一名合法目标。"
+                                      : mode === "lijian"
+                                        ? "选一张手牌或装备，再依次选决斗发起者和目标；第二人先出杀。"
+                                        : mode === "jieyin"
                                     ? "选择两张手牌，再选择另一名受伤男性。你和他各回复一点体力。"
                                     : mode === "qingnang"
                                     ? "选一张手牌和一名受伤角色（可选自己）。"
@@ -748,7 +794,7 @@ export default function Sanguosha() {
                                   : "放弃响应 / 技能"}
                             </button>
                           )}
-                          {(p?.kind === "lossSkill" || p?.kind === "tiandu" || p?.kind === "fankui" || p?.kind === "yiji" || p?.kind === "luoshen" ||
+                          {(p?.kind === "guanxing" || p?.kind === "biyue" || p?.kind === "lossSkill" || p?.kind === "tiandu" || p?.kind === "fankui" || p?.kind === "yiji" || p?.kind === "luoshen" ||
                             p?.kind === "jizhi" ||
                             p?.kind === "ganglie" ||
                             p?.kind === "tieji" ||
@@ -763,7 +809,11 @@ export default function Sanguosha() {
                               onClick={() => perform({ type: "invoke" })}
                             >
                               发动
-                              {p.kind === "lossSkill"
+                              {p.kind === "guanxing"
+                                ? "观星"
+                                : p.kind === "biyue"
+                                  ? "闭月"
+                                  : p.kind === "lossSkill"
                                 ? p.skill === "lianying" ? "连营" : "枭姬"
                                 : p.kind === "tiandu"
                                 ? "天妒"
@@ -876,6 +926,28 @@ export default function Sanguosha() {
                                 </button>
                               ))}
                           </div>
+                        )}
+                        {p?.kind === "guanxingArrange" && (
+                          <section aria-label="观星排列">
+                            <p>逐张放到牌堆顶或底；顺序按点击先后排列。可取消后重新选择。</p>
+                            <p>牌堆顶（第一张是下次摸牌）：{orderText(topOrder)}</p>
+                            <p>牌堆底（第一张在这组牌最上方）：{orderText(bottomOrder)}</p>
+                            <div className="sg-hand">
+                              {(guanxingCards ?? []).map(c => (
+                                <div key={c.id} style={{ width: 140, maxWidth: "100%" }}>
+                                  <Art card={c} />
+                                  <p>{topOrder.includes(c.id) ? `顶部第 ${topOrder.indexOf(c.id) + 1} 张` : bottomOrder.includes(c.id) ? `底部第 ${bottomOrder.indexOf(c.id) + 1} 张` : "未分配"}</p>
+                                  <button disabled={busy || offline} onClick={() => arrangeCard(c.id, "top")}>放到顶部</button>
+                                  <button disabled={busy || offline} onClick={() => arrangeCard(c.id, "bottom")}>放到底部</button>
+                                  <button disabled={busy || offline || !orderedIds.includes(c.id)} onClick={() => arrangeCard(c.id, null)}>取消分配</button>
+                                </div>
+                              ))}
+                            </div>
+                            <button className="sg-primary" disabled={busy || offline || !arrangementReady}
+                              onClick={() => perform({ type: "arrange", top: topOrder, bottom: bottomOrder })}>
+                              确认观星顺序
+                            </button>
+                          </section>
                         )}
                         {p?.kind === "yijiGive" && (
                           <div className="sg-hand" aria-label="本次遗计牌">
