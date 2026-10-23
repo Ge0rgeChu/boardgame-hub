@@ -1,5 +1,10 @@
 # 变更记录
 
+## Unreleased — Huang Yueying and Zhou Yu
+
+- Add classic Jizhi/Qicai and Yingzi/Fanjian with optional decisions, private projections, and real table controls.
+- Keep the published room format, existing games, and original artwork.
+
 ## 未发布 — 夏侯惇刚烈
 
 - 接入经典夏侯惇，五人选将池扩至 13 将；提供受伤后可选判定和伤害来源的弃两张手牌／受一点伤害选择。

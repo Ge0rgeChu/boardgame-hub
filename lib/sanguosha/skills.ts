@@ -15,6 +15,8 @@ export const ENABLED_GENERALS = [
   "xuchu",
   "machao",
   "xiahoudun",
+  "huangyueying",
+  "zhouyu",
 ] as const;
 export type GeneralId = (typeof ENABLED_GENERALS)[number];
 export const GENERAL_SKILLS = {
@@ -31,7 +33,26 @@ export const GENERAL_SKILLS = {
   xuchu: ["luoyi"],
   machao: ["mashu", "tieji"],
   xiahoudun: ["ganglie"],
+  huangyueying: ["jizhi", "qicai"],
+  zhouyu: ["yingzi", "fanjian"],
 } as const;
+export const GENERAL_SEX: Record<GeneralId, "male" | "female"> = {
+  guanyu: "male",
+  zhangfei: "male",
+  zhaoyun: "male",
+  lvbu: "male",
+  sunquan: "male",
+  ganning: "male",
+  huanggai: "male",
+  huatuo: "male",
+  lvmeng: "male",
+  zhangliao: "male",
+  xuchu: "male",
+  machao: "male",
+  xiahoudun: "male",
+  huangyueying: "female",
+  zhouyu: "male",
+};
 export function coreGeneral(id: string) {
   if (!(ENABLED_GENERALS as readonly string[]).includes(id))
     throw new Error("该武将技能尚未接入");

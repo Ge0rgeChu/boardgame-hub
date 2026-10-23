@@ -10,7 +10,8 @@ export type Mode =
   | "spear"
   | "zhiheng"
   | "qingnang"
-  | "tuxi";
+  | "tuxi"
+  | "fanjian";
 const range: Record<string, number> = {
   crossbow: 1,
   double_sword: 2,
@@ -81,6 +82,9 @@ export function selection(
   if (tuxi) {
     min = 1;
     max = 2;
+  } else if (mode === "fanjian" && !pending && g.phase === "play") {
+    min = 1;
+    max = 1;
   } else if (mode === "qingnang") {
     min = 1;
     max = 1;
@@ -116,6 +120,9 @@ export function selection(
     if (!t?.alive) return false;
     if (tuxi) return id !== viewer && t.handCount > 0;
     if (mode === "qingnang") return t.hp < t.maxHp;
+    if (mode === "fanjian")
+      return !pending && g.phase === "play" && hasSkill(me, "fanjian") &&
+        !g.skillUses.includes("fanjian") && me.handCount > 0 && id !== viewer;
     if (name === "collateral" && !pending) {
       if (targets.length === 0) return id !== viewer && !!t.equipment.weapon;
       const holder = g.players.find((p) => p.id === targets[0])!;
@@ -130,7 +137,7 @@ export function selection(
         id !== pending?.target &&
         dist(viewer, id) <= (range[equipment.weapon?.name ?? ""] ?? 1)
       );
-    if (name === "snatch" && dist(viewer, id) > 1) return false;
+    if (name === "snatch" && !hasSkill(me, "qicai") && dist(viewer, id) > 1) return false;
     if (
       ["snatch", "dismantlement"].includes(name ?? "") &&
       t.handCount + Object.keys(t.equipment).length + t.judging.length === 0
@@ -157,7 +164,10 @@ export function selection(
       !!holder.equipment.weapon &&
       dist(holder.id, victim.id) <= (range[holder.equipment.weapon.name] ?? 1);
   } else if (targets.some((id) => !targetAllowed(id))) valid = false;
-  if (tuxi) valid = valid && ids.length === 0;
+  if (mode === "fanjian")
+    valid = valid && !pending && g.phase === "play" && hasSkill(me, "fanjian") &&
+      !g.skillUses.includes("fanjian") && me.handCount > 0 && ids.length === 0;
+  else if (tuxi) valid = valid && ids.length === 0;
   else if (mode === "zhiheng") valid = valid && ids.length > 0;
   else if (mode === "qingnang")
     valid =
@@ -197,6 +207,7 @@ export function selection(
     valid =
       valid && ids.length === 1 && (me.hand ?? []).some((c) => c.id === ids[0]);
   if (
+    mode !== "fanjian" &&
     mode !== "qingnang" &&
     mode !== "zhiheng" &&
     !tuxi &&
@@ -241,7 +252,9 @@ export function selection(
     targetAllowed,
     maxTargets: max,
     hint:
-      pending?.kind === "ganglieCost"
+      mode === "fanjian"
+        ? "选择一名其他角色。随机抽出一张手牌，猜错先受到 1 点伤害；结算后存活才获得该牌。"
+        : pending?.kind === "ganglieCost"
         ? "选择两张不同的手牌弃置（不能用装备），或选择受到 1 点伤害。"
         : tuxi
           ? "选择一至两名有手牌的其他角色。"
