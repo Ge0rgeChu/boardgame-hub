@@ -1,5 +1,9 @@
 # 变更记录
 
+## Unreleased — Lu Xun and Sun Shangxiang
+
+- Add optional last-hand/equipment-loss decisions and classic Qianxun/Jieyin controls, preserving response and weapon resolution timing.
+
 ## Unreleased — Sima Yi, Guo Jia, and Zhen Ji
 
 - Add serializable judgment replacement and acquisition, damage skill choices, private Yiji distribution, and Luoshen/Qingguo with real table controls.

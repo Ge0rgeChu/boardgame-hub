@@ -37,6 +37,10 @@ const skillText: Record<string, string> = {
     "马术：计算与其他角色的距离减一。铁骑：对杀的目标可判定，红色则该目标不能出闪；不忽略仁王盾。",
   xiahoudun:
     "刚烈：每次受伤后可判定，非红桃时伤害来源选择弃两张手牌或受到一点伤害。濒死先完成救援。",
+  luxun:
+    "谦逊：不能成为顺手牵羊或乐不思蜀的目标。连营：每次失去最后一张手牌后，可立即摸一张。",
+  sunshangxiang:
+    "结姻：每回合一次，弃两张手牌，与另一名受伤男性各回复一点体力。枭姬：每失去一张装备区的牌，可摸两张。",
   simayi:
     "反馈：受伤后可获得伤害来源的一张手牌或装备。鬼才：判定生效前，可用一张手牌替换判定牌。",
   guojia:
@@ -92,6 +96,8 @@ function promptText(g: View, name: (id?: string) => string) {
       ? `弃牌至当前体力值（${name(g.turn)}）`
       : `${name(g.turn)}的出牌阶段`;
   switch (p.kind) {
+    case "lossSkill":
+      return `${name(p.actor)}：是否发动${p.skill === "lianying" ? "连营，摸一张牌" : "枭姬，摸两张牌"}？`;
     case "guicai":
       return `${name(p.actor)}：可用一张手牌替换${name(p.target)}的判定牌，或放弃鬼才`;
     case "tiandu":
@@ -307,6 +313,8 @@ export default function Sanguosha() {
     if (p?.kind === "yijiGive")
       action = { type: "give", card: cards[0], target: targets[0] };
     else if (mode === "zhiheng") action = { type: "skill", skill: "zhiheng", cards };
+    else if (mode === "jieyin")
+      action = { type: "skill", skill: "jieyin", cards, target: targets[0] };
     else if (mode === "qingnang")
       action = { type: "skill", skill: "qingnang", cards, target: targets[0] };
     else if (mode === "fanjian")
@@ -348,7 +356,7 @@ export default function Sanguosha() {
     (p?.kind === "weapon" && p.weapon === "kylin_bow")
       ? g?.players.find((s) => s.id === p.target)
       : null;
-  const choiceOnly = p?.kind === "jizhi" || p?.kind === "fanjian" ||
+  const choiceOnly = p?.kind === "lossSkill" || p?.kind === "jizhi" || p?.kind === "fanjian" ||
     p?.kind === "tiandu" || p?.kind === "fankui" || p?.kind === "yiji" || p?.kind === "luoshen" ||
     (p?.kind === "drawSkill" && p.skill === "yingzi");
   const canPass = !!p && !["choose", "iceDiscard", "grace", "fanjian", "yijiGive"].includes(p.kind);
@@ -386,6 +394,8 @@ export default function Sanguosha() {
     if (!p && g?.phase === "play") {
       if (hasSkill(me, "zhiheng") && !g.skillUses.includes("zhiheng"))
         usableModes.push(["zhiheng", "制衡"]);
+      if (hasSkill(me, "jieyin") && !g.skillUses.includes("jieyin") && me.handCount >= 2)
+        usableModes.push(["jieyin", "结姻"]);
       if (hasSkill(me, "qingnang") && !g.skillUses.includes("qingnang"))
         usableModes.push(["qingnang", "青囊"]);
       if (hasSkill(me, "fanjian") && !g.skillUses.includes("fanjian") && me.handCount > 0)
@@ -677,7 +687,9 @@ export default function Sanguosha() {
                                 ? "点击自己的手牌；需要目标时，再按顺序点击角色。借刀先选持武器者，再选杀的目标。"
                                 : mode === "zhiheng"
                                   ? "选至少一张手牌或装备，确认后弃置并摸等量牌。"
-                                  : mode === "qingnang"
+                                  : mode === "jieyin"
+                                    ? "选择两张手牌，再选择另一名受伤男性。你和他各回复一点体力。"
+                                    : mode === "qingnang"
                                     ? "选一张手牌和一名受伤角色（可选自己）。"
                                     : mode === "fanjian"
                                     ? "不用选择手牌，选择一名其他角色发动反间；送出的手牌由服务器随机抽取。"
@@ -736,7 +748,7 @@ export default function Sanguosha() {
                                   : "放弃响应 / 技能"}
                             </button>
                           )}
-                          {(p?.kind === "tiandu" || p?.kind === "fankui" || p?.kind === "yiji" || p?.kind === "luoshen" ||
+                          {(p?.kind === "lossSkill" || p?.kind === "tiandu" || p?.kind === "fankui" || p?.kind === "yiji" || p?.kind === "luoshen" ||
                             p?.kind === "jizhi" ||
                             p?.kind === "ganglie" ||
                             p?.kind === "tieji" ||
@@ -751,7 +763,9 @@ export default function Sanguosha() {
                               onClick={() => perform({ type: "invoke" })}
                             >
                               发动
-                              {p.kind === "tiandu"
+                              {p.kind === "lossSkill"
+                                ? p.skill === "lianying" ? "连营" : "枭姬"
+                                : p.kind === "tiandu"
                                 ? "天妒"
                                 : p.kind === "fankui"
                                   ? "反馈"

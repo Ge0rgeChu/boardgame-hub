@@ -12,7 +12,8 @@ export type Mode =
   | "zhiheng"
   | "qingnang"
   | "tuxi"
-  | "fanjian";
+  | "fanjian"
+  | "jieyin";
 const range: Record<string, number> = {
   crossbow: 1,
   double_sword: 2,
@@ -91,6 +92,9 @@ export function selection(
   } else if (mode === "fanjian" && !pending && g.phase === "play") {
     min = 1;
     max = 1;
+  } else if (mode === "jieyin" && !pending && g.phase === "play") {
+    min = 1;
+    max = 1;
   } else if (mode === "qingnang") {
     min = 1;
     max = 1;
@@ -126,6 +130,10 @@ export function selection(
     if (!t?.alive) return false;
     if (pending?.kind === "yijiGive") return true;
     if (tuxi) return id !== viewer && t.handCount > 0;
+    if (mode === "jieyin")
+      return !pending && g.phase === "play" && hasSkill(me, "jieyin") &&
+        !g.skillUses.includes("jieyin") && me.handCount >= 2 &&
+        id !== viewer && t.sex === "male" && t.hp < t.maxHp;
     if (mode === "qingnang") return t.hp < t.maxHp;
     if (mode === "fanjian")
       return !pending && g.phase === "play" && hasSkill(me, "fanjian") &&
@@ -139,6 +147,7 @@ export function selection(
       );
     }
     if (id === viewer) return false;
+    if (["snatch", "indulgence"].includes(name ?? "") && hasSkill(t, "qianxun")) return false;
     if (name === "slash")
       return (
         id !== pending?.target &&
@@ -177,6 +186,10 @@ export function selection(
   else if (pending?.kind === "guicai")
     valid = valid && mode === "normal" && ids.length === 1 &&
       (me.hand ?? []).some((c) => c.id === ids[0]);
+  else if (mode === "jieyin")
+    valid = valid && !pending && g.phase === "play" && hasSkill(me, "jieyin") &&
+      !g.skillUses.includes("jieyin") && ids.length === 2 && new Set(ids).size === 2 &&
+      cards.every((c) => (me.hand ?? []).some((h) => h.id === c.id));
   else if (mode === "fanjian")
     valid = valid && !pending && g.phase === "play" && hasSkill(me, "fanjian") &&
       !g.skillUses.includes("fanjian") && me.handCount > 0 && ids.length === 0;
@@ -225,6 +238,7 @@ export function selection(
     valid =
       valid && ids.length === 1 && (me.hand ?? []).some((c) => c.id === ids[0]);
   if (
+    mode !== "jieyin" &&
     mode !== "fanjian" &&
     mode !== "qingnang" &&
     mode !== "zhiheng" &&
@@ -276,7 +290,9 @@ export function selection(
         ? "选择一张手牌替换当前判定牌，或放弃鬼才。不能用装备区的牌。"
         : pending?.kind === "yijiGive"
           ? "从本次遗计牌中选一张，再选一名存活角色（可选自己），逐张分配。"
-          : mode === "fanjian"
+          : mode === "jieyin"
+            ? "选择两张不同手牌和一名其他受伤男性。双方各回复 1 点体力；你可以未受伤。"
+            : mode === "fanjian"
         ? "选择一名其他角色。随机抽出一张手牌，猜错先受到 1 点伤害；结算后存活才获得该牌。"
         : pending?.kind === "ganglieCost"
         ? "选择两张不同的手牌弃置（不能用装备），或选择受到 1 点伤害。"
