@@ -11,7 +11,7 @@
 
 [线上网站](https://isle-friends-table.q-chu.chatgpt.site/) · [当前进度](docs/STATUS.md) · [开发说明](docs/DEVELOPMENT.md) · [维护流程](CONTRIBUTING.md)
 
-这是非官方桌游改编，现有三款游戏的插画为本项目生成；开发中的三国杀原版数字素材另见[素材来源](docs/ASSETS.md)。大富翁保留部分自定义规则，卡坦地图也有数字版布局差异，详见[规则边界](docs/GAME_RULES.md)。阿瓦隆的语音沟通由玩家自行安排。
+这是非官方桌游改编，现有三款游戏的插画为本项目生成；三国杀原版数字素材另见[素材来源](docs/ASSETS.md)。大富翁保留部分自定义规则，卡坦地图也有数字版布局差异，详见[规则边界](docs/GAME_RULES.md)。阿瓦隆的语音沟通由玩家自行安排。
 
 `/sanguosha` 提供五人联机身份局，当前源码开放经典25将；实际线上版本与未发布增量见当前进度和发布记录。见[开发范围](docs/SANGUOSHA.md)。
 
