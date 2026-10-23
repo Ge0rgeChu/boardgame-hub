@@ -1,5 +1,9 @@
 # 变更记录
 
+## Unreleased — Da Qiao, Diao Chan, and Zhuge Liang
+
+- Add classic Guose/Liuli, Lijian/Biyue, and private Guanxing/Kongcheng with physical card identity and existing save compatibility.
+
 ## Unreleased — Lu Xun and Sun Shangxiang
 
 - Add optional last-hand/equipment-loss decisions and classic Qianxun/Jieyin controls, preserving response and weapon resolution timing.
