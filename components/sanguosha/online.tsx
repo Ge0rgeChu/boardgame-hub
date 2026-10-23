@@ -35,6 +35,8 @@ const skillText: Record<string, string> = {
   xuchu: "裸衣：可少摸一张牌，本回合出牌阶段自己造成的杀/决斗伤害加一。",
   machao:
     "马术：计算与其他角色的距离减一。铁骑：对杀的目标可判定，红色则该目标不能出闪；不忽略仁王盾。",
+  xiahoudun:
+    "刚烈：每次受伤后可判定，非红桃时伤害来源选择弃两张手牌或受到一点伤害。濒死先完成救援。",
 };
 function Art({ card }: { card: Card }) {
   const def = cardById(card.name);
@@ -80,6 +82,10 @@ function promptText(g: View, name: (id?: string) => string) {
       ? `弃牌至当前体力值（${name(g.turn)}）`
       : `${name(g.turn)}的出牌阶段`;
   switch (p.kind) {
+    case "ganglie":
+      return `${name(p.actor)}：是否发动刚烈？非红桃则由伤害来源弃两张手牌或受一点伤害`;
+    case "ganglieCost":
+      return `${name(p.actor)}：弃两张手牌，或受到${name(p.source ?? undefined)}的刚烈伤害`;
     case "tieji":
       return `${name(p.actor)}：是否对${name(p.target)}发动铁骑？判红则该目标不能出闪`;
     case "respond":
@@ -100,7 +106,7 @@ function promptText(g: View, name: (id?: string) => string) {
     case "collateral":
       return `${name(p.actor)}：对${name(p.target)}出杀，或放弃并交出武器。方天可另选附加目标。`;
     case "doubleSword":
-      return `${name(p.actor)}：弃一张手牌，或让${name(p.source)}摸一张牌`;
+      return `${name(p.actor)}：弃一张手牌，或让${name(p.source ?? undefined)}摸一张牌`;
     case "weapon":
       return `${name(p.actor)}：${p.weapon ? cardName(p.weapon) : "武器"}${p.weapon === "axe" ? "，选两张手牌或其他装备强制命中" : p.weapon === "blade" ? "，可继续出杀" : p.weapon === "kylin_bow" ? "，选择目标的坐骑弃置" : ""}，或放弃`;
   }
@@ -292,6 +298,7 @@ export default function Sanguosha() {
     } else if (
       (g.phase === "discard" && !p) ||
       p?.kind === "doubleSword" ||
+      p?.kind === "ganglieCost" ||
       (p?.kind === "weapon" && p.weapon === "axe")
     )
       action = { type: "discard", cards };
@@ -371,7 +378,7 @@ export default function Sanguosha() {
         <>
           <section className="sgs-heading">
             <div>
-              <p className="sgs-eyebrow">经典身份局 · 12 名武将</p>
+              <p className="sgs-eyebrow">经典身份局 · 13 名武将</p>
               <h1>三国杀</h1>
             </div>
             <a href="/sanguosha-preview">武将与牌面图鉴</a>
@@ -385,7 +392,7 @@ export default function Sanguosha() {
             <div className="sg-paper">
               <h2>与朋友开一桌</h2>
               <p>
-                主公、忠臣、两名反贼、一名内奸。仅开放已完成的 12 名经典武将。
+                主公、忠臣、两名反贼、一名内奸。仅开放已完成的 13 名经典武将。
               </p>
               <label>
                 你的昵称
@@ -641,13 +648,16 @@ export default function Sanguosha() {
                                 onClick={submit}
                               >
                                 确认
-                                {p?.kind === "drawSkill" && p.skill === "tuxi"
-                                  ? "突袭"
-                                  : mode === "normal"
-                                    ? "用牌"
-                                    : usableModes.find(
-                                        (v) => v[0] === mode,
-                                      )?.[1]}
+                                {p?.kind === "ganglieCost"
+                                  ? "弃牌"
+                                  : p?.kind === "drawSkill" &&
+                                      p.skill === "tuxi"
+                                    ? "突袭"
+                                    : mode === "normal"
+                                      ? "用牌"
+                                      : usableModes.find(
+                                          (v) => v[0] === mode,
+                                        )?.[1]}
                               </button>
                               <button
                                 onClick={() => {
@@ -666,12 +676,15 @@ export default function Sanguosha() {
                               disabled={busy || offline}
                               onClick={() => perform({ type: "pass" })}
                             >
-                              {p?.kind === "doubleSword"
-                                ? "让对方摸牌"
-                                : "放弃响应 / 技能"}
+                              {p?.kind === "ganglieCost"
+                                ? "受到 1 点伤害"
+                                : p?.kind === "doubleSword"
+                                  ? "让对方摸牌"
+                                  : "放弃响应 / 技能"}
                             </button>
                           )}
-                          {(p?.kind === "tieji" ||
+                          {(p?.kind === "ganglie" ||
+                            p?.kind === "tieji" ||
                             p?.kind === "keji" ||
                             (p?.kind === "drawSkill" && p.skill === "luoyi") ||
                             (p?.kind === "weapon" &&
@@ -683,13 +696,15 @@ export default function Sanguosha() {
                               onClick={() => perform({ type: "invoke" })}
                             >
                               发动
-                              {p.kind === "tieji"
-                                ? "铁骑"
-                                : p.kind === "keji"
-                                  ? "克己"
-                                  : p.kind === "drawSkill"
-                                    ? "裸衣"
-                                    : cardName(p.weapon!)}
+                              {p.kind === "ganglie"
+                                ? "刚烈"
+                                : p.kind === "tieji"
+                                  ? "铁骑"
+                                  : p.kind === "keji"
+                                    ? "克己"
+                                    : p.kind === "drawSkill"
+                                      ? "裸衣"
+                                      : cardName(p.weapon!)}
                             </button>
                           )}
                           {p?.armorAllowed && (
@@ -961,7 +976,7 @@ export default function Sanguosha() {
           <DialogHeader>
             <DialogTitle>五人身份局 · 测试版</DialogTitle>
             <DialogDescription>
-              经典标准 104 张牌，可加 4 张 EX。限定 12 名已完成武将。
+              经典标准 104 张牌，可加 4 张 EX。限定 13 名已完成武将。
             </DialogDescription>
           </DialogHeader>
           <p>
@@ -977,7 +992,7 @@ export default function Sanguosha() {
             点自己的手牌或装备、点目标，再确认。借刀按顺序选择持刀者与被杀者。取消选择不出牌。
           </p>
           <p>
-            选将候选数量是当前 12 将测试池的安排，不是完整 25
+            选将候选数量是当前 13 将测试池的安排，不是完整 25
             将模式。没有跨设备恢复、观战或中途替补。
           </p>
           <a href="/sanguosha-preview" target="_blank" rel="noreferrer">

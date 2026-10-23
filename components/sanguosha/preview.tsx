@@ -99,7 +99,7 @@ export default function Preview() {
         <p>
           原版武将与牌面 · 本地操作演示
           <br />
-          <small><a href="/sanguosha">进入五人联机测试版（12 将）</a> · 此页仍是独立演示</small>
+          <small><a href="/sanguosha">进入五人联机测试版（13 将）</a> · 此页仍是独立演示</small>
         </p>
       </section>
       <Tabs
