@@ -1,5 +1,11 @@
 # 变更记录
 
+## 2026-10-23 — Sites v38：经典25将五人身份局
+
+- 补齐经典25将、主公援助与判定/私有分牌等真实操作；新开局主公五选一，其余各三选一，旧候选保留。
+- 合并历史待审PR并保留线上全部功能；修复刚烈源阵亡后的群体牌续接。原Site、DB、原画和其他游戏不变。
+- 485项测试与构建通过；本地完整对局/隔离浏览器验收及生产新房冒烟通过。范围和回退限制见DEPLOYMENT。
+
 ## Unreleased — Complete classic 25-general pool
 
 - Add Liu Bei Rende/Jijiang and Cao Cao Jianxiong/Hujia, with private serialized aid and damage-card acquisition choices.
