@@ -182,6 +182,11 @@ export function selection(
       valid &&
       ids.length === Math.max(0, me.handCount - me.hp) &&
       cards.every((c) => (me.hand ?? []).some((h) => h.id === c.id));
+  else if (pending?.kind === "ganglieCost")
+    valid =
+      valid &&
+      ids.length === 2 &&
+      cards.every((c) => (me.hand ?? []).some((h) => h.id === c.id));
   else if (pending?.kind === "doubleSword")
     valid =
       valid && ids.length === 1 && (me.hand ?? []).some((c) => c.id === ids[0]);
@@ -197,6 +202,7 @@ export function selection(
     !tuxi &&
     g.phase !== "discard" &&
     pending?.kind !== "doubleSword" &&
+    pending?.kind !== "ganglieCost" &&
     !(pending?.kind === "weapon" && pending.weapon === "axe")
   ) {
     if (!pending) {
@@ -234,12 +240,15 @@ export function selection(
     materials,
     targetAllowed,
     maxTargets: max,
-    hint: tuxi
-      ? "选择一至两名有手牌的其他角色。"
-      : g.phase === "discard" && !pending
-        ? `请选择 ${Math.max(0, me.handCount - me.hp)} 张手牌弃置。`
-        : max
-          ? `选择 ${min === max ? min : `${min}–${max}`} 名目标；可选目标已启用。`
-          : "这项操作不需要指定目标。",
+    hint:
+      pending?.kind === "ganglieCost"
+        ? "选择两张不同的手牌弃置（不能用装备），或选择受到 1 点伤害。"
+        : tuxi
+          ? "选择一至两名有手牌的其他角色。"
+          : g.phase === "discard" && !pending
+            ? `请选择 ${Math.max(0, me.handCount - me.hp)} 张手牌弃置。`
+            : max
+              ? `选择 ${min === max ? min : `${min}–${max}`} 名目标；可选目标已启用。`
+              : "这项操作不需要指定目标。",
   };
 }
