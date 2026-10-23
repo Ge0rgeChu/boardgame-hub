@@ -20,6 +20,8 @@ export const ENABLED_GENERALS = [
   "simayi",
   "guojia",
   "zhenji",
+  "luxun",
+  "sunshangxiang",
 ] as const;
 export type GeneralId = (typeof ENABLED_GENERALS)[number];
 export const GENERAL_SKILLS = {
@@ -41,6 +43,8 @@ export const GENERAL_SKILLS = {
   simayi: ["fankui", "guicai"],
   guojia: ["tiandu", "yiji"],
   zhenji: ["qingguo", "luoshen"],
+  luxun: ["qianxun", "lianying"],
+  sunshangxiang: ["jieyin", "xiaoji"],
 } as const;
 export const GENERAL_SEX: Record<GeneralId, "male" | "female"> = {
   guanyu: "male",
@@ -61,6 +65,8 @@ export const GENERAL_SEX: Record<GeneralId, "male" | "female"> = {
   simayi: "male",
   guojia: "male",
   zhenji: "female",
+  luxun: "male",
+  sunshangxiang: "female",
 };
 export function coreGeneral(id: string) {
   if (!(ENABLED_GENERALS as readonly string[]).includes(id))
