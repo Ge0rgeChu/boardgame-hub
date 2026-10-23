@@ -17,6 +17,11 @@
 
 ## 2026-10-04 — Sites v34：三国杀五人联机测试版
 
+## Unreleased — Avalon discussion before team selection
+
+- Add a pre-selection speaking round before every new team, retaining discussion after nomination and secret voting.
+- Preserve existing active-room flows; new rooms and rematches use the new order. Update the shared tutorial and manual. No deployment.
+
 ## 未发布 — 马超与旧房间兼容
 
 - 接入经典马超的马术和可选铁骑，五人选将池扩至 12 将；沿用原版肖像与浅纸牌桌。
