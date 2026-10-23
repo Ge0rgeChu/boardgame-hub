@@ -1,0 +1,829 @@
+.sgs-shell {
+  --sgs-ink: #263b3c;
+  --sgs-red: #8c332b;
+  --sgs-line: #263b3c35;
+  min-height: 100vh;
+  background: #f4f2e9 url("/avalon-paper.svg");
+  color: var(--sgs-ink);
+  padding: 0 max(24px, calc((100vw - 1240px) / 2));
+  font: 16px/1.65 var(--table-sans, serif);
+}
+.sgs-shell * {
+  box-sizing: border-box;
+}
+.sgs-shell button {
+  width: auto;
+  min-width: 0;
+  cursor: pointer;
+  font: inherit;
+  white-space: normal;
+  height: auto;
+}
+.sgs-shell button:disabled {
+  cursor: default;
+  opacity: 0.4;
+}
+.sgs-shell button:focus-visible,
+.sgs-shell a:focus-visible,
+.sgs-shell input:focus-visible {
+  outline: 3px solid #a94835;
+  outline-offset: 4px;
+}
+.sgs-shell h1,
+.sgs-shell h2,
+.sgs-shell h3,
+.sgs-detail h3 {
+  font-family: var(--table-serif, serif);
+}
+.sgs-top {
+  height: 66px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--sgs-line);
+  font-size: 14px;
+  letter-spacing: 0.12em;
+}
+.sgs-top a {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: inherit;
+  text-decoration: none;
+}
+.sgs-top b {
+  font-size: 12px;
+  border: 1px solid #8c332b70;
+  padding: 2px 9px;
+  color: var(--sgs-red);
+  font-weight: 500;
+}
+.sgs-heading {
+  padding: 36px 0 28px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px;
+}
+.sgs-eyebrow {
+  font-size: 12px;
+  letter-spacing: 0.16em;
+  margin: 0 0 8px;
+  color: #6b756d;
+}
+.sgs-heading h1 {
+  font-size: 56px;
+  line-height: 1.2;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  margin: 0;
+}
+.sgs-heading h1 span {
+  font-size: 16px;
+  letter-spacing: 0.16em;
+  display: inline-block;
+  margin-left: 24px;
+  font-weight: 400;
+}
+.sgs-heading > p {
+  margin: 0;
+  text-align: right;
+  font-size: 14px;
+}
+.sgs-heading small {
+  font-size: 12px;
+  color: #73786e;
+}
+.sgs-tabs {
+  gap: 0;
+}
+.sgs-tab-list {
+  background: transparent !important;
+  border-bottom: 1px solid var(--sgs-line);
+  border-radius: 0 !important;
+  width: 100% !important;
+  justify-content: flex-start !important;
+  gap: 28px !important;
+  padding: 0 !important;
+  height: auto !important;
+}
+.sgs-tab-list [data-slot="tabs-trigger"] {
+  flex: none;
+  min-height: 48px;
+  padding: 8px 0;
+  border-radius: 0;
+  border: 0;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: #626b65;
+  font-size: 16px;
+}
+.sgs-tab-list [data-state="active"] {
+  color: var(--sgs-ink) !important;
+  border-bottom: 3px solid var(--sgs-red);
+}
+.sgs-table-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 20px 0 12px;
+}
+.sgs-table-heading p {
+  margin: 0;
+  display: grid;
+}
+.sgs-table-heading p span {
+  font-size: 12px;
+  color: #69716b;
+}
+.sgs-text-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  border: 0;
+  background: transparent;
+  color: var(--sgs-ink);
+  padding: 8px 0 !important;
+  font-size: 14px !important;
+}
+.sgs-table {
+  border: 1px solid #9c9987;
+  outline: 1px solid #c4bc9e;
+  outline-offset: -6px;
+  padding: 24px;
+  background: linear-gradient(120deg, #ede9db80, #faf8f030);
+}
+.sgs-opponents {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 20px;
+}
+.sgs-seat {
+  display: flex;
+  align-items: stretch;
+  gap: 12px;
+  border: 1px solid var(--sgs-line);
+  padding: 0 !important;
+  background: #faf8f180;
+  text-align: left;
+  overflow: hidden;
+  color: inherit;
+}
+.sgs-seat.selected {
+  outline: 3px solid var(--sgs-red);
+  outline-offset: 3px;
+  background: #f5e7d8;
+}
+.sgs-seat > img {
+  width: 82px;
+  height: 112px;
+  object-fit: cover;
+  object-position: 50% 20%;
+  flex: none;
+}
+.sgs-seat > div {
+  padding: 8px 6px 8px 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.sgs-seat small {
+  font-size: 12px;
+}
+.sgs-seat strong {
+  font: 22px var(--table-serif, serif);
+  margin: 2px 0 6px;
+}
+.sgs-hidden {
+  font-size: 12px;
+  color: #7b7d73;
+}
+.sgs-health {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.sgs-health > span {
+  display: flex;
+  gap: 3px;
+}
+.sgs-health i {
+  display: inline-block;
+  width: 7px;
+  height: 12px;
+  background: #53664b;
+  border-radius: 2px;
+  border: 1px solid #53664b;
+}
+.sgs-health i.empty {
+  background: transparent;
+}
+.sgs-health small {
+  font-size: 12px;
+  white-space: nowrap;
+}
+.sgs-table-center {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  min-height: 220px;
+  padding: 24px 20px;
+}
+.sgs-seal {
+  font: 25px/1.2 var(--table-serif, serif);
+  border: 2px solid #8c332b99;
+  color: var(--sgs-red);
+  padding: 8px 6px;
+  flex: none;
+  opacity: 0.75;
+}
+.sgs-table-center h2 {
+  font-size: 29px;
+  margin: 0 0 10px;
+  letter-spacing: 0.06em;
+}
+.sgs-table-center p {
+  margin: 0;
+  color: #59645b;
+}
+.sgs-table-center .sgs-eyebrow {
+  margin-bottom: 9px;
+}
+.sgs-discard {
+  margin-left: auto;
+  flex: none;
+  width: 95px;
+  display: grid;
+  gap: 6px;
+  justify-items: center;
+}
+.sgs-discard > small {
+  font-size: 12px;
+  white-space: nowrap;
+}
+.sgs-discard > span {
+  border: 1px dashed #aca791;
+  padding: 20px 8px;
+  font-size: 12px;
+  color: #7e8074;
+  text-align: center;
+  width: 80px;
+}
+.sgs-discard .sgs-card-art {
+  width: 74px;
+}
+.sgs-card-art {
+  display: block;
+  width: 100%;
+  aspect-ratio: 136/190;
+  overflow: hidden;
+  border-radius: 4px;
+}
+.sgs-player {
+  border-top: 1px solid var(--sgs-line);
+  display: flex;
+  align-items: center;
+  gap: 40px;
+  padding: 20px 0 0;
+}
+.sgs-player-info {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex: none;
+}
+.sgs-player-info > div {
+  display: grid;
+  gap: 4px;
+}
+.sgs-player-info strong {
+  font: 24px var(--table-serif, serif);
+}
+.sgs-player-info small {
+  font-size: 12px;
+}
+.sgs-player-stamp {
+  border: 1px solid #928367;
+  padding: 12px;
+  font: 25px var(--table-serif, serif);
+}
+.sgs-hand {
+  display: flex;
+  gap: 14px;
+  align-items: flex-end;
+  min-height: 164px;
+  padding-top: 12px;
+}
+.sgs-hand-card {
+  background: transparent;
+  border: 0;
+  color: inherit;
+  padding: 0 !important;
+  width: 96px !important;
+  transition: transform 0.15s;
+}
+.sgs-hand-card.selected {
+  transform: translateY(-12px);
+}
+.sgs-hand-card.selected .sgs-card-art {
+  outline: 3px solid var(--sgs-red);
+  outline-offset: 3px;
+}
+.sgs-hand-card > span {
+  font-size: 12px;
+  display: block;
+  margin-top: 6px;
+}
+.sgs-action-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px 0;
+  border-bottom: 1px solid var(--sgs-line);
+}
+.sgs-action-bar > p {
+  margin: 0;
+  font-size: 16px;
+}
+.sgs-action-bar small {
+  display: block;
+  font-size: 12px;
+  color: #677065;
+}
+.sgs-action-bar > div {
+  display: flex;
+  gap: 10px;
+}
+.sgs-secondary,
+.sgs-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: 1px solid var(--sgs-ink);
+  padding: 10px 24px !important;
+  border-radius: 2px;
+  color: var(--sgs-ink);
+  background: transparent;
+  min-height: 44px;
+}
+.sgs-primary {
+  background: var(--sgs-ink);
+  color: #faf8f0;
+}
+.sgs-log {
+  margin: 16px 0;
+  color: #687166;
+  font-size: 14px;
+}
+.sgs-log summary {
+  cursor: pointer;
+}
+.sgs-log ol {
+  padding-left: 22px;
+}
+.sgs-log li {
+  margin: 8px 0;
+}
+.sgs-catalog-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 28px 0 16px;
+}
+.sgs-catalog-heading h2 {
+  font-size: 30px;
+  margin: 0 0 6px;
+}
+.sgs-catalog-heading p {
+  font-size: 14px;
+  margin: 0;
+  color: #667164;
+}
+.sgs-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-bottom: 1px solid #949580;
+  min-width: 230px;
+}
+.sgs-search input {
+  width: 100%;
+  background: transparent;
+  border: 0 !important;
+  padding: 10px 0;
+  color: inherit;
+  font: 14px var(--table-sans, serif);
+  outline-offset: 0;
+}
+.sgs-filters {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 0 24px;
+  flex-wrap: wrap;
+}
+.sgs-filters button {
+  padding: 4px 15px;
+  background: transparent;
+  border: 1px solid var(--sgs-line);
+  color: inherit;
+  font-size: 14px;
+}
+.sgs-filters button[aria-pressed="true"] {
+  background: var(--sgs-ink);
+  color: #f8f4e9;
+}
+.sgs-filters small {
+  margin-left: auto;
+  font-size: 12px;
+}
+.sgs-generals {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 30px 22px;
+}
+.sgs-general {
+  display: block;
+  text-align: left;
+  background: transparent;
+  border: 0;
+  color: inherit;
+  padding: 0 !important;
+}
+.sgs-general > div {
+  position: relative;
+  border: 1px solid #a59976;
+  padding: 4px;
+}
+.sgs-general img {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 574/761;
+  object-fit: cover;
+  display: block;
+}
+.sgs-general > div > span {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  background: #293d37eb;
+  color: #f4e9ce;
+  padding: 4px 7px;
+  font-family: var(--table-serif, serif);
+}
+.sgs-general h3 {
+  font-size: 23px;
+  margin: 10px 0 0;
+}
+.sgs-general p {
+  font-size: 14px;
+  margin: 2px 0 6px;
+}
+.sgs-cards {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 28px;
+}
+.sgs-catalog-card {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: center;
+  padding: 0 !important;
+}
+.sgs-catalog-card h3 {
+  font-size: 18px;
+  margin: 9px 0 0;
+}
+.sgs-catalog-card small {
+  font-size: 12px;
+  color: #687263;
+}
+.sgs-roles {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 40px;
+  padding: 12px 0 20px;
+}
+.sgs-roles article {
+  border-top: 1px solid var(--sgs-line);
+  padding-top: 20px;
+}
+.sgs-roles svg {
+  width: 133px;
+  max-width: 100%;
+  display: block;
+  margin: auto;
+}
+.sgs-roles h3 {
+  font-size: 25px;
+  margin: 16px 0 6px;
+}
+.sgs-roles p {
+  font-size: 16px;
+  margin: 0;
+}
+.sgs-note {
+  font-size: 14px;
+  color: #697164;
+  border-top: 1px solid var(--sgs-line);
+  padding-top: 20px;
+}
+.sgs-empty {
+  padding: 60px 10px;
+  text-align: center;
+}
+.sgs-footer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 32px 0;
+  font-size: 12px;
+  color: #798071;
+}
+.sgs-detail {
+  background: #f4f2e9 !important;
+  color: #263b3c !important;
+  border: 1px solid #b4ab90 !important;
+  border-radius: 3px !important;
+  max-width: 760px !important;
+  width: calc(100vw - 32px) !important;
+  max-height: 90dvh;
+  overflow-y: auto;
+  padding: 28px !important;
+  font: 16px/1.7 var(--table-sans, serif);
+}
+.sgs-detail [data-slot="dialog-title"] {
+  font: 28px var(--table-serif, serif);
+}
+.sgs-detail [data-slot="dialog-description"] {
+  color: #657161;
+}
+.sgs-general-detail,
+.sgs-card-detail {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 28px;
+  align-items: center;
+}
+.sgs-general-detail > img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.sgs-card-detail > .sgs-card-art {
+  max-width: 230px;
+  margin: auto;
+}
+.sgs-detail small {
+  font-size: 14px;
+  color: #6c7467;
+}
+.sgs-detail h3 {
+  font-size: 22px;
+  margin: 20px 0 6px;
+}
+.sgs-detail p {
+  margin: 8px 0 16px;
+}
+@media (max-width: 1000px) {
+  .sgs-heading h1 span {
+    display: block;
+    margin: 14px 0 0;
+  }
+  .sgs-opponents {
+    gap: 10px;
+  }
+  .sgs-seat {
+    gap: 8px;
+  }
+  .sgs-seat > img {
+    width: 60px;
+  }
+  .sgs-seat strong {
+    font-size: 19px;
+  }
+  .sgs-seat small,
+  .sgs-hidden {
+    font-size: 12px;
+  }
+  .sgs-generals {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .sgs-cards {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 20px;
+  }
+}
+@media (max-width: 700px) {
+  .sgs-shell {
+    padding: 0 16px;
+  }
+  .sgs-top {
+    height: 54px;
+  }
+  .sgs-top > span {
+    display: none;
+  }
+  .sgs-heading {
+    display: block;
+    padding: 26px 0 20px;
+  }
+  .sgs-heading h1 {
+    font-size: 44px;
+  }
+  .sgs-heading h1 span {
+    font-size: 14px;
+    display: inline-block;
+    margin: 0 0 0 16px;
+    letter-spacing: 0;
+  }
+  .sgs-heading > p {
+    text-align: left;
+    margin-top: 16px;
+  }
+  .sgs-tab-list {
+    justify-content: space-between !important;
+    gap: 8px !important;
+  }
+  .sgs-tab-list [data-slot="tabs-trigger"] {
+    font-size: 14px;
+    min-height: 46px;
+  }
+  .sgs-table-heading {
+    align-items: flex-start;
+  }
+  .sgs-table-heading p {
+    flex: 1;
+  }
+  .sgs-table-heading p span {
+    max-width: 220px;
+  }
+  .sgs-text-button {
+    font-size: 12px !important;
+  }
+  .sgs-table {
+    padding: 14px;
+  }
+  .sgs-opponents {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .sgs-seat > img {
+    width: 52px;
+    height: 88px;
+  }
+  .sgs-seat > div {
+    padding: 5px 0;
+  }
+  .sgs-seat strong {
+    font-size: 18px;
+    margin: 1px 0;
+  }
+  .sgs-health i {
+    width: 6px;
+    height: 10px;
+  }
+  .sgs-health {
+    gap: 4px;
+  }
+  .sgs-health > span {
+    gap: 2px;
+  }
+  .sgs-table-center {
+    min-height: 176px;
+    padding: 20px 0;
+    gap: 12px;
+    position: relative;
+  }
+  .sgs-seal {
+    display: none;
+  }
+  .sgs-table-center h2 {
+    font-size: 23px;
+  }
+  .sgs-table-center p {
+    font-size: 14px;
+  }
+  .sgs-table-center .sgs-eyebrow {
+    font-size: 12px;
+  }
+  .sgs-discard {
+    width: 68px;
+  }
+  .sgs-discard .sgs-card-art {
+    width: 58px;
+  }
+  .sgs-discard > span {
+    width: 62px;
+    font-size: 12px;
+    padding: 15px 3px;
+  }
+  .sgs-player {
+    display: block;
+    padding-top: 14px;
+  }
+  .sgs-player-info {
+    gap: 10px;
+  }
+  .sgs-player-stamp {
+    padding: 4px 9px;
+    font-size: 20px;
+  }
+  .sgs-player-info > div {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .sgs-player-info strong {
+    font-size: 18px;
+  }
+  .sgs-player-info > div > small {
+    display: none;
+  }
+  .sgs-hand {
+    justify-content: center;
+    gap: 12px;
+    min-height: 158px;
+    padding-top: 22px;
+  }
+  .sgs-hand-card {
+    width: 80px !important;
+  }
+  .sgs-action-bar {
+    position: sticky;
+    bottom: 0;
+    z-index: 10;
+    background: #f4f2ef;
+    display: block;
+    padding: 12px 0;
+    box-shadow: 0 -6px 14px #f4f2e9dd;
+  }
+  .sgs-action-bar > div {
+    margin-top: 10px;
+  }
+  .sgs-action-bar > div > button {
+    flex: 1;
+    padding: 9px 12px !important;
+  }
+  .sgs-action-bar small {
+    font-size: 12px;
+  }
+  .sgs-catalog-heading {
+    display: block;
+  }
+  .sgs-catalog-heading h2 {
+    font-size: 26px;
+  }
+  .sgs-search {
+    margin-top: 18px;
+  }
+  .sgs-generals {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 24px 16px;
+  }
+  .sgs-cards {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 22px 12px;
+  }
+  .sgs-catalog-card h3 {
+    font-size: 16px;
+  }
+  .sgs-roles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 24px;
+  }
+  .sgs-general-detail,
+  .sgs-card-detail {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+  .sgs-general-detail > img {
+    max-width: 230px;
+    margin: auto;
+  }
+  .sgs-card-detail > .sgs-card-art {
+    max-width: 180px;
+  }
+  .sgs-detail {
+    padding: 24px !important;
+  }
+  .sgs-detail h3 {
+    margin-top: 10px;
+  }
+  .sgs-footer {
+    font-size: 12px;
+    align-items: flex-start;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sgs-hand-card {
+    transition: none;
+  }
+}

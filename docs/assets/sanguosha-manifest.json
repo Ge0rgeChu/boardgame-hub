@@ -1,0 +1,302 @@
+{
+  "version": 1,
+  "date": "2026-10-04",
+  "transformation": "Unmodified image bytes; UI uses SVG viewports for atlas regions",
+  "assets": [
+    {
+      "file": "sanguosha/generals/100101.png",
+      "name": "刘备",
+      "width": 574,
+      "height": 761,
+      "bytes": 195685,
+      "sha256": "36f69370df66b197265b8903272704a2a176f28d03897e5f7576068b6a089dc0",
+      "sourcePage": "https://x.sanguosha.com/hero/1.html",
+      "source": "https://web.sanguosha.com/10/pc/res/assets/runtime/general/big/static/100101.png",
+      "rights": "Original publisher artwork; public redistribution permission not verified"
+    },
+    {
+      "file": "sanguosha/generals/100201.png",
+      "name": "关羽",
+      "width": 574,
+      "height": 761,
+      "bytes": 185891,
+      "sha256": "3598659c81d8cf9dc7a4a96f4b7b07b1a87a7e488894398decdb0da10b82376f",
+      "sourcePage": "https://x.sanguosha.com/hero/2.html",
+      "source": "https://web.sanguosha.com/10/pc/res/assets/runtime/general/big/static/100201.png",
+      "rights": "Original publisher artwork; public redistribution permission not verified"
+    },
+    {
+      "file": "sanguosha/generals/100301.png",
+      "name": "张飞",
+      "width": 574,
+      "height": 761,
+      "bytes": 186250,
+      "sha256": "f9db9a162836594a5e4d3c2dad303a8c5da68d82252f8f710e74541902f794a2",
+      "sourcePage": "https://x.sanguosha.com/hero/3.html",
+      "source": "https://web.sanguosha.com/10/pc/res/assets/runtime/general/big/static/100301.png",
+      "rights": "Original publisher artwork; public redistribution permission not verified"
+    },
+    {
+      "file": "sanguosha/generals/100401.png",
+      "name": "诸葛亮",
+      "width": 574,
+      "height": 761,
+      "bytes": 222549,
+      "sha256": "add9992b5a68e9b05837bd265f3a87488b375ba81c331da09701391254677ee3",
+      "sourcePage": "https://x.sanguosha.com/hero/4.html",
+      "source": "https://web.sanguosha.com/10/pc/res/assets/runtime/general/big/static/100401.png",
+      "rights": "Original publisher artwork; public redistribution permission not verified"
+    },
+    {
+      "file": "sanguosha/generals/100501.png",
+      "name": "赵云",
+      "width": 574,
+      "height": 761,
+      "bytes": 197644,
+      "sha256": "1ac616a68c4ee9778ea4dbb1c92c1ff4c00fc29ca1ca1ff2a04d5c70c889294a",
+      "sourcePage": "https://x.sanguosha.com/hero/5.html",
+      "source": "https://web.sanguosha.com/10/pc/res/assets/runtime/general/big/static/100501.png",
+      "rights": "Original publisher artwork; public redistribution permission not verified"
+    },
+    {
+      "file": "sanguosha/generals/100601.png",
+      "name": "马超",
+      "width": 574,
+      "height": 761,
+      "bytes": 209083,
+      "sha256": "884851a841c73286eb7b99af4aea8075f9c567b5561565415adf62b734593d6b",
+      "sourcePage": "https://x.sanguosha.com/hero/6.html",
+      "source": "https://web.sanguosha.com/10/pc/res/assets/runtime/general/big/static/100601.png",
+      "rights": "Original publisher artwork; public redistribution permission not verified"
+    },
+    {
+      "file": "sanguosha/generals/100701.png",
+      "name": "黄月英",
+      "width": 574,
+      "height": 761,
+      "bytes": 197542,
+      "sha256": "8eeab156b3574258fccc2bdd08082d642f5f3c125fe28a47a297daa8bc659340",
+      "sourcePage": "https://x.sanguosha.com/hero/7.html",
+      "source": "https://web.sanguosha.com/10/pc/res/assets/runtime/general/big/static/100701.png",
+      "rights": "Original publisher artwork; public redistribution permission not verified"
+    },
+    {
+      "file": "sanguosha/generals/100801.png",
+      "name": "孙权",
+      "width": 574,
+      "height": 761,
+      "bytes": 223474,
+      "sha256": "c948a9eb5552c08caf7516da0b3446a397e686f12e308e39313a3061753aee90",
+      "sourcePage": "https://x.sanguosha.com/hero/8.html",
+      "source": "https://web.sanguosha.com/10/pc/res/assets/runtime/general/big/static/100801.png",
+      "rights": "Original publisher artwork; public redistribution permission not verified"
+    },
+    {
+      "file": "sanguosha/generals/100901.png",
+      "name": "甘宁",
+      "width": 574,
+      "height": 761,
+      "bytes": 236409,
+      "sha256": "17816097555c93018da55a7c076cdfd83a467ff13bf5cfaed51ef29f0b83e048",
+      "sourcePage": "https://x.sanguosha.com/hero/9.html",
+      "source": "https://web.sanguosha.com/10/pc/res/assets/runtime/general/big/static/100901.png",
+      "rights": "Original publisher artwork; public redistribution permission not verified"
+    },
+    {
+      "file": "sanguosha/generals/101001.png",
+      "name": "吕蒙",
+      "width": 574,
+      "height": 761,
+      "bytes": 178944,
+      "sha256": "73b18eeef852231c4545137e920a9bf21ec14528bd35d3882c3ebd15f662a281",
+      "sourcePage": "https://x.sanguosha.com/hero/10.html",
+      "source": "https://web.sanguosha.com/10/pc/res/assets/runtime/general/big/static/101001.png",
+      "rights": "Original publisher artwork; public redistribution permission not verified"
+    },
+    {
+      "file": "sanguosha/generals/101101.png",
+      "name": "黄盖",
+      "width": 574,
+      "height": 761,
+      "bytes": 207631,
+      "sha256": "d0a5fc20a2ff29c40a2121a045456ee72991bb5d96e5add44f081dff36e6b57f",
+      "sourcePage": "https://x.sanguosha.com/hero/11.html",
+      "source": "https://web.sanguosha.com/10/pc/res/assets/runtime/general/big/static/101101.png",
+      "rights": "Original publisher artwork; public redistribution permission not verified"
+    },
+    {
+      "file": "sanguosha/generals/101201.png",
+      "name": "周瑜",
+      "width": 574,
+      "height": 761,
+      "bytes": 206705,
+      "sha256": "4f1c444985c03bb4fff2cfd68f5539a282cc1a4ba3b779bd8df4a6046ac571be",
+      "sourcePage": "https://x.sanguosha.com/hero/12.html",
+      "source": "https://web.sanguosha.com/10/pc/res/assets/runtime/general/big/static/101201.png",
+      "rights": "Original publisher artwork; public redistribution permission not verified"
+    },
+    {
+      "file": "sanguosha/generals/101301.png",
+      "name": "大乔",
+      "width": 574,
+      "height": 761,
+      "bytes": 698622,
+      "sha256": "b930ae93df7693b5eb85fdb1270a36e9e39c39f98d1d6af65c714e0171ac0995",
+      "sourcePage": "https://x.sanguosha.com/hero/13.html",
+      "source": "https://web.sanguosha.com/10/pc/res/assets/runtime/general/big/static/101301.png",
+      "rights": "Original publisher artwork; public redistribution permission not verified"
+    },
+    {
+      "file": "sanguosha/generals/101401.png",
+      "name": "陆逊",
+      "width": 574,
+      "height": 761,
+      "bytes": 171520,
+      "sha256": "7a5ef864222837964110a1b5885bef9e83170b90b750490b3c3d1f0e6f0b799d",
+      "sourcePage": "https://x.sanguosha.com/hero/14.html",
+      "source": "https://web.sanguosha.com/10/pc/res/assets/runtime/general/big/static/101401.png",
+      "rights": "Original publisher artwork; public redistribution permission not verified"
+    },
+    {
+      "file": "sanguosha/generals/101501.png",
+      "name": "孙尚香",
+      "width": 574,
+      "height": 761,
+      "bytes": 656233,
+      "sha256": "2a39f2fb2d824e15420e6228d171940af3b4abcaad86a9dee8e8ac60ff557b06",
+      "sourcePage": "https://x.sanguosha.com/hero/15.html",
+      "source": "https://web.sanguosha.com/10/pc/res/assets/runtime/general/big/static/101501.png",
+      "rights": "Original publisher artwork; public redistribution permission not verified"
+    },
+    {
+      "file": "sanguosha/generals/101601.png",
+      "name": "曹操",
+      "width": 574,
+      "height": 761,
+      "bytes": 186633,
+      "sha256": "34fd8bb52d1c871497b2411cef4b94a6896cc33e673c92e816fcec12e16bd3de",
+      "sourcePage": "https://x.sanguosha.com/hero/16.html",
+      "source": "https://web.sanguosha.com/10/pc/res/assets/runtime/general/big/static/101601.png",
+      "rights": "Original publisher artwork; public redistribution permission not verified"
+    },
+    {
+      "file": "sanguosha/generals/101701.png",
+      "name": "司马懿",
+      "width": 574,
+      "height": 761,
+      "bytes": 210233,
+      "sha256": "b00793c0e2f5574b81c004b2982eaa71e20ee5f133194ec413643b73550fa730",
+      "sourcePage": "https://x.sanguosha.com/hero/17.html",
+      "source": "https://web.sanguosha.com/10/pc/res/assets/runtime/general/big/static/101701.png",
+      "rights": "Original publisher artwork; public redistribution permission not verified"
+    },
+    {
+      "file": "sanguosha/generals/101801.png",
+      "name": "夏侯惇",
+      "width": 574,
+      "height": 761,
+      "bytes": 252953,
+      "sha256": "f1feeec027a5273488659e7aced8951159a72845795080c8876ca7505c517107",
+      "sourcePage": "https://x.sanguosha.com/hero/18.html",
+      "source": "https://web.sanguosha.com/10/pc/res/assets/runtime/general/big/static/101801.png",
+      "rights": "Original publisher artwork; public redistribution permission not verified"
+    },
+    {
+      "file": "sanguosha/generals/101901.png",
+      "name": "张辽",
+      "width": 574,
+      "height": 761,
+      "bytes": 629859,
+      "sha256": "73986e1d7ed97662acdc756e20c64fa99c0a3d976a23b4a0ad58ba9a7ecf3e2b",
+      "sourcePage": "https://x.sanguosha.com/hero/19.html",
+      "source": "https://web.sanguosha.com/10/pc/res/assets/runtime/general/big/static/101901.png",
+      "rights": "Original publisher artwork; public redistribution permission not verified"
+    },
+    {
+      "file": "sanguosha/generals/102001.png",
+      "name": "许褚",
+      "width": 574,
+      "height": 761,
+      "bytes": 617858,
+      "sha256": "07056e53f291171443a990aa84d65a268cda1b03b4321cc64b10051d2686a46e",
+      "sourcePage": "https://x.sanguosha.com/hero/20.html",
+      "source": "https://web.sanguosha.com/10/pc/res/assets/runtime/general/big/static/102001.png",
+      "rights": "Original publisher artwork; public redistribution permission not verified"
+    },
+    {
+      "file": "sanguosha/generals/102101.png",
+      "name": "郭嘉",
+      "width": 574,
+      "height": 761,
+      "bytes": 193922,
+      "sha256": "c8640f1f293bcd0f240fe246f6ce3b020cf022029d3d8ce059d86ea9cb038a63",
+      "sourcePage": "https://x.sanguosha.com/hero/21.html",
+      "source": "https://web.sanguosha.com/10/pc/res/assets/runtime/general/big/static/102101.png",
+      "rights": "Original publisher artwork; public redistribution permission not verified"
+    },
+    {
+      "file": "sanguosha/generals/102201.png",
+      "name": "甄姬",
+      "width": 574,
+      "height": 761,
+      "bytes": 215690,
+      "sha256": "13f8821f91034cf60128a57a950c3d3e09c9e625c7cddb9cc72928803515f272",
+      "sourcePage": "https://x.sanguosha.com/hero/22.html",
+      "source": "https://web.sanguosha.com/10/pc/res/assets/runtime/general/big/static/102201.png",
+      "rights": "Original publisher artwork; public redistribution permission not verified"
+    },
+    {
+      "file": "sanguosha/generals/102301.png",
+      "name": "华佗",
+      "width": 574,
+      "height": 761,
+      "bytes": 216811,
+      "sha256": "314eb0c4cf3cbd6002382f6cd994cf631d4f0382af591f620e8e34d03ebc3618",
+      "sourcePage": "https://x.sanguosha.com/hero/23.html",
+      "source": "https://web.sanguosha.com/10/pc/res/assets/runtime/general/big/static/102301.png",
+      "rights": "Original publisher artwork; public redistribution permission not verified"
+    },
+    {
+      "file": "sanguosha/generals/102401.png",
+      "name": "吕布",
+      "width": 574,
+      "height": 761,
+      "bytes": 262878,
+      "sha256": "73b3a1dd40803d8e4245cfbfb888a5d319a1beaf6139e96fe5c954b0341e1b52",
+      "sourcePage": "https://x.sanguosha.com/hero/24.html",
+      "source": "https://web.sanguosha.com/10/pc/res/assets/runtime/general/big/static/102401.png",
+      "rights": "Original publisher artwork; public redistribution permission not verified"
+    },
+    {
+      "file": "sanguosha/generals/102501.png",
+      "name": "貂蝉",
+      "width": 574,
+      "height": 761,
+      "bytes": 187608,
+      "sha256": "49fecc13df9a97d8cf8f0119b9fe7da2bb057a50ffcc724aed0b37b30f9313f7",
+      "sourcePage": "https://x.sanguosha.com/hero/25.html",
+      "source": "https://web.sanguosha.com/10/pc/res/assets/runtime/general/big/static/102501.png",
+      "rights": "Original publisher artwork; public redistribution permission not verified"
+    },
+    {
+      "file": "sanguosha/cards.webp",
+      "width": 2046,
+      "height": 2015,
+      "bytes": 1900572,
+      "sha256": "592d5cb289ef10fe338de0937fe04fa88127a717026959cd9eaa191cf39f08dc",
+      "source": "User-provided Sgsc10th Steam installation, loaded image cache",
+      "sourceImage": "f_000084-592d5cb289.webp",
+      "rights": "Original publisher artwork; public redistribution permission not verified"
+    },
+    {
+      "file": "sanguosha/roles.webp",
+      "width": 891,
+      "height": 329,
+      "bytes": 106076,
+      "sha256": "49a16eb2d01edb158ef9873d1f6f78681cd79e7d6c6706bb7d9808d3af3ad2b6",
+      "source": "User-provided Sgsc10th Steam installation, loaded image cache",
+      "sourceImage": "f_000088-49a16eb2d0.webp",
+      "rights": "Original publisher artwork; public redistribution permission not verified"
+    }
+  ]
+}

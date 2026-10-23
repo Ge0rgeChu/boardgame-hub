@@ -1,0 +1,20 @@
+import { build } from "esbuild";
+import { spawnSync } from "node:child_process";
+await build({
+  stdin: {
+    contents:
+      'import "./tests/sanguosha.test.ts"; import "./tests/sanguosha-engine.test.ts"; import "./tests/sanguosha-weapons.test.ts"; import "./tests/sanguosha-skills.test.ts"; import "./tests/sanguosha-active-skills.test.ts"; import "./tests/sanguosha-turn-skills.test.ts"; import "./tests/sanguosha-room.test.ts";',
+    resolveDir: process.cwd(),
+    loader: "ts",
+  },
+  bundle: true,
+  platform: "node",
+  format: "esm",
+  outfile: ".sites-runtime/sanguosha.test.mjs",
+});
+const result = spawnSync(
+  process.execPath,
+  ["--test", ".sites-runtime/sanguosha.test.mjs"],
+  { stdio: "inherit" },
+);
+process.exit(result.status ?? 1);

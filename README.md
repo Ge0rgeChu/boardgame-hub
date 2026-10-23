@@ -10,7 +10,9 @@
 
 [线上网站](https://isle-friends-table.q-chu.chatgpt.site/) · [当前进度](docs/STATUS.md) · [开发说明](docs/DEVELOPMENT.md) · [维护流程](CONTRIBUTING.md)
 
-这是非官方桌游改编，插画为本项目生成。大富翁保留部分自定义规则，卡坦地图也有数字版布局差异，详见[规则边界](docs/GAME_RULES.md)。阿瓦隆的语音沟通由玩家自行安排。
+这是非官方桌游改编，现有三款游戏的插画为本项目生成；开发中的三国杀原版数字素材另见[素材来源](docs/ASSETS.md)。大富翁保留部分自定义规则，卡坦地图也有数字版布局差异，详见[规则边界](docs/GAME_RULES.md)。阿瓦隆的语音沟通由玩家自行安排。
+
+开发分支还包含 `/sanguosha` 五人联机测试版（11 将），与线上发布状态分开。见[开发范围](docs/SANGUOSHA.md)。
 
 ## 本地启动
 
@@ -43,6 +45,7 @@ GitHub Actions 在提交到 main 或创建 PR 时执行上述检查。网站发�
 | [架构](docs/ARCHITECTURE.md) | 浏览器 → API → 规则引擎 → D1，隐私与并发 |
 | [测试](docs/TESTING.md) | 规则套件、HTTP 检查、人工验收 |
 | [规则](docs/GAME_RULES.md) | 三款游戏的范围、自定义规则和旧房间兼容 |
+| [三国杀开发](docs/SANGUOSHA.md) | 未上线的图鉴、基础规则核心、后续技能和房间计划 |
 | [发布](docs/DEPLOYMENT.md) | GitHub 与 Sites 的关系、验收和回退 |
 | [进度](docs/STATUS.md) | 已完成、限制、下一步优先级 |
 | [变更记录](CHANGELOG.md) | 按功能归纳的历史及后续维护入口 |
