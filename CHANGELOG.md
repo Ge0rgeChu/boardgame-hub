@@ -1,5 +1,10 @@
 # 变更记录
 
+## Unreleased — Huang Yueying and Zhou Yu
+
+- Add classic Jizhi/Qicai and Yingzi/Fanjian with optional decisions, private projections, and real table controls.
+- Keep the published room format, existing games, and original artwork.
+
 早期“未发布”小节保留开发时的历史快照；实际发布状态以有日期的Sites记录和DEPLOYMENT为准。
 
 ## 2026-10-10 — Sites v37：选队后直接投票

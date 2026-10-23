@@ -1,5 +1,5 @@
 import { uniformIndex } from "../random";
-import { coreGeneral, hasSkill, type GeneralId } from "./skills";
+import { coreGeneral, GENERAL_SEX, hasSkill, type GeneralId } from "./skills";
 import {
   createDeck,
   isRed,
@@ -56,12 +56,21 @@ type Task =
   | { kind: "draw"; player: string }
   | { kind: "play"; player: string }
   | { kind: "kurouDraw"; player: string }
+  | { kind: "fanjianGive"; player: string; card: string }
+  | { kind: "graceStart"; count: number }
   | { kind: "graceEnd" };
 export type Pending =
+  | {
+      kind: "jizhi";
+      actor: string;
+      resume: Pending | null;
+      finishCard?: string;
+    }
+  | { kind: "fanjian"; actor: string; source: string }
   | { kind: "ganglie"; actor: string; source: string | null }
   | { kind: "ganglieCost"; actor: string; source: string }
   | { kind: "tieji"; actor: string; effect: Effect }
-  | { kind: "drawSkill"; actor: string; skill: "tuxi" | "luoyi" }
+  | { kind: "drawSkill"; actor: string; skill: "tuxi" | "luoyi" | "yingzi" }
   | { kind: "keji"; actor: string }
   | {
       kind: "weapon";
@@ -132,7 +141,7 @@ export interface Game {
   slashUsed: number;
   slashPlayed: boolean;
   luoyi: boolean;
-  skillUses: ("zhiheng" | "qingnang")[];
+  skillUses: ("zhiheng" | "qingnang" | "fanjian")[];
   skipPlay: boolean;
   tasks: Task[];
   pending: Pending | null;
@@ -154,6 +163,8 @@ export type Action =
   | { type: "skill"; skill: "qingnang"; cards: string[]; target: string }
   | { type: "skill"; skill: "kurou" }
   | { type: "skill"; skill: "tuxi"; targets: string[] }
+  | { type: "skill"; skill: "fanjian"; target: string }
+  | { type: "suit"; suit: PlayingCard["suit"] }
   | { type: "invoke" }
   | { type: "pass" }
   | { type: "end" }
@@ -202,6 +213,24 @@ const equipped = (g: Game, p: Player, slot: Slot) =>
 function note(g: Game, text: string) {
   g.events.push(text);
   if (g.events.length > 80) g.events.shift();
+}
+function offerJizhi(g: Game, p: Player, name: string) {
+  if (
+    hasSkill(p, "jizhi") &&
+    [
+      "snatch",
+      "dismantlement",
+      "ex_nihilo",
+      "duel",
+      "savage_assault",
+      "archery_attack",
+      "god_salvation",
+      "amazing_grace",
+      "collateral",
+      "nullification",
+    ].includes(name)
+  )
+    g.pending = { kind: "jizhi", actor: p.id, resume: g.pending };
 }
 function aliveOrder(g: Game, start = g.turn) {
   const i = g.players.findIndex((p) => p.id === start);
@@ -561,9 +590,45 @@ function drain(g: Game, random: RandomIndex) {
       finishCard(g, task.card);
       continue;
     }
+    if (task.kind === "fanjianGive") {
+      const target = player(g, task.player);
+      if (target.alive) {
+        // The classic FAQ keeps this card in Zhou Yu's hand during damage.
+        // It may have been used for rescue or discarded to Ganglie meanwhile.
+        const zones = [
+          g.deck,
+          g.discard,
+          g.processing,
+          g.market,
+          ...g.players.flatMap((p) => [p.hand, p.judging]),
+        ];
+        const zone = zones.find((ids) => ids.includes(task.card));
+        if (zone) zone.splice(zone.indexOf(task.card), 1);
+        else {
+          const holder = g.players.find((p) =>
+            Object.values(p.equipment).includes(task.card),
+          );
+          requireRule(holder, "反间展示牌不在任何牌区");
+          const slot = Object.entries(holder!.equipment).find(
+            ([, id]) => id === task.card,
+          )![0] as Slot;
+          delete holder!.equipment[slot];
+        }
+        target.hand.push(task.card);
+        note(g, `${target.name}获得反间展示的牌。`);
+      }
+      continue;
+    }
     if (task.kind === "graceEnd") {
       g.discard.push(...g.market);
       g.market = [];
+      continue;
+    }
+    if (task.kind === "graceStart") {
+      for (let i = 0; i < task.count; i++) {
+        const id = pull(g, random);
+        if (id) g.market.push(id);
+      }
       continue;
     }
     if (task.kind === "begin") {
@@ -615,6 +680,8 @@ function drain(g: Game, random: RandomIndex) {
           g.pending = { kind: "drawSkill", actor: p.id, skill: "tuxi" };
         else if (hasSkill(p, "luoyi"))
           g.pending = { kind: "drawSkill", actor: p.id, skill: "luoyi" };
+        else if (hasSkill(p, "yingzi"))
+          g.pending = { kind: "drawSkill", actor: p.id, skill: "yingzi" };
         else draw(g, p.id, 2, random);
       }
       continue;
@@ -703,7 +770,7 @@ export function createGame(
       ...seat,
       role: roles[i],
       general: seat.general ?? null,
-      sex: general ? "male" : (seat.sex ?? "none"),
+      sex: seat.general ? GENERAL_SEX[seat.general] : (seat.sex ?? "none"),
       hp: maxHp,
       maxHp,
       alive: true,
@@ -829,7 +896,12 @@ function play(
   } else if (
     ["duel", "indulgence", "snatch", "dismantlement"].includes(c.name)
   ) {
-    const t = otherTarget(g, p, targets, c.name === "snatch" ? 1 : Infinity);
+    const t = otherTarget(
+      g,
+      p,
+      targets,
+      c.name === "snatch" && !hasSkill(p, "qicai") ? 1 : Infinity,
+    );
     if (c.name === "indulgence")
       requireRule(
         !t.judging.some((id) => card(g, id).name === "indulgence"),
@@ -864,12 +936,10 @@ function play(
     return;
   }
   if (c.name === "slash") g.slashUsed++;
-  if (c.name === "amazing_grace")
-    for (let i = 0; i < effectTargets.length; i++) {
-      const id = pull(g, random);
-      if (id) g.market.push(id);
-    }
   g.tasks.push(
+    ...(c.name === "amazing_grace"
+      ? [{ kind: "graceStart" as const, count: effectTargets.length }]
+      : []),
     ...effectTargets.map((target) => ({
       kind: "effect" as const,
       source: p.id,
@@ -881,6 +951,7 @@ function play(
     ...(c.name === "amazing_grace" ? [{ kind: "graceEnd" as const }] : []),
     { kind: "finish", card: c.id },
   );
+  offerJizhi(g, p, c.name);
 }
 function lastHand(g: Game, p: Player, id: string) {
   return p.hand.length === 1 && (g.virtual[id]?.fromHand ?? true);
@@ -1149,6 +1220,19 @@ function activeSkill(
     !g.pending && g.phase === "play" && g.turn === p.id,
     "现在不是你的出牌时机",
   );
+  if (a.skill === "fanjian") {
+    requireRule(
+      hasSkill(p, "fanjian") &&
+        !g.skillUses.includes("fanjian") &&
+        p.hand.length > 0,
+      "现在不能发动反间",
+    );
+    const target = otherTarget(g, p, [a.target]);
+    g.skillUses.push("fanjian");
+    g.pending = { kind: "fanjian", actor: target.id, source: p.id };
+    note(g, `${p.name}发动反间，请${target.name}选择花色。`);
+    return;
+  }
   requireRule(
     ["zhiheng", "qingnang", "kurou"].includes(a.skill) && hasSkill(p, a.skill),
     "不能发动该技能",
@@ -1183,6 +1267,13 @@ function activeSkill(
 }
 function invoke(g: Game, p: Player, random: RandomIndex) {
   const pending = g.pending;
+  if (pending?.kind === "jizhi") {
+    draw(g, p.id, 1, random);
+    if (pending.finishCard) finishCard(g, pending.finishCard);
+    g.pending = pending.resume;
+    note(g, `${p.name}发动集智。`);
+    return;
+  }
   if (pending?.kind === "ganglie") {
     g.pending = null;
     const id = pull(g, random);
@@ -1228,6 +1319,12 @@ function invoke(g: Game, p: Player, random: RandomIndex) {
     g.luoyi = true;
     draw(g, p.id, 1, random);
     note(g, `${p.name}发动裸衣。`);
+    return;
+  }
+  if (pending?.kind === "drawSkill" && pending.skill === "yingzi") {
+    g.pending = null;
+    draw(g, p.id, 3, random);
+    note(g, `${p.name}发动英姿，额外摸一张牌。`);
     return;
   }
   requireRule(pending?.kind === "weapon", "现在没有可发动的武器");
@@ -1323,13 +1420,16 @@ function respond(g: Game, p: Player, id: string, extras: string[] = []) {
     "本次响应不能指定目标",
   );
   removeHand(g, p, id);
-  finishCard(g, id);
+  // A triggering Nullification stays out of reshuffles until its Jizhi window ends.
+  if (!(pending.kind === "nullify" && hasSkill(p, "jizhi"))) finishCard(g, id);
   note(g, `${p.name}响应${c.name}。`);
   if (pending.kind === "nullify") {
     pending.canceled = !pending.canceled;
     pending.order = aliveOrder(g);
     pending.index = 0;
     pending.actor = pending.order[0];
+    offerJizhi(g, p, c.name);
+    if (g.pending?.kind === "jizhi") g.pending.finishCard = id;
     return;
   }
   if (pending.kind === "rescue") {
@@ -1351,6 +1451,11 @@ function respond(g: Game, p: Player, id: string, extras: string[] = []) {
 }
 function pass(g: Game, random: RandomIndex) {
   const pending = g.pending!;
+  if (pending.kind === "jizhi") {
+    if (pending.finishCard) finishCard(g, pending.finishCard);
+    g.pending = pending.resume;
+    return;
+  }
   if (pending.kind === "ganglie" || pending.kind === "ganglieCost") {
     g.pending = null;
     if (pending.kind === "ganglieCost")
@@ -1544,7 +1649,33 @@ export function applyAction(
   else if (action.type === "spear") spear(g, p, action, random);
   else if (action.type === "convert") convert(g, p, action, random);
   else if (action.type === "skill") activeSkill(g, p, action, random);
-  else if (action.type === "invoke") invoke(g, p, random);
+  else if (action.type === "suit") {
+    const pending = g.pending;
+    requireRule(pending?.kind === "fanjian", "现在不需要选择花色");
+    requireRule(
+      ["spade", "heart", "club", "diamond"].includes(action.suit),
+      "花色无效",
+    );
+    if (pending?.kind === "fanjian") {
+      const source = player(g, pending.source);
+      requireRule(source.alive && source.hand.length > 0, "反间来源没有手牌");
+      const index = random(source.hand.length);
+      requireRule(
+        Number.isInteger(index) && index >= 0 && index < source.hand.length,
+        "随机结果无效",
+      );
+      const id = source.hand[index];
+      // Original classic physical timing: reveal in source hand, damage/rescue, obtain.
+      g.tasks.unshift({ kind: "fanjianGive", player: p.id, card: id });
+      g.pending = null;
+      const result = card(g, id);
+      note(
+        g,
+        `${p.name}选择 ${action.suit}，反间展示 ${result.suit} ${result.rank} ${result.name}。`,
+      );
+      if (result.suit !== action.suit) damage(g, p.id, source.id, 1);
+    }
+  } else if (action.type === "invoke") invoke(g, p, random);
   else if (action.type === "respond") {
     requireRule(g.pending, "没有响应窗口");
     respond(g, p, action.card, action.targets ?? []);
@@ -1635,7 +1766,9 @@ export function project(g: Game, viewer: string) {
         kind: pending.kind,
         actor: pending.actor,
         ...(pending.kind === "drawSkill" ? { skill: pending.skill } : {}),
-        ...(pending.kind === "ganglie" || pending.kind === "ganglieCost"
+        ...(pending.kind === "ganglie" ||
+        pending.kind === "ganglieCost" ||
+        pending.kind === "fanjian"
           ? { source: pending.source }
           : {}),
         ...(pending.kind === "tieji"
