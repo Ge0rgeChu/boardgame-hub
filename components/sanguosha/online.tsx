@@ -485,7 +485,7 @@ export default function Sanguosha() {
           <section className="sg-entry">
             <div className="sg-entry-portraits" aria-hidden="true">
               {["guanyu", "sunquan", "lvbu"].map((id) => (
-                <img key={id} src={general(id)!.art} alt="" />
+                <img key={id} src={general(id)!.image} alt="" />
               ))}
             </div>
             <div className="sg-paper">
@@ -659,7 +659,7 @@ export default function Sanguosha() {
                         key={id}
                         onClick={() => act({ type: "select", general: id })}
                       >
-                        <img src={general(id)!.art} alt={general(id)!.name} />
+                        <img src={general(id)!.image} alt={general(id)!.name} />
                         <strong>
                           {general(id)!.name} · {general(id)!.hp} 体力
                         </strong>
@@ -1106,7 +1106,7 @@ export default function Sanguosha() {
                             )
                           }
                         >
-                          <img src={general(s.general)!.art} alt={general(s.general)!.name} />
+                          <img src={general(s.general)!.image} alt={general(s.general)!.name} />
                           <span>
                             <strong>
                               {i + 1} · {s.name}

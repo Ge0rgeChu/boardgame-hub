@@ -156,7 +156,7 @@ export default function GameHall() {
             aria-label="进入三国杀测试版"
           >
             <img
-              src="/sanguosha/generals/100201.png"
+              src="/sanguosha/generals/100201.webp"
               alt="三国杀原版关羽肖像"
               width={574}
               height={761}

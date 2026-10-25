@@ -136,7 +136,7 @@ export default function Preview() {
                         : setDetail(g)
                     }
                   >
-                    <img src={g.art} alt={g.name} width={574} height={761} />
+                    <img src={g.image} alt={g.name} width={574} height={761} />
                     <div>
                       <small>{i === 3 ? "右邻 · 距离 1" : `演示席 ${i + 1}`}</small>
                       <strong>{g.name}</strong>
@@ -291,7 +291,7 @@ export default function Preview() {
             {generalList.map((g) => (
               <button className="sgs-general" key={g.id} onClick={() => setDetail(g)}>
                 <div>
-                  <img src={g.art} alt={g.name} width={574} height={761} loading="lazy" />
+                  <img src={g.image} alt={g.name} width={574} height={761} loading="lazy" />
                   <span>{g.faction}</span>
                 </div>
                 <h3>{g.name}</h3>
@@ -393,7 +393,7 @@ export default function Preview() {
           {detail &&
             ("faction" in detail ? (
               <div className="sgs-general-detail">
-                <img src={detail.art} alt={detail.name} width={574} height={761} />
+                <img src={detail.image} alt={detail.name} width={574} height={761} />
                 <div>
                   <Health hp={detail.hp} max={detail.hp} />
                   <h3>经典技能</h3>

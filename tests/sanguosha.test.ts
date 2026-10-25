@@ -29,8 +29,11 @@ test("all original assets match the committed provenance hashes and sprite bound
     assert.equal(data.length, asset.bytes, asset.file);
     assert.equal(createHash("sha256").update(data).digest("hex"), asset.sha256, asset.file);
   }
-  for (const g of GENERALS)
+  for (const g of GENERALS) {
     assert.ok(manifest.assets.some((a: { file: string }) => `/${a.file}` === g.art));
+    assert.equal(g.image, g.art.replace(/\.png$/, ".webp"));
+    assert.ok(readFileSync(`public${g.image}`).subarray(8, 12).toString() === "WEBP", g.image);
+  }
   for (const c of CARDS) {
     assert.ok(c.column >= 0 && c.column * 136 + 136 <= 2046);
     assert.ok(c.row >= 0 && c.row * 191 + 190 <= 2015);

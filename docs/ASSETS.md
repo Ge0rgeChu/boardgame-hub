@@ -20,7 +20,7 @@
 
 ## 来源与许可
 
-现有三款游戏的插画由本项目使用内置 image_gen 生成。开发中的三国杀预览例外：`public/sanguosha` 保存原版数字肖像、卡牌与身份图集，来源/字节数/SHA-256 见 [独立清单](assets/sanguosha-manifest.json)，规则版本和素材边界见 [三国杀开发记录](SANGUOSHA.md)。未将官方规则 PDF 放入运行素材。原版美术的公开再分发许可尚未核实，不能标为本项目原创或自动套用代码许可。
+现有三款游戏的插画由本项目使用内置 image_gen 生成。开发中的三国杀预览例外：`public/sanguosha` 保存原版数字肖像、卡牌与身份图集，来源/字节数/SHA-256 见 [独立清单](assets/sanguosha-manifest.json)；网页显示同名 `.webp`（由原 PNG 以 WebP 质量 82 无缩放转换，25 张合计约 1.4MB，原图约 6.9MB），原 PNG 继续作为来源记录保留，规则版本和素材边界见 [三国杀开发记录](SANGUOSHA.md)。未将官方规则 PDF 放入运行素材。原版美术的公开再分发许可尚未核实，不能标为本项目原创或自动套用代码许可。
 
 功能图标使用 lucide-react；依赖许可证跟随各包。Noto 字体来源、OFL 与重建方法见 [字体说明](../public/fonts/README.md)。vendored 构建插件和样式的 MIT 许可证分别随 build/ 和 vendor/ 保存。
 

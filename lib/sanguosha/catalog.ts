@@ -7,6 +7,8 @@ export interface General {
   hp: number;
   skills: string[];
   art: string;
+  /** WebP display copy of `art`; the original PNG stays the provenance record. */
+  image: string;
 }
 const roster: [string, string, Faction, number, string][] = [
   ["liubei", "刘备", "蜀", 4, "仁德 激将"],
@@ -42,6 +44,7 @@ export const GENERALS: General[] = roster.map(([id, name, faction, hp, skills], 
   hp,
   skills: skills.split(" "),
   art: `/sanguosha/generals/${100101 + i * 100}.png`,
+  image: `/sanguosha/generals/${100101 + i * 100}.webp`,
 }));
 export type CardKind = "基本牌" | "锦囊牌" | "装备牌";
 export interface CardDefinition {
