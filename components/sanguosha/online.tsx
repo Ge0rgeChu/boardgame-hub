@@ -204,7 +204,7 @@ export default function Sanguosha() {
         if (!r) return;
         const res = await fetch(`/api/sanguosha?code=${r.code}&since=${r.revision}`, {
           cache: "no-store",
-          signal: controller.signal,
+          signal: AbortSignal.any([controller.signal, AbortSignal.timeout(10000)]),
         });
         if (!canceled && current.current?.code === r.code) {
           if (res.status === 204) setOffline(false);
@@ -223,7 +223,8 @@ export default function Sanguosha() {
       } catch {
         if (!canceled) setOffline(true);
       } finally {
-        if (!canceled) timer = setTimeout(poll, 1500);
+        // Same cadence as the other tables: slow down while the tab is hidden.
+        if (!canceled) timer = setTimeout(poll, document.hidden ? 5000 : 1500);
       }
     }
     timer = setTimeout(poll, 800);
