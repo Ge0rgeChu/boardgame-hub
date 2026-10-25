@@ -11,6 +11,7 @@ import {
 } from "../lib/sanguosha/engine";
 import { selection, type Mode, type TableView } from "../lib/sanguosha/controls";
 import { ENABLED_GENERALS, coreGeneral, hasSkill } from "../lib/sanguosha/skills";
+import { applyTimeout } from "../lib/sanguosha/timeout";
 
 function randomSource(seed: number) {
   let state = seed >>> 0;
@@ -447,3 +448,49 @@ for (const [group, generals] of groups.entries())
       );
     });
   }
+
+// Same matches with seats randomly letting the room timer expire: every pending
+// window the bots reach must accept one of the conservative timeout defaults.
+for (const [group, generals] of groups.entries())
+  test(`classic five-seat match with timeouts group${group + 1}`, (t) => {
+    const random = randomSource(7331 + group * 101),
+      bot: Controller = { lastTurn: "", aidTried: false, random };
+    let g = createGame(
+        generals.map((general, i) => ({ id: `p${i}`, name: `玩家${i}`, general })),
+        true,
+        random,
+        { roles: ["lord", "loyalist", "rebel", "rebel", "renegade"] },
+      ),
+      steps = 0,
+      timeouts = 0;
+    const timedOut = new Set<string>();
+    while (g.status === "active" && steps < 3000) {
+      const actor = g.pending?.actor ?? g.turn,
+        view = project(g, actor),
+        before = g.revision,
+        requestId = `timeout-match-${group}-${++steps}`;
+      if (bot.lastTurn !== view.turn) {
+        bot.lastTurn = view.turn;
+        bot.aidTried = false;
+      }
+      if (random(3) === 0) {
+        timedOut.add(g.pending?.kind ?? g.phase);
+        timeouts++;
+        g = applyTimeout(g, requestId, random);
+      } else
+        g = applyAction(
+          g,
+          actor,
+          chooseAction(view, actor, bot),
+          { revision: g.revision, requestId },
+          random,
+        );
+      assert.equal(g.revision, before + 1);
+      assertConservation(g);
+      g = JSON.parse(JSON.stringify(g)) as Game;
+    }
+    assert.ok(timeouts > 0);
+    t.diagnostic(
+      `${steps} transitions, ${timeouts} timeouts over ${[...timedOut].sort().join(",")}`,
+    );
+  });
