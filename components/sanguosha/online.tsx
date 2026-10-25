@@ -168,10 +168,14 @@ export default function Sanguosha() {
     [bottomOrder, setBottomOrder] = useState<string[]>([]);
   const current = useRef<RoomView | null>(null),
     pending = useRef(false),
-    epoch = useRef(0);
+    epoch = useRef(0),
+    clockOffset = useRef(0),
+    timedOut = useRef({ key: "", at: 0 });
+  const [now, setNow] = useState(() => Date.now());
   const accept = useCallback((r: RoomView) => {
     if (current.current?.code === r.code && current.current.revision > r.revision) return;
     current.current = r;
+    clockOffset.current = r.serverNow - Date.now();
     setRoom(r);
     setOffline(false);
     localStorage.setItem("sgs-room", r.code);
@@ -245,7 +249,7 @@ export default function Sanguosha() {
     u.searchParams.delete("room");
     history.replaceState(null, "", u);
   }
-  async function send(body: Record<string, unknown>) {
+  async function send(body: Record<string, unknown>, silent = false) {
     if (pending.current) return;
     pending.current = true;
     setBusy(true);
@@ -272,22 +276,25 @@ export default function Sanguosha() {
       }
       localStorage.setItem("sgs-name", name);
     } catch (e) {
-      if (epoch.current === version)
+      if (epoch.current === version && !silent)
         setError(e instanceof Error ? e.message : "连接失败，请恢复棋桌后确认。");
     } finally {
       pending.current = false;
       setBusy(false);
     }
   }
-  function act(action: RoomAction) {
+  function act(action: RoomAction, silent = false) {
     if (room)
-      void send({
-        operation: "action",
-        code: room.code,
-        revision: room.revision,
-        requestId: crypto.randomUUID(),
-        action,
-      });
+      void send(
+        {
+          operation: "action",
+          code: room.code,
+          revision: room.revision,
+          requestId: crypto.randomUUID(),
+          action,
+        },
+        silent,
+      );
   }
   const g = room?.game,
     me = g?.players.find((p) => p.id === room?.you),
@@ -295,6 +302,30 @@ export default function Sanguosha() {
     p = g?.pending;
   const myAction =
     !!g && g.status === "active" && (p ? p.actor === room?.you : g.turn === room?.you);
+  const deadline = room?.deadline ?? null;
+  const remaining =
+    deadline === null
+      ? null
+      : Math.max(0, Math.ceil((deadline - now - clockOffset.current) / 1000));
+  // The waiting seat applies its own default first; others step in a few seconds later
+  // in case that seat is offline. The server checks the deadline and the room revision.
+  const waitingOnMe =
+    room?.phase === "selecting" ? room.offers.length > 0 && !seat?.selected : myAction;
+  useEffect(() => {
+    if (deadline === null) return;
+    const id = setInterval(() => setNow(Date.now()), 500);
+    return () => clearInterval(id);
+  }, [deadline]);
+  useEffect(() => {
+    if (!room || deadline === null || busy) return;
+    const key = `${room.code}:${room.revision}`;
+    // Retry every few seconds if a request was lost or the clocks disagreed.
+    if (timedOut.current.key === key && now - timedOut.current.at < 4000) return;
+    if (now + clockOffset.current >= deadline + (waitingOnMe ? 500 : 3000)) {
+      timedOut.current = { key, at: now };
+      act({ type: "timeout" }, true);
+    }
+  });
   const playerName = (id?: string) => room?.players.find((p) => p.id === id)?.name ?? "玩家";
   const controls = g && room ? selection(g, room.you, mode, cards, targets) : null;
   const own = me ? [...(me.hand ?? []), ...Object.values(me.equipment)] : [];
@@ -535,7 +566,7 @@ export default function Sanguosha() {
                 </button>
               )}
               <p className="sg-muted">
-                无需注册；同一浏览器保留座位。朋友需使用各自浏览器。没有机器人或掉线代答。
+                无需注册；同一浏览器保留座位。朋友需使用各自浏览器。房主可设置回应时限，超时自动跳过。
               </p>
             </div>
           </section>
@@ -546,6 +577,7 @@ export default function Sanguosha() {
             <strong>房间 {room.code}</strong>
             <span>
               {room.players.length} / 5 人 · {room.includeEx ? "108 张（含 EX）" : "104 张"}
+              {room.turnSeconds ? ` · 限时 ${room.turnSeconds} 秒` : ""}
             </span>
             <button
               onClick={async () => {
@@ -572,6 +604,11 @@ export default function Sanguosha() {
             <section className="sg-paper">
               <h1>等朋友入座</h1>
               <p>五人全部准备后，房主开始分配身份。开始时重新随机座次。</p>
+              <p className="sg-muted">
+                {room.turnSeconds
+                  ? `回应时限 ${room.turnSeconds} 秒，出牌阶段加倍。超时会自动选择第一名候选武将、放弃可选响应，或结束出牌并弃掉多余手牌。`
+                  : "不限时：有人离开时，棋桌会一直等待。房主可以设置回应时限。"}
+              </p>
               <ol className="sg-lobby">
                 {room.players.map((s) => (
                   <li key={s.id}>
@@ -592,6 +629,21 @@ export default function Sanguosha() {
                 </button>
                 {room.host === room.you && (
                   <>
+                    <label>
+                      回应时限
+                      <select
+                        value={room.turnSeconds}
+                        disabled={busy}
+                        onChange={(e) =>
+                          act({ type: "settings", turnSeconds: Number(e.target.value) })
+                        }
+                      >
+                        <option value={0}>不限时</option>
+                        <option value={30}>30 秒</option>
+                        <option value={60}>60 秒</option>
+                        <option value={90}>90 秒</option>
+                      </select>
+                    </label>
                     <label>
                       <input
                         type="checkbox"
@@ -640,6 +692,20 @@ export default function Sanguosha() {
                   主公：
                   {playerName(room.players.find((s) => s.role === "lord")?.id)}
                 </span>
+                {remaining !== null && (
+                  <span
+                    className={`sg-timer${remaining <= 10 ? " urgent" : ""}`}
+                    role="timer"
+                    aria-label={`剩余 ${remaining} 秒`}
+                  >
+                    {waitingOnMe
+                      ? "你的剩余时间"
+                      : room.phase === "selecting"
+                        ? "等待选将"
+                        : `等待${playerName(p?.actor ?? g?.turn)}`}{" "}
+                    · {remaining} 秒
+                  </span>
+                )}
               </div>
               {room.phase === "selecting" ? (
                 <section className="sg-paper">

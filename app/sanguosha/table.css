@@ -96,6 +96,17 @@
 .sg-statusbar {
   margin-top: 16px;
 }
+.sg-timer {
+  margin-left: auto;
+  padding: 4px 10px;
+  border: 1px solid var(--sgs-line);
+  font-variant-numeric: tabular-nums;
+}
+.sg-timer.urgent {
+  border-color: #943b2e;
+  color: #7a3025;
+  background: #fff5e8;
+}
 .sg-lobby {
   padding: 0;
   list-style: none;
