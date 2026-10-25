@@ -1,9 +1,20 @@
 "use client";
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { BookOpen, Dices, Users } from "lucide-react";
-import Isle from "./isle";
-import Avalon from "./avalon/app";
-import WorldApp from "./world/app";
+
+// Each game is loaded only when it is opened, so the hall does not ship every table.
+const loaders = {
+  avalon: () => import("./avalon/app"),
+  world: () => import("./world/app"),
+  isle: () => import("./isle"),
+};
+const Avalon = lazy(loaders.avalon);
+const WorldApp = lazy(loaders.world);
+const Isle = lazy(loaders.isle);
+
+function prefetch(game: keyof typeof loaders) {
+  loaders[game]().catch(() => {});
+}
 
 const GAMES = [
   {
@@ -66,10 +77,20 @@ export default function GameHall() {
     setSelected(game);
     window.scrollTo(0, 0);
   }
-  if (!ready) return <div className="loading-room">正在打开棋牌室…</div>;
-  if (selected === "avalon") return <Avalon onExit={() => choose(null)} />;
-  if (selected === "world") return <WorldApp onExit={() => choose(null)} />;
-  if (selected === "isle") return <Isle onExit={() => choose(null)} />;
+  const loading = <div className="loading-room">正在打开棋牌室…</div>;
+  if (!ready) return loading;
+  if (selected)
+    return (
+      <Suspense fallback={loading}>
+        {selected === "avalon" ? (
+          <Avalon onExit={() => choose(null)} />
+        ) : selected === "world" ? (
+          <WorldApp onExit={() => choose(null)} />
+        ) : (
+          <Isle onExit={() => choose(null)} />
+        )}
+      </Suspense>
+    );
   return (
     <main className="game-hall print-hall">
       <header className="hall-header">
@@ -90,7 +111,12 @@ export default function GameHall() {
       </div>
       <section className="hall-games" aria-label="选择桌游">
         {GAMES.map((game, index) => (
-          <article className={`hall-game ${game.id}`} key={game.id}>
+          <article
+            className={`hall-game ${game.id}`}
+            key={game.id}
+            onPointerEnter={() => prefetch(game.id)}
+            onFocus={() => prefetch(game.id)}
+          >
             <button
               className="hall-art"
               onClick={() => choose(game.id)}
