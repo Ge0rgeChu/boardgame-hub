@@ -171,7 +171,7 @@ export default function GameHall() {
               </span>
             </div>
             <h2>三国杀</h2>
-            <p>隐藏身份，选择武将，与朋友同桌出牌。现开放 13 名经典武将，支持掉线恢复。</p>
+            <p>隐藏身份，选择武将，与朋友同桌出牌。经典 25 将，支持掉线恢复与回应时限。</p>
             <div className="hall-game-bottom">
               <span>标准牌＋EX · 规则速查</span>
               <button
