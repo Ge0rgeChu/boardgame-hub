@@ -1,0 +1,13 @@
+components/ui/
+vendor/
+public/
+docs/
+drizzle/
+outputs/
+dist/
+build/
+.next/
+.vinext/
+.wrangler/
+package-lock.json
+*.md
