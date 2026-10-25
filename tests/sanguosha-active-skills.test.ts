@@ -179,8 +179,7 @@ test("Qixi has no phase quota but rejects red materials and invalid response use
 test("Kurou loses HP without a damage event and may be used repeatedly", () => {
   let g = general(fixture(), "p0", "huanggai");
   const before = g.players[0].hp;
-  for (let i = 0; i < 2; i++)
-    g = act(g, "p0", { type: "skill", skill: "kurou" });
+  for (let i = 0; i < 2; i++) g = act(g, "p0", { type: "skill", skill: "kurou" });
   assert.equal(g.players[0].hp, before - 2);
   assert.equal(g.players[0].hand.length, 4);
   assert.ok(!g.events.some((s) => s.includes("伤害")));
@@ -274,9 +273,7 @@ test("Qingnang rejects equipment, extra cards, full-health and dead targets atom
 test("Jijiu rescues others with red hand or equipment outside Huatuo turn", () => {
   for (const equipment of [false, true]) {
     let g = general(fixture(), "p1", "huatuo");
-    const c = equipment
-      ? equip(g, "p1", "chitu", "offensive")
-      : give(g, "p1", "jink");
+    const c = equipment ? equip(g, "p1", "chitu", "offensive") : give(g, "p1", "jink");
     g = dying(g);
     g = act(g, "p0", { type: "pass" });
     g = act(g, "p1", { type: "convert", skill: "jijiu", card: c });
@@ -310,8 +307,7 @@ test("Jijiu rejects black cards, judging cards and use outside a rescue prompt",
   illegal(g, "p1", { type: "convert", skill: "jijiu", card: red });
   g = dying(g);
   g = act(g, "p0", { type: "pass" });
-  for (const card of [black, judgment])
-    illegal(g, "p1", { type: "convert", skill: "jijiu", card });
+  for (const card of [black, judgment]) illegal(g, "p1", { type: "convert", skill: "jijiu", card });
 });
 test("Jijiu integrates with repeated negative-HP rescue and Kurou continuation", () => {
   let g = general(general(fixture(), "p0", "huanggai"), "p1", "huatuo");
@@ -327,8 +323,7 @@ test("Jijiu integrates with repeated negative-HP rescue and Kurou continuation",
   g = dying(g);
   g.players[0].hp = -1;
   g = act(g, "p0", { type: "pass" });
-  for (const card of cards)
-    g = act(g, "p1", { type: "convert", skill: "jijiu", card });
+  for (const card of cards) g = act(g, "p1", { type: "convert", skill: "jijiu", card });
   assert.equal(g.players[0].hp, 1);
   assert.equal(g.pending, null);
   assertConservation(g);
@@ -340,10 +335,7 @@ test("Jiuyuan grants extra recovery only for another Wu rescuer and lord Sunquan
     g = dying(g);
     g = act(g, "p0", { type: "pass" });
     g = act(g, "p1", { type: "respond", card: peach });
-    assert.equal(
-      g.players[0].hp,
-      ["ganning", "huanggai"].includes(ally) ? 2 : 1,
-    );
+    assert.equal(g.players[0].hp, ["ganning", "huanggai"].includes(ally) ? 2 : 1);
   }
   let g = general(fixture(), "p0", "sunquan");
   const peach = give(g, "p0", "peach");

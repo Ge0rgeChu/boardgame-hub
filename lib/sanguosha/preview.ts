@@ -24,25 +24,18 @@ export const createPreview = (): PreviewState => ({
   log: ["演示开始：你使用无技能练习席，当前体力 3 / 4。"],
 });
 export const expectedCard = (state: PreviewState) =>
-  ({ attack: "slash", respond: "jink", heal: "peach", complete: null })[
-    state.phase
-  ];
+  ({ attack: "slash", respond: "jink", heal: "peach", complete: null })[state.phase];
 export const canConfirm = (state: PreviewState) =>
   Boolean(
     state.selected &&
-      state.selected === expectedCard(state) &&
-      (state.phase !== "attack" || state.target === "neighbor"),
+    state.selected === expectedCard(state) &&
+    (state.phase !== "attack" || state.target === "neighbor"),
   );
-export function previewReducer(
-  state: PreviewState,
-  action: PreviewAction,
-): PreviewState {
+export function previewReducer(state: PreviewState, action: PreviewAction): PreviewState {
   if (action.type === "reset") return createPreview();
-  if (action.type === "cancel")
-    return { ...state, selected: null, target: null };
+  if (action.type === "cancel") return { ...state, selected: null, target: null };
   if (action.type === "card")
-    return state.hand.includes(action.card) &&
-      action.card === expectedCard(state)
+    return state.hand.includes(action.card) && action.card === expectedCard(state)
       ? {
           ...state,
           selected: state.selected === action.card ? null : action.card,
@@ -50,9 +43,7 @@ export function previewReducer(
         }
       : state;
   if (action.type === "target")
-    return state.phase === "attack" &&
-      state.selected === "slash" &&
-      action.target === "neighbor"
+    return state.phase === "attack" && state.selected === "slash" && action.target === "neighbor"
       ? {
           ...state,
           target: state.target === action.target ? null : action.target,
@@ -79,18 +70,12 @@ export function previewReducer(
     return {
       ...next,
       phase: "heal",
-      log: [
-        ...state.log,
-        "你打出闪，抵消这张杀。演示切换到你的出牌阶段：用桃回复体力。",
-      ],
+      log: [...state.log, "你打出闪，抵消这张杀。演示切换到你的出牌阶段：用桃回复体力。"],
     };
   return {
     ...next,
     phase: "complete",
     hp: 4,
-    log: [
-      ...state.log,
-      "你使用桃，回复至 4 / 4。选牌、指定目标与响应操作已完成。",
-    ],
+    log: [...state.log, "你使用桃，回复至 4 / 4。选牌、指定目标与响应操作已完成。"],
   };
 }

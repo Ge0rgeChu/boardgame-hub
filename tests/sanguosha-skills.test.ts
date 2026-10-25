@@ -8,11 +8,7 @@ import {
   type Action,
   type Game,
 } from "../lib/sanguosha/engine";
-import {
-  ENABLED_GENERALS,
-  coreGeneral,
-  type GeneralId,
-} from "../lib/sanguosha/skills";
+import { ENABLED_GENERALS, coreGeneral, type GeneralId } from "../lib/sanguosha/skills";
 import {
   act,
   equip,
@@ -49,10 +45,7 @@ test("core setup enables complete generals, rejects duplicates and unknown gener
     fixed,
   );
   for (const p of g.players) {
-    assert.equal(
-      p.maxHp,
-      coreGeneral(p.general!).hp + (p.role === "lord" ? 1 : 0),
-    );
+    assert.equal(p.maxHp, coreGeneral(p.general!).hp + (p.role === "lord" ? 1 : 0));
     assert.equal(p.sex, p.general ? "male" : "none");
   }
   assert.deepEqual(
@@ -226,9 +219,7 @@ test("Wusheng works for Collateral and rechecks range after spending the weapon"
   let g = withGeneral(fixture(), "p1", "guanyu");
   const bow = equip(g, "p1", "kylin_bow", "weapon"),
     borrow = give(g, "p0", "collateral");
-  g = nullPass(
-    act(g, "p0", { type: "play", card: borrow, targets: ["p1", "p3"] }),
-  );
+  g = nullPass(act(g, "p0", { type: "play", card: borrow, targets: ["p1", "p3"] }));
   illegal(g, "p1", { type: "convert", skill: "wusheng", card: bow });
   const red = give(g, "p1", "peach");
   g = act(g, "p1", { type: "convert", skill: "wusheng", card: red });
@@ -261,11 +252,7 @@ test("Longdan converts hand Jink to Slash and hand Slash to Jink, without free c
 });
 test("Longdan and Wusheng use the existing Duel and AOE response queues", () => {
   for (const skill of ["longdan", "wusheng"] as const) {
-    let g = withGeneral(
-      fixture(),
-      "p1",
-      skill === "longdan" ? "zhaoyun" : "guanyu",
-    );
+    let g = withGeneral(fixture(), "p1", skill === "longdan" ? "zhaoyun" : "guanyu");
     const d = give(g, "p0", "duel"),
       c = give(g, "p1", skill === "longdan" ? "jink" : "peach");
     g = nullPass(act(g, "p0", { type: "play", card: d, targets: ["p1"] }));
@@ -392,13 +379,11 @@ test("Wushuang in Duel applies when Lvbu starts or is targeted, resetting every 
     g = nullPass(act(g, "p0", { type: "play", card: d, targets: ["p1"] }));
     const firstCount = lvbu === "p0" ? 2 : 1;
     assert.equal(project(g, "p0").pending?.remaining, firstCount);
-    for (let i = 0; i < firstCount; i++)
-      g = act(g, "p1", { type: "respond", card: p1[i] });
+    for (let i = 0; i < firstCount; i++) g = act(g, "p1", { type: "respond", card: p1[i] });
     assert.equal(g.pending?.actor, "p0");
     const secondCount = lvbu === "p1" ? 2 : 1;
     assert.equal(project(g, "p0").pending?.remaining, secondCount);
-    for (let i = 0; i < secondCount; i++)
-      g = act(g, "p0", { type: "respond", card: p0[i] });
+    for (let i = 0; i < secondCount; i++) g = act(g, "p0", { type: "respond", card: p0[i] });
     assert.equal(g.pending?.actor, "p1");
     assert.equal(project(g, "p0").pending?.remaining, firstCount);
     g = act(g, "p1", { type: "pass" });
@@ -411,8 +396,7 @@ test("Longdan can supply both Wushuang responses and Wushuang does not affect AO
   const s = give(g, "p0", "slash"),
     parts = [give(g, "p1", "slash"), give(g, "p1", "slash")];
   g = act(g, "p0", { type: "play", card: s, targets: ["p1"] });
-  for (const c of parts)
-    g = act(g, "p1", { type: "convert", skill: "longdan", card: c });
+  for (const c of parts) g = act(g, "p1", { type: "convert", skill: "longdan", card: c });
   assert.equal(g.pending, null);
   assert.equal(g.players[1].hp, 4);
   assert.deepEqual(g.virtual, {});

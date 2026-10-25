@@ -1,10 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {
-  applyAction,
-  assertConservation,
-  project,
-} from "../lib/sanguosha/engine";
+import { applyAction, assertConservation, project } from "../lib/sanguosha/engine";
 import { selection } from "../lib/sanguosha/controls";
 import {
   act,
@@ -62,10 +58,7 @@ test("Ganglie accepts exactly two different hand cards and public selection agre
   const a = give(g, "p0", "slash"),
     b = give(g, "p0", "jink");
   g = invoke(hit(g));
-  assert.equal(
-    selection(project(g, "p0"), "p0", "normal", [a, b], []).valid,
-    true,
-  );
+  assert.equal(selection(project(g, "p0"), "p0", "normal", [a, b], []).valid, true);
   g = act(g, "p0", { type: "discard", cards: [a, b] });
   assert.equal(g.players[0].hp, 5);
   assert(g.discard.includes(a) && g.discard.includes(b));
@@ -81,10 +74,7 @@ test("Ganglie rejects equipment, insufficient costs and unauthorized actors atom
     assert.throws(() => act(g, "p0", { type: "discard", cards }));
   assert.throws(() => act(g, "p2", { type: "pass" }));
   assert.deepEqual(g, before);
-  assert.equal(
-    selection(project(g, "p0"), "p0", "normal", [a, e], []).valid,
-    false,
-  );
+  assert.equal(selection(project(g, "p0"), "p0", "normal", [a, e], []).valid, false);
 });
 test("Dying Xiahou Dun resolves rescue before Ganglie", () => {
   let g = setup();
@@ -155,13 +145,7 @@ test("Ganglie survives serialization and duplicate invoke only judges once", () 
   let g = hit();
   top(g, (c) => c.suit === "club");
   const env = { revision: g.revision, requestId: "ganglie-retry-123" };
-  g = applyAction(
-    JSON.parse(JSON.stringify(g)),
-    "p1",
-    { type: "invoke" },
-    env,
-    () => 0,
-  );
+  g = applyAction(JSON.parse(JSON.stringify(g)), "p1", { type: "invoke" }, env, () => 0);
   assert.deepEqual(
     applyAction(g, "p1", { type: "invoke" }, env, () => 0),
     g,

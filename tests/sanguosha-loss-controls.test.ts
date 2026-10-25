@@ -17,9 +17,11 @@ function couple() {
 
 test("Jieyin selects two different hand cards and one other wounded male even at full HP", () => {
   const g = couple();
-  const first = give(g, "p0", "slash"), second = give(g, "p0", "jink");
+  const first = give(g, "p0", "slash"),
+    second = give(g, "p0", "jink");
   const weapon = equip(g, "p0", "crossbow", "weapon");
-  const controls = (ids: string[], targets: string[]) => selection(project(g, "p0"), "p0", "jieyin", ids, targets);
+  const controls = (ids: string[], targets: string[]) =>
+    selection(project(g, "p0"), "p0", "jieyin", ids, targets);
   assert.equal(g.players[0].hp, g.players[0].maxHp);
   assert.equal(controls([first, second], ["p1"]).valid, true);
   assert.equal(controls([first, second], ["p1"]).materials, false);
@@ -59,7 +61,10 @@ test("Qianxun blocks Snatch and Indulgence hints, including against Qicai", () =
   g.players[0].general = "huangyueying";
   g.players[1].general = "luxun";
   give(g, "p1", "jink");
-  const snatch = give(g, "p0", "snatch"), indulgence = give(g, "p0", "indulgence"), dismantlement = give(g, "p0", "dismantlement"), slash = give(g, "p0", "slash");
+  const snatch = give(g, "p0", "snatch"),
+    indulgence = give(g, "p0", "indulgence"),
+    dismantlement = give(g, "p0", "dismantlement"),
+    slash = give(g, "p0", "slash");
   const controls = (id: string) => selection(project(g, "p0"), "p0", "normal", [id], ["p1"]);
   assert.equal(controls(snatch).valid, false);
   assert.equal(controls(snatch).targetAllowed("p1"), false);

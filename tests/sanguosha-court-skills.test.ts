@@ -8,15 +8,7 @@ import {
   type Game,
 } from "../lib/sanguosha/engine";
 import { ENABLED_GENERALS } from "../lib/sanguosha/skills";
-import {
-  act,
-  equip,
-  fixture,
-  give,
-  nullPass,
-  rescuePass,
-  seats,
-} from "./sanguosha-fixtures";
+import { act, equip, fixture, give, nullPass, rescuePass, seats } from "./sanguosha-fixtures";
 const me = (g: Game, id = "p0") => g.players.find((p) => p.id === id)!;
 function yueying() {
   const g = fixture();
@@ -159,9 +151,7 @@ test("Qicai ignores Snatch distance, including horses, but not Slash range", () 
   assert.equal(g.pending?.kind, "choose");
   const other = yueying(),
     slash = give(other, "p0", "slash");
-  assert.throws(() =>
-    act(other, "p0", { type: "play", card: slash, targets: ["p2"] }),
-  );
+  assert.throws(() => act(other, "p0", { type: "play", card: slash, targets: ["p2"] }));
 });
 test("fixed female metadata triggers Double Sword against Huang Yueying", () => {
   let g = yueying();
@@ -171,10 +161,7 @@ test("fixed female metadata triggers Double Sword against Huang Yueying", () => 
   const id = give(g, "p1", "slash");
   g = act(g, "p1", { type: "play", card: id, targets: ["p0"] });
   assert.equal(g.pending?.kind, "weapon");
-  assert.equal(
-    g.pending?.kind === "weapon" && g.pending.weapon,
-    "double_sword",
-  );
+  assert.equal(g.pending?.kind === "weapon" && g.pending.weapon, "double_sword");
 });
 test("Yingzi can draw three or be declined for the normal two", () => {
   for (const invoke of [true, false]) {
@@ -228,9 +215,7 @@ test("mismatching Fanjian deals damage once and never receives Luoyi bonus", () 
   assert(me(g, "p1").hand.includes(id));
   assert(g.skillUses.includes("fanjian"));
   give(g, "p0", "jink");
-  assert.throws(() =>
-    act(g, "p0", { type: "skill", skill: "fanjian", target: "p2" }),
-  );
+  assert.throws(() => act(g, "p0", { type: "skill", skill: "fanjian", target: "p2" }));
 });
 test("Fanjian revealed Peach cannot save the target before acquisition", () => {
   let g = zhouyu();
@@ -341,9 +326,7 @@ test("Fanjian once-per-turn allowance resets at Zhou Yu's next begin", () => {
   assert.equal(g.pending?.kind, "drawSkill");
   g = act(g, "p0", { type: "pass" });
   assert.deepEqual(g.skillUses, []);
-  assert.doesNotThrow(() =>
-    act(g, "p0", { type: "skill", skill: "fanjian", target: "p1" }),
-  );
+  assert.doesNotThrow(() => act(g, "p0", { type: "skill", skill: "fanjian", target: "p1" }));
 });
 
 test("Jizhi cannot reshuffle and draw its still-resolving Nullification", () => {

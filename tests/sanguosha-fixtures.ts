@@ -1,11 +1,6 @@
 import assert from "node:assert/strict";
 import { type PlayingCard } from "../lib/sanguosha/deck";
-import {
-  createGame,
-  applyAction,
-  type Game,
-  type Action,
-} from "../lib/sanguosha/engine";
+import { createGame, applyAction, type Game, type Action } from "../lib/sanguosha/engine";
 let serial = 0;
 export const seats = Array.from({ length: 5 }, (_, i) => ({
   id: `p${i}`,
@@ -39,9 +34,7 @@ export function give(
   name: string,
   filter: (c: PlayingCard) => boolean = () => true,
 ) {
-  const id = g.deck.find(
-    (id) => g.cards[id].name === name && filter(g.cards[id]),
-  );
+  const id = g.deck.find((id) => g.cards[id].name === name && filter(g.cards[id]));
   assert.ok(id, `missing ${name}`);
   g.deck.splice(g.deck.indexOf(id), 1);
   g.players.find((p) => p.id === who)!.hand.push(id);

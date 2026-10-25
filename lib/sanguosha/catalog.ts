@@ -35,16 +35,14 @@ const roster: [string, string, Faction, number, string][] = [
   ["lvbu", "吕布", "群", 4, "无双"],
   ["diaochan", "貂蝉", "群", 3, "离间 闭月"],
 ];
-export const GENERALS: General[] = roster.map(
-  ([id, name, faction, hp, skills], i) => ({
-    id,
-    name,
-    faction,
-    hp,
-    skills: skills.split(" "),
-    art: `/sanguosha/generals/${100101 + i * 100}.png`,
-  }),
-);
+export const GENERALS: General[] = roster.map(([id, name, faction, hp, skills], i) => ({
+  id,
+  name,
+  faction,
+  hp,
+  skills: skills.split(" "),
+  art: `/sanguosha/generals/${100101 + i * 100}.png`,
+}));
 export type CardKind = "基本牌" | "锦囊牌" | "装备牌";
 export interface CardDefinition {
   id: string;
@@ -64,22 +62,8 @@ const cards: [string, string, CardKind, number, number, string, boolean?][] = [
     4,
     "出牌阶段，对攻击范围内的一名其他角色使用；对方须出闪，否则受到 1 点伤害。通常每个出牌阶段限用一张。",
   ],
-  [
-    "jink",
-    "闪",
-    "基本牌",
-    2,
-    5,
-    "响应杀使用，抵消这张杀对你的效果。不能在出牌阶段随意打出。",
-  ],
-  [
-    "peach",
-    "桃",
-    "基本牌",
-    7,
-    6,
-    "出牌阶段为受伤的自己回复 1 点体力；濒死结算时也可用于救援。",
-  ],
+  ["jink", "闪", "基本牌", 2, 5, "响应杀使用，抵消这张杀对你的效果。不能在出牌阶段随意打出。"],
+  ["peach", "桃", "基本牌", 7, 6, "出牌阶段为受伤的自己回复 1 点体力；濒死结算时也可用于救援。"],
   [
     "duel",
     "决斗",
@@ -105,30 +89,9 @@ const cards: [string, string, CardKind, number, number, string, boolean?][] = [
     "获得距离 1 以内的一名其他角色手牌、装备区或判定区里的一张牌。",
   ],
   ["ex_nihilo", "无中生有", "锦囊牌", 12, 4, "你摸两张牌。"],
-  [
-    "savage_assault",
-    "南蛮入侵",
-    "锦囊牌",
-    0,
-    4,
-    "其他角色依次响应一张杀，否则受到 1 点伤害。",
-  ],
-  [
-    "archery_attack",
-    "万箭齐发",
-    "锦囊牌",
-    8,
-    4,
-    "其他角色依次响应一张闪，否则受到 1 点伤害。",
-  ],
-  [
-    "god_salvation",
-    "桃园结义",
-    "锦囊牌",
-    7,
-    9,
-    "所有受伤角色按顺序各回复 1 点体力。",
-  ],
+  ["savage_assault", "南蛮入侵", "锦囊牌", 0, 4, "其他角色依次响应一张杀，否则受到 1 点伤害。"],
+  ["archery_attack", "万箭齐发", "锦囊牌", 8, 4, "其他角色依次响应一张闪，否则受到 1 点伤害。"],
+  ["god_salvation", "桃园结义", "锦囊牌", 7, 9, "所有受伤角色按顺序各回复 1 点体力。"],
   [
     "amazing_grace",
     "五谷丰登",
@@ -169,14 +132,7 @@ const cards: [string, string, CardKind, number, number, string, boolean?][] = [
     6,
     "置入自己判定区；判定黑桃 2–9 时受到 3 点雷电伤害，否则传给下一位合法角色。",
   ],
-  [
-    "crossbow",
-    "诸葛连弩",
-    "装备牌",
-    6,
-    9,
-    "武器 · 范围 1。你的出牌阶段使用杀没有次数限制。",
-  ],
+  ["crossbow", "诸葛连弩", "装备牌", 6, 9, "武器 · 范围 1。你的出牌阶段使用杀没有次数限制。"],
   [
     "double_sword",
     "雌雄双股剑",
@@ -185,14 +141,7 @@ const cards: [string, string, CardKind, number, number, string, boolean?][] = [
     5,
     "武器 · 范围 2。对异性角色使用杀时，可令其选择弃一张手牌或让你摸一张牌。",
   ],
-  [
-    "qinggang_sword",
-    "青釭剑",
-    "装备牌",
-    1,
-    4,
-    "武器 · 范围 2。使用杀时忽略目标的防具。",
-  ],
+  ["qinggang_sword", "青釭剑", "装备牌", 1, 4, "武器 · 范围 2。使用杀时忽略目标的防具。"],
   [
     "blade",
     "青龙偃月刀",
@@ -201,14 +150,7 @@ const cards: [string, string, CardKind, number, number, string, boolean?][] = [
     0,
     "武器 · 范围 3。杀被闪抵消后，可以继续对同一目标使用杀。",
   ],
-  [
-    "spear",
-    "丈八蛇矛",
-    "装备牌",
-    14,
-    1,
-    "武器 · 范围 3。可以将两张手牌当作一张杀使用或打出。",
-  ],
+  ["spear", "丈八蛇矛", "装备牌", 14, 1, "武器 · 范围 3。可以将两张手牌当作一张杀使用或打出。"],
   [
     "axe",
     "贯石斧",
@@ -241,47 +183,12 @@ const cards: [string, string, CardKind, number, number, string, boolean?][] = [
     6,
     "防具。需要闪时可判定；红色则视为打出一张闪，否则仍可从手牌出闪。",
   ],
-  [
-    "chitu",
-    "赤兔",
-    "装备牌",
-    14,
-    5,
-    "进攻坐骑 · 计算你到其他角色的距离时减 1。",
-  ],
-  [
-    "dayuan",
-    "大宛",
-    "装备牌",
-    9,
-    8,
-    "进攻坐骑 · 计算你到其他角色的距离时减 1。",
-  ],
-  [
-    "zixing",
-    "紫骍",
-    "装备牌",
-    9,
-    2,
-    "进攻坐骑 · 计算你到其他角色的距离时减 1。",
-  ],
+  ["chitu", "赤兔", "装备牌", 14, 5, "进攻坐骑 · 计算你到其他角色的距离时减 1。"],
+  ["dayuan", "大宛", "装备牌", 9, 8, "进攻坐骑 · 计算你到其他角色的距离时减 1。"],
+  ["zixing", "紫骍", "装备牌", 9, 2, "进攻坐骑 · 计算你到其他角色的距离时减 1。"],
   ["dilu", "的卢", "装备牌", 9, 7, "防御坐骑 · 计算其他角色到你的距离时加 1。"],
-  [
-    "jueying",
-    "绝影",
-    "装备牌",
-    9,
-    0,
-    "防御坐骑 · 计算其他角色到你的距离时加 1。",
-  ],
-  [
-    "zhuahuangfeidian",
-    "爪黄飞电",
-    "装备牌",
-    6,
-    7,
-    "防御坐骑 · 计算其他角色到你的距离时加 1。",
-  ],
+  ["jueying", "绝影", "装备牌", 9, 0, "防御坐骑 · 计算其他角色到你的距离时加 1。"],
+  ["zhuahuangfeidian", "爪黄飞电", "装备牌", 6, 7, "防御坐骑 · 计算其他角色到你的距离时加 1。"],
   [
     "ice_sword",
     "寒冰剑",
@@ -291,15 +198,7 @@ const cards: [string, string, CardKind, number, number, string, boolean?][] = [
     "EX 武器 · 范围 2。杀造成伤害时，可改为依次弃置目标的两张牌。",
     true,
   ],
-  [
-    "renwang_shield",
-    "仁王盾",
-    "装备牌",
-    1,
-    8,
-    "EX 防具。黑色杀对你无效。",
-    true,
-  ],
+  ["renwang_shield", "仁王盾", "装备牌", 1, 8, "EX 防具。黑色杀对你无效。", true],
 ];
 export const CARDS: CardDefinition[] = cards.map(
   ([id, name, kind, column, row, summary, ex = false]) => ({

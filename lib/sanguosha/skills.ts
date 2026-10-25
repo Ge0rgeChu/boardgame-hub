@@ -84,8 +84,7 @@ export const GENERAL_SEX: Record<GeneralId, "male" | "female"> = {
   caocao: "male",
 };
 export function coreGeneral(id: string) {
-  if (!(ENABLED_GENERALS as readonly string[]).includes(id))
-    throw new Error("该武将技能尚未接入");
+  if (!(ENABLED_GENERALS as readonly string[]).includes(id)) throw new Error("该武将技能尚未接入");
   return GENERALS.find((g) => g.id === id)!;
 }
 export function hasSkill(
@@ -93,7 +92,6 @@ export function hasSkill(
   skill: (typeof GENERAL_SKILLS)[GeneralId][number],
 ) {
   return (
-    player.general !== null &&
-    (GENERAL_SKILLS[player.general] as readonly string[]).includes(skill)
+    player.general !== null && (GENERAL_SKILLS[player.general] as readonly string[]).includes(skill)
   );
 }

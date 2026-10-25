@@ -1,11 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import {
-  applyAction,
-  assertConservation,
-  createGame,
-  project,
-} from "../lib/sanguosha/engine";
+import { applyAction, assertConservation, createGame, project } from "../lib/sanguosha/engine";
 import {
   fixture,
   give,
@@ -67,15 +62,8 @@ test("Double Sword target may discard one hand card or let attacker draw; equipm
     g = act(g, "p0", { type: "invoke" });
     assert.equal(g.pending?.kind, "doubleSword");
     assert.throws(() => act(g, "p0", { type: "pass" }), /响应者/);
-    assert.throws(
-      () => act(g, "p1", { type: "discard", cards: [armor] }),
-      /费用/,
-    );
-    g = act(
-      g,
-      "p1",
-      discard ? { type: "discard", cards: [h] } : { type: "pass" },
-    );
+    assert.throws(() => act(g, "p1", { type: "discard", cards: [armor] }), /费用/);
+    g = act(g, "p1", discard ? { type: "discard", cards: [h] } : { type: "pass" });
     assert.equal(g.players[0].hand.length, discard ? 0 : 1);
     assert.equal(g.pending?.kind, "respond");
     assert.equal(g.pending?.actor, "p1");
@@ -115,10 +103,7 @@ test("Blade follows a dodged Slash against the same target without spending the 
   g = act(g, "p1", { type: "respond", card: j });
   assert.equal(g.pending?.kind, "weapon");
   assert.equal(g.pending?.actor, "p0");
-  assert.throws(
-    () => act(g, "p0", { type: "respond", card: follow, targets: ["p2"] }),
-    /增加/,
-  );
+  assert.throws(() => act(g, "p0", { type: "respond", card: follow, targets: ["p2"] }), /增加/);
   g = act(g, "p0", { type: "respond", card: follow });
   assert.equal(g.slashUsed, 1);
   assert.equal(g.pending?.actor, "p1");
@@ -183,15 +168,9 @@ test("Axe pays exactly two other hand/equipment cards then damages once, includi
   g = act(g, "p0", { type: "play", card: s, targets: ["p1"] });
   g = act(g, "p1", { type: "respond", card: j });
   const old = structuredClone(g);
-  assert.throws(
-    () => act(g, "p0", { type: "discard", cards: [axe, cost] }),
-    /费用/,
-  );
+  assert.throws(() => act(g, "p0", { type: "discard", cards: [axe, cost] }), /费用/);
   assert.deepEqual(g, old);
-  assert.throws(
-    () => act(g, "p0", { type: "discard", cards: [cost, cost] }),
-    /费用/,
-  );
+  assert.throws(() => act(g, "p0", { type: "discard", cards: [cost, cost] }), /费用/);
   g = act(g, "p0", { type: "discard", cards: [armor, cost] });
   assert.equal(g.players[1].hp, 0);
   assert.equal(g.pending?.kind, "rescue");
@@ -226,12 +205,7 @@ test("Spear two-card Slash preserves red/black/colorless properties and consumes
     equip(g, "p0", "spear", "weapon");
     equip(g, "p1", "renwang_shield", "armor");
     const parts = suits.map((suit) =>
-      give(
-        g,
-        "p0",
-        suit === "diamond" ? "jink" : "slash",
-        (c) => c.suit === suit,
-      ),
+      give(g, "p0", suit === "diamond" ? "jink" : "slash", (c) => c.suit === suit),
     );
     g = act(g, "p0", { type: "spear", cards: parts, targets: ["p1"] });
     if (!blocked) {
@@ -259,20 +233,14 @@ test("Spear rejects duplicate, foreign, equipment or unavailable response costs 
     [a, b],
     [a, spear],
   ])
-    assert.throws(
-      () => act(g, "p0", { type: "spear", cards, targets: ["p1"] }),
-      /两张/,
-    );
+    assert.throws(() => act(g, "p0", { type: "spear", cards, targets: ["p1"] }), /两张/);
   assert.deepEqual(g, old);
   const second = give(g, "p0", "jink"),
     attack = give(g, "p1", "slash");
   g.turn = "p1";
   g = act(g, "p1", { type: "play", card: attack, targets: ["p0"] });
   const waiting = structuredClone(g);
-  assert.throws(
-    () => act(g, "p0", { type: "spear", cards: [a, second] }),
-    /当前不能/,
-  );
+  assert.throws(() => act(g, "p0", { type: "spear", cards: [a, second] }), /当前不能/);
   assert.deepEqual(g, waiting);
 });
 test("Spear can answer a Duel or Savage Assault without using the out-of-turn Slash quota", () => {
@@ -335,10 +303,7 @@ test("Halberd last-hand Slash supports at most three legal targets, in action or
   equip(extra, "p0", "halberd", "weapon");
   const c = give(extra, "p0", "slash");
   give(extra, "p0", "peach");
-  assert.throws(
-    () => act(extra, "p0", { type: "play", card: c, targets: ["p1", "p2"] }),
-    /数量/,
-  );
+  assert.throws(() => act(extra, "p0", { type: "play", card: c, targets: ["p1", "p2"] }), /数量/);
 });
 test("Halberd extra targets also work for Collateral, with forced target retained", () => {
   let g = fixture();
@@ -347,10 +312,7 @@ test("Halberd extra targets also work for Collateral, with forced target retaine
     s = give(g, "p1", "slash");
   g = act(g, "p0", { type: "play", card: c, targets: ["p1", "p2"] });
   g = nullPass(g);
-  assert.throws(
-    () => act(g, "p1", { type: "respond", card: s, targets: ["p2"] }),
-    /附加目标/,
-  );
+  assert.throws(() => act(g, "p1", { type: "respond", card: s, targets: ["p2"] }), /附加目标/);
   g = act(g, "p1", { type: "respond", card: s, targets: ["p3", "p4"] });
   for (const target of ["p2", "p3", "p4"]) {
     assert.equal(g.pending?.actor, target);
@@ -371,10 +333,7 @@ test("Kylin Bow removes exactly one chosen horse before damage, and rejects armo
   g = act(g, "p1", { type: "pass" });
   assert.equal(g.players[1].hp, 1);
   assert.equal(g.pending?.kind, "weapon");
-  assert.throws(
-    () => act(g, "p0", { type: "choose", zone: "equipment", card: armor }),
-    /坐骑/,
-  );
+  assert.throws(() => act(g, "p0", { type: "choose", zone: "equipment", card: armor }), /坐骑/);
   g = act(g, "p0", { type: "choose", zone: "equipment", card: horse });
   assert.equal(g.players[1].equipment.defensive, undefined);
   assert.equal(g.players[1].equipment.offensive, other);
@@ -414,14 +373,8 @@ test("Ice Sword prevents damage and strips two hand/equipment cards sequentially
   g = act(g, "p1", { type: "pass" });
   g = act(g, "p0", { type: "invoke" });
   assert.equal(g.pending?.kind, "iceDiscard");
-  assert.throws(
-    () => act(g, "p0", { type: "choose", zone: "judging", card: judge }),
-    /判定区/,
-  );
-  assert.throws(
-    () => act(g, "p0", { type: "choose", zone: "hand", card: hidden }),
-    /随机/,
-  );
+  assert.throws(() => act(g, "p0", { type: "choose", zone: "judging", card: judge }), /判定区/);
+  assert.throws(() => act(g, "p0", { type: "choose", zone: "hand", card: hidden }), /随机/);
   g = act(g, "p0", { type: "choose", zone: "hand" });
   assert.equal(g.pending?.kind, "iceDiscard");
   assert.throws(() => act(g, "p0", { type: "pass" }), /不能跳过/);
@@ -459,17 +412,8 @@ test("weapon costs respect request idempotency and unsupported saved core versio
   g = act(g, "p0", { type: "play", card: s, targets: ["p1"] });
   g = act(g, "p1", { type: "respond", card: j });
   const env = { revision: g.revision, requestId: "weapon-cost-repeat" };
-  const next = applyAction(
-    g,
-    "p0",
-    { type: "discard", cards: [a, b] },
-    env,
-    fixed,
-  );
-  assert.equal(
-    applyAction(next, "p0", { type: "discard", cards: [a, b] }, env, fixed),
-    next,
-  );
+  const next = applyAction(g, "p0", { type: "discard", cards: [a, b] }, env, fixed);
+  assert.equal(applyAction(next, "p0", { type: "discard", cards: [a, b] }, env, fixed), next);
   assert.equal(next.players[1].hp, 3);
   const old = { ...g, ruleset: "classic-standard-core-v1" };
   assert.throws(
@@ -484,10 +428,9 @@ test("weapon costs respect request idempotency and unsupported saved core versio
   );
   assert.throws(
     () =>
-      createGame([
-        ...seats.slice(1),
-        { id: "p0", name: "bad", sex: "wrong" },
-      ] as Parameters<typeof createGame>[0]),
+      createGame([...seats.slice(1), { id: "p0", name: "bad", sex: "wrong" }] as Parameters<
+        typeof createGame
+      >[0]),
     /无效/,
   );
 });

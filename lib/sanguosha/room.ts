@@ -1,14 +1,7 @@
 import { uniformIndex } from "../random";
 import { shuffled, rolesFor, type Role, type RandomIndex } from "./deck";
 import { ENABLED_GENERALS, type GeneralId } from "./skills";
-import {
-  createGame,
-  applyAction,
-  project,
-  type Game,
-  type Action,
-  type Envelope,
-} from "./engine";
+import { createGame, applyAction, project, type Game, type Action, type Envelope } from "./engine";
 
 export interface Seat {
   id: string;
@@ -44,9 +37,7 @@ function check(ok: unknown, message: string): asserts ok {
 }
 export function newSeat(key: string, name: string): Seat {
   check(
-    typeof name === "string" &&
-      name.trim().length > 0 &&
-      name.trim().length <= 16,
+    typeof name === "string" && name.trim().length > 0 && name.trim().length <= 16,
     "昵称请输入 1–16 个字。",
   );
   return {
@@ -77,10 +68,7 @@ export function joinRoom(room: Room, seat: Seat): Room {
   if (room.players.some((p) => p.key === seat.key)) return room;
   check(room.phase === "lobby", "对局已经开始，仅原玩家可恢复座位。");
   check(room.players.length < 5, "房间已满。");
-  check(
-    !room.players.some((p) => p.name === seat.name),
-    "房间中已有这个昵称。",
-  );
+  check(!room.players.some((p) => p.name === seat.name), "房间中已有这个昵称。");
   const next = structuredClone(room);
   next.players.push(seat);
   if (next.players.length === 1) next.host = seat.id;
@@ -95,19 +83,12 @@ export function applyRoom(
   envelope: Envelope,
   random: RandomIndex = uniformIndex,
 ): Room {
-  check(
-    envelope && /^[a-zA-Z0-9_-]{10,80}$/.test(envelope.requestId),
-    "请求编号无效。",
-  );
+  check(envelope && /^[a-zA-Z0-9_-]{10,80}$/.test(envelope.requestId), "请求编号无效。");
   const seat = room.players.find((p) => p.id === actor);
   check(seat, "请先加入房间。");
-  if (
-    room.receipts.some((r) => r.actor === actor && r.id === envelope.requestId)
-  )
-    return room;
+  if (room.receipts.some((r) => r.actor === actor && r.id === envelope.requestId)) return room;
   check(
-    Number.isSafeInteger(envelope.revision) &&
-      envelope.revision === room.revision,
+    Number.isSafeInteger(envelope.revision) && envelope.revision === room.revision,
     "房间状态已更新，请重试。",
   );
   check(action && typeof action === "object", "动作格式无效。");
@@ -115,17 +96,12 @@ export function applyRoom(
     p = next.players.find((p) => p.id === actor)!;
   switch (action.type) {
     case "ready":
-      check(
-        next.phase === "lobby" && typeof action.ready === "boolean",
-        "现在不能准备。",
-      );
+      check(next.phase === "lobby" && typeof action.ready === "boolean", "现在不能准备。");
       p.ready = action.ready;
       break;
     case "settings":
       check(
-        next.phase === "lobby" &&
-          actor === next.host &&
-          typeof action.includeEx === "boolean",
+        next.phase === "lobby" && actor === next.host && typeof action.includeEx === "boolean",
         "只有等待中的房主可以设置。",
       );
       next.includeEx = action.includeEx;
@@ -138,14 +114,8 @@ export function applyRoom(
       next.players.forEach((s) => (s.ready = false));
       break;
     case "start": {
-      check(
-        next.phase === "lobby" && actor === next.host,
-        "只有房主可以开始。",
-      );
-      check(
-        next.players.length === 5 && next.players.every((s) => s.ready),
-        "需要五人全部准备。",
-      );
+      check(next.phase === "lobby" && actor === next.host, "只有房主可以开始。");
+      check(next.players.length === 5 && next.players.every((s) => s.ready), "需要五人全部准备。");
       next.players = shuffled(next.players, random);
       const roles = shuffled(rolesFor(5), random);
       next.players.forEach((s, i) => {
@@ -167,9 +137,7 @@ export function applyRoom(
     }
     case "select": {
       check(
-        next.phase === "selecting" &&
-          !p.general &&
-          p.offers.includes(action.general),
+        next.phase === "selecting" && !p.general && p.offers.includes(action.general),
         "请选择自己的候选武将。",
       );
       p.general = action.general;
@@ -212,10 +180,7 @@ export function applyRoom(
       if (next.game.status === "finished") next.phase = "finished";
       break;
     case "rematch":
-      check(
-        next.phase === "finished" && actor === next.host,
-        "仅房主可在结束后重开。",
-      );
+      check(next.phase === "finished" && actor === next.host, "仅房主可在结束后重开。");
       next.phase = "lobby";
       next.game = null;
       next.players.forEach((s) => {
@@ -229,9 +194,7 @@ export function applyRoom(
       throw new Error("未知操作。");
   }
   next.revision++;
-  next.receipts = [...next.receipts, { actor, id: envelope.requestId }].slice(
-    -256,
-  );
+  next.receipts = [...next.receipts, { actor, id: envelope.requestId }].slice(-256);
   return next;
 }
 export function projectRoom(room: Room, viewer: string) {
@@ -250,12 +213,8 @@ export function projectRoom(room: Room, viewer: string) {
       name: p.name,
       ready: p.ready,
       selected: !!p.general,
-      role:
-        p.id === viewer || p.role === "lord" || room.phase === "finished"
-          ? p.role
-          : null,
-      general:
-        p.id === viewer || p.role === "lord" || room.game ? p.general : null,
+      role: p.id === viewer || p.role === "lord" || room.phase === "finished" ? p.role : null,
+      general: p.id === viewer || p.role === "lord" || room.game ? p.general : null,
     })),
     offers: me.offers,
     game: room.game ? project(room.game, viewer) : null,

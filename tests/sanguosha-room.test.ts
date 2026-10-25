@@ -15,13 +15,7 @@ import { fixture, give, equip } from "./sanguosha-fixtures";
 const fixed = (n: number) => n - 1;
 let serial = 0;
 function act(r: Room, id: string, a: RoomAction) {
-  return applyRoom(
-    r,
-    id,
-    a,
-    { revision: r.revision, requestId: `room-test-${++serial}` },
-    fixed,
-  );
+  return applyRoom(r, id, a, { revision: r.revision, requestId: `room-test-${++serial}` }, fixed);
 }
 function full() {
   let r = createRoom("SABCDEFGH", newSeat("key0", "玩家0"));
@@ -46,10 +40,7 @@ test("room capacity, duplicate names, readiness and settings are authoritative",
   assert.throws(() => joinRoom(r, newSeat("six", "第六位")), /已满/);
   assert.throws(() => act(r, r.host, { type: "start" }), /全部准备/);
   for (const p of r.players) r = act(r, p.id, { type: "ready", ready: true });
-  assert.throws(
-    () => act(r, r.players[1].id, { type: "settings", includeEx: false }),
-    /房主/,
-  );
+  assert.throws(() => act(r, r.players[1].id, { type: "settings", includeEx: false }), /房主/);
   r = act(r, r.host, { type: "settings", includeEx: false });
   assert.ok(r.players.every((p) => !p.ready));
   assert.throws(() => newSeat("x", null as unknown as string), /昵称/);
@@ -64,11 +55,7 @@ test("lobby departure transfers host and join invalidates readiness", () => {
   r = joinRoom(r, newSeat("six", "新人"));
   assert.ok(r.players.every((p) => !p.ready));
   assert.throws(
-    () =>
-      joinRoom(
-        createRoom("SABCDEFGH", newSeat("a", "同名")),
-        newSeat("b", "同名"),
-      ),
+    () => joinRoom(createRoom("SABCDEFGH", newSeat("a", "同名")), newSeat("b", "同名")),
     /昵称/,
   );
 });
@@ -77,13 +64,14 @@ test("only the lord selects first; candidates are private, disjoint and supporte
   const lord = r.players.find((p) => p.role === "lord")!,
     other = r.players.find((p) => p.id !== lord.id)!;
   assert.equal(lord.offers.length, 5);
-  assert.ok(["caocao", "liubei", "sunquan"].every(id => lord.offers.includes(id as typeof lord.offers[number])));
+  assert.ok(
+    ["caocao", "liubei", "sunquan"].every((id) =>
+      lord.offers.includes(id as (typeof lord.offers)[number]),
+    ),
+  );
   assert.ok(lord.offers.includes("sunquan"));
   assert.equal(projectRoom(r, other.id).offers.length, 0);
-  assert.throws(
-    () => act(r, other.id, { type: "select", general: lord.offers[0] }),
-    /候选/,
-  );
+  assert.throws(() => act(r, other.id, { type: "select", general: lord.offers[0] }), /候选/);
   r = act(r, lord.id, { type: "select", general: "sunquan" });
   const offers = r.players.flatMap((p) => p.offers);
   assert.equal(offers.length, 12);
@@ -92,14 +80,8 @@ test("only the lord selects first; candidates are private, disjoint and supporte
   const p = r.players.find((p) => p.id === other.id)!;
   const chosen = p.offers[0];
   r = act(r, p.id, { type: "select", general: chosen });
-  assert.equal(
-    projectRoom(r, lord.id).players.find((s) => s.id === p.id)!.general,
-    null,
-  );
-  assert.equal(
-    projectRoom(r, p.id).players.find((s) => s.id === p.id)!.general,
-    chosen,
-  );
+  assert.equal(projectRoom(r, lord.id).players.find((s) => s.id === p.id)!.general, null);
+  assert.equal(projectRoom(r, p.id).players.find((s) => s.id === p.id)!.general, chosen);
 });
 test("dealt seating and private roles survive final selection and serialization", () => {
   let r = active();
@@ -124,10 +106,7 @@ test("room revision rejects stale writes and retries never replay a transition",
   const r = full(),
     env = { revision: r.revision, requestId: "duplicate-ready-123" };
   const next = applyRoom(r, r.host, { type: "ready", ready: true }, env);
-  assert.equal(
-    applyRoom(next, r.host, { type: "ready", ready: true }, env),
-    next,
-  );
+  assert.equal(applyRoom(next, r.host, { type: "ready", ready: true }, env), next);
   assert.throws(
     () =>
       applyRoom(
@@ -145,9 +124,7 @@ test("active room prevents departure, foreign actions and leaked mutable project
     actor = r.game!.pending?.actor ?? r.game!.turn,
     other = r.players.find((p) => p.id !== actor)!;
   assert.throws(() => act(r, actor, { type: "leave" }), /保留座位/);
-  assert.throws(() =>
-    act(r, other.id, { type: "game", action: { type: "end" } }),
-  );
+  assert.throws(() => act(r, other.id, { type: "game", action: { type: "end" } }));
   assert.throws(() => projectRoom(r, "outsider"));
   const view = projectRoom(r, actor);
   view.game!.players[0].name = "changed";
@@ -167,18 +144,13 @@ test("only finished host can rematch, resetting identities and general candidate
   r.phase = "finished";
   r.game!.status = "finished";
   assert.throws(
-    () =>
-      act(r, r.players.find((p) => p.id !== r.host)!.id, { type: "rematch" }),
+    () => act(r, r.players.find((p) => p.id !== r.host)!.id, { type: "rematch" }),
     /房主/,
   );
   r = act(r, r.host, { type: "rematch" });
   assert.equal(r.game, null);
   assert.equal(r.phase, "lobby");
-  assert.ok(
-    r.players.every(
-      (p) => !p.ready && !p.role && !p.general && !p.offers.length,
-    ),
-  );
+  assert.ok(r.players.every((p) => !p.ready && !p.role && !p.general && !p.offers.length));
 });
 test("discard controls allow Slash cards without asking for a target", () => {
   const g = fixture();
@@ -200,24 +172,18 @@ test("target hints recompute range after equipment conversion and allow self hea
   equip(g, p.id, "kylin_bow", "weapon");
   const id = p.equipment.weapon!;
   const other = g.players[(g.players.indexOf(p) + 2) % 5].id;
-  assert.equal(
-    selection(project(g, p.id), p.id, "wusheng", [id], []).targetAllowed(other),
-    false,
-  );
+  assert.equal(selection(project(g, p.id), p.id, "wusheng", [id], []).targetAllowed(other), false);
   p.hp--;
-  assert.equal(
-    selection(project(g, p.id), p.id, "qingnang", [], []).targetAllowed(p.id),
-    true,
-  );
+  assert.equal(selection(project(g, p.id), p.id, "qingnang", [], []).targetAllowed(p.id), true);
 });
 
 test("saved two-candidate selections remain valid after classic pool expansion", () => {
   let r = selecting();
-  const lord = r.players.find(p => p.role === "lord")!;
+  const lord = r.players.find((p) => p.role === "lord")!;
   r = act(r, lord.id, { type: "select", general: "sunquan" });
-  for (const p of r.players.filter(p => p.role !== "lord")) p.offers = p.offers.slice(0, 2);
+  for (const p of r.players.filter((p) => p.role !== "lord")) p.offers = p.offers.slice(0, 2);
   r = JSON.parse(JSON.stringify(r));
-  for (const p of r.players.filter(p => p.role !== "lord")) {
+  for (const p of r.players.filter((p) => p.role !== "lord")) {
     assert.equal(projectRoom(r, p.id).offers.length, 2);
     r = act(r, p.id, { type: "select", general: p.offers[0] });
   }

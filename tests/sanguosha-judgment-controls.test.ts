@@ -10,8 +10,14 @@ function judgmentPrompt(kind: "guicai" | "tiandu") {
   const id = g.deck.shift()!;
   g.processing.push(id);
   g.pending = {
-    kind, actor: "p0", judgment: {
-      who: "p1", card: id, reason: "luoshen", retrials: ["p0"], index: 0,
+    kind,
+    actor: "p0",
+    judgment: {
+      who: "p1",
+      card: id,
+      reason: "luoshen",
+      retrials: ["p0"],
+      index: 0,
       continuation: { kind: "luoshen", actor: "p1" },
     },
   };
@@ -35,12 +41,21 @@ test("Guicai accepts any one own hand card but not equipment or another player's
 test("Qingguo enables only black hand cards for Jink responses", () => {
   const g = fixture();
   g.players[0].general = "zhenji";
-  const black = give(g, "p0", "slash", c => ["spade", "club"].includes(c.suit));
-  const red = give(g, "p0", "slash", c => ["heart", "diamond"].includes(c.suit));
+  const black = give(g, "p0", "slash", (c) => ["spade", "club"].includes(c.suit));
+  const red = give(g, "p0", "slash", (c) => ["heart", "diamond"].includes(c.suit));
   const weapon = equip(g, "p0", "crossbow", "weapon");
   const attack = give(g, "p1", "slash");
-  g.pending = { kind: "respond", actor: "p0", source: "p1", card: attack,
-    need: "jink", duel: false, ignoreArmor: false, armorAttempted: false, remaining: 1 };
+  g.pending = {
+    kind: "respond",
+    actor: "p0",
+    source: "p1",
+    card: attack,
+    need: "jink",
+    duel: false,
+    ignoreArmor: false,
+    armorAttempted: false,
+    remaining: 1,
+  };
   const usable = (id: string) => selection(project(g, "p0"), "p0", "qingguo", [id], []).valid;
   assert.equal(usable(black), true);
   assert.equal(usable(red), false);
@@ -57,10 +72,12 @@ test("Qingguo enables only black hand cards for Jink responses", () => {
 test("Yiji distribution allows only a staged card to one living recipient including self", () => {
   const g = fixture();
   g.players[0].general = "guojia";
-  const first = give(g, "p0", "slash"), second = give(g, "p0", "jink");
+  const first = give(g, "p0", "slash"),
+    second = give(g, "p0", "jink");
   const unrelated = give(g, "p0", "peach");
   g.pending = { kind: "yijiGive", actor: "p0", cards: [first, second], remaining: 0 };
-  const controls = (ids: string[], targets: string[]) => selection(project(g, "p0"), "p0", "normal", ids, targets);
+  const controls = (ids: string[], targets: string[]) =>
+    selection(project(g, "p0"), "p0", "normal", ids, targets);
   assert.equal(controls([first], ["p0"]).valid, true);
   assert.equal(controls([second], ["p4"]).valid, true);
   assert.equal(controls([unrelated], ["p1"]).valid, false);
@@ -77,7 +94,8 @@ test("Yiji distribution allows only a staged card to one living recipient includ
 test("Optional judgment and damage prompts never enable generic card confirmation", () => {
   const g = judgmentPrompt("tiandu");
   const card = give(g, "p0", "slash");
-  const prompts: Pending[] = [g.pending!,
+  const prompts: Pending[] = [
+    g.pending!,
     { kind: "fankui", actor: "p0", source: "p1" },
     { kind: "yiji", actor: "p0", remaining: 1 },
     { kind: "luoshen", actor: "p0" },

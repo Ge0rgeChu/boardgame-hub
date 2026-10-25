@@ -178,14 +178,7 @@ test("Tuxi rejects zero, duplicate, self, empty and too many targets atomically"
   give(g, "p0", "peach");
   give(g, "p2", "jink");
   g = act(g, "p0", { type: "end" });
-  for (const targets of [
-    [],
-    ["p0", "p0"],
-    ["p1"],
-    ["p3"],
-    ["p0", "p2", "p3"],
-    ["missing"],
-  ])
+  for (const targets of [[], ["p0", "p0"], ["p1"], ["p3"], ["p0", "p2", "p3"], ["missing"]])
     illegal(g, "p1", { type: "skill", skill: "tuxi", targets });
   illegal(g, "p0", { type: "skill", skill: "tuxi", targets: ["p2"] });
   illegal(g, "p1", { type: "invoke" });
@@ -202,10 +195,7 @@ test("Tuxi hides stolen identities from other viewers and retries do not steal a
   g = applyAction(g, "p1", a, envelope, fixed);
   assert.ok(g.players[1].hand.includes(c));
   assert.ok(!JSON.stringify(project(g, "p3")).includes(c));
-  assert.deepEqual(
-    applyAction(JSON.parse(JSON.stringify(g)), "p1", a, envelope, fixed),
-    g,
-  );
+  assert.deepEqual(applyAction(JSON.parse(JSON.stringify(g)), "p1", a, envelope, fixed), g);
   assertConservation(g);
 });
 test("Luoyi optionally replaces two draws with one and no revised top-three reveal", () => {
@@ -270,11 +260,7 @@ test("Luoyi damage works with Axe and both Kylin choices without double-counting
       j = give(g, "p0", "jink");
     const costs = [give(g, "p1", "peach"), give(g, "p1", "peach")];
     g = act(g, "p1", { type: "play", card: s, targets: ["p0"] });
-    g = act(
-      g,
-      "p0",
-      weapon === "axe" ? { type: "respond", card: j } : { type: "pass" },
-    );
+    g = act(g, "p0", weapon === "axe" ? { type: "respond", card: j } : { type: "pass" });
     assert.equal(g.pending?.kind, "weapon");
     g = act(
       g,

@@ -2,12 +2,7 @@
 // https://g.iqiyi.com/sanguosha/news/321010.html and /320817.html
 import test from "node:test";
 import assert from "node:assert/strict";
-import {
-  applyAction,
-  assertConservation,
-  project,
-  type Game,
-} from "../lib/sanguosha/engine";
+import { applyAction, assertConservation, project, type Game } from "../lib/sanguosha/engine";
 import {
   act,
   equip,
@@ -93,13 +88,7 @@ test("Rende rejects empty/repeated/equipment costs and self/dead targets atomica
         type: "skill",
         skill: "rende",
         cards:
-          kind === "empty"
-            ? []
-            : kind === "repeat"
-              ? [a, a]
-              : kind === "equipment"
-                ? [e]
-                : [a],
+          kind === "empty" ? [] : kind === "repeat" ? [a, a] : kind === "equipment" ? [e] : [a],
         target: kind === "self" ? "p0" : "p1",
       }),
     );
@@ -146,9 +135,7 @@ test("declined Jijiang preserves Slash allowance and permits a new target or own
   assert.equal(g.slashUsed, 0);
   assert.equal(g.pending, null);
   const id = give(g, "p0", "slash");
-  assert.doesNotThrow(() =>
-    act(g, "p0", { type: "play", card: id, targets: ["p4"] }),
-  );
+  assert.doesNotThrow(() => act(g, "p0", { type: "play", card: id, targets: ["p4"] }));
 });
 test("lord aid cannot be invoked by a nonlord general or an unrelated player", () => {
   const g = liubei();
@@ -162,17 +149,13 @@ test("Jijiang enforces Liu Bei's range/count and never gains Halberd extra targe
   let g = liubei();
   assert.throws(() => act(g, "p0", { type: "lord-aid", targets: ["p2"] }));
   const halberd = equip(g, "p0", "halberd", "weapon");
-  assert.throws(() =>
-    act(g, "p0", { type: "lord-aid", targets: ["p1", "p2", "p3"] }),
-  );
+  assert.throws(() => act(g, "p0", { type: "lord-aid", targets: ["p1", "p2", "p3"] }));
   g.slashUsed = 1;
   assert.throws(() => act(g, "p0", { type: "lord-aid", targets: ["p4"] }));
   g.discard.push(halberd);
   delete me(g).equipment.weapon;
   equip(g, "p0", "crossbow", "weapon");
-  assert.doesNotThrow(() =>
-    act(g, "p0", { type: "lord-aid", targets: ["p4"] }),
-  );
+  assert.doesNotThrow(() => act(g, "p0", { type: "lord-aid", targets: ["p4"] }));
 });
 test("a helper's Ma Chao or weapon effects do not become Liu Bei's effects", () => {
   let g = liubei();
@@ -326,8 +309,7 @@ test("an unsuccessful Hujia request cannot repeat for the same demand, but Cao C
   let g = caocao();
   const jink = give(g, "p0", "jink");
   g = act(hurtCao(g), "p0", { type: "lord-aid" });
-  while (g.pending?.kind === "lordAid")
-    g = act(g, g.pending.actor, { type: "pass" });
+  while (g.pending?.kind === "lordAid") g = act(g, g.pending.actor, { type: "pass" });
   assert.equal(g.pending?.kind, "respond");
   assert.equal(project(g, "p0").pending?.aidTried, true);
   assert.throws(() => act(g, "p0", { type: "lord-aid" }), /已经/);
@@ -355,16 +337,11 @@ test("Jijiang supplies Collateral's locked Slash using Liu Bei's own weapon", ()
     slash = give(g, "p1", "slash");
   me(g, "p2").sex = "female";
   g.turn = "p4";
-  g = nullPass(
-    act(g, "p4", { type: "play", card: collateral, targets: ["p0", "p2"] }),
-  );
+  g = nullPass(act(g, "p4", { type: "play", card: collateral, targets: ["p0", "p2"] }));
   assert.equal(g.pending?.kind, "collateral");
   g = act(g, "p0", { type: "lord-aid" });
   assert.deepEqual(project(g, "p1").pending?.targets, ["p2"]);
-  assert.throws(
-    () => act(g, "p1", { type: "respond", card: slash, targets: ["p3"] }),
-    /目标/,
-  );
+  assert.throws(() => act(g, "p1", { type: "respond", card: slash, targets: ["p3"] }), /目标/);
   g = act(g, "p1", { type: "respond", card: slash });
   assert.equal(g.pending?.kind, "weapon");
   assert.equal(g.pending?.actor, "p0");
@@ -563,13 +540,7 @@ test("Jianxiong invocation is deduplicated and its queued cause never leaks priv
   assert(!("resume" in v.pending!));
   assert(!("tasks" in v));
   const env = { revision: g.revision, requestId: "jianxiong-once-001" };
-  g = applyAction(
-    JSON.parse(JSON.stringify(g)),
-    "p0",
-    { type: "invoke" },
-    env,
-    () => 0,
-  );
+  g = applyAction(JSON.parse(JSON.stringify(g)), "p0", { type: "invoke" }, env, () => 0);
   assert.equal(
     applyAction(g, "p0", { type: "invoke" }, env, () => 0),
     g,
