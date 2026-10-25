@@ -215,13 +215,13 @@ export default function WorldApp({ onExit }: { onExit: () => void }) {
   }
   return (
     <main className={`world-app ${g || tutorial ? "at-table" : "at-entry"}`}>
-      <header className="world-header">
-        <button className="world-brand" onClick={home}>
+      <header className="world-header game-header">
+        <button className="world-brand game-brand" onClick={home}>
           <Globe2 size={27} />
           <strong>大富翁</strong>
           <span>世界巡游</span>
         </button>
-        <div>
+        <div className="game-actions">
           {g && (
             <span className={`world-connection ${online ? "" : "offline"}`}>
               {online ? <Wifi size={14} /> : <WifiOff size={14} />}
@@ -497,7 +497,10 @@ export default function WorldApp({ onExit }: { onExit: () => void }) {
         <WorldManual classic={!!g && !g.j} legacy={g?.j?.version === 1} />
       </Modal>
       <Toaster position="top-center" theme="dark" richColors closeButton />
-      <footer className="world-footer">规则参考 Monopoly · 非官方改编</footer>
+      <footer className="world-footer game-footer">
+        <span>创建房间后，把邀请链接发给朋友。</span>
+        <button onClick={() => setModal("manual")}>规则参考 Monopoly · 非官方改编</button>
+      </footer>
     </main>
   );
 }

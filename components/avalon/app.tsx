@@ -284,9 +284,9 @@ export default function Avalon({ onExit }: { onExit: () => void }) {
   };
   return (
     <main className={`av-app ${g || tutorial ? "at-table" : "at-entry"}`} onPointerDown={unlock}>
-      <header className="av-header">
+      <header className="av-header game-header">
         <button
-          className="av-brand"
+          className="av-brand game-brand"
           aria-label="返回阿瓦隆首页"
           disabled={busy || loading}
           onClick={home}
@@ -295,7 +295,7 @@ export default function Avalon({ onExit }: { onExit: () => void }) {
           <strong>阿瓦隆</strong>
           <span>圆桌密议</span>
         </button>
-        <div className="av-header-actions top-actions">
+        <div className="av-header-actions top-actions game-actions">
           {g && (
             <span className={"av-connection" + (!online ? " offline" : "")}>
               {online ? <Wifi size={15} /> : <WifiOff size={15} />}
@@ -348,50 +348,58 @@ export default function Avalon({ onExit }: { onExit: () => void }) {
             </p>
           )}
           {!g ? (
-            <section className="av-welcome">
-              <div className="av-welcome-copy">
-                <span className="av-eyebrow">圆桌密议 · 5–10 人</span>
-                <h1>阿瓦隆</h1>
-                <p>组队、表决、执行任务。通过讨论与公开记录，判断谁值得信任。</p>
-                <div className="av-welcome-buttons">
-                  <button className="primary" onClick={() => openEntry("create")}>
-                    <Users size={18} />
-                    创建房间
-                  </button>
-                  <button className="secondary" onClick={() => openEntry("join")}>
-                    使用房间码加入
-                  </button>
-                  <button className="av-learn" onClick={() => setTutorial(true)}>
-                    <BookOpen size={20} />
-                    <span>
-                      新手教学<small>在实际棋桌上练习身份、发言与投票</small>
-                    </span>
-                  </button>
-                  {last && (
-                    <button className="av-resume" onClick={() => void load(last)}>
-                      <RotateCcw size={16} />
-                      回到上次棋桌<span>{last}</span>
+            <>
+              <section className="av-welcome">
+                <div className="av-welcome-copy">
+                  <span className="av-eyebrow">圆桌密议 · 5–10 人</span>
+                  <h1>阿瓦隆</h1>
+                  <p>组队、表决、执行任务。通过讨论与公开记录，判断谁值得信任。</p>
+                  <div className="av-welcome-buttons">
+                    <button className="primary" onClick={() => openEntry("create")}>
+                      <Users size={18} />
+                      创建房间
                     </button>
-                  )}
+                    <button className="secondary" onClick={() => openEntry("join")}>
+                      使用房间码加入
+                    </button>
+                    <button className="av-learn" onClick={() => setTutorial(true)}>
+                      <BookOpen size={20} />
+                      <span>
+                        新手教学<small>在实际棋桌上练习身份、发言与投票</small>
+                      </span>
+                    </button>
+                    {last && (
+                      <button className="av-resume" onClick={() => void load(last)}>
+                        <RotateCcw size={16} />
+                        回到上次棋桌<span>{last}</span>
+                      </button>
+                    )}
+                  </div>
+                  <p className="av-entry-note">无需注册 · 语音请使用你们自己的通话工具</p>
                 </div>
-                <p className="av-entry-note">无需注册 · 语音请使用你们自己的通话工具</p>
-              </div>
-              <figure className="av-welcome-print">
-                <div className="av-print-mat">
-                  <img
-                    className="av-welcome-art"
-                    src="/avalon-print.webp"
-                    alt="烛光下的古老圆桌与湖畔城堡"
-                    width="1200"
-                    height="800"
-                  />
-                </div>
-                <figcaption>
-                  <span>AVALON · THE ROUND TABLE</span>
-                  <span>湖畔城堡 · 圆桌密议</span>
-                </figcaption>
-              </figure>
-            </section>
+                <figure className="av-welcome-print">
+                  <div className="av-print-mat">
+                    <img
+                      className="av-welcome-art"
+                      src="/avalon-print.webp"
+                      alt="烛光下的古老圆桌与湖畔城堡"
+                      width="1200"
+                      height="800"
+                    />
+                  </div>
+                  <figcaption>
+                    <span>AVALON · THE ROUND TABLE</span>
+                    <span>湖畔城堡 · 圆桌密议</span>
+                  </figcaption>
+                </figure>
+              </section>
+              <footer className="game-footer">
+                <span>创建房间后，把邀请链接发给朋友。</span>
+                <button onClick={() => setManual(true)}>
+                  规则参考 The Resistance: Avalon · 非官方改编
+                </button>
+              </footer>
+            </>
           ) : (
             <>
               <div className="av-roomline">

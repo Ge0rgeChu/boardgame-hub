@@ -6,7 +6,7 @@ import {
   Users,
   BookOpen,
   Hexagon,
-  ChevronLeft,
+  ArrowLeft,
   Wifi,
   WifiOff,
   RotateCcw,
@@ -319,16 +319,17 @@ export default function Isle({ onExit }: { onExit: () => void }) {
   return (
     <main className={`isle-app ${g || tutorial ? "in-game" : ""}`}>
       <OceanBackdrop />
-      <header className="topbar">
-        <button className="wordmark logo-button" onClick={goHome} aria-label="返回卡坦岛首页">
+      <header className="topbar game-header">
+        <button
+          className="wordmark logo-button game-brand"
+          onClick={goHome}
+          aria-label="返回卡坦岛首页"
+        >
           <Hexagon size={27} />
-          卡坦岛<span>海屿棋局</span>
+          <strong>卡坦岛</strong>
+          <span>海屿棋局</span>
         </button>
-        <div className="top-actions">
-          <button aria-label="桌游大厅" onClick={onExit}>
-            <ChevronLeft size={16} />
-            <span>桌游大厅</span>
-          </button>
+        <div className="top-actions game-actions">
           {g && (
             <span
               className={`connection ${online ? "" : "offline"}`}
@@ -347,6 +348,10 @@ export default function Isle({ onExit }: { onExit: () => void }) {
           >
             <BookOpen size={17} />
             <span>玩法手册</span>
+          </button>
+          <button aria-label="桌游大厅" onClick={onExit}>
+            <ArrowLeft size={16} />
+            <span>桌游大厅</span>
           </button>
           <SoundToggle
             enabled={sound}
@@ -456,7 +461,7 @@ export default function Isle({ onExit }: { onExit: () => void }) {
               />
             </div>
           </section>
-          <footer className="home-footer">
+          <footer className="home-footer game-footer">
             <span>创建房间后，把邀请链接发给朋友。</span>
             <button onClick={() => setModal("rules")}>规则参考 CATAN · 非官方改编</button>
           </footer>
