@@ -1,12 +1,12 @@
 .sgs-shell {
-  --sgs-ink: #263b3c;
+  --sgs-ink: var(--table-ink, #263b3c);
   --sgs-red: #8c332b;
   --sgs-line: #263b3c35;
   min-height: 100vh;
   background: #f4f2e9 url("/avalon-paper.svg");
   color: var(--sgs-ink);
-  padding: 0 max(24px, calc((100vw - 1240px) / 2));
-  font: 16px/1.65 var(--table-sans, serif);
+  padding: 0 max(28px, calc((100vw - 1200px) / 2));
+  font: 16px/1.65 var(--table-ui, sans-serif);
 }
 .sgs-shell * {
   box-sizing: border-box;

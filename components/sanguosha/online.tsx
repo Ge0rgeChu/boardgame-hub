@@ -1,5 +1,6 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { ArrowLeft, BookOpen, Swords, Users } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -495,10 +496,22 @@ export default function Sanguosha() {
     );
   return (
     <main className="sgs-shell sg-online">
-      <header className="sgs-top">
-        <a href="/">棋牌室</a>
-        <span>三国杀 · 五人身份局</span>
-        <button onClick={() => setHelp(true)}>规则速查</button>
+      <header className="sgs-top game-header">
+        <button className="game-brand" onClick={home} aria-label="返回三国杀首页">
+          <Swords size={27} />
+          <strong>三国杀</strong>
+          <span>五人身份局</span>
+        </button>
+        <div className="game-actions">
+          <button onClick={() => setHelp(true)}>
+            <BookOpen size={17} />
+            <span>规则速查</span>
+          </button>
+          <a href="/">
+            <ArrowLeft size={16} />
+            <span>桌游大厅</span>
+          </a>
+        </div>
       </header>
       <div className="sg-feedback" aria-live="polite">
         {error && <p role="alert">{error}</p>}
@@ -507,69 +520,75 @@ export default function Sanguosha() {
       </div>
       {!room ? (
         <>
-          <section className="sgs-heading">
-            <div>
-              <p className="sgs-eyebrow">经典身份局 · {ENABLED_GENERALS.length} 名武将</p>
-              <h1>三国杀</h1>
-            </div>
-            <a href="/sanguosha-preview">武将与牌面图鉴</a>
-          </section>
           <section className="sg-entry">
-            <div className="sg-entry-portraits" aria-hidden="true">
-              {["guanyu", "sunquan", "lvbu"].map((id) => (
-                <img key={id} src={general(id)!.image} alt="" />
-              ))}
-            </div>
-            <div className="sg-paper">
-              <h2>与朋友开一桌</h2>
-              <p>
-                主公、忠臣、两名反贼、一名内奸。仅开放已完成的 {ENABLED_GENERALS.length}{" "}
-                名经典武将。
+            <div className="sg-entry-copy">
+              <p className="sgs-eyebrow">经典身份局 · 5 人</p>
+              <h1>三国杀</h1>
+              <p className="sg-intro">
+                主公、忠臣、两名反贼、一名内奸。经典 {ENABLED_GENERALS.length} 将，标准牌＋可选
+                EX，和朋友凭房间码同桌出牌。
               </p>
-              <label>
+              <label className="sg-field">
                 你的昵称
                 <input
                   value={name}
                   maxLength={16}
                   onChange={(e) => setName(e.target.value)}
-                  placeholder="1–16 个字"
+                  placeholder="朋友们怎么称呼你"
                 />
               </label>
               <button
-                className="sg-primary"
+                className="sg-primary sg-wide"
                 disabled={busy || !name.trim()}
                 onClick={() => void send({ operation: "create", name })}
               >
+                <Users size={18} />
                 创建五人房间
               </button>
-              <label>
-                房间码
+              <div className="sg-join">
                 <input
+                  aria-label="房间码"
                   value={code}
                   maxLength={12}
                   onChange={(e) => setCode(e.target.value.toUpperCase())}
                   placeholder="S 开头的 9 位房间码"
                 />
-              </label>
-              <button
-                disabled={busy || !code || !name.trim()}
-                onClick={() => void send({ operation: "join", code, name })}
-              >
-                加入房间
-              </button>
+                <button
+                  disabled={busy || !code || !name.trim()}
+                  onClick={() => void send({ operation: "join", code, name })}
+                >
+                  加入房间
+                </button>
+              </div>
               {saved && (
                 <button
+                  className="sg-wide"
                   disabled={busy}
                   onClick={() => void send({ operation: "join", code: saved, name })}
                 >
-                  恢复上一桌 · {saved}
+                  回到上次棋桌 · {saved}
                 </button>
               )}
+              <a className="sg-learn" href="/sanguosha-preview">
+                <BookOpen size={20} />
+                <span>
+                  武将与牌面图鉴<small>{ENABLED_GENERALS.length} 名武将的技能与全部牌面</small>
+                </span>
+              </a>
               <p className="sg-muted">
-                无需注册；同一浏览器保留座位。朋友需使用各自浏览器。房主可设置回应时限，超时自动跳过。
+                无需注册；同一浏览器保留座位。房主可设置回应时限，超时自动跳过。
               </p>
             </div>
+            <div className="sg-entry-portraits" aria-hidden="true">
+              {["guanyu", "sunquan", "lvbu"].map((id) => (
+                <img key={id} src={general(id)!.image} alt="" />
+              ))}
+            </div>
           </section>
+          <footer className="game-footer">
+            <span>创建房间后，把邀请链接发给朋友。</span>
+            <span>非官方桌游改编 · 使用原版数字素材</span>
+          </footer>
         </>
       ) : (
         <>
