@@ -46,7 +46,8 @@ test("Fanjian hints enforce ownership, once-per-play use, hand and phase eligibi
 test("Qicai permits a distant Snatch but preserves Slash distance and nonempty zones", () => {
   const g = fixture();
   g.players[0].general = "huangyueying";
-  const snatch = give(g, "p0", "snatch"), slash = give(g, "p0", "slash");
+  const snatch = give(g, "p0", "snatch"),
+    slash = give(g, "p0", "slash");
   give(g, "p2", "jink");
   const controls = (card: string) => selection(project(g, "p0"), "p0", "normal", [card], ["p2"]);
   assert.equal(controls(snatch).valid, true);
@@ -77,4 +78,3 @@ test("Jizhi, Yingzi and Fanjian suit prompts do not enable generic card confirma
     assert.equal(selection(view, "p0", "normal", [], []).valid, false);
   }
 });
-

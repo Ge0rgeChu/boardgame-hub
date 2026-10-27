@@ -13,6 +13,7 @@ import "./typography.css";
 import "./seafarers.css";
 import "./avalon.css";
 import "./avalon-art.css";
+import "./shell.css"; // Shared header, gutter and footer; keep last
 
 export const metadata: Metadata = {
   title: "棋牌室 · 阿瓦隆、大富翁与卡坦岛",

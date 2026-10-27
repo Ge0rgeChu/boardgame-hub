@@ -1,7 +1,23 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { applyAction, assertConservation, createGame, project, type Game } from "../lib/sanguosha/engine";
-import { act, equip, fixture, give, nullPass, putJudgment, rescuePass, seats, top } from "./sanguosha-fixtures";
+import {
+  applyAction,
+  assertConservation,
+  createGame,
+  project,
+  type Game,
+} from "../lib/sanguosha/engine";
+import {
+  act,
+  equip,
+  fixture,
+  give,
+  nullPass,
+  putJudgment,
+  rescuePass,
+  seats,
+  top,
+} from "./sanguosha-fixtures";
 
 function as(g: Game, i: number, general: "simayi" | "guojia" | "zhenji") {
   g.players[i].general = general;
@@ -23,8 +39,12 @@ function distribute(g: Game, to = "p1") {
 
 test("judgment generals use classic HP and fixed gender", () => {
   for (const general of ["simayi", "guojia", "zhenji"] as const) {
-    const g = createGame(seats.map((p, i) => ({ ...p, ...(i === 0 ? { general } : {}) })), true, () => 0);
-    const p = g.players.find(p => p.id === "p0")!;
+    const g = createGame(
+      seats.map((p, i) => ({ ...p, ...(i === 0 ? { general } : {}) })),
+      true,
+      () => 0,
+    );
+    const p = g.players.find((p) => p.id === "p0")!;
     assert.equal(p.maxHp, p.role === "lord" ? 4 : 3);
     assert.equal(p.sex, general === "zhenji" ? "female" : "male");
   }
@@ -33,9 +53,13 @@ test("judgment generals use classic HP and fixed gender", () => {
 for (const reason of ["lightning", "indulgence", "armor", "tieji", "ganglie", "luoshen"] as const) {
   test(`Guicai replaces the effective ${reason} judgment once, without consuming equipment`, () => {
     let g = as(fixture(), 2, "simayi");
-    const replacement = give(g, "p2", "slash", c => reason === "lightning"
-      ? c.suit === "spade" && c.rank >= 2 && c.rank <= 9
-      : reason === "luoshen" ? c.suit === "club" : c.suit === "heart");
+    const replacement = give(g, "p2", "slash", (c) =>
+      reason === "lightning"
+        ? c.suit === "spade" && c.rank >= 2 && c.rank <= 9
+        : reason === "luoshen"
+          ? c.suit === "club"
+          : c.suit === "heart",
+    );
     const equipment = equip(g, "p2", "crossbow", "weapon");
     if (reason === "lightning" || reason === "indulgence") {
       putJudgment(g, "p1", reason);
@@ -59,7 +83,8 @@ for (const reason of ["lightning", "indulgence", "armor", "tieji", "ganglie", "l
       g = act(g, "p1", { type: "armor" });
     }
     assert.equal(g.pending?.kind, "guicai");
-    const before = structuredClone(g), prompt = project(g, "p0").pending!;
+    const before = structuredClone(g),
+      prompt = project(g, "p0").pending!;
     assert.equal(prompt.reason, reason);
     assert(!("judgment" in prompt));
     assert(!("continuation" in prompt));
@@ -91,7 +116,7 @@ test("Guicai pass/retry consumes one revealed card and keeps the saved continuat
   equip(g, "p1", "eight_diagram", "armor");
   const slash = give(g, "p0", "slash");
   g = act(g, "p0", { type: "play", card: slash, targets: ["p1"] });
-  top(g, c => c.suit === "heart");
+  top(g, (c) => c.suit === "heart");
   g = act(g, "p1", { type: "armor" });
   const remaining = g.deck.length;
   const envelope = { revision: g.revision, requestId: "judgment-guicai-pass-retry" };
@@ -105,9 +130,10 @@ test("Guicai pass/retry consumes one revealed card and keeps the saved continuat
 test("Tiandu obtains only the final retrial card before resolving Eight Diagram", () => {
   let g = as(as(fixture(), 1, "guojia"), 2, "simayi");
   equip(g, "p1", "eight_diagram", "armor");
-  const replacement = give(g, "p2", "peach"), slash = give(g, "p0", "slash");
+  const replacement = give(g, "p2", "peach"),
+    slash = give(g, "p0", "slash");
   g = act(g, "p0", { type: "play", card: slash, targets: ["p1"] });
-  top(g, c => c.suit === "club");
+  top(g, (c) => c.suit === "club");
   g = act(g, "p1", { type: "armor" });
   const original = project(g, "p2").pending!.card!.id;
   g = act(g, "p2", { type: "respond", card: replacement });
@@ -116,7 +142,10 @@ test("Tiandu obtains only the final retrial card before resolving Eight Diagram"
   assert.equal(g.players[1].hand.length, 0);
   const env = { revision: g.revision, requestId: "tiandu-once-retry" };
   g = applyAction(JSON.parse(JSON.stringify(g)), "p1", { type: "invoke" }, env, () => 0);
-  assert.deepEqual(applyAction(g, "p1", { type: "invoke" }, env, () => 0), g);
+  assert.deepEqual(
+    applyAction(g, "p1", { type: "invoke" }, env, () => 0),
+    g,
+  );
   assert(g.players[1].hand.includes(replacement));
   assert(!g.players[1].hand.includes(original));
   assert(g.discard.includes(original));
@@ -130,7 +159,7 @@ test("Tiandu Jink can supply the second Wushuang response", () => {
   equip(g, "p1", "eight_diagram", "armor");
   const slash = give(g, "p0", "slash");
   g = act(g, "p0", { type: "play", card: slash, targets: ["p1"] });
-  const jink = top(g, c => c.name === "jink");
+  const jink = top(g, (c) => c.name === "jink");
   g = act(g, "p1", { type: "armor" });
   g = act(g, "p1", { type: "invoke" });
   assert.equal(g.pending?.kind, "respond");
@@ -148,7 +177,7 @@ test("Tiandu Peach is available for self-rescue after Axe damage", () => {
   const costs = [give(g, "p0", "jink"), give(g, "p0", "jink")];
   const slash = give(g, "p0", "slash");
   g = act(g, "p0", { type: "play", card: slash, targets: ["p1"] });
-  const peach = top(g, c => c.name === "peach");
+  const peach = top(g, (c) => c.name === "peach");
   g = act(g, "p1", { type: "armor" });
   g = act(g, "p1", { type: "invoke" });
   assert.equal(g.pending?.kind, "weapon");
@@ -164,7 +193,7 @@ test("Tiandu may decline a delayed judgment card without changing its result", (
   let g = as(fixture(), 1, "guojia");
   putJudgment(g, "p1", "indulgence");
   g = act(g, "p0", { type: "end" });
-  top(g, c => c.suit === "club");
+  top(g, (c) => c.suit === "club");
   g = nullPass(g);
   const judged = project(g, "p1").pending!.card!.id;
   assert.equal(g.pending?.kind, "tiandu");
@@ -218,7 +247,7 @@ test("Fankui waits for rescue, skips death and cannot target a sourceless Lightn
   let lightning = as(fixture(), 1, "simayi");
   putJudgment(lightning, "p1", "lightning");
   lightning = act(lightning, "p0", { type: "end" });
-  top(lightning, c => c.suit === "spade" && c.rank >= 2 && c.rank <= 9);
+  top(lightning, (c) => c.suit === "spade" && c.rank >= 2 && c.rank <= 9);
   lightning = rescuePass(nullPass(lightning));
   assert.notEqual(lightning.pending?.kind, "fankui");
 });
@@ -234,11 +263,12 @@ test("Yiji handles each damage point independently and only distributes the two 
   assert.equal(g.pending?.kind, "yijiGive");
   assert.throws(() => act(g, "p1", { type: "give", card: old, target: "p2" }));
   assert.throws(() => act(g, "p1", { type: "pass" }));
-  const own = project(g, "p1").pending!, other = project(g, "p3").pending!;
+  const own = project(g, "p1").pending!,
+    other = project(g, "p3").pending!;
   assert.equal(own.cards!.length, 2);
   assert.equal(other.cards, null);
   for (const c of own.cards!) {
-    assert(!project(g, "p3").processing.some(p => p.id === c.id));
+    assert(!project(g, "p3").processing.some((p) => p.id === c.id));
     assert(!JSON.stringify(project(g, "p3")).includes(c.id));
   }
   g = distribute(JSON.parse(JSON.stringify(g)), "p2");
@@ -271,7 +301,7 @@ test("Yiji immediately supplies a later AOE target's Jink", () => {
   const aoe = give(g, "p0", "archery_attack");
   g = nullPass(act(g, "p0", { type: "play", card: aoe }));
   g = act(g, "p1", { type: "pass" });
-  const jink = top(g, c => c.name === "jink");
+  const jink = top(g, (c) => c.name === "jink");
   g = act(g, "p1", { type: "invoke" });
   g = act(g, "p1", { type: "give", card: jink, target: "p2" });
   g = distribute(g, "p1");
@@ -292,8 +322,11 @@ test("Yiji gives are idempotent and reject dead recipients or another actor", ()
   assert.throws(() => act(deadTarget, "p1", { type: "give", card: id, target: "p4" }));
   const env = { revision: g.revision, requestId: "yiji-give-repeat-safe" };
   g = applyAction(g, "p1", { type: "give", card: id, target: "p2" }, env, () => 0);
-  assert.deepEqual(applyAction(g, "p1", { type: "give", card: id, target: "p2" }, env, () => 0), g);
-  assert.equal(g.players[2].hand.filter(c => c === id).length, 1);
+  assert.deepEqual(
+    applyAction(g, "p1", { type: "give", card: id, target: "p2" }, env, () => 0),
+    g,
+  );
+  assert.equal(g.players[2].hand.filter((c) => c === id).length, 1);
 });
 
 test("Luoshen collects each black immediately, stops on red, then judges delayed tricks and draws", () => {
@@ -302,15 +335,15 @@ test("Luoshen collects each black immediately, stops on red, then judges delayed
   g = act(g, "p0", { type: "end" });
   assert.equal(g.pending?.kind, "luoshen");
   assert.equal(g.players[1].judging.length, 1);
-  const black = top(g, c => c.suit === "club");
+  const black = top(g, (c) => c.suit === "club");
   g = act(g, "p1", { type: "invoke" });
   assert(g.players[1].hand.includes(black));
   assert.equal(g.pending?.kind, "luoshen");
-  const red = top(g, c => c.suit === "heart");
+  const red = top(g, (c) => c.suit === "heart");
   g = act(g, "p1", { type: "invoke" });
   assert(g.discard.includes(red));
   assert.equal(g.pending?.kind, "nullify");
-  top(g, c => c.suit === "heart");
+  top(g, (c) => c.suit === "heart");
   g = nullPass(g);
   assert.equal(g.phase, "play");
   assert.equal(g.players[1].hand.length, 3);
@@ -337,7 +370,7 @@ test("empty deck judgment and Yiji resolve without a false card or stuck prompt"
 test("Luoshen may stop after any black and its save resumes without redrawing", () => {
   let g = as(fixture(), 1, "zhenji");
   g = act(g, "p0", { type: "end" });
-  top(g, c => c.suit === "spade");
+  top(g, (c) => c.suit === "spade");
   g = act(g, "p1", { type: "invoke" });
   const count = g.players[1].hand.length;
   g = act(JSON.parse(JSON.stringify(g)), "p1", { type: "pass" });
@@ -347,10 +380,13 @@ test("Luoshen may stop after any black and its save resumes without redrawing", 
 
 test("Qingguo uses only a black hand card as Jink and preserves response rules", () => {
   let g = as(fixture(), 1, "zhenji");
-  const black = give(g, "p1", "slash", c => c.suit === "spade"), red = give(g, "p1", "peach");
-  const equipment = equip(g, "p1", "crossbow", "weapon"), slash = give(g, "p0", "slash");
+  const black = give(g, "p1", "slash", (c) => c.suit === "spade"),
+    red = give(g, "p1", "peach");
+  const equipment = equip(g, "p1", "crossbow", "weapon"),
+    slash = give(g, "p0", "slash");
   g = act(g, "p0", { type: "play", card: slash, targets: ["p1"] });
-  for (const card of [equipment, red]) assert.throws(() => act(g, "p1", { type: "convert", skill: "qingguo", card }));
+  for (const card of [equipment, red])
+    assert.throws(() => act(g, "p1", { type: "convert", skill: "qingguo", card }));
   g = act(g, "p1", { type: "convert", skill: "qingguo", card: black });
   assert.equal(g.players[1].hp, 3);
   assert(g.discard.includes(black));

@@ -14,14 +14,10 @@ const codePattern = /^S[A-HJ-NP-Z2-9]{8}$/;
 const normalize = (s: unknown) =>
   typeof s === "string" ? s.trim().toUpperCase().replace(/\s|-/g, "") : "";
 const cookieToken = (req: Request) =>
-  /(?:^|;\s*)isle_guest=([a-f0-9]{64})(?:;|$)/.exec(
-    req.headers.get("cookie") || "",
-  )?.[1];
+  /(?:^|;\s*)isle_guest=([a-f0-9]{64})(?:;|$)/.exec(req.headers.get("cookie") || "")?.[1];
 async function keyOf(token: string) {
   return Array.from(
-    new Uint8Array(
-      await crypto.subtle.digest("SHA-256", new TextEncoder().encode(token)),
-    ),
+    new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(token))),
     (b) => b.toString(16).padStart(2, "0"),
   ).join("");
 }
@@ -39,11 +35,7 @@ function json(value: unknown, status = 200, cookie?: string) {
 type Row = { state: string; revision: number };
 function decode(row: Row) {
   const room = JSON.parse(row.state) as Room;
-  if (
-    room.kind !== "sanguosha-room" ||
-    room.version !== 1 ||
-    room.revision !== row.revision
-  )
+  if (room.kind !== "sanguosha-room" || room.version !== 1 || room.revision !== row.revision)
     throw new Error("Unsupported room state");
   return room;
 }
@@ -51,8 +43,7 @@ export async function GET(req: Request) {
   try {
     const url = new URL(req.url),
       code = normalize(url.searchParams.get("code"));
-    if (!codePattern.test(code))
-      return json({ error: "请输入 S 开头的 9 位房间码。" }, 400);
+    if (!codePattern.test(code)) return json({ error: "请输入 S 开头的 9 位房间码。" }, 400);
     const token = cookieToken(req);
     if (!token) return json({ error: "请先加入房间。" }, 401);
     const key = await keyOf(token),
@@ -114,9 +105,7 @@ export async function POST(req: Request) {
         return json({ error: "昵称请输入 1–16 个字。" }, 400);
       }
       const count = await db
-        .prepare(
-          "SELECT COUNT(*) AS n FROM rooms WHERE creator = ? AND updated_at > ?",
-        )
+        .prepare("SELECT COUNT(*) AS n FROM rooms WHERE creator = ? AND updated_at > ?")
         .bind(key, Date.now() - 86400000)
         .first<{ n: number }>();
       if (count && count.n >= 20)
@@ -124,11 +113,7 @@ export async function POST(req: Request) {
       const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
       for (let i = 0; i < 4; i++) {
         const code =
-            "S" +
-            Array.from(
-              { length: 8 },
-              () => alphabet[uniformIndex(alphabet.length)],
-            ).join(""),
+            "S" + Array.from({ length: 8 }, () => alphabet[uniformIndex(alphabet.length)]).join(""),
           room = createRoom(code, host);
         const result = await db
           .prepare(
@@ -136,14 +121,12 @@ export async function POST(req: Request) {
           )
           .bind(code, JSON.stringify(room), 0, Date.now(), key)
           .run();
-        if (result.meta.changes)
-          return json({ room: projectRoom(room, host.id) }, 200, cookie);
+        if (result.meta.changes) return json({ room: projectRoom(room, host.id) }, 200, cookie);
       }
       return json({ error: "创建失败，请重试。" }, 503);
     }
     const code = normalize(body.code);
-    if (!codePattern.test(code))
-      return json({ error: "请输入 S 开头的 9 位房间码。" }, 400);
+    if (!codePattern.test(code)) return json({ error: "请输入 S 开头的 9 位房间码。" }, 400);
     for (let attempt = 0; attempt < 12; attempt++) {
       const row = await db
         .prepare("SELECT state, revision FROM rooms WHERE code = ?")
@@ -159,23 +142,13 @@ export async function POST(req: Request) {
           p = newSeat(key, body.name);
           next = joinRoom(room, p);
         } catch (e) {
-          return json(
-            { error: e instanceof Error ? e.message : "无法加入。" },
-            400,
-          );
+          return json({ error: e instanceof Error ? e.message : "无法加入。" }, 400);
         }
       } else if (body.operation === "action") {
         if (!p) return json({ error: "请先加入房间。" }, 401);
-        if (
-          typeof body.requestId !== "string" ||
-          !/^[a-zA-Z0-9_-]{10,80}$/.test(body.requestId)
-        )
+        if (typeof body.requestId !== "string" || !/^[a-zA-Z0-9_-]{10,80}$/.test(body.requestId))
           return json({ error: "请求编号无效。" }, 400);
-        if (
-          room.receipts.some(
-            (r) => r.actor === p!.id && r.id === body.requestId,
-          )
-        )
+        if (room.receipts.some((r) => r.actor === p!.id && r.id === body.requestId))
           return json({ room: projectRoom(room, p.id) }, 200, cookie);
         if (body.revision !== room.revision)
           return json(
@@ -191,23 +164,14 @@ export async function POST(req: Request) {
             requestId: body.requestId,
           });
         } catch (e) {
-          return json(
-            { error: e instanceof Error ? e.message : "操作无效。" },
-            400,
-          );
+          return json({ error: e instanceof Error ? e.message : "操作无效。" }, 400);
         }
       } else return json({ error: "未知操作。" }, 400);
       const result = await db
         .prepare(
           "UPDATE rooms SET state = ?, revision = ?, updated_at = ? WHERE code = ? AND revision = ?",
         )
-        .bind(
-          JSON.stringify(next),
-          next.revision,
-          Date.now(),
-          code,
-          row.revision,
-        )
+        .bind(JSON.stringify(next), next.revision, Date.now(), code, row.revision)
         .run();
       if (result.meta.changes)
         return json(

@@ -8,15 +8,7 @@ import {
   project,
 } from "../lib/sanguosha/engine";
 import { selection } from "../lib/sanguosha/controls";
-import {
-  act,
-  equip,
-  fixture,
-  give,
-  nullPass,
-  seats,
-  top,
-} from "./sanguosha-fixtures";
+import { act, equip, fixture, give, nullPass, seats, top } from "./sanguosha-fixtures";
 const setup = () => {
   const g = fixture();
   g.players[0].general = "machao";
@@ -53,10 +45,7 @@ test("Mashu applies to Snatch and matches projected target hints", () => {
   let g = setup();
   give(g, "p2", "jink");
   const id = give(g, "p0", "snatch");
-  assert.equal(
-    selection(project(g, "p0"), "p0", "normal", [id], ["p2"]).valid,
-    true,
-  );
+  assert.equal(selection(project(g, "p0"), "p0", "normal", [id], ["p2"]).valid, true);
   g = nullPass(act(g, "p0", { type: "play", card: id, targets: ["p2"] }));
   assert.equal(g.pending?.kind, "choose");
 });
@@ -169,13 +158,7 @@ test("Tieji survives serialization and retries, rejects the target acting for it
   assert(!("effect" in view.pending!));
   assert(!("deck" in view));
   const env = { revision: g.revision, requestId: "machao-retry-123" };
-  g = applyAction(
-    JSON.parse(JSON.stringify(g)),
-    "p0",
-    { type: "invoke" },
-    env,
-    () => 0,
-  );
+  g = applyAction(JSON.parse(JSON.stringify(g)), "p0", { type: "invoke" }, env, () => 0);
   assert.deepEqual(
     applyAction(g, "p0", { type: "invoke" }, env, () => 0),
     g,

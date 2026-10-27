@@ -1,0 +1,162 @@
+/* Shared shell: one header, page gutter, entry hero and footer for every game.
+   Loaded last so it settles the differences left by the per-game sheets. */
+:root {
+  --shell-max: 1200px;
+  --shell-gutter: max(28px, calc((100% - var(--shell-max)) / 2));
+  --ui-primary: var(--table-ink);
+  --ui-on-primary: #fffaf0;
+  --ui-outline: #9eaaa5;
+  --ui-field: #fffef8;
+  --ui-field-line: #aebbb0;
+}
+
+/* Header: brand on the left; connection, manual, hall and sound on the right. */
+.game-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  min-height: 82px;
+  height: auto;
+  flex-wrap: nowrap;
+}
+.game-header .game-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 auto 0 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: 650 25px/1.2 var(--table-serif);
+  letter-spacing: 0.05em;
+  white-space: nowrap;
+  text-decoration: none;
+}
+.game-header .game-brand strong {
+  font: inherit;
+  letter-spacing: inherit;
+}
+.game-header .game-brand > span {
+  margin-left: 2px;
+  padding-left: 14px;
+  border-left: 1px solid currentColor;
+  border-left-color: color-mix(in srgb, currentColor 35%, transparent);
+  font: 400 0.875rem/1.5 var(--table-ui);
+  letter-spacing: 0;
+  opacity: 0.75;
+}
+.game-header .game-actions {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+.game-header .game-actions > :is(button, a) {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-size: 0.875rem;
+  white-space: nowrap;
+  text-decoration: none;
+}
+
+/* Entry pages share the hall's paper, gutter and rule. */
+:is(.isle-app:not(.in-game), .world-app.at-entry, .av-app.at-entry) .game-header {
+  margin-inline: var(--shell-gutter);
+  padding: 18px 0;
+  border-bottom: 1px solid var(--table-rule);
+  background: none;
+}
+.isle-app:not(.in-game) .topbar.game-header {
+  backdrop-filter: none;
+}
+.av-app.at-entry {
+  padding-inline: 0;
+}
+.isle-app:not(.in-game) .welcome,
+.world-app.at-entry .world-welcome,
+.av-app.at-entry .av-welcome {
+  max-width: none;
+  margin: 0;
+  padding: 56px var(--shell-gutter) 40px;
+}
+
+/* At the table, World's header spans the window like the other dark tables. */
+.world-app.at-table .world-header.game-header {
+  margin: 0;
+  padding: 14px 3.3%;
+}
+
+/* Footer: the hall's two-part line under every entry page. */
+.game-footer {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 0 var(--shell-gutter);
+  padding: 22px 0 28px;
+  border-top: 1px solid var(--table-rule);
+  color: #5d6c6d;
+  font-size: 0.8125rem;
+}
+.game-footer :is(button, a) {
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+}
+
+@media (max-width: 650px) {
+  :root {
+    --shell-gutter: 20px;
+  }
+  .game-header {
+    min-height: 64px;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  :is(.isle-app:not(.in-game), .world-app.at-entry, .av-app.at-entry) .game-header {
+    padding: 12px 0;
+  }
+  .game-header .game-brand {
+    font-size: 22px;
+    gap: 8px;
+  }
+  .game-header .game-brand > span {
+    display: none;
+  }
+  .game-header .game-actions {
+    width: auto;
+    max-width: 100%;
+    flex-wrap: wrap;
+    gap: 14px;
+    justify-content: flex-end;
+  }
+  .game-header .game-actions > :is(button, a) > svg {
+    display: none;
+  }
+  .game-header .game-actions > :is(button, a) > span {
+    display: inline;
+    font-size: 0.8125rem;
+  }
+  .game-header .game-actions > span > :is(span, small) {
+    display: none;
+  }
+  .game-footer {
+    flex-direction: column;
+    gap: 4px;
+  }
+  .isle-app:not(.in-game) .welcome,
+  .world-app.at-entry .world-welcome,
+  .av-app.at-entry .av-welcome {
+    padding-top: 28px;
+  }
+}

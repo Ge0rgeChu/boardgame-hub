@@ -50,8 +50,7 @@ test("physical deck has 104 standard cards and four EX with correct duplicate ra
     ],
   );
   assert.equal(
-    deck.filter((c) => c.name === "slash" && c.suit === "club" && c.rank === 8)
-      .length,
+    deck.filter((c) => c.name === "slash" && c.suit === "club" && c.rank === 8).length,
     2,
   );
   assert.ok(deck.every((c) => c.rank >= 1 && c.rank <= 13));
@@ -65,18 +64,10 @@ test("seat, role and deck randomization preserve inputs; lord starts and draws t
     const before = structuredClone(input);
     const g = createGame(input, true, fixed);
     assert.deepEqual(input, before);
-    assert.deepEqual(
-      g.players.map((p) => p.role).sort(),
-      rolesFor(count).sort(),
-    );
+    assert.deepEqual(g.players.map((p) => p.role).sort(), rolesFor(count).sort());
     assert.equal(g.players.find((p) => p.id === g.turn)!.role, "lord");
-    assert.equal(
-      g.players.find((p) => p.id === g.turn)!.maxHp,
-      count >= 5 ? 5 : 4,
-    );
-    assert.ok(
-      g.players.every((p) => p.hand.length === (p.id === g.turn ? 6 : 4)),
-    );
+    assert.equal(g.players.find((p) => p.id === g.turn)!.maxHp, count >= 5 ? 5 : 4);
+    assert.ok(g.players.every((p) => p.hand.length === (p.id === g.turn ? 6 : 4)));
     assertConservation(g);
   }
   assert.throws(() => createGame(seats.slice(0, 3)), /4–10/);
@@ -87,18 +78,9 @@ test("failed action is atomic; only turn owner can play and Slash obeys distance
   const slash = give(g, "p0", "slash"),
     second = give(g, "p0", "slash");
   const before = structuredClone(g);
-  assert.throws(
-    () => act(g, "p1", { type: "play", card: slash, targets: ["p0"] }),
-    /时机/,
-  );
-  assert.throws(
-    () => act(g, "p0", { type: "play", card: slash, targets: ["p2"] }),
-    /距离/,
-  );
-  assert.throws(
-    () => act(g, "p0", { type: "play", card: slash, targets: ["p0"] }),
-    /其他/,
-  );
+  assert.throws(() => act(g, "p1", { type: "play", card: slash, targets: ["p0"] }), /时机/);
+  assert.throws(() => act(g, "p0", { type: "play", card: slash, targets: ["p2"] }), /距离/);
+  assert.throws(() => act(g, "p0", { type: "play", card: slash, targets: ["p0"] }), /其他/);
   assert.deepEqual(g, before);
   g = act(g, "p0", { type: "play", card: slash, targets: ["p1"] });
   assert.equal(g.pending?.actor, "p1");
@@ -106,57 +88,30 @@ test("failed action is atomic; only turn owner can play and Slash obeys distance
   g = act(g, "p1", { type: "pass" });
   assert.equal(g.players[1].hp, 3);
   assert.ok(g.discard.includes(slash));
-  assert.throws(
-    () => act(g, "p0", { type: "play", card: second, targets: ["p1"] }),
-    /使用过杀/,
-  );
+  assert.throws(() => act(g, "p0", { type: "play", card: second, targets: ["p1"] }), /使用过杀/);
 });
 test("replayed request is idempotent while a different stale request is rejected", () => {
   const g = fixture(),
     slash = give(g, "p0", "slash");
   const env = { revision: g.revision, requestId: "same-request-1" };
-  const next = applyAction(
-    g,
-    "p0",
-    { type: "play", card: slash, targets: ["p1"] },
-    env,
-    fixed,
-  );
+  const next = applyAction(g, "p0", { type: "play", card: slash, targets: ["p1"] }, env, fixed);
   assert.equal(
-    applyAction(
-      next,
-      "p0",
-      { type: "play", card: slash, targets: ["p1"] },
-      env,
-      fixed,
-    ),
+    applyAction(next, "p0", { type: "play", card: slash, targets: ["p1"] }, env, fixed),
     next,
   );
   assert.throws(
     () =>
-      applyAction(
-        next,
-        "p0",
-        { type: "end" },
-        { ...env, requestId: "different-request" },
-        fixed,
-      ),
+      applyAction(next, "p0", { type: "end" }, { ...env, requestId: "different-request" }, fixed),
     /状态已更新/,
   );
-  assert.throws(
-    () => applyAction(next, "p1", { type: "pass" }, env, fixed),
-    /状态已更新/,
-  );
+  assert.throws(() => applyAction(next, "p1", { type: "pass" }, env, fixed), /状态已更新/);
 });
 test("Jink is response-only and cancels Slash; wrong response does not consume a card", () => {
   let g = fixture();
   const slash = give(g, "p0", "slash"),
     jink = give(g, "p1", "jink"),
     peach = give(g, "p1", "peach");
-  assert.throws(
-    () => act(g, "p0", { type: "play", card: give(g, "p0", "jink") }),
-    /响应窗口/,
-  );
+  assert.throws(() => act(g, "p0", { type: "play", card: give(g, "p0", "jink") }), /响应窗口/);
   g = act(g, "p0", { type: "play", card: slash, targets: ["p1"] });
   const old = structuredClone(g);
   assert.throws(() => act(g, "p1", { type: "respond", card: peach }), /类型/);
@@ -182,14 +137,8 @@ test("discard phase requires exact distinct owned cards; next alive seat draws t
   const hand = Array.from({ length: 4 }, () => give(g, "p0", "slash"));
   g = act(g, "p0", { type: "end" });
   assert.equal(g.phase, "discard");
-  assert.throws(
-    () => act(g, "p0", { type: "discard", cards: [hand[0], hand[0]] }),
-    /弃至/,
-  );
-  assert.throws(
-    () => act(g, "p0", { type: "discard", cards: [hand[0]] }),
-    /弃至/,
-  );
+  assert.throws(() => act(g, "p0", { type: "discard", cards: [hand[0], hand[0]] }), /弃至/);
+  assert.throws(() => act(g, "p0", { type: "discard", cards: [hand[0]] }), /弃至/);
   g = act(g, "p0", { type: "discard", cards: hand.slice(0, 2) });
   assert.equal(g.turn, "p1");
   assert.equal(g.phase, "play");
@@ -261,10 +210,7 @@ test("Snatch moves a hidden random card without publishing its identity; public 
     hidden = give(g, "p1", "peach");
   g = act(g, "p0", { type: "play", card: spell, targets: ["p1"] });
   g = nullPass(g);
-  assert.throws(
-    () => act(g, "p0", { type: "choose", zone: "hand", card: hidden }),
-    /随机/,
-  );
+  assert.throws(() => act(g, "p0", { type: "choose", zone: "hand", card: hidden }), /随机/);
   g = act(g, "p0", { type: "choose", zone: "hand" });
   assert.ok(g.players[0].hand.includes(hidden));
   assert.equal(g.players[1].hand.length, 0);
@@ -279,10 +225,7 @@ test("Dismantlement selects an equipment slot or delayed card and removes it exa
     armor = equip(g, "p2", "eight_diagram", "armor");
   g = act(g, "p0", { type: "play", card: spell, targets: ["p2"] });
   g = nullPass(g);
-  assert.throws(
-    () => act(g, "p0", { type: "choose", zone: "equipment", card: "wrong" }),
-    /不存在/,
-  );
+  assert.throws(() => act(g, "p0", { type: "choose", zone: "equipment", card: "wrong" }), /不存在/);
   g = act(g, "p0", { type: "choose", zone: "equipment", card: armor });
   assert.equal(g.players[2].equipment.armor, undefined);
   assert.ok(g.discard.includes(armor));
@@ -575,12 +518,9 @@ test("several deterministic core matches finish without losing cards or exposing
         p = g.players.find((p) => p.id === actor)!;
       let action: Action | undefined;
       if (g.pending) {
-        if (g.pending.kind === "grace")
-          action = { type: "take", card: g.market[0] };
+        if (g.pending.kind === "grace") action = { type: "take", card: g.market[0] };
         else if (g.pending.kind === "choose") {
-          const target = g.players.find(
-            (p) => p.id === (g.pending as { target: string }).target,
-          )!;
+          const target = g.players.find((p) => p.id === (g.pending as { target: string }).target)!;
           action = target.hand.length
             ? { type: "choose", zone: "hand" }
             : Object.values(target.equipment).length
@@ -597,13 +537,9 @@ test("several deterministic core matches finish without losing cards or exposing
           cards: p.hand.slice(0, Math.max(0, p.hand.length - p.hp)),
         };
       else {
-        const targets = g.players
-          .filter((x) => x.alive && x.id !== actor)
-          .map((x) => x.id);
+        const targets = g.players.filter((x) => x.alive && x.id !== actor).map((x) => x.id);
         const choices = [...p.hand].sort(
-          (a, b) =>
-            Number(g.cards[b].name === "slash") -
-            Number(g.cards[a].name === "slash"),
+          (a, b) => Number(g.cards[b].name === "slash") - Number(g.cards[a].name === "slash"),
         );
         let moved = false;
         for (const id of choices) {
@@ -611,9 +547,7 @@ test("several deterministic core matches finish without losing cards or exposing
             [],
             ...targets.map((t) => [t]),
             ...targets.flatMap((a) =>
-              g.players
-                .filter((b) => b.alive && b.id !== a)
-                .map((b) => [a, b.id]),
+              g.players.filter((b) => b.alive && b.id !== a).map((b) => [a, b.id]),
             ),
           ];
           for (const target of sets) {
@@ -632,11 +566,7 @@ test("several deterministic core matches finish without losing cards or exposing
               moved = true;
               break;
             } catch (error) {
-              assert.equal(
-                JSON.stringify(g),
-                old,
-                "rejected candidate mutated state",
-              );
+              assert.equal(JSON.stringify(g), old, "rejected candidate mutated state");
               // Only candidate-legality errors are expected. Invariants or runtime faults must fail the match.
               if (
                 !(error instanceof Error) ||
@@ -666,10 +596,6 @@ test("several deterministic core matches finish without losing cards or exposing
       const view = project(g, actor);
       assert.ok(view.players.every((p) => p.id === actor || p.hand === null));
     }
-    assert.equal(
-      g.status,
-      "finished",
-      `seed ${seed} did not finish after ${steps} transitions`,
-    );
+    assert.equal(g.status, "finished", `seed ${seed} did not finish after ${steps} transitions`);
   }
 });

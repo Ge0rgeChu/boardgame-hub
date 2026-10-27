@@ -19,12 +19,7 @@ import {
   type CardDefinition,
   type General,
 } from "@/lib/sanguosha/catalog";
-import {
-  createPreview,
-  previewReducer,
-  expectedCard,
-  canConfirm,
-} from "@/lib/sanguosha/preview";
+import { createPreview, previewReducer, expectedCard, canConfirm } from "@/lib/sanguosha/preview";
 
 function CardArt({ card }: { card: CardDefinition }) {
   return (
@@ -53,11 +48,7 @@ function Health({ hp, max }: { hp: number; max: number }) {
   );
 }
 export default function Preview() {
-  const [state, dispatch] = useReducer(
-    previewReducer,
-    undefined,
-    createPreview,
-  );
+  const [state, dispatch] = useReducer(previewReducer, undefined, createPreview);
   const [tab, setTab] = useState("table");
   const [query, setQuery] = useState("");
   const [faction, setFaction] = useState("全部");
@@ -76,9 +67,7 @@ export default function Preview() {
       (g.name + g.skills.join("")).includes(query.trim()),
   );
   const cardList = CARDS.filter(
-    (c) =>
-      (kind === "全部" || c.kind === kind) &&
-      (c.name + c.summary).includes(query.trim()),
+    (c) => (kind === "全部" || c.kind === kind) && (c.name + c.summary).includes(query.trim()),
   );
   return (
     <main className="sgs-shell">
@@ -100,7 +89,10 @@ export default function Preview() {
         <p>
           原版武将与牌面 · 本地操作演示
           <br />
-          <small><a href="/sanguosha">进入五人联机版（{ENABLED_GENERALS.length} 将）</a> · 此页仍是独立演示</small>
+          <small>
+            <a href="/sanguosha">进入五人联机版（{ENABLED_GENERALS.length} 将）</a> ·
+            此页仍是独立演示
+          </small>
         </p>
       </section>
       <Tabs
@@ -123,10 +115,7 @@ export default function Preview() {
               <b>五人桌 · 操作样板</b>
               <span>席位为演示摆设，邻座响应为固定脚本。</span>
             </p>
-            <button
-              className="sgs-text-button"
-              onClick={() => dispatch({ type: "reset" })}
-            >
+            <button className="sgs-text-button" onClick={() => dispatch({ type: "reset" })}>
               <RotateCcw size={16} />
               重新练习
             </button>
@@ -140,20 +129,16 @@ export default function Preview() {
                     key={g.id}
                     className={`sgs-seat ${state.target === "neighbor" && i === 3 ? "selected" : ""}`}
                     aria-label={`${i === 3 ? "右邻" : "演示席 " + (i + 1)} ${g.name}${i === 3 ? "，选择出牌目标" : "，查看武将"}`}
-                    aria-pressed={
-                      i === 3 ? state.target === "neighbor" : undefined
-                    }
+                    aria-pressed={i === 3 ? state.target === "neighbor" : undefined}
                     onClick={() =>
                       i === 3 && state.phase === "attack" && state.selected
                         ? dispatch({ type: "target", target: "neighbor" })
                         : setDetail(g)
                     }
                   >
-                    <img src={g.art} alt={g.name} width={574} height={761} />
+                    <img src={g.image} alt={g.name} width={574} height={761} />
                     <div>
-                      <small>
-                        {i === 3 ? "右邻 · 距离 1" : `演示席 ${i + 1}`}
-                      </small>
+                      <small>{i === 3 ? "右邻 · 距离 1" : `演示席 ${i + 1}`}</small>
                       <strong>{g.name}</strong>
                       <Health hp={g.hp} max={g.hp} />
                       <span className="sgs-hidden">身份未公开</span>
@@ -230,10 +215,7 @@ export default function Preview() {
                   <p>
                     三张练习牌已使用完毕。
                     <br />
-                    <button
-                      className="sgs-text-button"
-                      onClick={() => setTab("cards")}
-                    >
+                    <button className="sgs-text-button" onClick={() => setTab("cards")}>
                       查看完整牌面图鉴
                     </button>
                   </p>
@@ -299,11 +281,7 @@ export default function Preview() {
           </div>
           <div className="sgs-filters" aria-label="筛选势力">
             {["全部", "蜀", "魏", "吴", "群"].map((f) => (
-              <button
-                key={f}
-                aria-pressed={faction === f}
-                onClick={() => setFaction(f)}
-              >
+              <button key={f} aria-pressed={faction === f} onClick={() => setFaction(f)}>
                 {f}
               </button>
             ))}
@@ -311,19 +289,9 @@ export default function Preview() {
           </div>
           <div className="sgs-generals">
             {generalList.map((g) => (
-              <button
-                className="sgs-general"
-                key={g.id}
-                onClick={() => setDetail(g)}
-              >
+              <button className="sgs-general" key={g.id} onClick={() => setDetail(g)}>
                 <div>
-                  <img
-                    src={g.art}
-                    alt={g.name}
-                    width={574}
-                    height={761}
-                    loading="lazy"
-                  />
+                  <img src={g.image} alt={g.name} width={574} height={761} loading="lazy" />
                   <span>{g.faction}</span>
                 </div>
                 <h3>{g.name}</h3>
@@ -340,9 +308,7 @@ export default function Preview() {
           <div className="sgs-catalog-heading">
             <div>
               <h2>一牌一策。</h2>
-              <p>
-                30 种标准牌＋2 种 EX 装备；此处按牌名浏览，不代表完整牌堆配比。
-              </p>
+              <p>30 种标准牌＋2 种 EX 装备；此处按牌名浏览，不代表完整牌堆配比。</p>
             </div>
             <label className="sgs-search">
               <Search size={18} />
@@ -356,11 +322,7 @@ export default function Preview() {
           </div>
           <div className="sgs-filters" aria-label="筛选牌类">
             {["全部", "基本牌", "锦囊牌", "装备牌"].map((k) => (
-              <button
-                key={k}
-                aria-pressed={kind === k}
-                onClick={() => setKind(k)}
-              >
+              <button key={k} aria-pressed={kind === k} onClick={() => setKind(k)}>
                 {k}
               </button>
             ))}
@@ -368,11 +330,7 @@ export default function Preview() {
           </div>
           <div className="sgs-cards">
             {cardList.map((c) => (
-              <button
-                className="sgs-catalog-card"
-                key={c.id}
-                onClick={() => setDetail(c)}
-              >
+              <button className="sgs-catalog-card" key={c.id} onClick={() => setDetail(c)}>
                 <CardArt card={c} />
                 <h3>{c.name}</h3>
                 <small>
@@ -382,17 +340,13 @@ export default function Preview() {
               </button>
             ))}
           </div>
-          {!cardList.length && (
-            <p className="sgs-empty">没有找到对应牌面，试试其他牌名或类型。</p>
-          )}
+          {!cardList.length && <p className="sgs-empty">没有找到对应牌面，试试其他牌名或类型。</p>}
         </TabsContent>
         <TabsContent value="roles">
           <div className="sgs-catalog-heading">
             <div>
               <h2>明主公，藏身份。</h2>
-              <p>
-                经典身份局的四种身份。正式开局只公开主公，其余身份仅本人可见。
-              </p>
+              <p>经典身份局的四种身份。正式开局只公开主公，其余身份仅本人可见。</p>
             </div>
           </div>
           <div className="sgs-roles">
@@ -403,11 +357,7 @@ export default function Preview() {
                   role="img"
                   aria-label={`${role.name}原版身份牌`}
                 >
-                  <image
-                    href="/sanguosha/roles.webp"
-                    width="891"
-                    height="329"
-                  />
+                  <image href="/sanguosha/roles.webp" width="891" height="329" />
                 </svg>
                 <h3>{role.name}</h3>
                 <p>{role.goal}</p>
@@ -443,19 +393,12 @@ export default function Preview() {
           {detail &&
             ("faction" in detail ? (
               <div className="sgs-general-detail">
-                <img
-                  src={detail.art}
-                  alt={detail.name}
-                  width={574}
-                  height={761}
-                />
+                <img src={detail.image} alt={detail.name} width={574} height={761} />
                 <div>
                   <Health hp={detail.hp} max={detail.hp} />
                   <h3>经典技能</h3>
                   <p>{detail.skills.join(" · ")}</p>
-                  <small>
-                    当前提供名单与原画预览；完整技能说明及结算会随规则引擎一并接入。
-                  </small>
+                  <small>当前提供名单与原画预览；完整技能说明及结算会随规则引擎一并接入。</small>
                 </div>
               </div>
             ) : (

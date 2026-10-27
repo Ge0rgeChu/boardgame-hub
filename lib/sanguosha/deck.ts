@@ -13,13 +13,7 @@ export const RULESET = "classic-standard-turn-skills-v5";
 // Factual card inventory, independently represented by suit/rank groups.
 // Sources and edition decisions: docs/SANGUOSHA_RULES.md.
 const inventory: [string, string, string, string, string][] = [
-  [
-    "slash",
-    "7 8 8 9 9 10 10",
-    "10 10 11",
-    "2 3 4 5 6 7 8 8 9 9 10 10 11 11",
-    "6 7 8 9 10 13",
-  ],
+  ["slash", "7 8 8 9 9 10 10", "10 10 11", "2 3 4 5 6 7 8 8 9 9 10 10 11 11", "6 7 8 9 10 13"],
   ["jink", "", "2 2 13", "", "2 2 3 4 5 6 7 8 9 10 11 11"],
   ["peach", "", "3 4 6 7 8 9 12", "", "12"],
   ["crossbow", "", "", "1", "1"],
@@ -77,33 +71,22 @@ export function createDeck(includeEx = true): PlayingCard[] {
     );
   return result;
 }
-export function shuffled<T>(
-  items: readonly T[],
-  random: RandomIndex = uniformIndex,
-): T[] {
+export function shuffled<T>(items: readonly T[], random: RandomIndex = uniformIndex): T[] {
   const copy = [...items];
   for (let i = copy.length - 1; i > 0; i--) {
     const j = random(i + 1);
-    if (!Number.isInteger(j) || j < 0 || j > i)
-      throw new Error("Invalid random index");
+    if (!Number.isInteger(j) || j < 0 || j > i) throw new Error("Invalid random index");
     [copy[i], copy[j]] = [copy[j], copy[i]];
   }
   return copy;
 }
 export const isRed = (card: { suit: string; color?: string }) =>
-  card.color
-    ? card.color === "red"
-    : card.suit === "heart" || card.suit === "diamond";
+  card.color ? card.color === "red" : card.suit === "heart" || card.suit === "diamond";
 export const isBlack = (card: { suit: string; color?: string }) =>
-  card.color
-    ? card.color === "black"
-    : card.suit === "spade" || card.suit === "club";
+  card.color ? card.color === "black" : card.suit === "spade" || card.suit === "club";
 export type Role = "lord" | "loyalist" | "rebel" | "renegade";
 /** Canonical single-renegade setup, except ten players where there are two. */
-export const ROLE_COUNTS: Record<
-  number,
-  readonly [number, number, number, number]
-> = {
+export const ROLE_COUNTS: Record<number, readonly [number, number, number, number]> = {
   4: [1, 1, 1, 1],
   5: [1, 1, 2, 1],
   6: [1, 1, 3, 1],
@@ -115,7 +98,7 @@ export const ROLE_COUNTS: Record<
 export function rolesFor(count: number): Role[] {
   const counts = ROLE_COUNTS[count];
   if (!counts) throw new Error("身份局支持 4–10 人");
-  return (["lord", "loyalist", "rebel", "renegade"] as const).flatMap(
-    (role, index) => Array<Role>(counts[index]).fill(role),
+  return (["lord", "loyalist", "rebel", "renegade"] as const).flatMap((role, index) =>
+    Array<Role>(counts[index]).fill(role),
   );
 }

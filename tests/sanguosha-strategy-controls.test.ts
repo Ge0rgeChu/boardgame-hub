@@ -12,17 +12,27 @@ function daqiao() {
 }
 function redirect(g: Game) {
   const slash = give(g, "p1", "slash");
-  g.pending = { kind: "liuli", actor: "p0", effect: {
-    kind: "effect", source: "p1", target: "p0", card: slash, mode: "normal", liuliDone: true,
-  }};
+  g.pending = {
+    kind: "liuli",
+    actor: "p0",
+    effect: {
+      kind: "effect",
+      source: "p1",
+      target: "p0",
+      card: slash,
+      mode: "normal",
+      liuliDone: true,
+    },
+  };
 }
 
 test("Guose accepts one diamond hand or equipment and rejects protected or duplicate targets", () => {
   const g = daqiao();
-  const diamond = give(g, "p0", "slash", c => c.suit === "diamond");
-  const black = give(g, "p0", "slash", c => c.suit === "spade");
+  const diamond = give(g, "p0", "slash", (c) => c.suit === "diamond");
+  const black = give(g, "p0", "slash", (c) => c.suit === "spade");
   const axe = equip(g, "p0", "axe", "weapon");
-  const controls = (id: string, target = "p1") => selection(project(g, "p0"), "p0", "guose", [id], [target]);
+  const controls = (id: string, target = "p1") =>
+    selection(project(g, "p0"), "p0", "guose", [id], [target]);
   assert.equal(controls(diamond).valid, true);
   assert.equal(controls(axe).valid, true);
   assert.equal(controls(black).valid, false);
@@ -49,7 +59,8 @@ test("Liuli recalculates distance after paying an offensive horse or weapon", ()
 });
 
 test("Liuli excludes self, attacker, dead roles and empty Kongcheng", () => {
-  const g = daqiao(), cost = give(g, "p0", "jink");
+  const g = daqiao(),
+    cost = give(g, "p0", "jink");
   redirect(g);
   const controls = (target: string) => selection(project(g, "p0"), "p0", "liuli", [cost], [target]);
   assert.equal(controls("p4").valid, true);
@@ -72,7 +83,8 @@ test("Lijian requires one card and two other distinct men; Kongcheng can only be
   g.players[3].sex = "female";
   const cost = equip(g, "p0", "crossbow", "weapon");
   give(g, "p2", "jink");
-  const controls = (targets: string[]) => selection(project(g, "p0"), "p0", "lijian", [cost], targets);
+  const controls = (targets: string[]) =>
+    selection(project(g, "p0"), "p0", "lijian", [cost], targets);
   assert.equal(controls(["p1", "p2"]).valid, true);
   assert.equal(controls(["p2", "p1"]).valid, false);
   assert.equal(controls(["p1", "p1"]).valid, false);
@@ -85,23 +97,37 @@ test("Lijian requires one card and two other distinct men; Kongcheng can only be
 test("Kongcheng blocks new Slash and Duel targets but not an existing response", () => {
   const g = fixture();
   g.players[1].general = "zhugeliang";
-  const slash = give(g, "p0", "slash"), duel = give(g, "p0", "duel");
+  const slash = give(g, "p0", "slash"),
+    duel = give(g, "p0", "duel");
   for (const card of [slash, duel])
     assert.equal(selection(project(g, "p0"), "p0", "normal", [card], ["p1"]).valid, false);
   give(g, "p1", "jink");
   assert.equal(selection(project(g, "p0"), "p0", "normal", [slash], ["p1"]).valid, true);
   const answer = g.players[1].hand[0];
-  g.pending = { kind: "respond", actor: "p1", source: "p0", card: slash,
-    need: "jink", remaining: 1, duel: false, ignoreArmor: false, armorAttempted: false };
+  g.pending = {
+    kind: "respond",
+    actor: "p1",
+    source: "p0",
+    card: slash,
+    need: "jink",
+    remaining: 1,
+    duel: false,
+    ignoreArmor: false,
+    armorAttempted: false,
+  };
   assert.equal(selection(project(g, "p1"), "p1", "normal", [answer], []).valid, true);
 });
 
 test("Kongcheng blocks a Collateral victim and a new Blade follow-up", () => {
   const g = fixture();
-  const collateral = give(g, "p0", "collateral"), slash = give(g, "p0", "slash");
+  const collateral = give(g, "p0", "collateral"),
+    slash = give(g, "p0", "slash");
   equip(g, "p1", "kylin_bow", "weapon");
   g.players[2].general = "zhugeliang";
-  assert.equal(selection(project(g, "p0"), "p0", "normal", [collateral], ["p1", "p2"]).valid, false);
+  assert.equal(
+    selection(project(g, "p0"), "p0", "normal", [collateral], ["p1", "p2"]).valid,
+    false,
+  );
   g.pending = { kind: "weapon", weapon: "blade", actor: "p0", target: "p2", card: slash };
   assert.equal(selection(project(g, "p0"), "p0", "normal", [slash], []).valid, false);
 });

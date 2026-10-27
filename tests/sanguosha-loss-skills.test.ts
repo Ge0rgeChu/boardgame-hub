@@ -1,19 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {
-  applyAction,
-  assertConservation,
-  project,
-  type Game,
-} from "../lib/sanguosha/engine";
-import {
-  act,
-  equip,
-  fixture,
-  give,
-  nullPass,
-  rescuePass,
-} from "./sanguosha-fixtures";
+import { applyAction, assertConservation, project, type Game } from "../lib/sanguosha/engine";
+import { act, equip, fixture, give, nullPass, rescuePass } from "./sanguosha-fixtures";
 const me = (g: Game, id = "p0") => g.players.find((p) => p.id === id)!;
 function luxun(who = "p0") {
   const g = fixture();
@@ -141,9 +129,7 @@ test("Qianxun rejects Snatch and Indulgence targeting even when Lu Xun has avail
     give(g, "p1", "jink");
     const id = give(g, "p0", name),
       before = structuredClone(g);
-    assert.throws(() =>
-      act(g, "p0", { type: "play", card: id, targets: ["p1"] }),
-    );
+    assert.throws(() => act(g, "p0", { type: "play", card: id, targets: ["p1"] }));
     assert.deepEqual(g, before);
   }
 });
@@ -323,10 +309,7 @@ test("Jieyin rejects female/full/dead/self targets and equipment or repeated car
     me(g, "p1").hp = kind === "full" ? 4 : 2;
     if (kind === "dead") me(g, "p1").alive = false;
     const a = give(g, "p0", "slash"),
-      b =
-        kind === "equip"
-          ? equip(g, "p0", "axe", "weapon")
-          : give(g, "p0", "jink"),
+      b = kind === "equip" ? equip(g, "p0", "axe", "weapon") : give(g, "p0", "jink"),
       before = structuredClone(g);
     assert.throws(() =>
       act(g, "p0", {
