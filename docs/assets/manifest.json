@@ -61,28 +61,28 @@
   },
   {
     "path": "public/fonts/manifest.json",
-    "bytes": 731,
-    "sha256": "81090b4758531e77a22aac54a27aca59b8dc01e738328fdb5fc6761662f5f788"
+    "bytes": 705,
+    "sha256": "79dbbbb4f7dd28b37e3d3f0aaf2d52a003a6fcc432719796a761c295175def8a"
   },
   {
     "path": "public/fonts/noto-sans-sc-cjk.woff2",
-    "bytes": 296608,
-    "sha256": "d0a1fddc0ef172af9e7ff6d4d3aa184f161d6890ade158d7840b9af10f4e3731"
+    "bytes": 330964,
+    "sha256": "e0b593699f82f1e653d6ddd34f256c939ddce54e0e9999d7aa6e28c41e73c998"
   },
   {
     "path": "public/fonts/noto-sans-sc-latin.woff2",
-    "bytes": 60260,
-    "sha256": "e0c5c6838c06d77bdaf7e8c80d56d4756f52fa2dc1f419695576a3dc492885c2"
+    "bytes": 60424,
+    "sha256": "0f84271bb4482cd97d957ecd49fdfa1329fab9aab244913be96d457c5423c5df"
   },
   {
     "path": "public/fonts/noto-serif-sc-cjk.woff2",
-    "bytes": 379516,
-    "sha256": "6c430667d077f21eca108f1ec31e834d7ee9ed19352e6fe5a9ac9548d25f8c1b"
+    "bytes": 424180,
+    "sha256": "63d6e33faf4424342d2dde1ce62f3a5b7be68e58e136e002172c161014c263d4"
   },
   {
     "path": "public/fonts/noto-serif-sc-latin.woff2",
-    "bytes": 85804,
-    "sha256": "1969c974780e4324502df46a318a9b4416e04e69dbe6eecfe7d72201a0dfb9e6"
+    "bytes": 86272,
+    "sha256": "bbdfade0daa4ec70400c27b3658ce00e3d81e7f3d0bda6029b53391416a4a0a3"
   },
   {
     "path": "public/fonts/NotoSansSC-OFL.txt",
