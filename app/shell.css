@@ -121,6 +121,7 @@
   .game-header {
     min-height: 64px;
     gap: 12px;
+    flex-wrap: wrap;
   }
   :is(.isle-app:not(.in-game), .world-app.at-entry, .av-app.at-entry) .game-header {
     padding: 12px 0;
@@ -134,6 +135,8 @@
   }
   .game-header .game-actions {
     width: auto;
+    max-width: 100%;
+    flex-wrap: wrap;
     gap: 14px;
     justify-content: flex-end;
   }
