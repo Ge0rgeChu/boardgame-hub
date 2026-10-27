@@ -106,7 +106,7 @@ export default function GameHall() {
         <h2>选择游戏</h2>
         <span>
           <BookOpen size={16} />
-          三款实战教学 · 三国杀测试版
+          三款实战教学 · 三国杀五人身份局
         </span>
       </div>
       <section className="hall-games" aria-label="选择桌游">
@@ -153,7 +153,7 @@ export default function GameHall() {
             onClick={() => {
               location.href = "/sanguosha";
             }}
-            aria-label="进入三国杀测试版"
+            aria-label="进入三国杀经典版"
           >
             <img
               src="/sanguosha/generals/100201.webp"
@@ -165,7 +165,7 @@ export default function GameHall() {
           </button>
           <div className="hall-game-body">
             <div className="hall-game-label">
-              <span>经典身份局 · 测试版</span>
+              <span>经典版 · 身份局</span>
               <span>
                 <Users size={15} />5 人
               </span>
@@ -179,7 +179,7 @@ export default function GameHall() {
                   location.href = "/sanguosha";
                 }}
               >
-                进入测试版
+                进入游戏
               </button>
             </div>
           </div>
