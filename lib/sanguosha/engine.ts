@@ -695,6 +695,14 @@ function heal(g: Game, p: Player, amount = 1) {
 function nextLiving(g: Game, id: string) {
   return aliveOrder(g, id).find((x) => x !== id) ?? id;
 }
+function queueNextTurn(g: Game, ended: string) {
+  // Identity saves keep the v5 task contract, including pauses for Biyue.
+  g.tasks.unshift(
+    modeOf(g) === "identity"
+      ? { kind: "begin", player: nextLiving(g, ended) }
+      : { kind: "nextTurn", player: ended },
+  );
+}
 function scheduleNextTurn(g: Game, ended: string) {
   if (modeOf(g) !== "three-v-three" || !g.modeState) {
     g.tasks.unshift({ kind: "begin", player: nextLiving(g, ended) });
@@ -978,6 +986,21 @@ function applyEffect(g: Game, e: Effect, random: RandomIndex, canceled = false) 
 function finishDiscardIfEmpty(g: Game, p: Player) {
   if (p.hand.length <= p.hp) g.tasks.unshift({ kind: "endTurn", player: p.id });
 }
+function queueJudgments(g: Game, p: Player) {
+  const judgments = p.judging.splice(0).reverse();
+  g.processing.push(...judgments);
+  const jobs: Task[] = judgments.flatMap((id) => [
+    {
+      kind: "effect",
+      source: null,
+      target: p.id,
+      card: id,
+      mode: "judgment",
+    } as Task,
+    { kind: "finish", card: id },
+  ]);
+  g.tasks.unshift(...jobs, { kind: "draw", player: p.id }, { kind: "play", player: p.id });
+}
 function beginDiscard(g: Game, p: Player) {
   g.phase = "discard";
   if (hasSkill(p, "keji") && !g.slashPlayed) g.pending = { kind: "keji", actor: p.id };
@@ -988,7 +1011,7 @@ function drain(g: Game, random: RandomIndex) {
   while (!g.pending && g.status === "active" && (g.tasks.length || !player(g, g.turn).alive)) {
     if (++steps > 256) throw new Error("结算任务过多");
     // Reflected damage can kill the current player. Finish queued effects first.
-    if (!g.tasks.length) g.tasks.push({ kind: "nextTurn", player: g.turn });
+    if (!g.tasks.length) queueNextTurn(g, g.turn);
     const task = g.tasks.shift()!;
     if (task.kind === "nextTurn") {
       scheduleNextTurn(g, task.player);
@@ -996,7 +1019,7 @@ function drain(g: Game, random: RandomIndex) {
     }
     if (task.kind === "endTurn") {
       const p = player(g, task.player);
-      g.tasks.unshift({ kind: "nextTurn", player: p.id });
+      queueNextTurn(g, p.id);
       if (p.alive && hasSkill(p, "biyue")) g.pending = { kind: "biyue", actor: p.id };
       continue;
     }
@@ -1091,7 +1114,7 @@ function drain(g: Game, random: RandomIndex) {
     if (task.kind === "begin") {
       const p = player(g, task.player);
       if (!p.alive) {
-        g.tasks.unshift({ kind: "nextTurn", player: p.id });
+        queueNextTurn(g, p.id);
         continue;
       }
       g.turn = p.id;
@@ -1112,9 +1135,12 @@ function drain(g: Game, random: RandomIndex) {
     if (task.kind === "turnPhases") {
       const p = player(g, task.player);
       if (!p.alive) continue;
+      if (modeOf(g) !== "landlord") {
+        queueJudgments(g, p);
+        continue;
+      }
       g.tasks.unshift({ kind: "judgePhase", player: p.id });
       if (
-        modeOf(g) === "landlord" &&
         p.role === "lord" &&
         p.judging.length > 0 &&
         p.hand.length + Object.keys(p.equipment).length >= 2
@@ -1125,24 +1151,12 @@ function drain(g: Game, random: RandomIndex) {
     if (task.kind === "judgePhase") {
       const p = player(g, task.player);
       if (!p.alive) continue;
-      const judgments = p.judging.splice(0).reverse();
-      g.processing.push(...judgments);
-      const jobs: Task[] = judgments.flatMap((id) => [
-        {
-          kind: "effect",
-          source: null,
-          target: p.id,
-          card: id,
-          mode: "judgment",
-        } as Task,
-        { kind: "finish", card: id },
-      ]);
-      g.tasks.unshift(...jobs, { kind: "draw", player: p.id }, { kind: "play", player: p.id });
+      queueJudgments(g, p);
       continue;
     }
     if (task.kind === "kurouDraw") {
       if (player(g, task.player).alive) draw(g, task.player, 2, random);
-      else g.tasks.unshift({ kind: "nextTurn", player: task.player });
+      else queueNextTurn(g, task.player);
       continue;
     }
     if (task.kind === "draw") {
@@ -1163,7 +1177,7 @@ function drain(g: Game, random: RandomIndex) {
     if (task.kind === "play") {
       const p = player(g, task.player);
       if (!p.alive) {
-        g.tasks.unshift({ kind: "nextTurn", player: p.id });
+        queueNextTurn(g, p.id);
         continue;
       }
       if (g.skipPlay) beginDiscard(g, p);
@@ -2067,7 +2081,7 @@ function invoke(g: Game, p: Player, random: RandomIndex) {
   if (pending?.kind === "keji") {
     g.pending = null;
     note(g, `${p.name}发动克己，跳过弃牌。`);
-    g.tasks.unshift({ kind: "nextTurn", player: p.id });
+    queueNextTurn(g, p.id);
     return;
   }
   if (pending?.kind === "drawSkill" && pending.skill === "luoyi") {

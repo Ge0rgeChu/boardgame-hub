@@ -11,7 +11,7 @@ import {
 } from "../lib/sanguosha/engine";
 import { identityRoles } from "../lib/sanguosha/modes";
 import type { GeneralId } from "../lib/sanguosha/skills";
-import { act, equip, give, nullPass, rescuePass } from "./sanguosha-fixtures";
+import { act, equip, give, nullPass, putJudgment, rescuePass, top } from "./sanguosha-fixtures";
 
 const generals: GeneralId[] = ["guanyu", "zhangfei", "zhaoyun", "lvbu", "sunquan", "ganning"];
 const seats = (count: number) =>
@@ -435,4 +435,106 @@ test("2v2 teammates can inspect only their teammate's cards through a separate p
   assert.equal(g.cards[ally].name, "peach");
   assert.deepEqual(Object.keys(project(g, "p1").teamHand!), ["p2"]);
   assert.equal(project(duel(), "p0").teamHand, undefined);
+});
+
+function savedIdentity(general: GeneralId = "sunquan") {
+  return createGame(
+    [general, "ganning", "guanyu", "zhaoyun", "lvbu"].map((general, i) => ({
+      id: `p${i}`,
+      name: `身份${i}`,
+      general: general as GeneralId,
+    })),
+    true,
+    fixed,
+    { roles: ["lord", "rebel", "loyalist", "rebel", "renegade"] },
+  );
+}
+function saveV5(g: Game): Game {
+  const saved: Game = JSON.parse(JSON.stringify(g));
+  assert.equal(saved.ruleset, "classic-standard-turn-skills-v5");
+  const legacyKinds = new Set([
+    "endTurn",
+    "equip",
+    "damage",
+    "jianxiong",
+    "fankui",
+    "yiji",
+    "turnPhases",
+    "ganglie",
+    "effect",
+    "finish",
+    "begin",
+    "draw",
+    "play",
+    "kurouDraw",
+    "fanjianGive",
+    "graceStart",
+    "graceEnd",
+  ]);
+  for (const task of saved.tasks)
+    assert.ok(legacyKinds.has(task.kind), `v5 save cannot require the new ${task.kind} task`);
+  return saved;
+}
+
+test("identity Biyue saves queue the legacy next-player begin task before either continuation", () => {
+  let g = savedIdentity("diaochan");
+  g.discard.push(...g.players[0].hand.splice(0));
+  g = act(g, "p0", { type: "end" });
+  assert.equal(g.pending?.kind, "biyue");
+  assert.deepEqual(g.tasks, [{ kind: "begin", player: "p1" }]);
+  for (const type of ["pass", "invoke"] as const) {
+    const resumed = act(saveV5(g), "p0", { type });
+    assert.equal(resumed.turn, "p1");
+    assert.equal(resumed.phase, "play");
+    assert.equal(resumed.pending, null);
+    assert.equal(resumed.players[0].hand.length, type === "invoke" ? 1 : 0);
+    assertConservation(saveV5(resumed));
+  }
+});
+
+test("identity preparation and draw-skill pauses retain v5 task boundaries after serialization", () => {
+  for (const general of ["zhugeliang", "zhenji", "zhangliao", "xuchu", "zhouyu"] as const) {
+    let g = saveV5(savedIdentity(general));
+    assert.ok(g.pending);
+    assert.deepEqual(g.tasks, [
+      {
+        kind: general === "zhugeliang" || general === "zhenji" ? "turnPhases" : "play",
+        player: "p0",
+      },
+    ]);
+    if (general === "zhugeliang") {
+      g = act(g, "p0", { type: "invoke" });
+      assert.equal(g.pending?.kind, "guanxingArrange");
+      g = saveV5(g);
+      assert.equal(g.pending?.kind, "guanxingArrange");
+      if (g.pending?.kind !== "guanxingArrange") throw new Error("Missing Guanxing arrangement");
+      g = act(g, "p0", { type: "arrange", top: g.pending.cards, bottom: [] });
+    } else g = act(g, "p0", { type: "pass" });
+    assert.equal(g.turn, "p0");
+    assert.equal(g.phase, "play");
+    assert.equal(g.pending, null);
+    assertConservation(saveV5(g));
+  }
+});
+
+test("identity judgment and card-response saves contain only v5 settlement tasks", () => {
+  let g = clear(savedIdentity());
+  putJudgment(g, "p1", "indulgence");
+  top(g, (card) => card.suit === "heart");
+  g = act(g, "p0", { type: "end" });
+  assert.equal(g.pending?.kind, "nullify");
+  g = nullPass(saveV5(g));
+  assert.equal(g.turn, "p1");
+  assertConservation(saveV5(g));
+
+  g = clear(savedIdentity());
+  const slash = give(g, "p0", "slash"),
+    jink = give(g, "p1", "jink");
+  g = act(g, "p0", { type: "play", card: slash, targets: ["p1"] });
+  assert.equal(g.pending?.kind, "respond");
+  assert.deepEqual(g.tasks, [{ kind: "finish", card: slash }]);
+  g = act(saveV5(g), "p1", { type: "respond", card: jink });
+  assert.equal(g.players[1].hp, g.players[1].maxHp);
+  assert.equal(g.turn, "p0");
+  assertConservation(saveV5(g));
 });
