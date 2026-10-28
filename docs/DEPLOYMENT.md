@@ -183,3 +183,19 @@ GitHub `Ge0rgeChu/boardgame-hub` 是维护入口，main 保存审阅后的源码
 - PR #31动画增强未合并、未发布，v40已上线的实体牌桌继续保留。本批补入先前已验证的v40发布文档，未引入动画源码。
 - 发布归档 `sites-release/outputs/classic-label-v41.tar.gz`；本地SHA256 `a347e50120760e78c3888da96bd875e37f834a7ba488c4cde78a2aef3bedb64a`，平台content hash `e7a5d135866587170521860042ef0613d6261646a11a26fa824fd27dfc74606b`；旧构建保留 `outputs/dist-before-v41`。
 - 回退基线Sites v40 / `a3a6a46ac45b195347416a42229835eb5bfaedf1`，继续使用同一DB。本批没有新增保存字段。
+
+
+## 2026-10-28 发布：三国杀公开动作与表现基础（Sites v45）
+
+- PR #39按预期head`5ea0ddf11053cd369520c30c88dff90c218b1aad`正常merge，GitHub main`5e3a1976a51f1a4684fb8f12ae776fef4701b376`，源分支保留，本地main已拉取。PR标准Checks40751889090与Linux Chrome browser40751888912均SUCCESS；实际main Checks40769032997同样SUCCESS。
+- Sites源码`a725835cfb0db11825529d40920f5d6074e914f0`，完整tree与合并GitHub源码一致：`3788987c8e3330e7f5d90bc0b56206b3c3947a1e`。保留Sites自身历史，没有覆盖成GitHub历史。
+- Version `appgprj_6ab34b72a1548191ac91622a58183484~appgver_3ea95eb247908191bc4bfa1b0f95f2b5`；Deployment `appgdep_6ae2646ef6108191aa38e690b0e72378`于17:09:15 EDT（21:09:15 UTC）原生返回`succeeded`。原网址https://isle-friends-table.q-chu.chatgpt.site、项目、public audience、DB绑定与环境修订0保持不变。
+- 新增可选、有界16项的`game.presentation`公开展示字段，逐字段白名单，只含已公开使用/响应/装备及牌面副本；客户端独立演出，不改经典规则、动作输入、SQL、房间版本或原画/依赖。没有数据库迁移、清空、重建或真实玩家房间编辑。字段缺失为空，不把动画当权威结果。
+- 发布前额外用真正v44引擎完成内存兼容续局：旧v5无字段→新版出杀→v44接续出闪→新版再装备，全部牌区守恒；v44投影忽略新字段。该结果不是生产旧房间测试。
+- 发布副本重新通过typecheck、540项测试（370三国杀＋170其他）、Windows format:auto及官方build。此前两局完整HTTP80/81步与8次动作浏览器门禁按TESTING记录，不视为本轮生产完整对局。Linux浏览器CI实际验证正常动画、重复/恢复、速度/关闭、离线和提交成功但响应丢失。
+- 本轮生产28个JS/CSS和4个字体逐字节匹配发布构建；大厅和四入口×1440/1366/1024/390共20组无整页横溢/pageerror，创建弹窗聚焦与Escape返回通过。
+- 仅命名新房`SYNGVC3DN` / 动作验收名“出牌v45上线核验”运行五隔离真实页面：五/三私有候选不重叠，只见本人手牌/身份，制衡先本地选择再确认恰revision+1。真实装备900ms；快速出杀440ms；隔离对手出闪800ms、快速观察者响应440ms，均记录真实`Element.animate`且调用原生方法。没有用模拟服务器结果代替真实动作。
+- 关闭运动后仍显示最近公开动作；刷新显式恢复没有历史flight，偏好off保留、手牌一致。1366×768页面高768px/操作区底728px；390px局部手牌横滑且无整页横溢。两张截图已查看，其中桌面实际捕获响应牌飞行和公开角色连线。
+- 没有生产完整对局、所有技能逐项演出、Firefox/WebKit或读屏认证、真实用户性能统计，也没有逐间读取旧玩家房间做前后比较。后续专业体验路线仍在推进，不能因首批演出上线宣布全部毕业。
+- 发布包`sites-release/outputs/sanguosha-motion-v45.tar.gz`，本地SHA256`78ad676145ad6a4dcfc2893758162fd3478e3715be2c8a8ef9a7d8cb7657da1f`；平台tar hash`84c3cebad5c6728626fa3d8bd1becb9cd67aa9a6918dece8cfadfe819c3ec39b`，186文件。旧构建保留`outputs/dist-before-v45`。
+- 回退基线v44：`appgprj_6ab34b72a1548191ac91622a58183484~appgver_1d4dd7766d80819181058a64f0c3d566` / source`72f9c0f9fcf38ddf02ff9b6747e9cb48a6b61508`，tree`64b508aa4e2f52228bcab3298f70fef06dfb1898`。本轮原生工具重新确认其归档存在，本地v44包hash`4c8c11ad43cc82db7602554f5b89f377b355e5f651450999767daa58a7b7c69b`匹配。可在同一项目/DB恢复旧界面与引擎；代码回退不撤销玩家已经执行的动作，不得清理房间。未实际执行回退。
