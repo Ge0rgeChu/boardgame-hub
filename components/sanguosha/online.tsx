@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { ArrowLeft, BookOpen, Swords, Users } from "lucide-react";
 import {
   Dialog,
@@ -13,6 +13,13 @@ import { ENABLED_GENERALS, hasSkill } from "@/lib/sanguosha/skills";
 import type { RoomView, RoomAction } from "@/lib/sanguosha/room";
 import type { Action } from "@/lib/sanguosha/engine";
 import { selection, type Mode } from "@/lib/sanguosha/controls";
+import {
+  request as interactionRequest,
+  cardState,
+  nextCards,
+  availableModes,
+  type CardState,
+} from "@/lib/sanguosha/interaction";
 import { CardFace as Art, PlayerCard, TableCenter } from "./table-presentation";
 import { useTableMotion } from "./table-motion";
 
@@ -141,6 +148,15 @@ export default function Sanguosha() {
     [mode, setMode] = useState<Mode>("normal"),
     [topOrder, setTopOrder] = useState<string[]>([]),
     [bottomOrder, setBottomOrder] = useState<string[]>([]);
+  const [inspectId, setInspectId] = useState<string | null>(null),
+    [inspectReason, setInspectReason] = useState(""),
+    [cardDetails, setCardDetails] = useState(false),
+    [playerDetails, setPlayerDetails] = useState<string | null>(null),
+    [zoneChoice, setZoneChoice] = useState<{
+      zone: "hand" | "equipment" | "judging";
+      card?: string;
+    } | null>(null),
+    [suitChoice, setSuitChoice] = useState<"spade" | "club" | "heart" | "diamond" | null>(null);
   const current = useRef<RoomView | null>(null),
     pending = useRef(false),
     epoch = useRef(0),
@@ -183,6 +199,12 @@ export default function Sanguosha() {
     setMode("normal");
     setTopOrder([]);
     setBottomOrder([]);
+    setZoneChoice(null);
+    setSuitChoice(null);
+    setInspectId(null);
+    setInspectReason("");
+    setCardDetails(false);
+    setPlayerDetails(null);
   }, [room?.revision, room?.code]);
   useEffect(() => {
     if (!room) return;
@@ -299,15 +321,6 @@ export default function Sanguosha() {
   const myAction =
     !!g && g.status === "active" && (p ? p.actor === room?.you : g.turn === room?.you);
   const tableRef = useTableMotion(room);
-  function focusTableArea(selector: string) {
-    const area = tableRef.current?.querySelector<HTMLElement>(selector);
-    if (!area) return;
-    area.focus({ preventScroll: true });
-    area.scrollIntoView({
-      block: "start",
-      behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
-    });
-  }
   const deadline = room?.deadline ?? null;
   const remaining =
     deadline === null
@@ -335,17 +348,106 @@ export default function Sanguosha() {
   const playerName = (id?: string) => room?.players.find((p) => p.id === id)?.name ?? "玩家";
   const controls = g && room ? selection(g, room.you, mode, cards, targets) : null;
   const own = me ? [...(me.hand ?? []), ...Object.values(me.equipment)] : [];
+  const demand = g && room ? interactionRequest(g, room.you, mode) : null;
+  const poolCards = p?.kind === "yijiGive" || p?.kind === "guanxingArrange" ? (p.cards ?? []) : [];
+  const handStates = useMemo<Map<string, CardState>>(() => {
+    if (!g || !room) return new Map<string, CardState>();
+    const own = g.players.find((s) => s.id === room.you);
+    return new Map(
+      [...(own?.hand ?? []), ...Object.values(own?.equipment ?? {})].map((c) => [
+        c.id,
+        cardState(g, room.you, mode, c.id, cards, targets),
+      ]),
+    );
+  }, [g, room, mode, cards, targets]);
+  const contextCard =
+    myAction && p
+      ? p.kind === "guicai" || p.kind === "tiandu"
+        ? p.card
+        : p.kind === "jianxiong"
+          ? p.damageCard
+          : null
+      : null;
+  const inspectedCard = [
+    ...own,
+    ...poolCards,
+    ...(g?.market ?? []),
+    ...(g?.processing ?? []),
+    ...(g?.discard ?? []),
+    ...(contextCard ? [contextCard] : []),
+  ].find((c) => c.id === inspectId);
+  const inspectedState = inspectId ? handStates.get(inspectId) : undefined;
   const toggleCard = (id: string) => {
-    setTargets([]);
-    setCards((v) => (v.includes(id) ? v.filter((x) => x !== id) : [...v, id]));
+    if (!g || !room || busy || offline || !myAction) return;
+    const state = cardState(g, room.you, mode, id, cards, targets);
+    setInspectId(id);
+    setInspectReason(state.reason);
+    if (!cards.includes(id) && !state.selectable) return;
+    const next = nextCards(g, room.you, mode, cards, id);
+    setCards(next);
+    // Keep existing targets only while the new card/materials still allow them.
+    const kept: string[] = [];
+    for (const target of targets) {
+      const nextControl = selection(g, room.you, mode, next, kept);
+      if (kept.length < nextControl.maxTargets && nextControl.targetAllowed(target))
+        kept.push(target);
+      else if (targetSteps) break;
+    }
+    setTargets(kept);
   };
+  function clearSelection() {
+    setCards([]);
+    setTargets([]);
+    setMode("normal");
+    setZoneChoice(null);
+    setSuitChoice(null);
+    setInspectReason("");
+  }
+  function chooseAlternative(nextMode: Mode, id: string) {
+    if (!g || !room || busy || offline || !myAction) return;
+    if (!cardState(g, room.you, nextMode, id).selectable) return;
+    setMode(nextMode);
+    setCards(nextCards(g, room.you, nextMode, [], id));
+    setTargets([]);
+    setInspectReason("");
+  }
+  function tableKeys(event: KeyboardEvent<HTMLDivElement>) {
+    if (event.key === "Enter" && event.repeat) {
+      event.preventDefault();
+      return;
+    }
+    if (event.defaultPrevented || event.repeat || event.altKey || event.ctrlKey || event.metaKey)
+      return;
+    const el = event.target as HTMLElement;
+    if (el.closest("input, textarea, select, [role=dialog], [contenteditable=true]")) return;
+    if (
+      event.key === "Escape" &&
+      (cards.length || targets.length || mode !== "normal" || zoneChoice || suitChoice)
+    ) {
+      event.preventDefault();
+      event.stopPropagation();
+      clearSelection();
+    } else if (
+      event.key === "Enter" &&
+      controls?.valid &&
+      myAction &&
+      !busy &&
+      !offline &&
+      (!el.closest("button, a, summary") ||
+        el.closest('[data-hand-card][aria-pressed="true"], .sg-seat-select[aria-pressed="true"]'))
+    ) {
+      event.preventDefault();
+      submit();
+    }
+  }
   const changeMode = (m: Mode) => {
     setMode(m);
     setCards([]);
     setTargets([]);
+    setInspectReason("");
   };
   function submit() {
-    if (!g || !myAction) return;
+    if (!g || !myAction || busy || offline || !controls?.valid) return;
     let action: Action;
     if (p?.kind === "yijiGive") action = { type: "give", card: cards[0], target: targets[0] };
     else if (mode === "zhiheng") action = { type: "skill", skill: "zhiheng", cards };
@@ -397,86 +499,28 @@ export default function Sanguosha() {
     (p?.kind === "weapon" && p.weapon === "kylin_bow")
       ? g?.players.find((s) => s.id === p.target)
       : null;
-  const choiceOnly =
-    p?.kind === "jianxiong" ||
-    p?.kind === "guanxing" ||
-    p?.kind === "guanxingArrange" ||
-    p?.kind === "biyue" ||
-    p?.kind === "lossSkill" ||
-    p?.kind === "jizhi" ||
-    p?.kind === "fanjian" ||
-    p?.kind === "tiandu" ||
-    p?.kind === "fankui" ||
-    p?.kind === "yiji" ||
-    p?.kind === "luoshen" ||
-    (p?.kind === "drawSkill" && p.skill === "yingzi");
-  // Some prompts use their own cards/buttons above the hand, not normal hand selection.
-  const requiresActionArea =
-    !!chooseTarget ||
-    choiceOnly ||
-    (!!p && ["grace", "yijiGive", "ganglie", "tieji", "keji"].includes(p.kind)) ||
-    (p?.kind === "drawSkill" && p.skill === "luoyi") ||
-    (p?.kind === "weapon" && ["double_sword", "ice_sword"].includes(p.weapon ?? ""));
-  const canPass =
-    !!p &&
-    !["choose", "iceDiscard", "grace", "fanjian", "yijiGive", "guanxingArrange"].includes(p.kind);
-  const usableModes: [Mode, string][] = [
-    [
-      "normal",
-      p?.kind === "guicai" ? "鬼才换判" : p?.kind === "yijiGive" ? "分配遗计牌" : "直接用牌",
-    ],
-  ];
-  if (me && myAction) {
-    if (
-      hasSkill(me, "wusheng") &&
-      ((!p && g?.phase === "play") ||
-        ((p?.kind === "respond" || p?.kind === "lordAid") && p.need === "slash") ||
-        p?.kind === "collateral" ||
-        (p?.kind === "weapon" && p.weapon === "blade"))
-    )
-      usableModes.push(["wusheng", "武圣"]);
-    if (
-      hasSkill(me, "longdan") &&
-      ((!p && g?.phase === "play") ||
-        p?.kind === "respond" ||
-        p?.kind === "lordAid" ||
-        p?.kind === "collateral" ||
-        (p?.kind === "weapon" && p.weapon === "blade"))
-    )
-      usableModes.push(["longdan", "龙胆"]);
-    if (
-      hasSkill(me, "qingguo") &&
-      (p?.kind === "respond" || p?.kind === "lordAid") &&
-      p.need === "jink"
-    )
-      usableModes.push(["qingguo", "倾国"]);
-    if (hasSkill(me, "liuli") && p?.kind === "liuli") usableModes.push(["liuli", "流离"]);
-    if (hasSkill(me, "guose") && !p && g?.phase === "play") usableModes.push(["guose", "国色"]);
-    if (hasSkill(me, "qixi") && !p && g?.phase === "play") usableModes.push(["qixi", "奇袭"]);
-    if (hasSkill(me, "jijiu") && p?.kind === "rescue" && g?.turn !== me.id)
-      usableModes.push(["jijiu", "急救"]);
-    if (
-      me.equipment.weapon?.name === "spear" &&
-      ((!p && g?.phase === "play") ||
-        ((p?.kind === "respond" || p?.kind === "lordAid") && p.need === "slash") ||
-        p?.kind === "collateral")
-    )
-      usableModes.push(["spear", "丈八蛇矛"]);
-    if (!p && g?.phase === "play") {
-      if (hasSkill(me, "zhiheng") && !g.skillUses.includes("zhiheng"))
-        usableModes.push(["zhiheng", "制衡"]);
-      if (hasSkill(me, "rende") && me.handCount > 0) usableModes.push(["rende", "仁德"]);
-      if (hasSkill(me, "jijiang") && me.role === "lord") usableModes.push(["jijiang", "激将"]);
-      if (hasSkill(me, "lijian") && !g.skillUses.includes("lijian"))
-        usableModes.push(["lijian", "离间"]);
-      if (hasSkill(me, "jieyin") && !g.skillUses.includes("jieyin") && me.handCount >= 2)
-        usableModes.push(["jieyin", "结姻"]);
-      if (hasSkill(me, "qingnang") && !g.skillUses.includes("qingnang"))
-        usableModes.push(["qingnang", "青囊"]);
-      if (hasSkill(me, "fanjian") && !g.skillUses.includes("fanjian") && me.handCount > 0)
-        usableModes.push(["fanjian", "反间"]);
-    }
-  }
+  const canPass = !!p && !!demand?.passLabel;
+  const usableModes = g && room ? availableModes(g, room.you) : [];
+  const handRequest =
+    !!demand && ["play", "respond", "discard", "give", "target"].includes(demand.kind);
+  const selectedCardName = own.find((c) => c.id === cards[0])?.name;
+  const targetSteps =
+    demand?.orderedTargets ?? (selectedCardName === "collateral" ? ["持武器者", "杀的目标"] : null);
+  const virtualCard = (
+    {
+      wusheng: "杀",
+      longdan: selectedCardName === "slash" ? "闪" : "杀",
+      qingguo: "闪",
+      qixi: "过河拆桥",
+      jijiu: "桃",
+      guose: "乐不思蜀",
+      spear: "杀",
+    } as Partial<Record<Mode, string>>
+  )[mode];
+  const confirmText =
+    mode === "normal" && demand?.kind === "play" && selectedCardName
+      ? `使用${cardName(selectedCardName)}`
+      : demand?.confirmLabel || "确认操作";
   const guanxingCards = p?.kind === "guanxingArrange" ? p.cards : null;
   const orderedIds = [...topOrder, ...bottomOrder];
   const arrangementReady =
@@ -520,21 +564,423 @@ export default function Sanguosha() {
         showIdentity={showIdentity}
         disabled={
           !myAction ||
+          busy ||
+          offline ||
           (!targets.includes(s.id) &&
-            (!controls?.targetAllowed(s.id) || targets.length >= (controls?.maxTargets ?? 0)))
+            (!controls?.targetAllowed(s.id) ||
+              ((controls?.maxTargets ?? 0) > 1 && targets.length >= (controls?.maxTargets ?? 0))))
         }
         materials={s.id === room.you && myAction && !!controls?.materials && !busy && !offline}
         selectedCards={cards}
         description={skillText[s.general!] ?? ""}
         onCard={toggleCard}
-        onTarget={() =>
-          setTargets((v) => (v.includes(s.id) ? v.filter((x) => x !== s.id) : [...v, s.id]))
+        cardStates={handStates}
+        onInspect={() => setPlayerDetails(s.id)}
+        targetHint={
+          myAction ? controls?.targetReason(s.id) || "可以选择此角色" : "查看公开武将信息"
         }
+        onTarget={() => {
+          setTargets((v) =>
+            v.includes(s.id)
+              ? targetSteps && v[0] === s.id
+                ? []
+                : v.filter((x) => x !== s.id)
+              : controls?.maxTargets === 1
+                ? [s.id]
+                : [...v, s.id],
+          );
+        }}
       />
     );
   }
+  const actionPanel =
+    g && me && room ? (
+      <section
+        className="sg-action sg-paper sg-request-dock"
+        data-kind={demand?.kind}
+        aria-label="行动区"
+        tabIndex={-1}
+      >
+        <div className="sg-request-heading">
+          <h2 aria-live="polite">
+            {g.status === "finished"
+              ? `对局结束 · ${g.winner === "lord" ? "主公与忠臣" : roleName(g.winner)}获胜`
+              : demand?.title || promptText(g, playerName)}
+          </h2>
+          <p>
+            {offline ? "连接恢复前暂不可操作" : busy ? "正在等待服务端确认" : demand?.instruction}
+          </p>
+        </div>
+        {g.status === "finished" ? (
+          room.host === room.you ? (
+            <button disabled={busy} onClick={() => act({ type: "rematch" })}>
+              再来一局（重新准备）
+            </button>
+          ) : (
+            <p>等待房主重开。</p>
+          )
+        ) : myAction ? (
+          <>
+            {handRequest && (
+              <div className="sg-request-tools">
+                {usableModes.length > 1 && (
+                  <div className="sg-mode-options" aria-label="出牌与技能方式">
+                    {usableModes.map(([m, label]) => (
+                      <button
+                        key={m}
+                        aria-pressed={mode === m}
+                        onClick={() => changeMode(m)}
+                        disabled={busy || offline}
+                      >
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+                )}
+                {(cards.length > 0 || targets.length > 0 || (demand?.requiredCards ?? 0) > 1) && (
+                  <p className="sg-selection-summary" role="status">
+                    {demand?.selection === "multiple" && (
+                      <strong>
+                        已选 {cards.length}
+                        {demand.requiredCards > 1 ? `/${demand.requiredCards}` : ""} 张 ·{" "}
+                      </strong>
+                    )}
+                    {cards.length
+                      ? cards
+                          .map((id) =>
+                            cardName(
+                              own.find((c) => c.id === id)?.name ??
+                                poolCards.find((c) => c.id === id)?.name ??
+                                id,
+                            ),
+                          )
+                          .join("、")
+                      : "请选择材料"}
+                    {cards.length > 0 && virtualCard && (
+                      <strong>
+                        {" "}
+                        · {usableModes.find(([m]) => m === mode)?.[1]}：视为{virtualCard}
+                      </strong>
+                    )}
+                    {targetSteps ? (
+                      <span>
+                        {" "}
+                        ·{" "}
+                        {targetSteps
+                          .map(
+                            (step, i) =>
+                              `${i + 1}. ${step}：${targets[i] ? playerName(targets[i]) : "待选"}`,
+                          )
+                          .join(" → ")}
+                      </span>
+                    ) : (
+                      targets.length > 0 && <> → {targets.map(playerName).join(" → ")}</>
+                    )}
+                    {cards.length > 0 && !controls?.valid && <span> · {controls?.hint}</span>}
+                  </p>
+                )}
+              </div>
+            )}
+            <div className="sg-request-choices">
+              {p?.kind === "fanjian" && (
+                <div className="sg-buttons" aria-label="反间猜花色">
+                  {(
+                    [
+                      ["spade", "黑桃 ♠"],
+                      ["club", "梅花 ♣"],
+                      ["heart", "红桃 ♥"],
+                      ["diamond", "方块 ♦"],
+                    ] as const
+                  ).map(([suit, label]) => (
+                    <button
+                      key={suit}
+                      disabled={busy || offline}
+                      aria-pressed={suitChoice === suit}
+                      onClick={() => setSuitChoice(suit)}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              )}
+              {chooseTarget && (
+                <div className="sg-buttons">
+                  {p?.kind !== "weapon" && chooseTarget.handCount > 0 && (
+                    <button
+                      disabled={busy || offline}
+                      aria-pressed={zoneChoice?.zone === "hand"}
+                      onClick={() => setZoneChoice({ zone: "hand" })}
+                    >
+                      随机手牌（{chooseTarget.handCount} 张）
+                    </button>
+                  )}
+                  {Object.entries(chooseTarget.equipment)
+                    .filter(
+                      ([slot]) => p?.kind !== "weapon" || ["offensive", "defensive"].includes(slot),
+                    )
+                    .map(([, c]) => (
+                      <button
+                        key={c.id}
+                        disabled={busy || offline}
+                        aria-pressed={zoneChoice?.card === c.id}
+                        onClick={() => setZoneChoice({ zone: "equipment", card: c.id })}
+                      >
+                        装备 · {cardName(c.name)}
+                      </button>
+                    ))}
+                  {p?.kind === "choose" &&
+                    p.mode !== "fankui" &&
+                    chooseTarget.judging.map((c) => (
+                      <button
+                        key={c.id}
+                        disabled={busy || offline}
+                        aria-pressed={zoneChoice?.card === c.id}
+                        onClick={() => setZoneChoice({ zone: "judging", card: c.id })}
+                      >
+                        判定 · {cardName(c.name)}
+                      </button>
+                    ))}
+                </div>
+              )}
+              {p?.kind === "guanxingArrange" && (
+                <section aria-label="观星排列">
+                  <p>逐张放到牌堆顶或底；顺序按点击先后排列。可取消后重新选择。</p>
+                  <p>牌堆顶（第一张是下次摸牌）：{orderText(topOrder)}</p>
+                  <p>牌堆底（第一张在这组牌最上方）：{orderText(bottomOrder)}</p>
+                  <div className="sg-hand">
+                    {(guanxingCards ?? []).map((c) => (
+                      <div key={c.id} className="sg-arrange-card">
+                        <Art card={c} />
+                        <p>
+                          {topOrder.includes(c.id)
+                            ? `顶部第 ${topOrder.indexOf(c.id) + 1} 张`
+                            : bottomOrder.includes(c.id)
+                              ? `底部第 ${bottomOrder.indexOf(c.id) + 1} 张`
+                              : "未分配"}
+                        </p>
+                        <div className="sg-arrange-actions">
+                          <button
+                            disabled={busy || offline}
+                            onClick={() => arrangeCard(c.id, "top")}
+                          >
+                            放到顶部
+                          </button>
+                          <button
+                            disabled={busy || offline}
+                            onClick={() => arrangeCard(c.id, "bottom")}
+                          >
+                            放到底部
+                          </button>
+                          <button
+                            disabled={busy || offline || !orderedIds.includes(c.id)}
+                            onClick={() => arrangeCard(c.id, null)}
+                          >
+                            取消分配
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </section>
+              )}
+              {p?.kind === "yijiGive" && (
+                <div className="sg-hand" aria-label="本次遗计牌">
+                  {(p.cards ?? []).map((c) => (
+                    <button
+                      key={c.id}
+                      disabled={busy || offline}
+                      aria-label={`分配${cardName(c.name)} ${c.suit} ${c.rank}`}
+                      aria-pressed={cards.includes(c.id)}
+                      onClick={() => toggleCard(c.id)}
+                    >
+                      <Art card={c} />
+                      {cards.includes(c.id) && <span className="sg-picked">已选</span>}
+                    </button>
+                  ))}
+                </div>
+              )}
+              {p?.kind === "grace" && (
+                <div className="sg-hand">
+                  {g.market.map((c) => (
+                    <button
+                      key={c.id}
+                      disabled={busy || offline}
+                      aria-label={`获得${cardName(c.name)}`}
+                      aria-pressed={cards.includes(c.id)}
+                      onClick={() => setCards(cards.includes(c.id) ? [] : [c.id])}
+                    >
+                      <Art card={c} />
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+            <div className="sg-buttons sg-request-actions">
+              {handRequest && (
+                <button
+                  className="sg-primary"
+                  data-confirm-action
+                  disabled={busy || offline || !controls?.valid}
+                  onClick={submit}
+                >
+                  {busy ? "正在提交…" : confirmText}
+                </button>
+              )}
+              {demand?.kind === "choose" && !!chooseTarget && (
+                <button
+                  className="sg-primary"
+                  data-confirm-action
+                  disabled={busy || offline || !zoneChoice}
+                  onClick={() => zoneChoice && perform({ type: "choose", ...zoneChoice })}
+                >
+                  {zoneChoice
+                    ? `确认选择${zoneChoice.zone === "hand" ? "随机手牌" : cardName((chooseTarget?.equipment && Object.values(chooseTarget.equipment).find((c) => c.id === zoneChoice.card)?.name) || chooseTarget?.judging.find((c) => c.id === zoneChoice.card)?.name || "牌")}`
+                    : "请先选择一张牌"}
+                </button>
+              )}
+              {demand?.kind === "market" && (
+                <button
+                  className="sg-primary"
+                  data-confirm-action
+                  disabled={busy || offline || cards.length !== 1}
+                  onClick={() => cards[0] && perform({ type: "take", card: cards[0] })}
+                >
+                  {cards[0]
+                    ? `拿取${cardName(g.market.find((c) => c.id === cards[0])?.name ?? "牌")}`
+                    : "请先选取一张牌"}
+                </button>
+              )}
+              {p?.kind === "fanjian" && (
+                <button
+                  className="sg-primary"
+                  data-confirm-action
+                  disabled={busy || offline || !suitChoice}
+                  onClick={() => suitChoice && perform({ type: "suit", suit: suitChoice })}
+                >
+                  确认猜测花色
+                </button>
+              )}
+              {p?.kind === "guanxingArrange" && (
+                <button
+                  className="sg-primary"
+                  data-confirm-action
+                  disabled={busy || offline || !arrangementReady}
+                  onClick={() => perform({ type: "arrange", top: topOrder, bottom: bottomOrder })}
+                >
+                  确认观星顺序
+                </button>
+              )}
+              {(cards.length > 0 ||
+                targets.length > 0 ||
+                mode !== "normal" ||
+                zoneChoice ||
+                suitChoice) &&
+                demand?.kind !== "arrange" && (
+                  <button onClick={clearSelection} disabled={busy}>
+                    取消选择
+                  </button>
+                )}
+
+              {canPass && (
+                <button disabled={busy || offline} onClick={() => perform({ type: "pass" })}>
+                  {demand?.passLabel || "放弃本次响应"}
+                </button>
+              )}
+              {(p?.kind === "jianxiong" ||
+                p?.kind === "guanxing" ||
+                p?.kind === "biyue" ||
+                p?.kind === "lossSkill" ||
+                p?.kind === "tiandu" ||
+                p?.kind === "fankui" ||
+                p?.kind === "yiji" ||
+                p?.kind === "luoshen" ||
+                p?.kind === "jizhi" ||
+                p?.kind === "ganglie" ||
+                p?.kind === "tieji" ||
+                p?.kind === "keji" ||
+                (p?.kind === "drawSkill" && ["luoyi", "yingzi"].includes(p.skill ?? "")) ||
+                (p?.kind === "weapon" &&
+                  ["double_sword", "ice_sword"].includes(p.weapon ?? ""))) && (
+                <button
+                  disabled={busy || offline}
+                  onClick={() => perform({ type: "invoke" })}
+                  className="sg-primary"
+                  data-confirm-action
+                >
+                  发动
+                  {p.kind === "jianxiong"
+                    ? "奸雄"
+                    : p.kind === "guanxing"
+                      ? "观星"
+                      : p.kind === "biyue"
+                        ? "闭月"
+                        : p.kind === "lossSkill"
+                          ? p.skill === "lianying"
+                            ? "连营"
+                            : "枭姬"
+                          : p.kind === "tiandu"
+                            ? "天妒"
+                            : p.kind === "fankui"
+                              ? "反馈"
+                              : p.kind === "yiji"
+                                ? "遗计"
+                                : p.kind === "luoshen"
+                                  ? "洛神"
+                                  : p.kind === "jizhi"
+                                    ? "集智"
+                                    : p.kind === "ganglie"
+                                      ? "刚烈"
+                                      : p.kind === "tieji"
+                                        ? "铁骑"
+                                        : p.kind === "keji"
+                                          ? "克己"
+                                          : p.kind === "drawSkill"
+                                            ? p.skill === "yingzi"
+                                              ? "英姿"
+                                              : "裸衣"
+                                            : cardName(p.weapon!)}
+                </button>
+              )}
+              {me.role === "lord" &&
+                !p?.aidTried &&
+                ((hasSkill(me, "hujia") && p?.kind === "respond" && p.need === "jink") ||
+                  (hasSkill(me, "jijiang") &&
+                    ((p?.kind === "respond" && p.need === "slash") ||
+                      p?.kind === "collateral" ||
+                      (p?.kind === "weapon" && p.weapon === "blade")))) && (
+                  <button disabled={busy || offline} onClick={() => perform({ type: "lord-aid" })}>
+                    {hasSkill(me, "jijiang") ? "发动激将，请蜀将出杀" : "发动护驾，请魏将出闪"}
+                  </button>
+                )}
+              {p?.armorAllowed && (
+                <button disabled={busy || offline} onClick={() => perform({ type: "armor" })}>
+                  发动八卦阵
+                </button>
+              )}
+              {!p && g.phase === "play" && (
+                <>
+                  <button disabled={busy || offline} onClick={() => perform({ type: "end" })}>
+                    结束出牌
+                  </button>
+                  {hasSkill(me, "kurou") && (
+                    <button
+                      disabled={busy || offline}
+                      onClick={() => perform({ type: "skill", skill: "kurou" })}
+                    >
+                      苦肉 · 失去 1 体力摸 2 张
+                    </button>
+                  )}
+                </>
+              )}
+            </div>
+          </>
+        ) : (
+          <p>{me.alive ? "请等待当前玩家操作。" : "你已阵亡，可继续查看公开战况。"}</p>
+        )}
+      </section>
+    ) : null;
   return (
-    <main className={`sgs-shell sg-online${g && me ? " sg-at-table" : ""}`}>
+    <main className={`sgs-shell sg-online${g && me ? " sg-at-table sg-playing" : ""}`}>
       <header className="sgs-top game-header">
         <button className="game-brand" onClick={home} aria-label="返回三国杀首页">
           <Swords size={27} />
@@ -730,23 +1176,7 @@ export default function Sanguosha() {
                 <button onClick={() => setShowIdentity((v) => !v)}>
                   {showIdentity ? "收起身份" : "查看我的身份"}
                 </button>
-                {g && <button onClick={() => focusTableArea(".sg-hand-panel")}>我的手牌 ↓</button>}
-                {showIdentity && (
-                  <div className="sg-role">
-                    <svg
-                      viewBox={`${ROLES.find((r) => r.id === role)?.x ?? 0} 0 133 195`}
-                      role="img"
-                      aria-label={`${roleName(role)}身份牌`}
-                    >
-                      <image href="/sanguosha/roles.webp" width="891" height="329" />
-                    </svg>
-                    <span>
-                      <strong>你是{roleName(role)}</strong>
-                      <br />
-                      {ROLES.find((r) => r.id === role)?.goal}
-                    </span>
-                  </div>
-                )}
+
                 <span>
                   主公：
                   {playerName(room.players.find((s) => s.role === "lord")?.id)}
@@ -804,389 +1234,26 @@ export default function Sanguosha() {
                   </ul>
                 </section>
               ) : g && me ? (
-                <div className="sg-card-table" ref={tableRef}>
+                <div
+                  className="sg-card-table sg-play-surface"
+                  ref={tableRef}
+                  onKeyDown={tableKeys}
+                  data-revision={room.revision}
+                >
                   <section className="sg-opponents" aria-label="座次与角色">
                     {g.players.filter((s) => s.id !== room.you).map(renderPlayer)}
                   </section>
                   <p className="sg-seat-scroll-hint">左右滑动查看其余座位 →</p>
-                  <TableCenter game={g} actorName={playerName(p?.actor ?? g.turn)} />
-                  <section className="sg-action sg-paper" aria-label="行动区" tabIndex={-1}>
-                    <h2 aria-live="polite">
-                      {g.status === "finished"
-                        ? `对局结束 · ${g.winner === "lord" ? "主公与忠臣" : roleName(g.winner)}获胜`
-                        : promptText(g, playerName)}
-                    </h2>
-                    {g.status === "finished" ? (
-                      room.host === room.you ? (
-                        <button disabled={busy} onClick={() => act({ type: "rematch" })}>
-                          再来一局（重新准备）
-                        </button>
-                      ) : (
-                        <p>等待房主重开。</p>
-                      )
-                    ) : myAction ? (
-                      <>
-                        {p?.kind === "jianxiong" && p.damageCard && (
-                          <div aria-label="造成伤害的牌" style={{ width: 112 }}>
-                            <Art card={p.damageCard} />
-                          </div>
-                        )}
-                        {p?.kind === "lordAid" && (
-                          <p>
-                            主公：{playerName(p.lord)}；固定目标：
-                            {p.targets?.map(playerName).join("、") || "响应主公当前需求"}。
-                          </p>
-                        )}
-                        {(p?.kind === "guicai" || p?.kind === "tiandu") && p.card && (
-                          <div className="sg-judgment-card" aria-label="当前判定牌">
-                            <p>{playerName(p.target)}的判定牌</p>
-                            <Art card={p.card} />
-                          </div>
-                        )}
-                        {!chooseTarget && p?.kind !== "grace" && !choiceOnly && (
-                          <>
-                            <div className="sg-buttons">
-                              {usableModes.map(([m, label]) => (
-                                <button
-                                  key={m}
-                                  aria-pressed={mode === m}
-                                  onClick={() => changeMode(m)}
-                                >
-                                  {label}
-                                </button>
-                              ))}
-                            </div>
-                            <details className="sg-action-guide">
-                              <summary>操作提示</summary>
-                              <p className="sg-muted">
-                                {p?.kind === "guicai"
-                                  ? "选择一张手牌换判；新牌的花色和点数决定判定结果。"
-                                  : p?.kind === "yijiGive"
-                                    ? "只能分配本次遗计摸到的牌，选目标后逐张确认。"
-                                    : mode === "normal"
-                                      ? "点击自己的手牌；需要目标时，再按顺序点击角色。借刀先选持武器者，再选杀的目标。"
-                                      : mode === "zhiheng"
-                                        ? "选至少一张手牌或装备，确认后弃置并摸等量牌。"
-                                        : mode === "rende"
-                                          ? "仅选择自己的手牌，可以一次给出多张，再选择一名其他角色。"
-                                          : mode === "jijiang"
-                                            ? "不用选择自己的牌，选择目标后请其他蜀势力角色提供杀。"
-                                            : mode === "guose"
-                                              ? "选一张方块手牌或装备，再选择没有乐不思蜀且不受谦逊保护的目标。"
-                                              : mode === "liuli"
-                                                ? "弃牌后重新计算攻击范围，选择另一名合法目标。"
-                                                : mode === "lijian"
-                                                  ? "选一张手牌或装备，再依次选决斗发起者和目标；第二人先出杀。"
-                                                  : mode === "jieyin"
-                                                    ? "选择两张手牌，再选择另一名受伤男性。你和他各回复一点体力。"
-                                                    : mode === "qingnang"
-                                                      ? "选一张手牌和一名受伤角色（可选自己）。"
-                                                      : mode === "fanjian"
-                                                        ? "不用选择手牌，选择一名其他角色发动反间；送出的手牌由服务器随机抽取。"
-                                                        : mode === "spear"
-                                                          ? "选两张手牌，作为一张杀。"
-                                                          : "选一张符合技能的手牌或装备，再选择所需目标。"}
-                              </p>
-                            </details>
-                            <p className="sg-mode-hint">{controls?.hint}</p>
-                            <p>
-                              已选 {cards.length} 张 · 目标：
-                              {targets.map(playerName).join("、") || "无"}
-                            </p>
-                            <div className="sg-buttons">
-                              <button
-                                className="sg-primary"
-                                disabled={busy || offline || !controls?.valid}
-                                onClick={submit}
-                              >
-                                确认
-                                {p?.kind === "guicai"
-                                  ? "换判"
-                                  : p?.kind === "yijiGive"
-                                    ? "分配"
-                                    : p?.kind === "ganglieCost"
-                                      ? "弃牌"
-                                      : p?.kind === "drawSkill" && p.skill === "tuxi"
-                                        ? "突袭"
-                                        : mode === "normal"
-                                          ? "用牌"
-                                          : usableModes.find((v) => v[0] === mode)?.[1]}
-                              </button>
-                              <button
-                                onClick={() => {
-                                  setCards([]);
-                                  setTargets([]);
-                                }}
-                              >
-                                取消选择
-                              </button>
-                            </div>
-                          </>
-                        )}
-                        <div className="sg-buttons">
-                          {canPass && (
-                            <button
-                              disabled={busy || offline}
-                              onClick={() => perform({ type: "pass" })}
-                            >
-                              {p?.kind === "ganglieCost"
-                                ? "受到 1 点伤害"
-                                : p?.kind === "doubleSword"
-                                  ? "让对方摸牌"
-                                  : "放弃响应 / 技能"}
-                            </button>
-                          )}
-                          {(p?.kind === "jianxiong" ||
-                            p?.kind === "guanxing" ||
-                            p?.kind === "biyue" ||
-                            p?.kind === "lossSkill" ||
-                            p?.kind === "tiandu" ||
-                            p?.kind === "fankui" ||
-                            p?.kind === "yiji" ||
-                            p?.kind === "luoshen" ||
-                            p?.kind === "jizhi" ||
-                            p?.kind === "ganglie" ||
-                            p?.kind === "tieji" ||
-                            p?.kind === "keji" ||
-                            (p?.kind === "drawSkill" &&
-                              ["luoyi", "yingzi"].includes(p.skill ?? "")) ||
-                            (p?.kind === "weapon" &&
-                              ["double_sword", "ice_sword"].includes(p.weapon ?? ""))) && (
-                            <button
-                              disabled={busy || offline}
-                              onClick={() => perform({ type: "invoke" })}
-                            >
-                              发动
-                              {p.kind === "jianxiong"
-                                ? "奸雄"
-                                : p.kind === "guanxing"
-                                  ? "观星"
-                                  : p.kind === "biyue"
-                                    ? "闭月"
-                                    : p.kind === "lossSkill"
-                                      ? p.skill === "lianying"
-                                        ? "连营"
-                                        : "枭姬"
-                                      : p.kind === "tiandu"
-                                        ? "天妒"
-                                        : p.kind === "fankui"
-                                          ? "反馈"
-                                          : p.kind === "yiji"
-                                            ? "遗计"
-                                            : p.kind === "luoshen"
-                                              ? "洛神"
-                                              : p.kind === "jizhi"
-                                                ? "集智"
-                                                : p.kind === "ganglie"
-                                                  ? "刚烈"
-                                                  : p.kind === "tieji"
-                                                    ? "铁骑"
-                                                    : p.kind === "keji"
-                                                      ? "克己"
-                                                      : p.kind === "drawSkill"
-                                                        ? p.skill === "yingzi"
-                                                          ? "英姿"
-                                                          : "裸衣"
-                                                        : cardName(p.weapon!)}
-                            </button>
-                          )}
-                          {me.role === "lord" &&
-                            !p?.aidTried &&
-                            ((hasSkill(me, "hujia") &&
-                              p?.kind === "respond" &&
-                              p.need === "jink") ||
-                              (hasSkill(me, "jijiang") &&
-                                ((p?.kind === "respond" && p.need === "slash") ||
-                                  p?.kind === "collateral" ||
-                                  (p?.kind === "weapon" && p.weapon === "blade")))) && (
-                              <button
-                                disabled={busy || offline}
-                                onClick={() => perform({ type: "lord-aid" })}
-                              >
-                                {hasSkill(me, "jijiang")
-                                  ? "发动激将，请蜀将出杀"
-                                  : "发动护驾，请魏将出闪"}
-                              </button>
-                            )}
-                          {p?.armorAllowed && (
-                            <button
-                              disabled={busy || offline}
-                              onClick={() => perform({ type: "armor" })}
-                            >
-                              发动八卦阵
-                            </button>
-                          )}
-                          {!p && g.phase === "play" && (
-                            <>
-                              <button
-                                disabled={busy || offline}
-                                onClick={() => perform({ type: "end" })}
-                              >
-                                结束出牌
-                              </button>
-                              {hasSkill(me, "kurou") && (
-                                <button
-                                  disabled={busy || offline}
-                                  onClick={() => perform({ type: "skill", skill: "kurou" })}
-                                >
-                                  苦肉 · 失去 1 体力摸 2 张
-                                </button>
-                              )}
-                            </>
-                          )}
-                        </div>
-                        {p?.kind === "fanjian" && (
-                          <div className="sg-buttons" aria-label="反间猜花色">
-                            {(
-                              [
-                                ["spade", "黑桃 ♠"],
-                                ["club", "梅花 ♣"],
-                                ["heart", "红桃 ♥"],
-                                ["diamond", "方块 ♦"],
-                              ] as const
-                            ).map(([suit, label]) => (
-                              <button
-                                key={suit}
-                                disabled={busy || offline}
-                                onClick={() => perform({ type: "suit", suit })}
-                              >
-                                {label}
-                              </button>
-                            ))}
-                          </div>
-                        )}
-                        {chooseTarget && (
-                          <div className="sg-buttons">
-                            {p?.kind !== "weapon" && chooseTarget.handCount > 0 && (
-                              <button
-                                disabled={busy || offline}
-                                onClick={() => perform({ type: "choose", zone: "hand" })}
-                              >
-                                随机手牌（{chooseTarget.handCount} 张）
-                              </button>
-                            )}
-                            {Object.entries(chooseTarget.equipment)
-                              .filter(
-                                ([slot]) =>
-                                  p?.kind !== "weapon" || ["offensive", "defensive"].includes(slot),
-                              )
-                              .map(([, c]) => (
-                                <button
-                                  key={c.id}
-                                  disabled={busy || offline}
-                                  onClick={() =>
-                                    perform({
-                                      type: "choose",
-                                      zone: "equipment",
-                                      card: c.id,
-                                    })
-                                  }
-                                >
-                                  装备 · {cardName(c.name)}
-                                </button>
-                              ))}
-                            {p?.kind === "choose" &&
-                              p.mode !== "fankui" &&
-                              chooseTarget.judging.map((c) => (
-                                <button
-                                  key={c.id}
-                                  disabled={busy || offline}
-                                  onClick={() =>
-                                    perform({
-                                      type: "choose",
-                                      zone: "judging",
-                                      card: c.id,
-                                    })
-                                  }
-                                >
-                                  判定 · {cardName(c.name)}
-                                </button>
-                              ))}
-                          </div>
-                        )}
-                        {p?.kind === "guanxingArrange" && (
-                          <section aria-label="观星排列">
-                            <p>逐张放到牌堆顶或底；顺序按点击先后排列。可取消后重新选择。</p>
-                            <p>牌堆顶（第一张是下次摸牌）：{orderText(topOrder)}</p>
-                            <p>牌堆底（第一张在这组牌最上方）：{orderText(bottomOrder)}</p>
-                            <div className="sg-hand">
-                              {(guanxingCards ?? []).map((c) => (
-                                <div key={c.id} style={{ width: 140, maxWidth: "100%" }}>
-                                  <Art card={c} />
-                                  <p>
-                                    {topOrder.includes(c.id)
-                                      ? `顶部第 ${topOrder.indexOf(c.id) + 1} 张`
-                                      : bottomOrder.includes(c.id)
-                                        ? `底部第 ${bottomOrder.indexOf(c.id) + 1} 张`
-                                        : "未分配"}
-                                  </p>
-                                  <button
-                                    disabled={busy || offline}
-                                    onClick={() => arrangeCard(c.id, "top")}
-                                  >
-                                    放到顶部
-                                  </button>
-                                  <button
-                                    disabled={busy || offline}
-                                    onClick={() => arrangeCard(c.id, "bottom")}
-                                  >
-                                    放到底部
-                                  </button>
-                                  <button
-                                    disabled={busy || offline || !orderedIds.includes(c.id)}
-                                    onClick={() => arrangeCard(c.id, null)}
-                                  >
-                                    取消分配
-                                  </button>
-                                </div>
-                              ))}
-                            </div>
-                            <button
-                              className="sg-primary"
-                              disabled={busy || offline || !arrangementReady}
-                              onClick={() =>
-                                perform({ type: "arrange", top: topOrder, bottom: bottomOrder })
-                              }
-                            >
-                              确认观星顺序
-                            </button>
-                          </section>
-                        )}
-                        {p?.kind === "yijiGive" && (
-                          <div className="sg-hand" aria-label="本次遗计牌">
-                            {(p.cards ?? []).map((c) => (
-                              <button
-                                key={c.id}
-                                disabled={busy || offline}
-                                aria-label={`分配${cardName(c.name)} ${c.suit} ${c.rank}`}
-                                aria-pressed={cards.includes(c.id)}
-                                onClick={() => toggleCard(c.id)}
-                              >
-                                <Art card={c} />
-                                {cards.includes(c.id) && <span className="sg-picked">已选</span>}
-                              </button>
-                            ))}
-                          </div>
-                        )}
-                        {p?.kind === "grace" && (
-                          <div className="sg-hand">
-                            {g.market.map((c) => (
-                              <button
-                                key={c.id}
-                                disabled={busy || offline}
-                                aria-label={`获得${cardName(c.name)}`}
-                                onClick={() => perform({ type: "take", card: c.id })}
-                              >
-                                <Art card={c} />
-                              </button>
-                            ))}
-                          </div>
-                        )}
-                      </>
-                    ) : (
-                      <p>{me.alive ? "请等待当前玩家操作。" : "你已阵亡，可继续查看公开战况。"}</p>
-                    )}
-                  </section>
+                  <TableCenter
+                    game={g}
+                    actorName={playerName(p?.actor ?? g.turn)}
+                    contextCard={contextCard}
+                    onInspect={(card) => {
+                      setInspectId(card.id);
+                      setInspectReason("");
+                      setCardDetails(true);
+                    }}
+                  />
                   <section className="sg-personal-mat" aria-label="你的牌区">
                     {renderPlayer(me)}
                     <section className="sg-hand-panel" aria-label="你的手牌操作区" tabIndex={-1}>
@@ -1196,44 +1263,30 @@ export default function Sanguosha() {
                         </h2>
                         <small>点选手牌 · 可左右滑动</small>
                       </div>
-                      <div
-                        className={"sg-hand-instruction" + (myAction ? " active" : "")}
-                        id="sg-hand-instruction"
-                        role="status"
-                      >
-                        <strong>
-                          {offline
-                            ? "正在恢复连接"
-                            : busy
-                              ? "正在提交…"
-                              : g.status === "finished"
-                                ? "本局已结束"
-                                : myAction
-                                  ? "现在由你操作"
-                                  : me.alive
-                                    ? "等待其他玩家"
-                                    : "你已阵亡"}
-                        </strong>
-                        <span>
-                          {offline
-                            ? "同步完成后再操作，以免重复提交。"
-                            : myAction
-                              ? requiresActionArea
-                                ? "请在当前行动区完成选择。"
-                                : controls?.hint
-                              : g.status === "finished"
-                                ? "本局结束，可查看公开身份与牌桌记录。"
-                                : promptText(g, playerName)}
-                        </span>
+                      <div className="sg-card-readout" role="status">
+                        {inspectedCard ? (
+                          <>
+                            <strong>{cardName(inspectedCard.name)}</strong>
+                            <span>{inspectReason || cardById(inspectedCard.name)?.summary}</span>
+                            <button onClick={() => setCardDetails(true)}>查看牌面</button>
+                          </>
+                        ) : (
+                          <span>
+                            {myAction
+                              ? "亮起的牌可以选择；灰牌可查看原因。"
+                              : "等待时也可以查看自己的牌。"}
+                          </span>
+                        )}
+                        {inspectedCard &&
+                          inspectedState?.alternatives?.map((alt) => (
+                            <button
+                              key={alt.mode}
+                              onClick={() => chooseAlternative(alt.mode, inspectedCard.id)}
+                            >
+                              用{alt.label}选择
+                            </button>
+                          ))}
                       </div>
-                      {myAction && (
-                        <button
-                          className="sg-action-jump"
-                          onClick={() => focusTableArea(".sg-action")}
-                        >
-                          前往当前行动 ↑
-                        </button>
-                      )}
                       <div className="sg-hand sg-hand-fan">
                         {me.handCount === 0 && <span className="sg-empty-hand">暂无手牌</span>}
                         {me.hand?.map((c, index) => (
@@ -1246,58 +1299,56 @@ export default function Sanguosha() {
                                 "--card-tilt": `${(index - (me.handCount - 1) / 2) * Math.min(2, 14 / Math.max(1, me.handCount))}deg`,
                               } as import("react").CSSProperties
                             }
-                            disabled={
-                              !myAction ||
-                              busy ||
-                              choiceOnly ||
-                              mode === "fanjian" ||
-                              mode === "jijiang" ||
-                              p?.kind === "yijiGive"
+                            disabled={busy || offline}
+                            data-playable={
+                              demand?.cardZone !== "pool" && handStates.get(c.id)?.selectable
+                                ? "true"
+                                : "false"
                             }
-                            aria-label={`${cardName(c.name)} ${c.suit} ${c.rank}`}
+                            data-alternative={!!handStates.get(c.id)?.alternatives?.length}
+                            title={handStates.get(c.id)?.reason || cardById(c.name)?.summary}
+                            onFocus={() => {
+                              setInspectId(c.id);
+                              setInspectReason(handStates.get(c.id)?.reason || "");
+                            }}
+                            onPointerEnter={() => {
+                              setInspectId(c.id);
+                              setInspectReason(handStates.get(c.id)?.reason || "");
+                            }}
+                            aria-label={`${cardName(c.name)} ${c.suit} ${c.rank}，${handStates.get(c.id)?.reason || "查看此牌"}`}
                             aria-pressed={cards.includes(c.id)}
-                            onClick={() => toggleCard(c.id)}
+                            onClick={() => {
+                              if (myAction && demand?.cardZone !== "pool") toggleCard(c.id);
+                              else {
+                                setInspectId(c.id);
+                                setInspectReason(
+                                  myAction
+                                    ? "请从当前候选牌中选择，手牌在此仅供查看。"
+                                    : "等待其他玩家操作，仍可查看此牌。",
+                                );
+                              }
+                            }}
+                            onContextMenu={(event) => {
+                              event.preventDefault();
+                              setInspectId(c.id);
+                              setCardDetails(true);
+                            }}
                           >
                             <Art card={c} />
                             {cards.includes(c.id) && <span className="sg-picked">已选</span>}
+                            {!cards.includes(c.id) && !handStates.get(c.id)?.selectable && (
+                              <span className="sg-card-state">
+                                {handStates.get(c.id)?.alternatives?.length
+                                  ? "可用于技能"
+                                  : "暂不可用"}
+                              </span>
+                            )}
                           </button>
                         ))}
                       </div>
-                      {cards.length > 0 && (
-                        <p className="sg-selected-copy">
-                          已选：
-                          {cards
-                            .map((id) => cardName(own.find((c) => c.id === id)?.name ?? id))
-                            .join("、")}
-                        </p>
-                      )}
-                      {myAction && !requiresActionArea && (
-                        <div className="sg-hand-controls">
-                          <span>
-                            目标：
-                            {targets.map(playerName).join("、") ||
-                              (controls?.maxTargets === 0 ? "无需目标" : "尚未选择")}
-                          </span>
-                          <button
-                            className="sg-primary"
-                            disabled={busy || offline || !controls?.valid}
-                            onClick={submit}
-                          >
-                            确认操作
-                          </button>
-                          <button
-                            disabled={busy || (cards.length === 0 && targets.length === 0)}
-                            onClick={() => {
-                              setCards([]);
-                              setTargets([]);
-                            }}
-                          >
-                            取消选择
-                          </button>
-                        </div>
-                      )}
                     </section>
                   </section>
+                  {actionPanel}
                   <details className="sg-paper sg-table-history">
                     <summary>
                       牌桌记录 · 牌堆 {g.deckCount} 张 / 弃牌 {g.discard.length} 张
@@ -1323,24 +1374,85 @@ export default function Sanguosha() {
           )}
         </>
       )}
-      {myAction && controls?.valid && (
-        <div className="sg-confirmbar">
-          <span>
-            已选 {cards.length} 张 · {targets.map(playerName).join("、") || "无需目标"}
-          </span>
-          <button className="sg-primary" disabled={busy || offline} onClick={submit}>
-            确认操作
-          </button>
-          <button
-            onClick={() => {
-              setCards([]);
-              setTargets([]);
-            }}
-          >
-            取消
-          </button>
-        </div>
-      )}
+      <Dialog open={showIdentity} onOpenChange={setShowIdentity}>
+        <DialogContent className="sg-identity-inspector">
+          <DialogHeader>
+            <DialogTitle>我的身份</DialogTitle>
+            <DialogDescription>仅自己查看；切换页面会自动收起。</DialogDescription>
+          </DialogHeader>
+          <div className="sg-role">
+            <svg
+              viewBox={`${ROLES.find((r) => r.id === role)?.x ?? 0} 0 133 195`}
+              role="img"
+              aria-label={`${roleName(role)}身份牌`}
+            >
+              <image href="/sanguosha/roles.webp" width="891" height="329" />
+            </svg>
+            <p>
+              <strong>你是{roleName(role)}</strong>
+              <br />
+              {ROLES.find((r) => r.id === role)?.goal}
+            </p>
+          </div>
+        </DialogContent>
+      </Dialog>
+      <Dialog open={cardDetails && !!inspectedCard} onOpenChange={setCardDetails}>
+        <DialogContent className="sg-card-inspector">
+          <DialogHeader>
+            <DialogTitle>{inspectedCard ? cardName(inspectedCard.name) : "牌面"}</DialogTitle>
+            <DialogDescription>牌面与使用说明；查看不会出牌。</DialogDescription>
+          </DialogHeader>
+          {inspectedCard && (
+            <>
+              <div className="sg-inspector-art">
+                <Art card={inspectedCard} />
+              </div>
+              <p>{cardById(inspectedCard.name)?.summary}</p>
+              <p>{inspectReason}</p>
+            </>
+          )}
+        </DialogContent>
+      </Dialog>
+      <Dialog open={!!playerDetails} onOpenChange={(open) => !open && setPlayerDetails(null)}>
+        <DialogContent className="sg-hero-inspector">
+          <DialogHeader>
+            <DialogTitle>
+              {general(g?.players.find((s) => s.id === playerDetails)?.general ?? null)?.name ??
+                "武将"}
+            </DialogTitle>
+            <DialogDescription>公开武将信息；不显示未公开身份或他人手牌。</DialogDescription>
+          </DialogHeader>
+          {g &&
+            (() => {
+              const player = g.players.find((s) => s.id === playerDetails);
+              if (!player) return null;
+              const hero = general(player.general);
+              return (
+                <>
+                  {hero && <img src={hero.image} alt={hero.name} />}
+                  <p>
+                    {player.name} · 体力 {player.hp}/{player.maxHp} · 手牌 {player.handCount} 张
+                  </p>
+                  <p>{skillText[player.general!]}</p>
+                  {myAction && (controls?.maxTargets ?? 0) > 0 && (
+                    <p>
+                      {targets.includes(player.id)
+                        ? `已选为目标 ${targets.indexOf(player.id) + 1}`
+                        : controls?.targetReason(player.id) || "可以选择此角色作为目标。"}
+                    </p>
+                  )}
+                  <p>
+                    装备：
+                    {Object.values(player.equipment)
+                      .map((c) => cardName(c.name))
+                      .join("、") || "无"}
+                  </p>
+                  <p>判定：{player.judging.map((c) => cardName(c.name)).join("、") || "无"}</p>
+                </>
+              );
+            })()}
+        </DialogContent>
+      </Dialog>
       <Dialog open={help} onOpenChange={setHelp}>
         <DialogContent className="sg-help">
           <DialogHeader>

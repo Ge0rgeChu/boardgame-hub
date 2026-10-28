@@ -1,6 +1,7 @@
 "use client";
 import { GENERALS, ROLES, CARDS, cardById } from "@/lib/sanguosha/catalog";
 import type { RoomView } from "@/lib/sanguosha/room";
+import type { CardState } from "@/lib/sanguosha/interaction";
 type View = NonNullable<RoomView["game"]>;
 type Card = View["discard"][number];
 type Player = View["players"][number];
@@ -47,6 +48,9 @@ export function PlayerCard({
   description,
   onTarget,
   onCard,
+  cardStates,
+  onInspect,
+  targetHint,
 }: {
   player: Player;
   number: number;
@@ -61,6 +65,9 @@ export function PlayerCard({
   description: string;
   onTarget: () => void;
   onCard: (id: string) => void;
+  cardStates?: ReadonlyMap<string, CardState>;
+  onInspect?: () => void;
+  targetHint?: string;
 }) {
   const hero = GENERALS.find((g) => g.id === player.general);
   const identity =
@@ -72,6 +79,7 @@ export function PlayerCard({
       className={`sg-seat sg-player-card ${self ? "self" : "opponent"} ${current ? "turn" : ""} ${waiting ? "responding" : ""} ${!player.alive ? "dead" : ""} ${targetIndex >= 0 ? "selected" : ""}`}
       data-faction={hero?.faction}
       data-seat-id={player.id}
+      data-targetable={!disabled}
     >
       <span className="sg-health-fx" aria-hidden="true" />
       <button
@@ -79,6 +87,7 @@ export function PlayerCard({
         disabled={disabled}
         aria-pressed={targetIndex >= 0}
         onClick={onTarget}
+        title={targetIndex >= 0 ? `目标 ${targetIndex + 1}，再次点击取消` : targetHint}
         aria-label={`${hero?.name ?? "武将"} ${number} · ${player.name}${self ? "（你）" : ""}，${identity}，体力 ${player.hp}/${player.maxHp}，手牌 ${player.handCount}${!player.alive ? "，阵亡" : ""}${targetIndex >= 0 ? `，目标 ${targetIndex + 1}` : ""}`}
       >
         <span className="sg-portrait">
@@ -120,6 +129,7 @@ export function PlayerCard({
               {player.hp} / {player.maxHp}
             </small>
           </span>
+          {!disabled && targetIndex < 0 && <span className="sg-target-availability">可选目标</span>}
         </span>
       </button>
       <div className="sg-card-zones">
@@ -127,6 +137,8 @@ export function PlayerCard({
           <button
             key={c.id}
             disabled={!materials}
+            aria-disabled={materials && cardStates?.get(c.id)?.selectable === false}
+            title={cardStates?.get(c.id)?.reason || cardById(c.name)?.summary}
             aria-pressed={selectedCards.includes(c.id)}
             onClick={() => onCard(c.id)}
           >
@@ -142,18 +154,43 @@ export function PlayerCard({
           </span>
         )}
       </div>
-      {hero && (
-        <details className="sg-player-skills">
-          <summary>{hero.skills.join(" · ")}</summary>
-          <p>{description}</p>
-        </details>
+      {hero && onInspect ? (
+        <button
+          className="sg-player-skills sg-inspect-hero"
+          onClick={onInspect}
+          aria-haspopup="dialog"
+          aria-label={`查看${hero.name}的武将和技能`}
+        >
+          {hero.skills.join(" · ")} <span aria-hidden="true">ⓘ</span>
+        </button>
+      ) : (
+        hero && (
+          <details className="sg-player-skills">
+            <summary>{hero.skills.join(" · ")}</summary>
+            <p>{description}</p>
+          </details>
+        )
       )}
     </article>
   );
 }
 
-export function TableCenter({ game, actorName }: { game: View; actorName: string }) {
-  const cards = game.processing.length ? game.processing.slice(-3) : game.discard.slice(-1);
+export function TableCenter({
+  game,
+  actorName,
+  contextCard,
+  onInspect,
+}: {
+  game: View;
+  actorName: string;
+  contextCard?: Card | null;
+  onInspect?: (card: Card) => void;
+}) {
+  const cards = contextCard
+    ? [contextCard]
+    : game.processing.length
+      ? game.processing.slice(-3)
+      : game.discard.slice(-1);
   const event = game.events.at(-1);
   const text = event
     ? CARDS.reduce(
@@ -183,16 +220,23 @@ export function TableCenter({ game, actorName }: { game: View; actorName: string
           <div className="sg-played-cards">
             {cards.length ? (
               cards.map((c) => (
-                <div key={c.id} className="sg-table-card" data-public-card={c.id}>
+                <button
+                  key={c.id}
+                  className="sg-table-card"
+                  data-public-card={c.id}
+                  onClick={() => onInspect?.(c)}
+                  aria-label={`查看公开牌${cardName(c.name)}`}
+                >
                   <CardFace card={c} />
-                </div>
+                </button>
               ))
             ) : (
               <span className="sg-empty-play">出牌区</span>
             )}
           </div>
           <small>
-            {game.processing.length ? "结算中" : "最近弃牌"} · 弃牌 {game.discard.length} 张
+            {contextCard ? "当前相关牌" : game.processing.length ? "结算中" : "最近弃牌"} · 弃牌{" "}
+            {game.discard.length} 张
           </small>
         </div>
       </div>
