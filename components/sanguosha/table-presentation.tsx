@@ -2,6 +2,7 @@
 import { GENERALS, ROLES, CARDS, cardById } from "@/lib/sanguosha/catalog";
 import type { RoomView } from "@/lib/sanguosha/room";
 import type { CardState } from "@/lib/sanguosha/interaction";
+import { MODE_INFO } from "@/lib/sanguosha/mode-info";
 type View = NonNullable<RoomView["game"]>;
 type Card = View["discard"][number];
 type Player = View["players"][number];
@@ -55,6 +56,7 @@ export function PlayerCard({
   cardStates,
   onInspect,
   targetHint,
+  identityLabel,
 }: {
   player: Player;
   number: number;
@@ -72,12 +74,14 @@ export function PlayerCard({
   cardStates?: ReadonlyMap<string, CardState>;
   onInspect?: () => void;
   targetHint?: string;
+  identityLabel?: string;
 }) {
   const hero = GENERALS.find((g) => g.id === player.general);
   const identity =
-    self && !showIdentity
+    identityLabel ??
+    (self && !showIdentity
       ? "身份已收起"
-      : (ROLES.find((r) => r.id === player.role)?.name ?? "身份未公开");
+      : (ROLES.find((r) => r.id === player.role)?.name ?? "身份未公开"));
   return (
     <article
       className={`sg-seat sg-player-card ${self ? "self" : "opponent"} ${current ? "turn" : ""} ${waiting ? "responding" : ""} ${!player.alive ? "dead" : ""} ${targetIndex >= 0 ? "selected" : ""}`}
@@ -207,7 +211,10 @@ export function TableCenter({
   return (
     <section className="sg-table-stage" aria-label="出牌区">
       <div className="sg-table-heading">
-        <span>经典身份局</span>
+        <span>
+          {MODE_INFO[game.mode ?? "identity"].name}
+          {game.players.length > 5 ? " · 座位可左右滑动" : ""}
+        </span>
         <strong>{game.status === "finished" ? "对局结束" : actorName}</strong>
         <small>
           {game.status === "finished" ? "本局已结算" : game.pending ? "等待响应" : "当前回合"}

@@ -10,6 +10,7 @@ type Snapshot = {
   hand: Map<string, DOMRect>;
   publicCards: Set<string>;
   hp: Map<string, number>;
+  generals: Map<string, string | null>;
   actor: string;
   scrollX: number;
   scrollY: number;
@@ -114,6 +115,7 @@ export function useTableMotion(room: RoomView | null, enabled = true, rate = 1) 
       hand: new Map(hand.map((el) => [el.dataset.handCard!, el.getBoundingClientRect()])),
       publicCards: new Set(publicCards.map((el) => el.dataset.publicCard!)),
       hp: new Map(game.players.map((p) => [p.id, p.hp])),
+      generals: new Map(game.players.map((p) => [p.id, p.general])),
       actor,
       scrollX,
       scrollY,
@@ -214,7 +216,15 @@ export function useTableMotion(room: RoomView | null, enabled = true, rate = 1) 
     for (const p of game.players) {
       const hp = before.hp.get(p.id),
         seat = seats.get(p.id);
-      if (hp === undefined || hp === p.hp || !seat || !visible(seat.getBoundingClientRect()))
+      // Original duel keeps the seat but replaces its general at full health.
+      // That new character's HP is a baseline, not healing of the defeated one.
+      if (
+        before.generals.get(p.id) !== p.general ||
+        hp === undefined ||
+        hp === p.hp ||
+        !seat ||
+        !visible(seat.getBoundingClientRect())
+      )
         continue;
       const delta = p.hp - hp,
         zone = seat.querySelector<HTMLElement>(".sg-health-fx");

@@ -30,6 +30,15 @@ const range: Record<string, number> = {
   kylin_bow: 5,
   ice_sword: 2,
 };
+/** A missing mode denotes an existing classic identity game. */
+export function slashLimit(
+  g: TableView,
+  p: TableView["players"][number],
+  weapon: string | null = p.equipment.weapon?.name ?? null,
+) {
+  if (weapon === "crossbow" || hasSkill(p, "paoxiao")) return Infinity;
+  return g.mode === "landlord" && p.role === "lord" ? 2 : 1;
+}
 /** Hints use only the viewer's projection; server validation remains authoritative. */
 export function selection(
   g: TableView,
@@ -51,6 +60,7 @@ export function selection(
     mode === "guose" ||
     mode === "liuli" ||
     mode === "lijian" ||
+    pending?.kind === "feiyang" ||
     (pending?.kind === "weapon" && pending.weapon === "axe");
   const equipment = { ...me.equipment };
   if (mode === "wusheng" || mode === "liuli")
@@ -265,6 +275,7 @@ export function selection(
       valid &&
       !pending &&
       g.phase === "play" &&
+      (g.mode ?? "identity") === "identity" &&
       me.role === "lord" &&
       hasSkill(me, "jijiang") &&
       ids.length === 0;
@@ -351,6 +362,13 @@ export function selection(
   else if (pending?.kind === "ganglieCost")
     valid =
       valid && ids.length === 2 && cards.every((c) => (me.hand ?? []).some((h) => h.id === c.id));
+  else if (pending?.kind === "feiyang")
+    valid =
+      valid &&
+      mode === "normal" &&
+      ids.length === 2 &&
+      new Set(ids).size === 2 &&
+      me.judging.length > 0;
   else if (pending?.kind === "doubleSword")
     valid = valid && ids.length === 1 && (me.hand ?? []).some((c) => c.id === ids[0]);
   else if (pending?.kind === "weapon" && pending.weapon === "axe")
@@ -368,6 +386,7 @@ export function selection(
     g.phase !== "discard" &&
     pending?.kind !== "doubleSword" &&
     pending?.kind !== "ganglieCost" &&
+    pending?.kind !== "feiyang" &&
     pending?.kind !== "guicai" &&
     pending?.kind !== "yijiGive" &&
     !(pending?.kind === "weapon" && pending.weapon === "axe")
@@ -375,12 +394,7 @@ export function selection(
     if (!pending) {
       if (["jink", "nullification"].includes(name ?? "")) valid = false;
       if (name === "peach" && me.hp >= me.maxHp) valid = false;
-      if (
-        name === "slash" &&
-        g.slashUsed > 0 &&
-        equipment.weapon?.name !== "crossbow" &&
-        !hasSkill(me, "paoxiao")
-      )
+      if (name === "slash" && g.slashUsed >= slashLimit(g, me, equipment.weapon?.name ?? null))
         valid = false;
       if (name === "lightning" && me.judging.some((c) => c.name === "lightning")) valid = false;
     } else {
@@ -412,38 +426,40 @@ export function selection(
     targetReason,
     maxTargets: max,
     hint:
-      pending?.kind === "lordAid"
-        ? `代主公提供${pending.need === "slash" ? "杀" : "闪"}。目标已固定，不需要重新选择；可放弃。`
-        : mode === "rende"
-          ? "选择任意数量的手牌和一名其他角色；本回合累计给出至少两张时回复 1 点体力。"
-          : mode === "jijiang"
-            ? "选择主公攻击范围内的一名合法目标，请其他蜀势力角色提供杀。"
-            : mode === "liuli"
-              ? "选择一张手牌或装备，再选一名你弃牌后的攻击范围内角色；不能选出杀者、自己或空城角色。"
-              : mode === "lijian"
-                ? "选择一张手牌或装备，再依次选决斗发起者和目标（目标先出杀）。两人须为其他男性，空城只能选作发起者。"
-                : pending?.kind === "guicai"
-                  ? "选择一张手牌替换当前判定牌，或放弃鬼才。不能用装备区的牌。"
-                  : pending?.kind === "yijiGive"
-                    ? "从本次遗计牌中选一张，再选一名存活角色（可选自己），逐张分配。"
-                    : mode === "jieyin"
-                      ? "选择两张不同手牌和一名其他受伤男性。双方各回复 1 点体力；你可以未受伤。"
-                      : mode === "fanjian"
-                        ? "选择一名其他角色。随机抽出一张手牌，猜错先受到 1 点伤害；结算后存活才获得该牌。"
-                        : pending?.kind === "ganglieCost"
-                          ? "选择两张不同的手牌弃置（不能用装备），或选择受到 1 点伤害。"
-                          : tuxi
-                            ? "选择一至两名有手牌的其他角色。"
-                            : g.phase === "discard" && !pending
-                              ? `请选择 ${Math.max(0, me.handCount - me.hp)} 张手牌弃置。`
-                              : max
-                                ? `选择 ${min === max ? min : `${min}–${max}`} 名目标；可选目标已启用。`
-                                : !ids.length
-                                  ? materials
-                                    ? "先选择可用的手牌或装备作为材料。"
-                                    : "先选择一张可用手牌；需要目标时，再点选角色。"
-                                  : !valid
-                                    ? "所选牌不符合当前操作，请更换手牌或使用适用的技能。"
-                                    : "这项操作不需要指定目标，可以确认。",
+      pending?.kind === "feiyang"
+        ? "选择两张不同的手牌或装备作为费用，再选择自己判定区的一张牌移除；也可放弃。"
+        : pending?.kind === "lordAid"
+          ? `代主公提供${pending.need === "slash" ? "杀" : "闪"}。目标已固定，不需要重新选择；可放弃。`
+          : mode === "rende"
+            ? "选择任意数量的手牌和一名其他角色；本回合累计给出至少两张时回复 1 点体力。"
+            : mode === "jijiang"
+              ? "选择主公攻击范围内的一名合法目标，请其他蜀势力角色提供杀。"
+              : mode === "liuli"
+                ? "选择一张手牌或装备，再选一名你弃牌后的攻击范围内角色；不能选出杀者、自己或空城角色。"
+                : mode === "lijian"
+                  ? "选择一张手牌或装备，再依次选决斗发起者和目标（目标先出杀）。两人须为其他男性，空城只能选作发起者。"
+                  : pending?.kind === "guicai"
+                    ? "选择一张手牌替换当前判定牌，或放弃鬼才。不能用装备区的牌。"
+                    : pending?.kind === "yijiGive"
+                      ? "从本次遗计牌中选一张，再选一名存活角色（可选自己），逐张分配。"
+                      : mode === "jieyin"
+                        ? "选择两张不同手牌和一名其他受伤男性。双方各回复 1 点体力；你可以未受伤。"
+                        : mode === "fanjian"
+                          ? "选择一名其他角色。随机抽出一张手牌，猜错先受到 1 点伤害；结算后存活才获得该牌。"
+                          : pending?.kind === "ganglieCost"
+                            ? "选择两张不同的手牌弃置（不能用装备），或选择受到 1 点伤害。"
+                            : tuxi
+                              ? "选择一至两名有手牌的其他角色。"
+                              : g.phase === "discard" && !pending
+                                ? `请选择 ${Math.max(0, me.handCount - me.hp)} 张手牌弃置。`
+                                : max
+                                  ? `选择 ${min === max ? min : `${min}–${max}`} 名目标；可选目标已启用。`
+                                  : !ids.length
+                                    ? materials
+                                      ? "先选择可用的手牌或装备作为材料。"
+                                      : "先选择一张可用手牌；需要目标时，再点选角色。"
+                                    : !valid
+                                      ? "所选牌不符合当前操作，请更换手牌或使用适用的技能。"
+                                      : "这项操作不需要指定目标，可以确认。",
   };
 }

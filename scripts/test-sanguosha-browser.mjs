@@ -91,6 +91,11 @@ try {
   cli(["open", base + "/sanguosha", "--browser", browser]);
   opened = true;
   const config = { base, runId, evidence, hostName: `Gate-${runId}-0` };
+  if(process.env.SGS_TEST_MODES==='1') {
+    const checks=await stage('sanguosha-modes',config);
+    await writeFile(join(evidence,'result.json'),JSON.stringify({browser,checks},null,2));
+    console.log(JSON.stringify({browser,checks,evidence},null,2));
+  } else {
   const room = await stage("sanguosha-setup", config);
   assert.match(room.code, /^S[A-Z0-9]{8}$/);
   assert.equal(room.hostName, config.hostName);
@@ -121,6 +126,7 @@ try {
     JSON.stringify({ browser, room, checks }, null, 2),
   );
   console.log(JSON.stringify({ browser, code: room.code, checks, evidence }, null, 2));
+  }
 } finally {
   if (recording) {
     try {

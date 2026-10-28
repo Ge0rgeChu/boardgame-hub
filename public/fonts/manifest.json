@@ -1,26 +1,26 @@
 [
   {
     "file": "noto-sans-sc-latin.woff2",
-    "glyphs": 290,
-    "bytes": 60688,
+    "glyphs": 291,
+    "bytes": 60924,
     "sourceSha256": "a3041811a78c361b1de50f953c805e0244951c21c5bd412f7232ef0d899af0da"
   },
   {
     "file": "noto-sans-sc-cjk.woff2",
-    "glyphs": 1232,
-    "bytes": 333544,
+    "glyphs": 1247,
+    "bytes": 336952,
     "sourceSha256": "a3041811a78c361b1de50f953c805e0244951c21c5bd412f7232ef0d899af0da"
   },
   {
     "file": "noto-serif-sc-latin.woff2",
-    "glyphs": 290,
-    "bytes": 86292,
+    "glyphs": 291,
+    "bytes": 86812,
     "sourceSha256": "050080d9255a86808f2945bffac582b31ef32bc36411ce29563b4961670c66f9"
   },
   {
     "file": "noto-serif-sc-cjk.woff2",
-    "glyphs": 1232,
-    "bytes": 427296,
+    "glyphs": 1247,
+    "bytes": 432100,
     "sourceSha256": "050080d9255a86808f2945bffac582b31ef32bc36411ce29563b4961670c66f9"
   }
 ]

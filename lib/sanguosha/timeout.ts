@@ -32,6 +32,13 @@ export function timeoutCandidates(g: Game, random: RandomIndex = uniformIndex): 
   }
   const out: Action[] = [{ type: "pass" }];
   switch (p.kind) {
+    case "teamTurn":
+      out.unshift(...p.choices.map((player) => ({ type: "team-turn" as const, player })));
+      break;
+    case "feiyang":
+    case "gongku":
+      // Optional mode powers never spend cards or pick a benefit on timeout.
+      break;
     case "grace":
       out.unshift(...g.market.map((card) => ({ type: "take" as const, card })));
       break;
