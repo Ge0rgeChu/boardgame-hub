@@ -250,13 +250,287 @@ export function Table({
                 : g.phase === "finished"
                   ? g.reason
                   : "先查看结果，再由本次队长继续。";
+  const actionFirst = !["team", "assassinate"].includes(g.phase);
+  const actionPanel = (
+    <section className="av-actions" aria-label="当前操作">
+      {g.phase === "reveal" &&
+        (g.ack.includes(g.self) ? (
+          <p>
+            <Lock />
+            身份已确认，等待其他玩家。
+          </p>
+        ) : (
+          <button
+            className={"primary" + hi("ack")}
+            disabled={busy}
+            onClick={() => setIdentity(true)}
+          >
+            查看并确认身份
+          </button>
+        ))}
+      {g.phase === "team" && (
+        <>
+          <p>
+            本轮需要 <b>{need} 人</b>
+            {mine ? `，已选 ${team.length} 人` : "，等待队长提交"}。
+          </p>
+          {!g.orderedDiscussion && g.discussionSeconds > 0 && (
+            <div className="av-countdown" role="timer">
+              讨论提示：
+              {Math.max(
+                0,
+                g.discussionSeconds - Math.floor((now - g.discussionStarted) / 1000),
+              )} 秒 <small>到时不代替任何人操作</small>
+            </div>
+          )}
+          {mine && (
+            <button
+              className={"primary" + hi("propose")}
+              disabled={busy || team.length !== need}
+              onClick={() => setConfirm({ type: "propose", team })}
+            >
+              {g.discussionBeforeTeam
+                ? "提名并开始投票"
+                : g.orderedDiscussion
+                  ? "提名并讨论队伍"
+                  : "提交这支队伍"}
+            </button>
+          )}
+        </>
+      )}
+      {speaking && g.speech && speaker !== null && (
+        <section className="av-speech" aria-label="依次发言">
+          <div className="av-speech-current" role="status" aria-live="polite">
+            <span className="av-speech-token">
+              <Mic size={24} />
+            </span>
+            <div>
+              <small>
+                第 {g.speech.index + 1} / {g.capacity} 位 ·{" "}
+                {speaker === g.self ? "轮到你了" : "当前发言者"}
+              </small>
+              <h3>{g.players[speaker].name} 正在发言</h3>
+            </div>
+          </div>
+          <p>
+            {beforeTeam
+              ? "还未确定队伍。先交流判断和人选建议，发言结束后由队长选人。"
+              : `提名队伍：${names(g.team)}。谈谈你对这支队伍的判断。`}
+          </p>
+          <ol className="av-speech-order" aria-label="本轮发言顺序">
+            {g.speech.order.map((seat, i) => (
+              <li
+                key={seat}
+                className={i < g.speech!.index ? "done" : i === g.speech!.index ? "current" : ""}
+                aria-current={i === g.speech!.index ? "step" : undefined}
+              >
+                <span>{i + 1}</span>
+                {g.players[seat].name}
+                <small>
+                  {i < g.speech!.index ? "已发言" : i === g.speech!.index ? "发言中" : "等待"}
+                </small>
+              </li>
+            ))}
+          </ol>
+          {g.discussionSeconds > 0 && (
+            <div className="av-countdown" role="timer">
+              本次发言提示：
+              {Math.max(
+                0,
+                g.discussionSeconds - Math.floor((now - g.discussionStarted) / 1000),
+              )} 秒 <small>到时仅提醒，由本人结束发言。</small>
+            </div>
+          )}
+          {speaker === g.self ? (
+            <button
+              className={"primary" + hi("end-speech")}
+              disabled={busy}
+              onClick={() => send({ type: "end-speech" })}
+            >
+              结束发言 <ArrowRight size={18} />
+            </button>
+          ) : (
+            <p className="av-speech-wait">等待 {g.players[speaker].name} 结束发言。</p>
+          )}
+          <p className="av-fine">
+            {nextSpeaker === null
+              ? beforeTeam
+                ? "本位结束后，交给队长选择队员。"
+                : "本位结束后，全员开始秘密投票。"
+              : `下一位：${g.players[nextSpeaker].name}。`}
+            请使用你们自己的语音通话。
+          </p>
+        </section>
+      )}
+      {g.phase === "vote" && (
+        <>
+          <p>队伍：{names(g.team)}</p>
+          {submitted ? (
+            <p className="av-sealed">
+              <Lock />
+              你的{g.ownChoice ? "赞成" : "反对"}票已封存 · {g.submitted.length}/{g.capacity}
+            </p>
+          ) : (
+            <div className="av-ballots">
+              <button
+                disabled={busy || (expected?.type === "vote" && expected.choice !== true)}
+                className={"av-ballot approve" + (expected?.choice === true ? hi("vote") : "")}
+                onClick={() => setConfirm({ type: "vote", choice: true })}
+              >
+                <Check />
+                赞成
+              </button>
+              <button
+                disabled={busy || (expected?.type === "vote" && expected.choice !== false)}
+                className={"av-ballot reject" + (expected?.choice === false ? hi("vote") : "")}
+                onClick={() => setConfirm({ type: "vote", choice: false })}
+              >
+                <X />
+                反对
+              </button>
+            </div>
+          )}
+        </>
+      )}
+      {g.phase === "vote-result" && (
+        <div className="av-reveal" key={g.history.length}>
+          <h3>{g.history.at(-1)!.approved ? "队伍通过" : "队伍被否决"}</h3>
+          <div className="av-votes">
+            {g.history.at(-1)!.votes.map((yes, i) => (
+              <span
+                key={i}
+                className={yes ? "approve" : "reject"}
+                style={{ animationDelay: i * 0.07 + "s" }}
+              >
+                {yes ? <Check size={18} /> : <X size={18} />} {g.players[i].name}
+              </span>
+            ))}
+          </div>
+          {mine && (
+            <button
+              className={"primary" + hi("continue")}
+              disabled={busy}
+              onClick={() => send({ type: "continue" })}
+            >
+              确认结果，继续
+            </button>
+          )}
+        </div>
+      )}
+      {g.phase === "quest" && (
+        <>
+          {!g.team.includes(g.self) ? (
+            <p>
+              等待 {names(g.team)} 封存任务牌（{g.submitted.length}/{g.team.length}）。
+            </p>
+          ) : submitted ? (
+            <p className="av-sealed">
+              <Lock />
+              任务牌已封存，等待队友（{g.submitted.length}/{g.team.length}）。
+            </p>
+          ) : (
+            <>
+              <p>
+                {threshold(g.capacity, quest) === 2
+                  ? "本次至少两张失败才会失败。"
+                  : "本次一张失败就会失败。"}
+              </p>
+              <div className="av-ballots">
+                <button
+                  className={"av-ballot approve" + (expected?.choice === true ? hi("quest") : "")}
+                  disabled={busy || (expected?.type === "quest" && expected.choice !== true)}
+                  onClick={() => setConfirm({ type: "quest", choice: true })}
+                >
+                  <Shield />
+                  任务成功
+                </button>
+                <button
+                  className={"av-ballot reject" + (expected?.choice === false ? hi("quest") : "")}
+                  disabled={
+                    busy ||
+                    !ROLES[g.role!].evil ||
+                    (expected?.type === "quest" && expected.choice !== false)
+                  }
+                  onClick={() => setConfirm({ type: "quest", choice: false })}
+                >
+                  <Swords />
+                  任务失败
+                  <small>{!ROLES[g.role!].evil ? "正义阵营不可使用" : "可以选择破坏任务"}</small>
+                </button>
+              </div>
+            </>
+          )}
+        </>
+      )}
+      {["quest-result", "assassinate", "finished"].includes(g.phase) && g.quests.length > 0 && (
+        <div className="av-reveal">
+          <h3>
+            第 {g.quests.length} 次任务：{g.quests.at(-1)!.success ? "成功" : "失败"}
+          </h3>
+          <div className="av-result-cards">
+            {Array.from({ length: g.quests.at(-1)!.team.length }, (_, i) => {
+              const failed = i < g.quests.at(-1)!.fails;
+              return (
+                <span
+                  key={i}
+                  className={failed ? "failure" : "success"}
+                  style={{ animationDelay: i * 0.13 + "s" }}
+                >
+                  {failed ? <Swords /> : <Shield />}
+                  {failed ? "失败" : "成功"}
+                </span>
+              );
+            })}
+          </div>
+          <p>仅按牌面汇总展示，与座位和提交顺序无关。</p>
+          {g.phase === "quest-result" && mine && (
+            <button
+              className={"primary" + hi("continue")}
+              disabled={busy}
+              onClick={() => send({ type: "continue" })}
+            >
+              确认结果，继续
+            </button>
+          )}
+        </div>
+      )}
+      {g.phase === "assassinate" &&
+        (g.self === g.assassin ? (
+          <>
+            <p>点击一位玩家，再确认最终指认。</p>
+            <button
+              className={"av-danger" + hi("assassinate")}
+              disabled={busy || target === null || target === g.self}
+              onClick={() => setConfirm({ type: "assassinate", target: target! })}
+            >
+              指认{target === null ? "梅林" : g.players[target].name}
+            </button>
+          </>
+        ) : (
+          <p>等待刺客最终指认。请继续保护自己的身份。</p>
+        ))}
+      {g.phase === "finished" && (
+        <>
+          <p className="av-ending">
+            {g.reason}
+            {g.target !== null && ` 指认对象：${g.players[g.target].name}。`}
+          </p>
+          {g.players[g.self].id === g.host && (
+            <button
+              className="primary"
+              disabled={busy || !!expected}
+              onClick={() => send({ type: "rematch" })}
+            >
+              再开一局
+            </button>
+          )}
+        </>
+      )}
+    </section>
+  );
   return (
     <div className="av-table">
-      <section
-        className={
-          "av-main" + (!["team", "assassinate"].includes(g.phase) ? " av-action-first" : "")
-        }
-      >
+      <section className="av-main">
         <header className="av-status">
           <div>
             <small>
@@ -283,6 +557,7 @@ export function Table({
             查看我的身份
           </button>
         </header>
+        {actionFirst && actionPanel}
         <div className="av-quests" aria-label="五次任务">
           {SIZES[g.capacity].map((size, i) => {
             const q = g.quests[i];
@@ -385,291 +660,7 @@ export function Table({
             </button>
           ))}
         </div>
-        <section className="av-actions" aria-label="当前操作">
-          {g.phase === "reveal" &&
-            (g.ack.includes(g.self) ? (
-              <p>
-                <Lock />
-                身份已确认，等待其他玩家。
-              </p>
-            ) : (
-              <button
-                className={"primary" + hi("ack")}
-                disabled={busy}
-                onClick={() => setIdentity(true)}
-              >
-                查看并确认身份
-              </button>
-            ))}
-          {g.phase === "team" && (
-            <>
-              <p>
-                本轮需要 <b>{need} 人</b>
-                {mine ? `，已选 ${team.length} 人` : "，等待队长提交"}。
-              </p>
-              {!g.orderedDiscussion && g.discussionSeconds > 0 && (
-                <div className="av-countdown" role="timer">
-                  讨论提示：
-                  {Math.max(
-                    0,
-                    g.discussionSeconds - Math.floor((now - g.discussionStarted) / 1000),
-                  )}{" "}
-                  秒 <small>到时不代替任何人操作</small>
-                </div>
-              )}
-              {mine && (
-                <button
-                  className={"primary" + hi("propose")}
-                  disabled={busy || team.length !== need}
-                  onClick={() => setConfirm({ type: "propose", team })}
-                >
-                  {g.discussionBeforeTeam
-                    ? "提名并开始投票"
-                    : g.orderedDiscussion
-                      ? "提名并讨论队伍"
-                      : "提交这支队伍"}
-                </button>
-              )}
-            </>
-          )}
-          {speaking && g.speech && speaker !== null && (
-            <section className="av-speech" aria-label="依次发言">
-              <div className="av-speech-current" role="status" aria-live="polite">
-                <span className="av-speech-token">
-                  <Mic size={24} />
-                </span>
-                <div>
-                  <small>
-                    第 {g.speech.index + 1} / {g.capacity} 位 ·{" "}
-                    {speaker === g.self ? "轮到你了" : "当前发言者"}
-                  </small>
-                  <h3>{g.players[speaker].name} 正在发言</h3>
-                </div>
-              </div>
-              <p>
-                {beforeTeam
-                  ? "还未确定队伍。先交流判断和人选建议，发言结束后由队长选人。"
-                  : `提名队伍：${names(g.team)}。谈谈你对这支队伍的判断。`}
-              </p>
-              <ol className="av-speech-order" aria-label="本轮发言顺序">
-                {g.speech.order.map((seat, i) => (
-                  <li
-                    key={seat}
-                    className={
-                      i < g.speech!.index ? "done" : i === g.speech!.index ? "current" : ""
-                    }
-                    aria-current={i === g.speech!.index ? "step" : undefined}
-                  >
-                    <span>{i + 1}</span>
-                    {g.players[seat].name}
-                    <small>
-                      {i < g.speech!.index ? "已发言" : i === g.speech!.index ? "发言中" : "等待"}
-                    </small>
-                  </li>
-                ))}
-              </ol>
-              {g.discussionSeconds > 0 && (
-                <div className="av-countdown" role="timer">
-                  本次发言提示：
-                  {Math.max(
-                    0,
-                    g.discussionSeconds - Math.floor((now - g.discussionStarted) / 1000),
-                  )}{" "}
-                  秒 <small>到时仅提醒，由本人结束发言。</small>
-                </div>
-              )}
-              {speaker === g.self ? (
-                <button
-                  className={"primary" + hi("end-speech")}
-                  disabled={busy}
-                  onClick={() => send({ type: "end-speech" })}
-                >
-                  结束发言 <ArrowRight size={18} />
-                </button>
-              ) : (
-                <p className="av-speech-wait">等待 {g.players[speaker].name} 结束发言。</p>
-              )}
-              <p className="av-fine">
-                {nextSpeaker === null
-                  ? beforeTeam
-                    ? "本位结束后，交给队长选择队员。"
-                    : "本位结束后，全员开始秘密投票。"
-                  : `下一位：${g.players[nextSpeaker].name}。`}
-                请使用你们自己的语音通话。
-              </p>
-            </section>
-          )}
-          {g.phase === "vote" && (
-            <>
-              <p>队伍：{names(g.team)}</p>
-              {submitted ? (
-                <p className="av-sealed">
-                  <Lock />
-                  你的{g.ownChoice ? "赞成" : "反对"}票已封存 · {g.submitted.length}/{g.capacity}
-                </p>
-              ) : (
-                <div className="av-ballots">
-                  <button
-                    disabled={busy || (expected?.type === "vote" && expected.choice !== true)}
-                    className={"av-ballot approve" + (expected?.choice === true ? hi("vote") : "")}
-                    onClick={() => setConfirm({ type: "vote", choice: true })}
-                  >
-                    <Check />
-                    赞成
-                  </button>
-                  <button
-                    disabled={busy || (expected?.type === "vote" && expected.choice !== false)}
-                    className={"av-ballot reject" + (expected?.choice === false ? hi("vote") : "")}
-                    onClick={() => setConfirm({ type: "vote", choice: false })}
-                  >
-                    <X />
-                    反对
-                  </button>
-                </div>
-              )}
-            </>
-          )}
-          {g.phase === "vote-result" && (
-            <div className="av-reveal" key={g.history.length}>
-              <h3>{g.history.at(-1)!.approved ? "队伍通过" : "队伍被否决"}</h3>
-              <div className="av-votes">
-                {g.history.at(-1)!.votes.map((yes, i) => (
-                  <span
-                    key={i}
-                    className={yes ? "approve" : "reject"}
-                    style={{ animationDelay: i * 0.07 + "s" }}
-                  >
-                    {yes ? <Check size={18} /> : <X size={18} />} {g.players[i].name}
-                  </span>
-                ))}
-              </div>
-              {mine && (
-                <button
-                  className={"primary" + hi("continue")}
-                  disabled={busy}
-                  onClick={() => send({ type: "continue" })}
-                >
-                  确认结果，继续
-                </button>
-              )}
-            </div>
-          )}
-          {g.phase === "quest" && (
-            <>
-              {!g.team.includes(g.self) ? (
-                <p>
-                  等待 {names(g.team)} 封存任务牌（{g.submitted.length}/{g.team.length}）。
-                </p>
-              ) : submitted ? (
-                <p className="av-sealed">
-                  <Lock />
-                  任务牌已封存，等待队友（{g.submitted.length}/{g.team.length}）。
-                </p>
-              ) : (
-                <>
-                  <p>
-                    {threshold(g.capacity, quest) === 2
-                      ? "本次至少两张失败才会失败。"
-                      : "本次一张失败就会失败。"}
-                  </p>
-                  <div className="av-ballots">
-                    <button
-                      className={
-                        "av-ballot approve" + (expected?.choice === true ? hi("quest") : "")
-                      }
-                      disabled={busy || (expected?.type === "quest" && expected.choice !== true)}
-                      onClick={() => setConfirm({ type: "quest", choice: true })}
-                    >
-                      <Shield />
-                      任务成功
-                    </button>
-                    <button
-                      className={
-                        "av-ballot reject" + (expected?.choice === false ? hi("quest") : "")
-                      }
-                      disabled={
-                        busy ||
-                        !ROLES[g.role!].evil ||
-                        (expected?.type === "quest" && expected.choice !== false)
-                      }
-                      onClick={() => setConfirm({ type: "quest", choice: false })}
-                    >
-                      <Swords />
-                      任务失败
-                      <small>
-                        {!ROLES[g.role!].evil ? "正义阵营不可使用" : "可以选择破坏任务"}
-                      </small>
-                    </button>
-                  </div>
-                </>
-              )}
-            </>
-          )}
-          {["quest-result", "assassinate", "finished"].includes(g.phase) && g.quests.length > 0 && (
-            <div className="av-reveal">
-              <h3>
-                第 {g.quests.length} 次任务：{g.quests.at(-1)!.success ? "成功" : "失败"}
-              </h3>
-              <div className="av-result-cards">
-                {Array.from({ length: g.quests.at(-1)!.team.length }, (_, i) => {
-                  const failed = i < g.quests.at(-1)!.fails;
-                  return (
-                    <span
-                      key={i}
-                      className={failed ? "failure" : "success"}
-                      style={{ animationDelay: i * 0.13 + "s" }}
-                    >
-                      {failed ? <Swords /> : <Shield />}
-                      {failed ? "失败" : "成功"}
-                    </span>
-                  );
-                })}
-              </div>
-              <p>仅按牌面汇总展示，与座位和提交顺序无关。</p>
-              {g.phase === "quest-result" && mine && (
-                <button
-                  className={"primary" + hi("continue")}
-                  disabled={busy}
-                  onClick={() => send({ type: "continue" })}
-                >
-                  确认结果，继续
-                </button>
-              )}
-            </div>
-          )}
-          {g.phase === "assassinate" &&
-            (g.self === g.assassin ? (
-              <>
-                <p>点击一位玩家，再确认最终指认。</p>
-                <button
-                  className={"av-danger" + hi("assassinate")}
-                  disabled={busy || target === null || target === g.self}
-                  onClick={() => setConfirm({ type: "assassinate", target: target! })}
-                >
-                  指认{target === null ? "梅林" : g.players[target].name}
-                </button>
-              </>
-            ) : (
-              <p>等待刺客最终指认。请继续保护自己的身份。</p>
-            ))}
-          {g.phase === "finished" && (
-            <>
-              <p className="av-ending">
-                {g.reason}
-                {g.target !== null && ` 指认对象：${g.players[g.target].name}。`}
-              </p>
-              {g.players[g.self].id === g.host && (
-                <button
-                  className="primary"
-                  disabled={busy || !!expected}
-                  onClick={() => send({ type: "rematch" })}
-                >
-                  再开一局
-                </button>
-              )}
-            </>
-          )}
-        </section>
+        {!actionFirst && actionPanel}
       </section>
       <aside className="av-history">
         <h3>

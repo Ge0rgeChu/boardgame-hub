@@ -24,6 +24,17 @@
   background: linear-gradient(120deg, #234e4a, #163d42);
   box-shadow: 0 8px 30px #041e2633;
 }
+.isle-action-preview,
+.sea-move-panel,
+.sea-port-placement {
+  scroll-margin-block: 24px;
+}
+.isle-action-preview:focus-visible,
+.sea-move-panel:focus-visible,
+.sea-port-placement:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 4px;
+}
 .isle-build-preview h3 {
   font-size: 19px;
   margin: 7px 0 10px;

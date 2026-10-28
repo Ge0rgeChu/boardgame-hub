@@ -14,9 +14,11 @@ export default function WorldBoardViewport({
   const viewport = useRef<HTMLDivElement>(null),
     center = useRef({ x: 0.9, y: 0.9 });
   const [available, setAvailable] = useState(0),
+    [fitLimit, setFitLimit] = useState(0),
     [view, setView] = useState<"readable" | "fit" | number>("fit");
   const readable = Math.max(960, available),
-    width = view === "fit" ? available : view === "readable" ? readable : view;
+    fit = fitLimit ? Math.min(available, fitLimit) : available,
+    width = view === "fit" ? fit : view === "readable" ? readable : view;
   function locate(tile: number, behavior: ScrollBehavior = "auto") {
     const el = viewport.current,
       target = el?.querySelector<HTMLElement>(`[data-world-tile="${tile}"]`);
@@ -32,9 +34,23 @@ export default function WorldBoardViewport({
   useLayoutEffect(() => {
     const el = viewport.current;
     if (!el) return;
-    const observer = new ResizeObserver(() => setAvailable(el.clientWidth));
+    const measure = () => {
+      setAvailable(el.clientWidth);
+      // Keep the whole board within a desktop-sized reading area. The cap on
+      // the top reserve also works when a tutorial introduces the table below
+      // the fold; scrolling the page must not change the board's scale.
+      const top = Math.min(Math.max(el.getBoundingClientRect().top, 0), 280);
+      setFitLimit(
+        matchMedia("(min-width:821px)").matches ? Math.max(360, window.innerHeight - top - 96) : 0,
+      );
+    };
+    const observer = new ResizeObserver(measure);
     observer.observe(el);
-    return () => observer.disconnect();
+    window.addEventListener("resize", measure);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", measure);
+    };
   }, []);
   useLayoutEffect(() => {
     const el = viewport.current;
@@ -90,8 +106,8 @@ export default function WorldBoardViewport({
         <div>
           <button
             aria-label="缩小棋盘"
-            disabled={width <= Math.min(available, 640)}
-            onClick={() => setView(Math.max(Math.min(available, 640), width - 160))}
+            disabled={width <= fit}
+            onClick={() => setView(Math.max(fit, width - 160))}
           >
             <ZoomOut size={18} />
           </button>

@@ -114,9 +114,98 @@
   font: inherit;
 }
 
+/* Four games belong on the same shelf, with equally placed entry controls. */
+.print-hall .hall-games {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 24px;
+}
+.print-hall .hall-game {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.print-hall .hall-game-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+.print-hall .hall-game h2 {
+  font-size: 34px;
+}
+.print-hall .hall-game p {
+  margin-bottom: 22px;
+  font-size: 1rem;
+}
+.print-hall .hall-game-bottom {
+  display: grid;
+  gap: 14px;
+  margin-top: auto;
+}
+.print-hall .hall-game .hall-game-bottom > button {
+  justify-content: center;
+  width: 100%;
+  margin: 0;
+  text-align: center;
+}
+
+/* Form fields need a visible focus mark on both paper and dark table edges. */
+:is(.isle-app, .world-app, .av-app, .sgs-shell, .table-dialog)
+  :is(input, select, textarea, [role="combobox"]):focus-visible {
+  outline: 3px solid var(--table-red);
+  outline-offset: 3px;
+  box-shadow: 0 0 0 3px var(--ui-field);
+}
+
+/* Portals sit outside the game shell, so give generic dialogs the same paper. */
+.table-dialog {
+  --color-muted-foreground: var(--print-muted);
+  --color-ring: var(--table-red);
+  --background: var(--table-paper);
+  background: var(--table-paper);
+  color: var(--table-ink);
+  color-scheme: light;
+  border-color: var(--table-rule);
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+}
+.table-dialog > :is([data-slot="dialog-header"], [data-slot="dialog-title"]) {
+  padding-right: 32px;
+}
+.table-dialog [data-slot="dialog-description"] {
+  color: var(--print-muted);
+  line-height: 1.7;
+}
+.table-dialog :is(button, a):focus-visible {
+  outline: 3px solid var(--table-red);
+  outline-offset: 3px;
+}
+.table-dialog > [data-slot="dialog-close"] {
+  --tw-ring-color: var(--table-red);
+  width: 44px;
+  height: 44px;
+  min-height: 44px;
+  color: var(--table-ink);
+}
+.table-dialog > [data-slot="dialog-close"]:focus-visible {
+  outline: 3px solid var(--table-red);
+  outline-offset: 1px;
+}
+
+@media (max-width: 1100px) {
+  .print-hall .hall-games {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 32px;
+  }
+}
+
 @media (max-width: 650px) {
   :root {
     --shell-gutter: 20px;
+  }
+  .print-hall .hall-games {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 36px;
   }
   .game-header {
     min-height: 64px;

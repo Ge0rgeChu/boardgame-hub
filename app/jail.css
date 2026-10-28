@@ -556,6 +556,9 @@
 .world-readable-canvas {
   padding: 0 0 5px;
 }
+.world-readable-scroll.fit .world-readable-canvas {
+  margin-inline: auto;
+}
 .world-readable-canvas .paper-board {
   width: 100%;
   min-width: 0;
@@ -609,6 +612,13 @@
   }
 }
 @media (max-width: 560px) {
+  .jail-table .world-sidebar {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .jail-table .world-sidebar > * {
+    grid-column: 1;
+    grid-row: auto;
+  }
   .world-readable-canvas .paper-board .world-tile strong {
     font-size: 1.48cqw;
   }

@@ -441,11 +441,6 @@ export default function JailTable({ g, send, busy, guide }: Props) {
           )}
         </section>
         <aside className="world-sidebar">
-          {lastEvent && (
-            <div className="world-last-event" key={g.lastCard}>
-              <EventFace card={lastEvent} />
-            </div>
-          )}
           <section className="world-action-panel">
             <div className="world-panel-label">
               <span>当前行动</span>
@@ -784,6 +779,11 @@ export default function JailTable({ g, send, busy, guide }: Props) {
               </button>
             )}
           </section>
+          {lastEvent && (
+            <div className="world-last-event" key={g.lastCard}>
+              <EventFace card={lastEvent} />
+            </div>
+          )}
           {g.offer && (
             <section className="world-offer">
               <h3>{g.players[g.offer.from].name} 的报价</h3>
