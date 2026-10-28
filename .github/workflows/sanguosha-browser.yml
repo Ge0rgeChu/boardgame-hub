@@ -1,0 +1,65 @@
+name: Sanguosha browser gate
+
+on:
+  pull_request:
+    paths:
+      - "app/sanguosha/**"
+      - "app/api/sanguosha/**"
+      - "components/sanguosha/**"
+      - "lib/sanguosha/**"
+      - "tests/browser/**"
+      - "tests/sanguosha*"
+      - "scripts/test-sanguosha*.mjs"
+      - ".github/workflows/sanguosha-browser.yml"
+      - "package.json"
+      - "package-lock.json"
+  workflow_dispatch:
+    inputs:
+      browser:
+        description: Browser engine/channel
+        type: choice
+        options: [chrome, firefox, webkit]
+        default: chrome
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sanguosha-browser-${{ github.ref }}-${{ inputs.browser || 'chrome' }}
+  cancel-in-progress: true
+
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm run install:ci
+      - run: npm run build
+      - run: npm run db:init:local
+      - run: npx --yes --package @playwright/cli@0.1.22 playwright-cli install-browser ${{ inputs.browser || 'chrome' }} --with-deps
+      - name: Run real local five-seat browser gate
+        env:
+          ISLE_TEST_ORIGIN: http://localhost:4335
+          SGS_TEST_BROWSER: ${{ inputs.browser || 'chrome' }}
+        run: |
+          npm run start -- --port 4335 > /tmp/sgs-browser-worker.log 2>&1 &
+          worker_pid=$!
+          trap 'kill "$worker_pid" 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 60); do
+            if curl --fail --silent "$ISLE_TEST_ORIGIN/sanguosha" > /dev/null; then
+              break
+            fi
+            sleep 1
+          done
+          node scripts/test-sanguosha-browser.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sanguosha-browser-${{ inputs.browser || 'chrome' }}
+          path: output/playwright/sgs-browser-*/
+          retention-days: 7
