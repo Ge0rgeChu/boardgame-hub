@@ -183,3 +183,17 @@ GitHub `Ge0rgeChu/boardgame-hub` 是维护入口，main 保存审阅后的源码
 - PR #31动画增强未合并、未发布，v40已上线的实体牌桌继续保留。本批补入先前已验证的v40发布文档，未引入动画源码。
 - 发布归档 `sites-release/outputs/classic-label-v41.tar.gz`；本地SHA256 `a347e50120760e78c3888da96bd875e37f834a7ba488c4cde78a2aef3bedb64a`，平台content hash `e7a5d135866587170521860042ef0613d6261646a11a26fa824fd27dfc74606b`；旧构建保留 `outputs/dist-before-v41`。
 - 回退基线Sites v40 / `a3a6a46ac45b195347416a42229835eb5bfaedf1`，继续使用同一DB。本批没有新增保存字段。
+
+
+## 2026-10-28 发布：三国杀出牌交互（Sites v44）
+
+- PR #37按预期head`0e4603b9f458439bcdf24895077bcc569d9a9953`正常merge，GitHub main为`c7f3c0d7aa55fb67170d8ca0d0c5f2f23798d406`；保留源分支，本地main已拉取。PR Checks40667451380和main Checks40728833532均SUCCESS。
+- Sites源码`72f9c0f9fcf38ddf02ff9b6747e9cb48a6b61508`；与合并GitHub源码完整tree相同：`64b508aa4e2f52228bcab3298f70fef06dfb1898`，保留Sites自己的Git历史。
+- Version `appgprj_6ab34b72a1548191ac91622a58183484~appgver_1d4dd7766d80819181058a64f0c3d566`；Deployment `appgdep_6ae226ffd71c819190839d1f2d12d93d`于12:47:07 EDT（16:47:07 UTC）原生返回`succeeded`。原网址https://isle-friends-table.q-chu.chatgpt.site、项目、public audience、DB绑定及环境修订0均保持。
+- 单牌点击替换、技能费用多选、可用性/目标原因、显式转换、统一近手牌确认、特殊候选及独立详情上线。无引擎/API/SQL/存档/依赖或原画变更，没有迁移、清空或重建数据库，没有编辑既有玩家房间。
+- 发布副本重新通过类型检查、514项测试（344三国杀＋170其他）、Windows格式:auto及官方build。首次helper不能直接启动Windows npm.cmd；改用node运行npm CLI重试后成功，未改应用源码或检查标准。
+- 生产28个JS/CSS和4个字体逐字节匹配本次构建；大厅和四入口×1440/1366/1024/390共20组合无整页横溢或pageerror。共用创建弹窗聚焦与Escape返回通过。
+- 仅在命名新房`SYPERCFYM` / 出牌v44上线核验运行五个隔离真实页面：主公五候选、其余各三私有候选且不重叠；只见本人手牌/身份。真实制衡点击选择不提交，最终确认仅revision+1；正常出杀后由隔离对手实际出闪，响应也仅revision+1。灰闪检查保留原选杀；刷新显式恢复手牌一致。
+- 生产1366×768牌桌页面高768px、操作区底728px；390px手牌可横滑、操作区粘底且无整页横溢。截图实际查看。没有生产完整对局、每个技能的生产逐项验收、跨品牌浏览器认证或旧房间逐一前后比较；本地13类窗口与完整HTTP对局证据仍按TESTING所记范围。
+- 发布归档`sites-release/outputs/sanguosha-play-flow-v44.tar.gz`，本地SHA256`4c8c11ad43cc82db7602554f5b89f377b355e5f651450999767daa58a7b7c69b`；平台tar content hash`64172d06861010807868086104423afd95308f86a9c53822e0034656323cde3a`，186文件。旧构建保留`outputs/dist-before-v44`。
+- 回退基线Sites v43：`appgprj_6ab34b72a1548191ac91622a58183484~appgver_10c09ec681a08191a25e6481a839c8d5` / source`e9151570d8286ecdb15f9b52f159ed35a39efc3b`，tree`b5d651231a3c3a26d38a77e4fe9b5d901cd3d234`。本次已重新确认该保存版本包含归档，且本地v43压缩包SHA256与先前记录一致。无保存格式改动，可在同一项目/DB恢复旧界面；代码回退不撤销已经执行的出牌，不能清空房间。没有实际执行回退。
