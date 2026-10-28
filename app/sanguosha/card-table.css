@@ -790,3 +790,35 @@
 .sg-table-card {
   animation: sg-card-deal 230ms both;
 }
+
+/* Server-confirmed motion uses independent translate/scale, preserving selection tilt. */
+.sg-online .sg-hand-fan > button,
+.sg-table-card {
+  animation: none;
+}
+.sg-health-fx {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 5;
+  overflow: visible;
+}
+.sg-hp-change {
+  position: absolute;
+  right: 12px;
+  top: 45%;
+  padding: 2px 9px;
+  border-radius: 4px;
+  color: #fff8e8;
+  background: #963e32;
+  border: 1px solid #ffe9bf;
+  font: 700 28px/1.2 var(--table-serif);
+  text-shadow: 0 1px 2px #0004;
+  box-shadow: 0 3px 9px #38231033;
+}
+.sg-hp-change.heal {
+  background: #5b704c;
+}
+.sg-card-table .sg-hp {
+  border-radius: 4px;
+}

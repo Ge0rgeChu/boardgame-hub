@@ -71,7 +71,9 @@ export function PlayerCard({
     <article
       className={`sg-seat sg-player-card ${self ? "self" : "opponent"} ${current ? "turn" : ""} ${waiting ? "responding" : ""} ${!player.alive ? "dead" : ""} ${targetIndex >= 0 ? "selected" : ""}`}
       data-faction={hero?.faction}
+      data-seat-id={player.id}
     >
+      <span className="sg-health-fx" aria-hidden="true" />
       <button
         className="sg-seat-select"
         disabled={disabled}
@@ -181,7 +183,7 @@ export function TableCenter({ game, actorName }: { game: View; actorName: string
           <div className="sg-played-cards">
             {cards.length ? (
               cards.map((c) => (
-                <div key={c.id} className="sg-table-card">
+                <div key={c.id} className="sg-table-card" data-public-card={c.id}>
                   <CardFace card={c} />
                 </div>
               ))

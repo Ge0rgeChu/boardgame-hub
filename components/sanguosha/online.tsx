@@ -14,6 +14,7 @@ import type { RoomView, RoomAction } from "@/lib/sanguosha/room";
 import type { Action } from "@/lib/sanguosha/engine";
 import { selection, type Mode } from "@/lib/sanguosha/controls";
 import { CardFace as Art, PlayerCard, TableCenter } from "./table-presentation";
+import { useTableMotion } from "./table-motion";
 
 type View = NonNullable<RoomView["game"]>;
 const roleName = (id: string | null) => ROLES.find((r) => r.id === id)?.name ?? "身份未公开";
@@ -276,6 +277,7 @@ export default function Sanguosha() {
     p = g?.pending;
   const myAction =
     !!g && g.status === "active" && (p ? p.actor === room?.you : g.turn === room?.you);
+  const tableRef = useTableMotion(room);
   const deadline = room?.deadline ?? null;
   const remaining =
     deadline === null
@@ -764,7 +766,7 @@ export default function Sanguosha() {
                   </ul>
                 </section>
               ) : g && me ? (
-                <div className="sg-card-table">
+                <div className="sg-card-table" ref={tableRef}>
                   <section className="sg-opponents" aria-label="座次与角色">
                     {g.players.filter((s) => s.id !== room.you).map(renderPlayer)}
                   </section>
@@ -1161,6 +1163,7 @@ export default function Sanguosha() {
                         {me.hand?.map((c, index) => (
                           <button
                             key={c.id}
+                            data-hand-card={c.id}
                             style={
                               {
                                 "--card-index": index,
