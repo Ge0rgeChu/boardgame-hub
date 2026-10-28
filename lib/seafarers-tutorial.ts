@@ -2,6 +2,7 @@ import { legalRoads, legalSettlements } from "./game";
 import { buildSeaTutorialGuide } from "./seafarers-guide";
 import { buildAdvancedSeaGuide } from "./seafarers-advanced-guide";
 import { SEA_SCENARIOS, type SeaScenario } from "./seafarers-maps";
+import { legalShips } from "./seafarers";
 import { guideMove, type GuideMove, type GuideScene } from "./tutorial-guide";
 
 export type SeaLesson = "basics" | SeaScenario;
@@ -193,6 +194,67 @@ function desertPractice(base: GuideScene): GuideScene[] {
   ];
 }
 
+function preparePiratePractice(pirate: GuideScene, steal: GuideScene) {
+  let game = structuredClone(pirate.game);
+  const clearWater = (id: number) => {
+    const tile = game.board.tiles[id];
+    return (
+      tile.resource === "sea" &&
+      id !== game.sea!.pirate &&
+      game.board.ports.every((port) => {
+        const edge = game.board.edges[port.edge];
+        if (edge.tiles.includes(id)) return false;
+        const a = game.board.vertices[edge.a],
+          b = game.board.vertices[edge.b];
+        const mx = (a.x + b.x) / 2,
+          my = (a.y + b.y) / 2,
+          length = Math.hypot(mx, my);
+        const x = port.x ?? mx + (mx / (length || 1)) * 80;
+        const y = port.y ?? my + (my / (length || 1)) * 80;
+        return Math.abs(tile.x - x) > 70 || Math.abs(tile.y - y) > 80;
+      })
+    );
+  };
+  let target = game.board.tiles.find(
+    (tile) =>
+      clearWater(tile.id) &&
+      game.board.edges.some(
+        (edge) => edge.tiles.includes(tile.id) && game.sea!.ships[edge.id] === 1,
+      ),
+  );
+  if (!target) {
+    const previous = {
+      current: game.current,
+      phase: game.phase,
+      rolled: game.rolled,
+      resumePhase: game.resumePhase,
+    };
+    game.current = 1;
+    game.phase = "main";
+    game.rolled = true;
+    for (const resource of ["wood", "wool"] as const) {
+      if (game.bank[resource] < 1) throw Error("Missing resource for prepared tutorial ship");
+      game.bank[resource]--;
+      game.players[1].hand[resource]++;
+    }
+    const extension = legalShips(game, 1)
+      .flatMap((at) => game.board.edges[at].tiles.filter(clearWater).map((tile) => ({ at, tile })))
+      .at(0);
+    if (!extension) throw Error("No unobstructed tutorial pirate destination");
+    game = guideMove(game, { actor: 1, action: { type: "ship", at: extension.at } });
+    Object.assign(game, previous);
+    target = game.board.tiles[extension.tile];
+  }
+  game.events = [];
+  pirate.game = game;
+  pirate.moves = [{ actor: 0, action: { type: "pirate", at: target.id } }];
+  pirate.preparation =
+    "海风已按规则把一艘船接到开阔海域，建船资源由银行提供；弃牌已处理完，现在练习移动海盗。";
+  steal.game = guideMove(game, pirate.moves[0]);
+  steal.preparation = undefined;
+  if (!steal.game.victims.includes(1)) throw Error("Missing tutorial ship owner to steal from");
+}
+
 export function buildSeaLesson(id: SeaLesson): GuideScene[] {
   const initial = ["basics", "shores", "islands", "fog", "desert"].includes(id);
   const original = initial ? buildSeaTutorialGuide() : buildAdvancedSeaGuide();
@@ -238,6 +300,7 @@ export function buildSeaLesson(id: SeaLesson): GuideScene[] {
       "04 海盗",
       "海风在这片海域边上有船，所以能被选中；只有沿海村庄，没有相邻船，不算海盗的目标。",
     );
+    preparePiratePractice(chosen.at(-2)!, chosen.at(-1)!);
     take(
       "修路卡也可以造船",
       "05 修路卡",

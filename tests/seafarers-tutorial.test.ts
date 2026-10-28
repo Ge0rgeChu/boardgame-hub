@@ -64,6 +64,19 @@ for (const id of SEA_LESSON_IDS)
       assert.equal(scenes[1].moves[0].action.type, "ship");
       assert(scenes[1].preparation);
     }
+    if (id === "basics") {
+      const pirate = scenes.find((scene) => scene.moves.some((m) => m.action.type === "pirate"))!;
+      const tile = pirate.moves[0].action.at!;
+      assert(
+        !pirate.game.board.ports.some((port) =>
+          pirate.game.board.edges[port.edge].tiles.includes(tile),
+        ),
+        "The pirate lesson must target open water rather than an overlapping harbor control",
+      );
+      const next = guideMove(pirate.game, pirate.moves[0]);
+      assert(next.victims.includes(1));
+      assert.equal(Object.values(pirate.game.sea!.ships).filter((owner) => owner === 1).length, 3);
+    }
     let continuous = structuredClone(scenes[0].game);
     for (const [index, scene] of scenes.entries()) {
       assert.equal(scene.game.sea!.scenario, id === "basics" ? "shores" : id);
