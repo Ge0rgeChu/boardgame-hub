@@ -6,6 +6,7 @@ import {
   joinRoom,
   applyRoom,
   projectRoom,
+  settingsFor,
   type Room,
 } from "@/lib/sanguosha/room";
 
@@ -35,7 +36,11 @@ function json(value: unknown, status = 200, cookie?: string) {
 type Row = { state: string; revision: number };
 function decode(row: Row) {
   const room = JSON.parse(row.state) as Room;
-  if (room.kind !== "sanguosha-room" || room.version !== 1 || room.revision !== row.revision)
+  if (
+    room.kind !== "sanguosha-room" ||
+    ![1, 2].includes(room.version) ||
+    room.revision !== row.revision
+  )
     throw new Error("Unsupported room state");
   return room;
 }
@@ -98,11 +103,16 @@ export async function POST(req: Request) {
     const key = await keyOf(token),
       db = database();
     if (body.operation === "create") {
-      let host;
+      let host, settings;
       try {
         host = newSeat(key, body.name);
-      } catch {
-        return json({ error: "昵称请输入 1–16 个字。" }, 400);
+        settings = settingsFor({
+          mode: body.mode,
+          playerCount: body.playerCount,
+          dualRenegade: body.dualRenegade,
+        });
+      } catch (e) {
+        return json({ error: e instanceof Error ? e.message : "创建设置无效。" }, 400);
       }
       const count = await db
         .prepare("SELECT COUNT(*) AS n FROM rooms WHERE creator = ? AND updated_at > ?")
@@ -114,7 +124,7 @@ export async function POST(req: Request) {
       for (let i = 0; i < 4; i++) {
         const code =
             "S" + Array.from({ length: 8 }, () => alphabet[uniformIndex(alphabet.length)]).join(""),
-          room = createRoom(code, host);
+          room = createRoom(code, host, settings);
         const result = await db
           .prepare(
             "INSERT OR IGNORE INTO rooms (code,state,revision,updated_at,creator) VALUES (?,?,?,?,?)",

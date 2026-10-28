@@ -106,7 +106,7 @@ export default function GameHall() {
         <h2>选择游戏</h2>
         <span>
           <BookOpen size={16} />
-          三款实战教学 · 三国杀五人身份局
+          三款实战教学 · 三国杀多种玩法
         </span>
       </div>
       <section className="hall-games" aria-label="选择桌游">
@@ -165,13 +165,14 @@ export default function GameHall() {
           </button>
           <div className="hall-game-body">
             <div className="hall-game-label">
-              <span>经典版 · 身份局</span>
+              <span>经典版 · 多种玩法</span>
               <span>
-                <Users size={15} />5 人
+                <Users size={15} />
+                2–10 人
               </span>
             </div>
             <h2>三国杀</h2>
-            <p>隐藏身份，选择武将，与朋友同桌出牌。经典 25 将，支持掉线恢复与回应时限。</p>
+            <p>身份、三将对决、斗地主与团队战。经典 25 将，支持掉线恢复与回应时限。</p>
             <div className="hall-game-bottom">
               <span>标准牌＋EX · 规则速查</span>
               <button

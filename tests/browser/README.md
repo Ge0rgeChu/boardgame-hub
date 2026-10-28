@@ -28,3 +28,9 @@ The UI flow covers local cancellation, equipment, Slash/Jink, one POST/revision 
 The extra `Sanguosha browser gate` workflow runs Chrome for pull requests that touch the Sanguosha UI/engine/API, these browser checks or their dependency inputs. Manual dispatch also permits Firefox or WebKit. It creates its own fresh local D1 on the ephemeral runner. Runtime files live under ignored `.sites-runtime/`; logs and synthetic-room screenshots are under `output/playwright/sgs-browser-<run>/`. CLI output is inspected for `### Error` even when its process reports exit code zero. The runner closes only its own browser session.
 
 This is not a complete five-human match, every-general regression, screen-reader certification or a measured performance benchmark. Only record a browser/workflow as passed after actually running it; adding the workflow does not prove that every listed browser is installed or has passed.
+
+## Player modes
+
+Set `SGS_TEST_MODES=1` and run the same browser runner for the separate six-case mode gate. It creates new 4/10-player identity rooms plus duel, landlord, 2v2 and 3v3 rooms using isolated contexts. It drives the real mode selector, draft/bidding/lineup controls, first-side choice, a commander handoff, explicit restore, and 1366/390px layouts. It uses normal API dealing and no SQLite fixture. The workflow runs both gates; unset the flag to return to the original five-seat motion gate.
+
+`ISLE_TEST_ORIGIN=http://localhost:4335 node scripts/test-sanguosha-modes-api.mjs` separately exercises all identity counts, alternate six/eight-player roles and four standalone modes through real authenticated HTTP, complete games, private projections, CAS/dedup, restores and rematches. It is restricted to local HTTP origins and new named rooms, and never reads or edits the database directly. This regression driver is not product AI, player strategy, balance testing or production full-match certification.

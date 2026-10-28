@@ -562,7 +562,7 @@ function death(g: Game, victim: string, source: string | null, random: RandomInd
   const p = player(g, victim);
   p.alive = false;
   discardZones(g, p);
-  note(g, `${p.name}阵亡，身份为${p.role}。`);
+  note(g, modeOf(g) === "identity" ? `${p.name}阵亡，身份为${p.role}。` : `${p.name}阵亡。`);
   const mode = modeOf(g),
     state = g.modeState;
   if (mode === "duel" && state) {
@@ -591,7 +591,7 @@ function death(g: Game, victim: string, source: string | null, random: RandomInd
       g.pending = null;
     }
     draw(g, p.id, 4, random);
-    note(g, `${p.name}换上${replacement}，以完整体力和四张手牌继续。`);
+    note(g, `${p.name}换上${coreGeneral(replacement).name}，以完整体力和四张手牌继续。`);
     return;
   }
   const living = g.players.filter((p) => p.alive);
