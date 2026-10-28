@@ -196,3 +196,14 @@ GitHub `Ge0rgeChu/boardgame-hub` 是维护入口，main 保存审阅后的源码
 - 生产真实Chrome另建六个命名房，全部通过玩法创建、实际选将进入对局、显式恢复、1366/390px座位数和无整页横溢，无pageerror。3v3选择首动前能看本人四张，随后实际完成队伍行动交接；2v2打开队友牌面板并核对数量。线上3v3桌面和2v2手机截图已实际查看；证据`output/playwright/sgs-v46-production-c28d29eb/`。初次验收名称超过既有16字限制，修正忽略目录中的脚本名称后重跑成功，未改变应用验证。未运行线上完整对局、全部技能或其他浏览器品牌认证。
 - 发布包`sites-release/outputs/sanguosha-player-modes-v46.tar.gz`，本地SHA256 `1d22a259a5d53be7cf96c59cc188cd18d15fe069c0f3f3f89028a9ed8f40b478`；平台tar hash `a004967bd6d9c46d66d7f005ca26656f191ec594756fb1f1d88156d8128e52f7`，186文件。旧构建保留`outputs/dist-before-v46`，无凭证入库。
 - 前一版本v45归档已重新核实保留：`appgprj_6ab34b72a1548191ac91622a58183484~appgver_3ea95eb247908191bc4bfa1b0f95f2b5`，source `a725835cfb0db11825529d40920f5d6074e914f0`，tree `3788987c8e3330e7f5d90bc0b56206b3c3947a1e`。**完整回退v45会使新room v2 / engine v6房间不可操作**；应保留兼容后端、修复前端或向前修复，不能为回退清房、降级为身份规则或重写进行中对局。未实际执行回退。
+
+## 2026-10-28 发布：航海家独立场景教程（Sites v47）
+
+- PR #43在最终head`683b6ce417d71d5b4c85345c91097ad1a8a1ccdb`的Checks`40785260082`通过后正常merge为`616dd155baa37ea9799f0cc5b9dc388e47d3fc72`，源分支保留，本地main已拉取。合并后main Checks`40785489062`同样SUCCESS。
+- Sites源码`364d2c304eed2b3784dce1efa69b550f9edb6e75`与上述GitHub合并源码的完整tree相同：`a7c1e57527d890ce20aba9c92e145d1499bf3147`。官方workflow在独立发布副本完成剩余build、提交/推送及归档，保留Sites自身历史。
+- Version`appgprj_6ab34b72a1548191ac91622a58183484~appgver_42a394b303ec8191a4e7527b8119980d`；Deployment`appgdep_6ae2815c029081919d6dad4e414eaf98`于19:12:35 EDT（23:12:35 UTC）原生返回`succeeded`。原网址、项目、public audience、DB绑定及环境修订0保留。
+- 九场景独立教程、可选航海入门、分课进度、短规则、对应场景开房预填与浅纸选择页上线。旧总进度保留，仅按所属课程映射；基础与5–6人教学保持原路径。没有规则引擎/API/SQL/房间存档变更、数据库迁移、清空或原玩家房间编辑。
+- 源码通过类型、格式、646项测试和production build；最终head CI验证相同源码。新增13项课程回归覆盖连续/独立进入、JSON、资源与布匹守恒、隐私和终点。本地真实Chrome完整十课41次本人操作、22组桌面/手机入口布局及九个开房预填通过；海盗目标改为可正常鼠标点击的开阔海域，详见TESTING。发布副本只补跑剩余官方构建，没有把源CI结果冒充副本重跑测试。
+- 线上五个HTML入口200，28个JS/CSS与4个字体逐字节匹配本次发布构建。发布包`sites-release/outputs/seafarers-tutorial-v47.tar.gz`，本地SHA256`fa6b6fde8ab7c4650c57fdc42ace795d3e6fbdad04cafa962600b3e98e05e005`；平台tar hash`4e9d1baf06d743e5c044fdaac45f0892801343b0b03dc96eb86c0663db19957e`，186文件。旧构建保留`outputs/dist-before-v47`。
+- 生产真实Chrome另完整走通十课及41次本人操作，九个开房预填、分课继续/切换/重练、终点和键盘检查通过；1366/390共22组入口布局及原基础/配对教学入口通过，无pageerror。额外保存退出并真正reload后，迷雾第3步、新海岸第2步分别正确恢复，记录互不覆盖。线上浅纸首页与代表场景截图已查看，证据`sea-tutorial-92aa9685`和`sea-tutorial-899c11b9`。验收仅打开创建表单后关闭，API POST为0；没有线上SQL、原房间读写或联机对局验收，不把桌面完整操作称为手机全流程认证。
+- 回退基线v46：`appgprj_6ab34b72a1548191ac91622a58183484~appgver_a1fc4e1f94b081918c4a057eb7b85d0a`，source`39c724cf31b0d3c48c26572b814961897834ecfa`，tree`0f42dda289adeff196713952986c1ec0e309e8a3`。本批仅教程/样式/字体更新，v46继续理解所有现有房间格式；新分课本地进度键保留，旧版不读取，不迁移或删除玩家进度。未实际执行回退，不撤销已经完成的线上动作。
