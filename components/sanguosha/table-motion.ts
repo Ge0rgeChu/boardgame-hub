@@ -33,8 +33,7 @@ export function useTableMotion(room: RoomView | null) {
       badges.current.clear();
     };
     preference.addEventListener("change", stop);
-    const resized = () => {
-      stop();
+    const measureHand = () => {
       const snapshot = previous.current;
       if (snapshot && root.current) {
         snapshot.hand = new Map(
@@ -47,11 +46,31 @@ export function useTableMotion(room: RoomView | null) {
         snapshot.scrollY = scrollY;
       }
     };
+    const resized = () => {
+      stop();
+      measureHand();
+    };
+    const handScrolled = (event: Event) => {
+      const hand = root.current?.querySelector(".sg-hand-fan");
+      if (!hand || event.target !== hand) return;
+      // A user scroll or a clamped scrollLeft changes viewport coordinates without
+      // advancing the room revision. Keep public-card/HP feedback running.
+      animations.current.forEach((a) => {
+        const target = (a.effect as KeyframeEffect | null)?.target;
+        if (target && hand.contains(target)) {
+          a.cancel();
+          animations.current.delete(a);
+        }
+      });
+      measureHand();
+    };
     window.addEventListener("resize", resized);
+    document.addEventListener("scroll", handScrolled, true);
     document.addEventListener("visibilitychange", stop);
     return () => {
       preference.removeEventListener("change", stop);
       window.removeEventListener("resize", resized);
+      document.removeEventListener("scroll", handScrolled, true);
       document.removeEventListener("visibilitychange", stop);
       stop();
     };
