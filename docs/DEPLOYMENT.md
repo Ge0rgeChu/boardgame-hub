@@ -170,3 +170,16 @@ GitHub `Ge0rgeChu/boardgame-hub` 是维护入口，main 保存审阅后的源码
 - 未执行生产完整三国杀对局、五个浏览器页面同时操作，或所有旧房间逐一前后比较；生产检查仅新建验收房。后续动画改进属于独立未发布分支，不在v40中。
 - 发布归档 `sites-release/outputs/card-table-v40.tar.gz`，本地压缩包SHA256 `e868c8686f01cc90c5777b0315506f074d753b1411d7467a9267be10eea7a6df`；平台归档content hash `b2a75ab04d8296445685fb11e17e5658c38677f621e009ab83c15106c8fc8557`。旧构建保留 `outputs/dist-before-v40`。
 - 回退基线Sites v39 / `3f5f082c9cfcd8b16fa778c07a8096ff21a02eba`，沿用同一DB；本批没有新增保存字段。
+
+## 2026-10-27 发布：经典版五人身份局名称（Sites v41）
+
+- PR #32合并为 `0534cd34f90ec2ac2277e71745abe11619bf34b1`，保留源分支并同步本地main。受检head `e56bd5fb5e915b2facdbfe6c256ad713c3e7a9a7`，PR CI `40454459344`通过格式/类型/495项测试/build；main CI `40454652316`同样SUCCESS。
+- Sites源码 `a88957e3196eeb31a83b58efc3986d5c88f32ac0`，与合并源码完整tree相同：`0dc3af7a981a19cb16bc0fff82a1e3ef367118c2`；保留两边各自历史。
+- Version `appgprj_6ab34b72a1548191ac91622a58183484~appgver_e103b87da95881918dec014841419617`；Deployment `appgdep_6ae034990be48191b7824d43ff309c27` 于01:20:31 EDT（05:20:31 UTC）返回`succeeded`。
+- 原网址、public audience、项目ID、DB绑定和环境修订0保持不变。仅改变大厅说明、入口无障碍名称、版本标签、进入按钮及页面标题；没有规则/API/SQL/存档变更、数据库迁移、清空或旧房间编辑。
+- 本地类型/格式检查和生产构建通过；真实Chromium在1280/390/320px均无整页横向溢出，大厅无旧“测试版”字样，进入三国杀后的标题为“三国杀 · 经典版 · 五人身份局 · 棋牌室”，截图已检查。没有增加与文案镜像的单元测试。
+- 线上重复文案、入口与三种宽度检查通过；28个JS/CSS逐字节匹配发布构建。仅创建命名的新验收房，实际开房和确认退出返回入口通过。没有重跑生产完整对局、全部技能或旧房间逐一前后比对。
+- “经典版”是面向玩家的产品名称，不扩大五人/经典25将范围，也不代表生产完整对局验收已经完成。历史开发记录保留当时“测试版”名称。
+- PR #31动画增强未合并、未发布，v40已上线的实体牌桌继续保留。本批补入先前已验证的v40发布文档，未引入动画源码。
+- 发布归档 `sites-release/outputs/classic-label-v41.tar.gz`；本地SHA256 `a347e50120760e78c3888da96bd875e37f834a7ba488c4cde78a2aef3bedb64a`，平台content hash `e7a5d135866587170521860042ef0613d6261646a11a26fa824fd27dfc74606b`；旧构建保留 `outputs/dist-before-v41`。
+- 回退基线Sites v40 / `a3a6a46ac45b195347416a42229835eb5bfaedf1`，继续使用同一DB。本批没有新增保存字段。
