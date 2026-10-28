@@ -2,10 +2,20 @@ import { uniformIndex } from "../random";
 import { coreGeneral, GENERAL_SEX, hasSkill, type GeneralId } from "./skills";
 import { projectPresentation, recordPublicCard, type PresentationState } from "./presentation";
 import {
+  identityRoles,
+  MODE_RULESET,
+  type EffectDirection,
+  type EngineSetup,
+  type GameMode,
+  type ModeState,
+  type Team,
+} from "./modes";
+export type { EngineSetup, GameMode, Team } from "./modes";
+export { MODE_RULESET } from "./modes";
+import {
   createDeck,
   isRed,
   isBlack,
-  rolesFor,
   RULESET,
   shuffled,
   type PlayingCard,
@@ -69,6 +79,7 @@ interface Judgment {
 }
 type Task =
   | { kind: "endTurn"; player: string }
+  | { kind: "nextTurn"; player: string }
   | { kind: "equip"; player: string; card: string; slot: Slot }
   | {
       kind: "damage";
@@ -82,6 +93,7 @@ type Task =
   | { kind: "fankui"; player: string; source: string | null }
   | { kind: "yiji"; player: string; remaining: number }
   | { kind: "turnPhases"; player: string }
+  | { kind: "judgePhase"; player: string }
   | { kind: "ganglie"; player: string; source: string | null }
   | Effect
   | { kind: "finish"; card: string }
@@ -93,6 +105,8 @@ type Task =
   | { kind: "graceStart"; count: number }
   | { kind: "graceEnd" };
 export type Pending =
+  | { kind: "teamTurn"; actor: string; choices: string[] }
+  | { kind: "feiyang" | "gongku"; actor: string }
   | {
       kind: "lordAid";
       actor: string;
@@ -132,7 +146,7 @@ export type Pending =
   | { kind: "ganglie"; actor: string; source: string | null }
   | { kind: "ganglieCost"; actor: string; source: string }
   | { kind: "tieji"; actor: string; effect: Effect }
-  | { kind: "drawSkill"; actor: string; skill: "tuxi" | "luoyi" | "yingzi" }
+  | { kind: "drawSkill"; actor: string; skill: "tuxi" | "luoyi" | "yingzi"; drawCount?: number }
   | { kind: "keji"; actor: string }
   | {
       kind: "weapon";
@@ -190,8 +204,10 @@ export type Pending =
     };
 export interface Game {
   kind: "sanguosha";
-  ruleset: typeof RULESET;
+  ruleset: typeof RULESET | typeof MODE_RULESET;
   includeEx: boolean;
+  mode?: GameMode;
+  modeState?: ModeState;
   revision: number;
   status: "active" | "finished";
   players: Player[];
@@ -212,21 +228,22 @@ export interface Game {
   skipPlay: boolean;
   tasks: Task[];
   pending: Pending | null;
-  winner: "lord" | "rebel" | "renegade" | null;
+  winner: "lord" | "rebel" | "renegade" | "warm" | "cool" | "landlord" | "farmers" | null;
   events: string[];
   /** Bounded public presentation history; missing in older compatible v5 saves. */
   presentation?: PresentationState;
   receipts: { actor: string; id: string }[];
 }
 export type Action =
-  | { type: "play"; card: string; targets?: string[] }
+  | { type: "play"; card: string; targets?: string[]; direction?: EffectDirection }
   | { type: "respond"; card: string; targets?: string[] }
-  | { type: "spear"; cards: string[]; targets?: string[] }
+  | { type: "spear"; cards: string[]; targets?: string[]; direction?: EffectDirection }
   | {
       type: "convert";
       skill: "wusheng" | "longdan" | "qixi" | "jijiu" | "qingguo" | "guose";
       card: string;
       targets?: string[];
+      direction?: EffectDirection;
     }
   | { type: "skill"; skill: "zhiheng"; cards: string[] }
   | { type: "skill"; skill: "qingnang"; cards: string[]; target: string }
@@ -247,7 +264,10 @@ export type Action =
   | { type: "choose"; zone: "hand" | "equipment" | "judging"; card?: string }
   | { type: "take"; card: string }
   | { type: "give"; card: string; target: string }
-  | { type: "arrange"; top: string[]; bottom: string[] };
+  | { type: "arrange"; top: string[]; bottom: string[] }
+  | { type: "team-turn"; player: string }
+  | { type: "feiyang"; cards: string[]; card: string }
+  | { type: "mode-choice"; choice: "heal" | "draw" };
 export interface Envelope {
   revision: number;
   requestId: string;
@@ -275,6 +295,9 @@ const player = (g: Game, id: string) => {
   if (!p) throw new Error("座位不存在");
   return p;
 };
+const modeOf = (g: Game): GameMode => g.mode ?? "identity";
+const lordSkills = (g: Game) => modeOf(g) === "identity";
+const otherTeam = (team: Team): Team => (team === "warm" ? "cool" : "warm");
 const card = (g: Game, id: string): PlayingCard | VirtualCard => {
   const c = g.cards[id] ?? g.virtual[id];
   if (!c) throw new Error("牌不存在");
@@ -312,11 +335,14 @@ function offerLossSkills(
   g: Game,
   before: Player[],
   responseCleanup?: { actor: string; card: string },
+  beforeIncarnations?: Record<string, number>,
 ) {
   if (g.status !== "active") return;
   const windows: Omit<Extract<Pending, { kind: "lossSkill" }>, "resume">[] = [];
   for (const old of before) {
     const current = player(g, old.id);
+    if ((g.modeState?.incarnations?.[old.id] ?? 0) !== (beforeIncarnations?.[old.id] ?? 0))
+      continue;
     if (!current.alive) continue;
     if (hasSkill(current, "lianying") && old.hand.length > 0 && current.hand.length === 0)
       windows.push({
@@ -348,8 +374,8 @@ function finishLossChoice(g: Game, pending: Extract<Pending, { kind: "lossSkill"
     g.pending = pending.resume;
   }
 }
-function canJijiang(p: Player) {
-  return p.alive && p.role === "lord" && hasSkill(p, "jijiang");
+function canJijiang(g: Game, p: Player) {
+  return lordSkills(g) && p.alive && p.role === "lord" && hasSkill(p, "jijiang");
 }
 function beginLordAid(g: Game, p: Player, targets: string[] = []) {
   let need: "slash" | "jink", use: "play" | "response" | "forced";
@@ -359,7 +385,7 @@ function beginLordAid(g: Game, p: Player, targets: string[] = []) {
     "激将目标格式无效",
   );
   if (!resume) {
-    requireRule(canJijiang(p) && g.turn === p.id && g.phase === "play", "现在不能发动激将");
+    requireRule(canJijiang(g, p) && g.turn === p.id && g.phase === "play", "现在不能发动激将");
     const target = otherTarget(g, p, targets, attackRange(g, p.id));
     requireAttackTarget(g, target.id);
     requireRule(g.slashUsed === 0 || equipped(g, p, "weapon") === "crossbow", "本阶段已使用过杀");
@@ -378,7 +404,7 @@ function beginLordAid(g: Game, p: Player, targets: string[] = []) {
     requireRule(!resume.aidTried, "本次用牌需求已经请求过援助");
     need = resume.kind === "respond" ? resume.need : "slash";
     requireRule(
-      p.role === "lord" && hasSkill(p, need === "slash" ? "jijiang" : "hujia"),
+      lordSkills(g) && p.role === "lord" && hasSkill(p, need === "slash" ? "jijiang" : "hujia"),
       "没有对应主公技能",
     );
     use = resume.kind === "respond" ? "response" : "forced";
@@ -529,7 +555,7 @@ function endGame(g: Game, winner: Game["winner"]) {
   g.market = [];
   note(
     g,
-    `对局结束：${winner === "lord" ? "主公与忠臣" : winner === "rebel" ? "反贼" : "内奸"}获胜。`,
+    `对局结束：${winner === "lord" ? "主公与忠臣" : winner === "rebel" ? "反贼" : winner === "renegade" ? "内奸" : winner === "landlord" ? "地主" : winner === "farmers" ? "农民" : winner === "warm" ? "暖色方" : "冷色方"}获胜。`,
   );
 }
 function death(g: Game, victim: string, source: string | null, random: RandomIndex) {
@@ -537,7 +563,67 @@ function death(g: Game, victim: string, source: string | null, random: RandomInd
   p.alive = false;
   discardZones(g, p);
   note(g, `${p.name}阵亡，身份为${p.role}。`);
+  const mode = modeOf(g),
+    state = g.modeState;
+  if (mode === "duel" && state) {
+    if (p.general) (state.defeated ??= {})[p.id] = [...(state.defeated?.[p.id] ?? []), p.general];
+    const replacement = state.reserves?.[p.id]?.shift();
+    if (!replacement) {
+      endGame(g, otherTeam(state.teams[p.id]));
+      return;
+    }
+    (state.incarnations ??= {})[p.id] = (state.incarnations?.[p.id] ?? 0) + 1;
+    p.general = replacement;
+    p.sex = GENERAL_SEX[replacement];
+    p.hp = p.maxHp = coreGeneral(replacement).hp;
+    p.alive = true;
+    // Choices and after-damage skills belong to the defeated general, not its successor.
+    g.tasks = g.tasks.filter(
+      (task) =>
+        !("player" in task && task.player === p.id && task.kind !== "begin") &&
+        !("target" in task && task.target === p.id),
+    );
+    if (g.turn === p.id) {
+      for (const id of [...g.processing]) finishCard(g, id);
+      g.discard.push(...g.market);
+      g.market = [];
+      g.tasks = [{ kind: "begin", player: nextLiving(g, p.id) }];
+      g.pending = null;
+    }
+    draw(g, p.id, 4, random);
+    note(g, `${p.name}换上${replacement}，以完整体力和四张手牌继续。`);
+    return;
+  }
   const living = g.players.filter((p) => p.alive);
+  if (mode !== "identity" && state) {
+    const team = state.teams[p.id];
+    if (mode === "landlord") {
+      if (p.role === "lord") {
+        endGame(g, "farmers");
+        return;
+      }
+      if (!living.some((p) => p.role !== "lord")) {
+        endGame(g, "landlord");
+        return;
+      }
+      const teammate = living.find((p) => p.role !== "lord");
+      if (teammate) g.pending = { kind: "gongku", actor: teammate.id };
+      return;
+    }
+    if (
+      (mode === "three-v-three" && state.leaders?.[team] === p.id) ||
+      !living.some((p) => state.teams[p.id] === team)
+    ) {
+      endGame(g, otherTeam(team));
+      return;
+    }
+    if (mode === "three-v-three" && source && player(g, source).alive) draw(g, source, 3, random);
+    if (mode === "two-v-two") {
+      const teammate = living.find((p) => state.teams[p.id] === team);
+      if (teammate) draw(g, teammate.id, 1, random);
+    }
+    return;
+  }
   if (p.role === "lord") {
     endGame(g, living.length === 1 && living[0].role === "renegade" ? "renegade" : "rebel");
     return;
@@ -608,6 +694,33 @@ function heal(g: Game, p: Player, amount = 1) {
 }
 function nextLiving(g: Game, id: string) {
   return aliveOrder(g, id).find((x) => x !== id) ?? id;
+}
+function scheduleNextTurn(g: Game, ended: string) {
+  if (modeOf(g) !== "three-v-three" || !g.modeState) {
+    g.tasks.unshift({ kind: "begin", player: nextLiving(g, ended) });
+    return;
+  }
+  const state = g.modeState;
+  state.acted = [...new Set([...(state.acted ?? []), ended])];
+  const pair = (state.pair ?? []).filter((id) => player(g, id).alive && !state.acted!.includes(id));
+  if (pair.length) {
+    state.pair = pair.slice(1);
+    g.tasks.unshift({ kind: "begin", player: pair[0] });
+    return;
+  }
+  state.pair = [];
+  let team = otherTeam(state.teams[ended]);
+  const available = (t: Team) =>
+    g.players
+      .filter((p) => p.alive && state.teams[p.id] === t && !state.acted!.includes(p.id))
+      .map((p) => p.id);
+  if (!available(team).length) team = otherTeam(team);
+  if (!available(team).length) {
+    state.acted = [];
+    team = otherTeam(state.teams[ended]);
+  }
+  state.activeTeam = team;
+  g.pending = { kind: "teamTurn", actor: state.leaders![team]!, choices: available(team) };
 }
 function passLightning(g: Game, id: string, target: string) {
   const order = aliveOrder(g, target).slice(1);
@@ -875,11 +988,15 @@ function drain(g: Game, random: RandomIndex) {
   while (!g.pending && g.status === "active" && (g.tasks.length || !player(g, g.turn).alive)) {
     if (++steps > 256) throw new Error("结算任务过多");
     // Reflected damage can kill the current player. Finish queued effects first.
-    if (!g.tasks.length) g.tasks.push({ kind: "begin", player: nextLiving(g, g.turn) });
+    if (!g.tasks.length) g.tasks.push({ kind: "nextTurn", player: g.turn });
     const task = g.tasks.shift()!;
+    if (task.kind === "nextTurn") {
+      scheduleNextTurn(g, task.player);
+      continue;
+    }
     if (task.kind === "endTurn") {
       const p = player(g, task.player);
-      g.tasks.unshift({ kind: "begin", player: nextLiving(g, p.id) });
+      g.tasks.unshift({ kind: "nextTurn", player: p.id });
       if (p.alive && hasSkill(p, "biyue")) g.pending = { kind: "biyue", actor: p.id };
       continue;
     }
@@ -974,7 +1091,7 @@ function drain(g: Game, random: RandomIndex) {
     if (task.kind === "begin") {
       const p = player(g, task.player);
       if (!p.alive) {
-        g.tasks.unshift({ kind: "begin", player: nextLiving(g, p.id) });
+        g.tasks.unshift({ kind: "nextTurn", player: p.id });
         continue;
       }
       g.turn = p.id;
@@ -986,12 +1103,26 @@ function drain(g: Game, random: RandomIndex) {
       g.skillUses = [];
       g.skipPlay = false;
       note(g, `${p.name}的回合开始。`);
+      if (modeOf(g) === "landlord" && p.role === "lord") draw(g, p.id, 1, random);
       g.tasks.unshift({ kind: "turnPhases", player: p.id });
       if (hasSkill(p, "luoshen")) g.pending = { kind: "luoshen", actor: p.id };
       else if (hasSkill(p, "guanxing")) g.pending = { kind: "guanxing", actor: p.id };
       continue;
     }
     if (task.kind === "turnPhases") {
+      const p = player(g, task.player);
+      if (!p.alive) continue;
+      g.tasks.unshift({ kind: "judgePhase", player: p.id });
+      if (
+        modeOf(g) === "landlord" &&
+        p.role === "lord" &&
+        p.judging.length > 0 &&
+        p.hand.length + Object.keys(p.equipment).length >= 2
+      )
+        g.pending = { kind: "feiyang", actor: p.id };
+      continue;
+    }
+    if (task.kind === "judgePhase") {
       const p = player(g, task.player);
       if (!p.alive) continue;
       const judgments = p.judging.splice(0).reverse();
@@ -1011,26 +1142,28 @@ function drain(g: Game, random: RandomIndex) {
     }
     if (task.kind === "kurouDraw") {
       if (player(g, task.player).alive) draw(g, task.player, 2, random);
-      else g.tasks.unshift({ kind: "begin", player: nextLiving(g, task.player) });
+      else g.tasks.unshift({ kind: "nextTurn", player: task.player });
       continue;
     }
     if (task.kind === "draw") {
       const p = player(g, task.player);
       if (p.alive) {
+        const drawCount = g.modeState?.firstDrawPending ? 1 : 2;
+        if (g.modeState?.firstDrawPending) g.modeState.firstDrawPending = false;
         if (hasSkill(p, "tuxi") && g.players.some((t) => t.alive && t.id !== p.id && t.hand.length))
-          g.pending = { kind: "drawSkill", actor: p.id, skill: "tuxi" };
+          g.pending = { kind: "drawSkill", actor: p.id, skill: "tuxi", drawCount };
         else if (hasSkill(p, "luoyi"))
-          g.pending = { kind: "drawSkill", actor: p.id, skill: "luoyi" };
+          g.pending = { kind: "drawSkill", actor: p.id, skill: "luoyi", drawCount };
         else if (hasSkill(p, "yingzi"))
-          g.pending = { kind: "drawSkill", actor: p.id, skill: "yingzi" };
-        else draw(g, p.id, 2, random);
+          g.pending = { kind: "drawSkill", actor: p.id, skill: "yingzi", drawCount };
+        else draw(g, p.id, drawCount, random);
       }
       continue;
     }
     if (task.kind === "play") {
       const p = player(g, task.player);
       if (!p.alive) {
-        g.tasks.unshift({ kind: "begin", player: nextLiving(g, p.id) });
+        g.tasks.unshift({ kind: "nextTurn", player: p.id });
         continue;
       }
       if (g.skipPlay) beginDiscard(g, p);
@@ -1071,7 +1204,7 @@ export function createGame(
   }[],
   includeEx = true,
   random: RandomIndex = uniformIndex,
-  setup?: { roles: Role[] },
+  setup?: EngineSetup,
 ): Game {
   requireRule(
     new Set(seats.map((p) => p.id)).size === seats.length &&
@@ -1089,16 +1222,121 @@ export function createGame(
   for (const id of selected) coreGeneral(id);
   // Only the trusted room initializer supplies a previously dealt seating/role
   // layout. Never accept this option from a client action.
+  const mode = setup?.mode ?? "identity";
+  requireRule(
+    ["identity", "duel", "landlord", "two-v-two", "three-v-three"].includes(mode),
+    "未知游戏模式",
+  );
+  requireRule(!setup?.deferStart || mode === "three-v-three", "只有三对三可先发牌再选择先行动阵营");
+  if (mode !== "identity")
+    requireRule(
+      seats.length ===
+        ({ duel: 2, landlord: 3, "two-v-two": 4, "three-v-three": 6 } as const)[mode],
+      "模式人数不符",
+    );
+  const dual =
+    setup?.dualRenegade ??
+    (!!setup &&
+      [6, 8].includes(seats.length) &&
+      setup.roles.filter((r) => r === "renegade").length === 2);
+  const expected = mode === "identity" ? identityRoles(seats.length, dual) : null;
   requireRule(
     !setup ||
-      JSON.stringify([...setup.roles].sort()) === JSON.stringify(rolesFor(seats.length).sort()),
+      (setup.roles.length === seats.length &&
+        setup.roles.every((r) => ["lord", "loyalist", "rebel", "renegade"].includes(r)) &&
+        (!expected ||
+          JSON.stringify([...setup.roles].sort()) === JSON.stringify([...expected].sort()))),
     "身份配比无效",
   );
-  const roles = setup ? [...setup.roles] : shuffled(rolesFor(seats.length), random),
+  const roles = setup ? [...setup.roles] : shuffled(expected!, random),
     roster = setup ? seats : shuffled(seats, random);
+  const first =
+    setup?.first ??
+    (mode === "identity"
+      ? roster[roles.indexOf("lord")].id
+      : mode === "three-v-three"
+        ? (setup?.leaders?.warm ?? roster[0].id)
+        : roster[0].id);
+  requireRule(
+    roster.some((p) => p.id === first),
+    "先手座位无效",
+  );
+  if (mode === "identity")
+    requireRule(roles[roster.findIndex((p) => p.id === first)] === "lord", "身份局由主公先开始");
+  if (mode === "landlord")
+    requireRule(
+      roles.filter((r) => r === "lord").length === 1 &&
+        roles.filter((r) => r === "rebel").length === 2 &&
+        roles[roster.findIndex((p) => p.id === first)] === "lord",
+      "斗地主须一地主二农民且地主先手",
+    );
+  if (mode === "two-v-two") requireRule(first === roster[0].id, "二对二从一号位开始");
+  const teams: Record<string, Team> = setup?.teams
+    ? { ...setup.teams }
+    : Object.fromEntries(
+        roster.map((p, i) => [
+          p.id,
+          mode === "duel"
+            ? p.id === first
+              ? "warm"
+              : "cool"
+            : roles[i] === "lord" || roles[i] === "loyalist"
+              ? "warm"
+              : "cool",
+        ]),
+      );
+  if (mode !== "identity") {
+    const warm = Object.values(teams).filter((t) => t === "warm").length;
+    requireRule(
+      Object.keys(teams).length === seats.length &&
+        roster.every((p) => teams[p.id] === "warm" || teams[p.id] === "cool") &&
+        warm === (mode === "duel" || mode === "landlord" ? 1 : seats.length / 2),
+      "阵营配比无效",
+    );
+    if (mode === "landlord")
+      requireRule(
+        roster.every((p, i) => teams[p.id] === (roles[i] === "lord" ? "warm" : "cool")),
+        "斗地主阵营与身份不符",
+      );
+    if (mode === "two-v-two")
+      requireRule(
+        teams[roster[0].id] === teams[roster[3].id] &&
+          teams[roster[1].id] === teams[roster[2].id] &&
+          teams[roster[0].id] !== teams[roster[1].id],
+        "二对二须一四同队、二三同队",
+      );
+  }
+  const leaders = setup?.leaders ? { ...setup.leaders } : undefined;
+  if (mode === "three-v-three")
+    requireRule(
+      leaders?.warm &&
+        leaders.cool &&
+        leaders.warm !== leaders.cool &&
+        teams[leaders.warm] === "warm" &&
+        teams[leaders.cool] === "cool" &&
+        [leaders.warm, leaders.cool].includes(first),
+      "主帅或首行动者无效",
+    );
+  if (mode === "duel") {
+    const reserves = roster.flatMap((p) => setup?.reserves?.[p.id] ?? []);
+    requireRule(
+      roster.every((p) => setup?.reserves?.[p.id]?.length === 2) &&
+        new Set([...selected, ...reserves]).size === selected.length + reserves.length,
+      "单挑须有各两名不重复的有序替补武将",
+    );
+    reserves.forEach(coreGeneral);
+  }
   const players: Player[] = roster.map((seat, i) => {
     const general = seat.general ? coreGeneral(seat.general) : null;
-    const maxHp = (general?.hp ?? 4) + (roles[i] === "lord" && seats.length >= 5 ? 1 : 0);
+    const bonus =
+      mode === "identity"
+        ? roles[i] === "lord" && seats.length >= 5
+        : mode === "landlord"
+          ? roles[i] === "lord"
+          : mode === "three-v-three"
+            ? leaders?.[teams[seat.id]] === seat.id
+            : false;
+    const maxHp = (general?.hp ?? 4) + (bonus ? 1 : 0);
     return {
       ...seat,
       role: roles[i],
@@ -1112,11 +1350,34 @@ export function createGame(
       judging: [],
     };
   });
-  const cards = createDeck(includeEx);
+  const cards = createDeck(includeEx).filter(
+    (c) => mode !== "three-v-three" || c.name !== "lightning",
+  );
   const g: Game = {
     kind: "sanguosha",
-    ruleset: RULESET,
+    ruleset: mode === "identity" ? RULESET : MODE_RULESET,
     includeEx,
+    ...(mode !== "identity"
+      ? {
+          mode,
+          modeState: {
+            teams,
+            ...(leaders ? { leaders } : {}),
+            ...(mode === "duel"
+              ? { reserves: structuredClone(setup!.reserves!), defeated: {}, incarnations: {} }
+              : {}),
+            ...(mode === "three-v-three"
+              ? {
+                  acted: [],
+                  activeTeam: teams[first],
+                  pair: [],
+                  ...(setup?.deferStart ? { prepared: true } : {}),
+                }
+              : {}),
+            ...(["duel", "two-v-two"].includes(mode) ? { firstDrawPending: true } : {}),
+          },
+        }
+      : {}),
     revision: 0,
     status: "active",
     players,
@@ -1129,7 +1390,7 @@ export function createGame(
     discard: [],
     processing: [],
     market: [],
-    turn: players.find((p) => p.role === "lord")!.id,
+    turn: first,
     phase: "resolving",
     slashUsed: 0,
     slashPlayed: false,
@@ -1143,9 +1404,41 @@ export function createGame(
     events: [],
     receipts: [],
   };
-  for (const p of g.players) draw(g, p.id, 4, random);
-  g.tasks.push({ kind: "begin", player: g.turn });
+  for (const [index, p] of g.players.entries())
+    draw(g, p.id, mode === "two-v-two" && index === 3 ? 5 : 4, random);
+  if (!setup?.deferStart) {
+    g.tasks.push({ kind: "begin", player: g.turn });
+    drain(g, random);
+  }
+  return g;
+}
+/** Trusted room transition after both teams' initial hands and rank comparison. */
+export function startPreparedGame(
+  state: Game,
+  first: string,
+  random: RandomIndex = uniformIndex,
+): Game {
+  requireRule(
+    modeOf(state) === "three-v-three" &&
+      state.modeState?.prepared &&
+      state.status === "active" &&
+      state.revision === 0 &&
+      state.phase === "resolving" &&
+      !state.pending &&
+      state.tasks.length === 0,
+    "对局不是等待选择先手的三对三准备状态",
+  );
+  requireRule(
+    [state.modeState?.leaders?.warm, state.modeState?.leaders?.cool].includes(first),
+    "首次必须由所选阵营主帅行动",
+  );
+  const g = structuredClone(state);
+  g.modeState!.prepared = false;
+  g.modeState!.activeTeam = g.modeState!.teams[first];
+  g.turn = first;
+  g.tasks.push({ kind: "begin", player: first });
   drain(g, random);
+  assertConservation(g);
   return g;
 }
 function otherTarget(g: Game, p: Player, targets: string[], maxDistance = Infinity) {
@@ -1173,6 +1466,10 @@ function play(
   const c = card(g, a.card),
     targets = a.targets ?? [];
   requireRule(
+    a.direction === undefined || a.direction === "clockwise" || a.direction === "counterclockwise",
+    "结算方向无效",
+  );
+  requireRule(
     Array.isArray(targets) &&
       targets.every((t) => typeof t === "string") &&
       new Set(targets).size === targets.length,
@@ -1192,7 +1489,9 @@ function play(
       if (!aidValidated) requireAttackTarget(g, target);
     }
     requireRule(
-      g.slashUsed === 0 || equipped(g, p, "weapon") === "crossbow" || hasSkill(p, "paoxiao"),
+      g.slashUsed < (modeOf(g) === "landlord" && p.role === "lord" ? 2 : 1) ||
+        equipped(g, p, "weapon") === "crossbow" ||
+        hasSkill(p, "paoxiao"),
       "本阶段已使用过杀",
     );
     effectTargets = aliveOrder(g).filter((id) => targets.includes(id));
@@ -1210,7 +1509,14 @@ function play(
     ["savage_assault", "archery_attack", "god_salvation", "amazing_grace"].includes(c.name)
   ) {
     requireRule(targets.length === 0, "群体锦囊自动选择目标");
-    effectTargets = aliveOrder(g).filter(
+    const order = aliveOrder(g, p.id);
+    const directional =
+      modeOf(g) === "three-v-three" &&
+      ["savage_assault", "archery_attack", "amazing_grace"].includes(c.name) &&
+      a.direction === "counterclockwise"
+        ? [order[0], ...order.slice(1).reverse()]
+        : order;
+    effectTargets = directional.filter(
       (id) => !["savage_assault", "archery_attack"].includes(c.name) || id !== p.id,
     );
   } else if (["duel", "indulgence", "snatch", "dismantlement"].includes(c.name)) {
@@ -1319,7 +1625,7 @@ function afterDodge(g: Game, pending: Extract<Pending, { kind: "respond" }>) {
   if (
     weapon === "blade" &&
     !emptyKongcheng(target) &&
-    (source.hand.length > 0 || canJijiang(source)) &&
+    (source.hand.length > 0 || canJijiang(g, source)) &&
     distance(g, source.id, target.id) <= attackRange(g, source.id)
   )
     g.pending = {
@@ -1439,7 +1745,7 @@ function spear(g: Game, p: Player, a: Extract<Action, { type: "spear" }>, random
   for (const part of a.cards) p.hand.splice(p.hand.indexOf(part), 1);
   p.hand.push(id);
   if (pending) return respond(g, p, id, a.targets ?? [], random);
-  else play(g, p, { type: "play", card: id, targets: a.targets }, random);
+  else play(g, p, { type: "play", card: id, targets: a.targets, direction: a.direction }, random);
 }
 function convert(g: Game, p: Player, a: Extract<Action, { type: "convert" }>, random: RandomIndex) {
   requireRule(
@@ -1493,7 +1799,7 @@ function convert(g: Game, p: Player, a: Extract<Action, { type: "convert" }>, ra
   else delete p.equipment[slot!];
   p.hand.push(id);
   if (g.pending) respond(g, p, id, a.targets ?? [], random);
-  else play(g, p, { type: "play", card: id, targets: a.targets }, random);
+  else play(g, p, { type: "play", card: id, targets: a.targets, direction: a.direction }, random);
 }
 function activeSkill(
   g: Game,
@@ -1761,19 +2067,19 @@ function invoke(g: Game, p: Player, random: RandomIndex) {
   if (pending?.kind === "keji") {
     g.pending = null;
     note(g, `${p.name}发动克己，跳过弃牌。`);
-    g.tasks.unshift({ kind: "begin", player: nextLiving(g, p.id) });
+    g.tasks.unshift({ kind: "nextTurn", player: p.id });
     return;
   }
   if (pending?.kind === "drawSkill" && pending.skill === "luoyi") {
     g.pending = null;
     g.luoyi = true;
-    draw(g, p.id, 1, random);
+    draw(g, p.id, Math.max(0, (pending.drawCount ?? 2) - 1), random);
     note(g, `${p.name}发动裸衣。`);
     return;
   }
   if (pending?.kind === "drawSkill" && pending.skill === "yingzi") {
     g.pending = null;
-    draw(g, p.id, 3, random);
+    draw(g, p.id, (pending.drawCount ?? 2) + 1, random);
     note(g, `${p.name}发动英姿，额外摸一张牌。`);
     return;
   }
@@ -1913,6 +2219,7 @@ function respond(
   if (pending.kind === "rescue") {
     const victim = player(g, pending.victim);
     const bonus =
+      lordSkills(g) &&
       victim.role === "lord" &&
       hasSkill(victim, "jiuyuan") &&
       p.id !== victim.id &&
@@ -1929,6 +2236,10 @@ function respond(
 }
 function pass(g: Game, random: RandomIndex) {
   const pending = g.pending!;
+  if (pending.kind === "feiyang" || pending.kind === "gongku") {
+    g.pending = null;
+    return;
+  }
   if (pending.kind === "lordAid") {
     do {
       pending.index++;
@@ -1994,7 +2305,7 @@ function pass(g: Game, random: RandomIndex) {
   }
   if (pending.kind === "drawSkill") {
     g.pending = null;
-    draw(g, pending.actor, 2, random);
+    draw(g, pending.actor, pending.drawCount ?? 2, random);
     return;
   }
   if (pending.kind === "keji") {
@@ -2140,7 +2451,10 @@ export function applyAction(
       /^[a-zA-Z0-9_-]{10,80}$/.test(envelope.requestId),
     "请求编号无效",
   );
-  requireRule(state.ruleset === RULESET, "不支持的规则版本");
+  requireRule(
+    modeOf(state) === "identity" ? state.ruleset === RULESET : state.ruleset === MODE_RULESET,
+    "不支持的规则版本",
+  );
   player(state, actor);
   if (state.receipts.some((r) => r.actor === actor && r.id === envelope.requestId)) return state;
   requireRule(
@@ -2157,7 +2471,51 @@ export function applyAction(
   let responseFinish: string | undefined;
   requireRule(p.alive, "已阵亡角色不能行动");
   if (g.pending) requireRule(g.pending.actor === actor, "请等待当前响应者");
-  if (action.type === "lord-aid") beginLordAid(g, p, action.targets);
+  if (action.type === "team-turn") {
+    const pending = g.pending;
+    requireRule(
+      modeOf(g) === "three-v-three" &&
+        pending?.kind === "teamTurn" &&
+        pending.choices.includes(action.player),
+      "请选择本方未行动的角色",
+    );
+    if (pending?.kind === "teamTurn") {
+      const state = g.modeState!,
+        team = state.teams[action.player];
+      state.pair =
+        action.player === state.leaders?.[team]
+          ? []
+          : pending.choices.filter((id) => id !== action.player && id !== state.leaders?.[team]);
+      state.activeTeam = team;
+      g.pending = null;
+      g.tasks.unshift({ kind: "begin", player: action.player });
+    }
+  } else if (action.type === "feiyang") {
+    requireRule(
+      g.pending?.kind === "feiyang" &&
+        modeOf(g) === "landlord" &&
+        p.role === "lord" &&
+        p.judging.includes(action.card),
+      "飞扬只能移除自己的一张判定牌",
+    );
+    discardCost(g, p, action.cards, 2);
+    p.judging.splice(p.judging.indexOf(action.card), 1);
+    g.discard.push(action.card);
+    if (g.convertedJudgments) delete g.convertedJudgments[action.card];
+    g.pending = null;
+    note(g, `${p.name}发动飞扬，弃两张牌移除一张判定牌。`);
+  } else if (action.type === "mode-choice") {
+    requireRule(
+      g.pending?.kind === "gongku" &&
+        modeOf(g) === "landlord" &&
+        ["heal", "draw"].includes(action.choice),
+      "当前没有共苦选择",
+    );
+    g.pending = null;
+    if (action.choice === "heal") heal(g, p, 1);
+    else draw(g, p.id, 2, random);
+    note(g, `${p.name}发动共苦。`);
+  } else if (action.type === "lord-aid") beginLordAid(g, p, action.targets);
   else if (action.type === "play") play(g, p, action, random);
   else if (action.type === "spear") responseFinish = spear(g, p, action, random);
   else if (action.type === "convert") convert(g, p, action, random);
@@ -2299,7 +2657,12 @@ export function applyAction(
       g.tasks.push({ kind: "endTurn", player: p.id });
     }
   } else throw new Error("未知动作");
-  offerLossSkills(g, state.players, responseFinish ? { actor, card: responseFinish } : undefined);
+  offerLossSkills(
+    g,
+    state.players,
+    responseFinish ? { actor, card: responseFinish } : undefined,
+    state.modeState?.incarnations,
+  );
   drain(g, random);
   g.revision++;
   g.receipts.push({ actor, id: envelope.requestId });
@@ -2315,6 +2678,7 @@ export function project(g: Game, viewer: string) {
     ? {
         kind: pending.kind,
         actor: pending.actor,
+        ...(pending.kind === "teamTurn" ? { choices: [...pending.choices] } : {}),
         ...(pending.kind === "lordAid"
           ? {
               lord: pending.lord,
@@ -2365,7 +2729,9 @@ export function project(g: Game, viewer: string) {
               cards: viewer === pending.actor ? pending.cards.map((id) => card(g, id)) : null,
             }
           : {}),
-        ...(pending.kind === "drawSkill" ? { skill: pending.skill } : {}),
+        ...(pending.kind === "drawSkill"
+          ? { skill: pending.skill, drawCount: pending.drawCount ?? 2 }
+          : {}),
         ...(pending.kind === "ganglie" ||
         pending.kind === "ganglieCost" ||
         pending.kind === "fanjian" ||
@@ -2418,6 +2784,24 @@ export function project(g: Game, viewer: string) {
     kind: g.kind,
     ruleset: g.ruleset,
     includeEx: g.includeEx,
+    mode: modeOf(g),
+    modeState: g.modeState
+      ? {
+          teams: { ...g.modeState.teams },
+          ...(g.modeState.leaders ? { leaders: { ...g.modeState.leaders } } : {}),
+          ...(g.modeState.reserves
+            ? {
+                reserves: { [viewer]: [...(g.modeState.reserves[viewer] ?? [])] },
+                remaining: Object.fromEntries(
+                  g.players.map((p) => [p.id, g.modeState!.reserves![p.id]?.length ?? 0]),
+                ),
+              }
+            : {}),
+          ...(g.modeState.defeated ? { defeated: structuredClone(g.modeState.defeated) } : {}),
+          ...(g.modeState.acted ? { acted: [...g.modeState.acted] } : {}),
+          ...(g.modeState.activeTeam ? { activeTeam: g.modeState.activeTeam } : {}),
+        }
+      : null,
     revision: g.revision,
     status: g.status,
     turn: g.turn,
@@ -2435,6 +2819,17 @@ export function project(g: Game, viewer: string) {
       .map((id) => card(g, id)),
     market: g.market.map((id) => card(g, id)),
     pending: prompt,
+    ...(modeOf(g) === "two-v-two" && g.modeState
+      ? {
+          teamHand: Object.fromEntries(
+            g.players
+              .filter(
+                (p) => p.id !== viewer && g.modeState!.teams[p.id] === g.modeState!.teams[viewer],
+              )
+              .map((p) => [p.id, p.hand.map((id) => card(g, id))]),
+          ),
+        }
+      : {}),
     players: g.players.map((p) => ({
       id: p.id,
       name: p.name,
@@ -2444,7 +2839,13 @@ export function project(g: Game, viewer: string) {
       maxHp: p.maxHp,
       alive: p.alive,
       role:
-        p.id === viewer || p.role === "lord" || !p.alive || g.status === "finished" ? p.role : null,
+        modeOf(g) !== "identity" ||
+        p.id === viewer ||
+        p.role === "lord" ||
+        !p.alive ||
+        g.status === "finished"
+          ? p.role
+          : null,
       handCount: p.hand.length,
       hand: p.id === viewer ? p.hand.map((id) => card(g, id)) : null,
       equipment: Object.fromEntries(

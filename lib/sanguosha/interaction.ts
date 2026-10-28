@@ -1,5 +1,5 @@
 import { cardById } from "./catalog";
-import { selection as checkSelection, type Mode, type TableView } from "./controls";
+import { selection as checkSelection, slashLimit, type Mode, type TableView } from "./controls";
 import { hasSkill } from "./skills";
 
 export type InteractionKind =
@@ -45,7 +45,13 @@ export function availableModes(g: TableView, viewer: string): [Mode, string][] {
   const modes: [Mode, string][] = [
     [
       "normal",
-      p?.kind === "guicai" ? "鬼才换判" : p?.kind === "yijiGive" ? "分配遗计牌" : "直接用牌",
+      p?.kind === "guicai"
+        ? "鬼才换判"
+        : p?.kind === "yijiGive"
+          ? "分配遗计牌"
+          : p?.kind === "feiyang"
+            ? "飞扬弃牌"
+            : "直接用牌",
     ],
   ];
   if (!me || !me.alive || g.status !== "active" || (p ? p.actor !== viewer : g.turn !== viewer))
@@ -89,7 +95,8 @@ export function availableModes(g: TableView, viewer: string): [Mode, string][] {
     if (hasSkill(me, "zhiheng") && !g.skillUses.includes("zhiheng"))
       modes.push(["zhiheng", "制衡"]);
     if (hasSkill(me, "rende") && me.handCount > 0) modes.push(["rende", "仁德"]);
-    if (hasSkill(me, "jijiang") && me.role === "lord") modes.push(["jijiang", "激将"]);
+    if (hasSkill(me, "jijiang") && me.role === "lord" && (g.mode ?? "identity") === "identity")
+      modes.push(["jijiang", "激将"]);
     if (hasSkill(me, "lijian") && !g.skillUses.includes("lijian")) modes.push(["lijian", "离间"]);
     if (hasSkill(me, "jieyin") && !g.skillUses.includes("jieyin") && me.handCount >= 2)
       modes.push(["jieyin", "结姻"]);
@@ -138,6 +145,32 @@ export function request(g: TableView, viewer: string, mode: Mode = "normal"): In
     return make("wait", "该技能暂不可用", "请切换回当前可用的操作方式。");
   if (p) {
     switch (p.kind) {
+      case "feiyang":
+        return make(
+          "discard",
+          "飞扬：移除判定牌",
+          "选择两张不同的手牌或装备作为费用，再选择自己判定区的一张牌。判定牌不能支付费用。",
+          "弃牌并移除判定牌",
+          "不发动飞扬",
+          2,
+          2,
+          "materials",
+        );
+      case "gongku":
+        return make(
+          "choose",
+          "共苦：队友阵亡",
+          "可以回复一点体力或摸两张牌，也可以放弃。本局仅此一次。",
+          "确认共苦选择",
+          "不发动共苦",
+        );
+      case "teamTurn":
+        return make(
+          "choose",
+          "统率本方行动",
+          "选择本方本轮尚未行动的角色。选择前锋后，另一名尚未行动的前锋会接续行动。",
+          "确认行动者",
+        );
       case "jianxiong":
         return make("invoke", "奸雄", "是否获得造成这次伤害的牌？", "发动奸雄", "不发动奸雄");
       case "guanxing":
@@ -484,13 +517,8 @@ function materialReason(g: TableView, viewer: string, mode: Mode, id: string): s
     if (c.name === "jink") return "闪只能在需要闪的响应中打出。";
     if (c.name === "nullification") return "无懈可击只能在对应的响应窗口使用。";
     if (c.name === "peach" && me.hp >= me.maxHp) return "你当前体力已满，不能对自己使用桃。";
-    if (
-      c.name === "slash" &&
-      g.slashUsed > 0 &&
-      me.equipment.weapon?.name !== "crossbow" &&
-      !hasSkill(me, "paoxiao")
-    )
-      return "本回合已使用过杀。";
+    if (c.name === "slash" && g.slashUsed >= slashLimit(g, me))
+      return `本阶段已使用过杀，达到${slashLimit(g, me)}次上限。`;
     if (c.name === "lightning" && me.judging.some((c) => c.name === "lightning"))
       return "你的判定区已有闪电。";
   }
