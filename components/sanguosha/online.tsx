@@ -166,6 +166,18 @@ export default function Sanguosha() {
     setInitialized(true);
   }, []);
   useEffect(() => {
+    const hideIdentity = () => setShowIdentity(false);
+    const onVisibility = () => {
+      if (document.hidden) hideIdentity();
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+    window.addEventListener("pagehide", hideIdentity);
+    return () => {
+      document.removeEventListener("visibilitychange", onVisibility);
+      window.removeEventListener("pagehide", hideIdentity);
+    };
+  }, []);
+  useEffect(() => {
     setCards([]);
     setTargets([]);
     setMode("normal");
@@ -235,6 +247,7 @@ export default function Sanguosha() {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(body),
+          signal: AbortSignal.timeout(15000),
         }),
         data = (await res.json()) as {
           room?: RoomView;
@@ -252,7 +265,15 @@ export default function Sanguosha() {
       localStorage.setItem("sgs-name", name);
     } catch (e) {
       if (epoch.current === version && !silent)
-        setError(e instanceof Error ? e.message : "连接失败，请恢复棋桌后确认。");
+        setError(
+          e instanceof Error && e.name === "TimeoutError"
+            ? "操作响应超时，结果可能已提交。请等待棋桌同步，再确认结果。"
+            : e instanceof TypeError
+              ? "连接中断，结果可能已提交。恢复连接后，请先确认棋桌状态。"
+              : e instanceof Error
+                ? e.message
+                : "连接失败，请恢复棋桌后确认。",
+        );
     } finally {
       pending.current = false;
       setBusy(false);
@@ -278,6 +299,15 @@ export default function Sanguosha() {
   const myAction =
     !!g && g.status === "active" && (p ? p.actor === room?.you : g.turn === room?.you);
   const tableRef = useTableMotion(room);
+  function focusTableArea(selector: string) {
+    const area = tableRef.current?.querySelector<HTMLElement>(selector);
+    if (!area) return;
+    area.focus({ preventScroll: true });
+    area.scrollIntoView({
+      block: "start",
+      behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
+    });
+  }
   const deadline = room?.deadline ?? null;
   const remaining =
     deadline === null
@@ -380,6 +410,13 @@ export default function Sanguosha() {
     p?.kind === "yiji" ||
     p?.kind === "luoshen" ||
     (p?.kind === "drawSkill" && p.skill === "yingzi");
+  // Some prompts use their own cards/buttons above the hand, not normal hand selection.
+  const requiresActionArea =
+    !!chooseTarget ||
+    choiceOnly ||
+    (!!p && ["grace", "yijiGive", "ganglie", "tieji", "keji"].includes(p.kind)) ||
+    (p?.kind === "drawSkill" && p.skill === "luoyi") ||
+    (p?.kind === "weapon" && ["double_sword", "ice_sword"].includes(p.weapon ?? ""));
   const canPass =
     !!p &&
     !["choose", "iceDiscard", "grace", "fanjian", "yijiGive", "guanxingArrange"].includes(p.kind);
@@ -693,6 +730,7 @@ export default function Sanguosha() {
                 <button onClick={() => setShowIdentity((v) => !v)}>
                   {showIdentity ? "收起身份" : "查看我的身份"}
                 </button>
+                {g && <button onClick={() => focusTableArea(".sg-hand-panel")}>我的手牌 ↓</button>}
                 {showIdentity && (
                   <div className="sg-role">
                     <svg
@@ -772,7 +810,7 @@ export default function Sanguosha() {
                   </section>
                   <p className="sg-seat-scroll-hint">左右滑动查看其余座位 →</p>
                   <TableCenter game={g} actorName={playerName(p?.actor ?? g.turn)} />
-                  <section className="sg-action sg-paper" aria-label="行动区">
+                  <section className="sg-action sg-paper" aria-label="行动区" tabIndex={-1}>
                     <h2 aria-live="polite">
                       {g.status === "finished"
                         ? `对局结束 · ${g.winner === "lord" ? "主公与忠臣" : roleName(g.winner)}获胜`
@@ -1151,13 +1189,51 @@ export default function Sanguosha() {
                   </section>
                   <section className="sg-personal-mat" aria-label="你的牌区">
                     {renderPlayer(me)}
-                    <section className="sg-hand-panel">
+                    <section className="sg-hand-panel" aria-label="你的手牌操作区" tabIndex={-1}>
                       <div className="sg-hand-heading">
                         <h2>
                           你的手牌 <span>{me.handCount} 张</span>
                         </h2>
                         <small>点选手牌 · 可左右滑动</small>
                       </div>
+                      <div
+                        className={"sg-hand-instruction" + (myAction ? " active" : "")}
+                        id="sg-hand-instruction"
+                        role="status"
+                      >
+                        <strong>
+                          {offline
+                            ? "正在恢复连接"
+                            : busy
+                              ? "正在提交…"
+                              : g.status === "finished"
+                                ? "本局已结束"
+                                : myAction
+                                  ? "现在由你操作"
+                                  : me.alive
+                                    ? "等待其他玩家"
+                                    : "你已阵亡"}
+                        </strong>
+                        <span>
+                          {offline
+                            ? "同步完成后再操作，以免重复提交。"
+                            : myAction
+                              ? requiresActionArea
+                                ? "请在当前行动区完成选择。"
+                                : controls?.hint
+                              : g.status === "finished"
+                                ? "本局结束，可查看公开身份与牌桌记录。"
+                                : promptText(g, playerName)}
+                        </span>
+                      </div>
+                      {myAction && (
+                        <button
+                          className="sg-action-jump"
+                          onClick={() => focusTableArea(".sg-action")}
+                        >
+                          前往当前行动 ↑
+                        </button>
+                      )}
                       <div className="sg-hand sg-hand-fan">
                         {me.handCount === 0 && <span className="sg-empty-hand">暂无手牌</span>}
                         {me.hand?.map((c, index) => (
@@ -1194,6 +1270,31 @@ export default function Sanguosha() {
                             .map((id) => cardName(own.find((c) => c.id === id)?.name ?? id))
                             .join("、")}
                         </p>
+                      )}
+                      {myAction && !requiresActionArea && (
+                        <div className="sg-hand-controls">
+                          <span>
+                            目标：
+                            {targets.map(playerName).join("、") ||
+                              (controls?.maxTargets === 0 ? "无需目标" : "尚未选择")}
+                          </span>
+                          <button
+                            className="sg-primary"
+                            disabled={busy || offline || !controls?.valid}
+                            onClick={submit}
+                          >
+                            确认操作
+                          </button>
+                          <button
+                            disabled={busy || (cards.length === 0 && targets.length === 0)}
+                            onClick={() => {
+                              setCards([]);
+                              setTargets([]);
+                            }}
+                          >
+                            取消选择
+                          </button>
+                        </div>
                       )}
                     </section>
                   </section>

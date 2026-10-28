@@ -4,6 +4,22 @@ import { project } from "../lib/sanguosha/engine";
 import { selection } from "../lib/sanguosha/controls";
 import { fixture, give, equip } from "./sanguosha-fixtures";
 
+test("Hand guidance distinguishes missing cards, unusable cards and ready confirmation", () => {
+  const g = fixture();
+  const jink = give(g, "p0", "jink"),
+    draw = give(g, "p0", "ex_nihilo");
+  const view = project(g, "p0");
+  const empty = selection(view, "p0", "normal", [], []);
+  assert.equal(empty.valid, false);
+  assert.match(empty.hint, /先选择/);
+  const unusable = selection(view, "p0", "normal", [jink], []);
+  assert.equal(unusable.valid, false);
+  assert.match(unusable.hint, /不符合/);
+  const ready = selection(view, "p0", "normal", [draw], []);
+  assert.equal(ready.valid, true);
+  assert.match(ready.hint, /可以确认/);
+});
+
 test("Fanjian projected controls select one other living role without card materials", () => {
   const g = fixture();
   g.players[0].general = "zhouyu";

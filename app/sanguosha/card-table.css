@@ -436,6 +436,45 @@
   font-size: 11px;
   color: #918166;
 }
+.sg-hand-instruction {
+  display: grid;
+  gap: 4px;
+  margin: 12px 8px 0;
+  padding: 10px 12px;
+  border-left: 3px solid #b8ad96;
+  background: #e9e3d74d;
+  color: #59605b;
+  font-size: 13px;
+  line-height: 1.6;
+}
+.sg-hand-instruction.active {
+  border-color: var(--sgs-red);
+  background: #f2e5d6;
+  color: #6b3027;
+}
+.sg-hand-instruction strong {
+  font-size: 14px;
+}
+.sg-hand-panel,
+.sg-action {
+  scroll-margin-block: 24px;
+}
+.sg-online .sg-action-jump {
+  align-self: flex-start;
+  margin: 8px 8px 0;
+}
+.sg-hand-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 6px 8px 0;
+}
+.sg-hand-controls > span {
+  flex: 1 1 100%;
+  color: #59605b;
+  font-size: 13px;
+}
 .sg-hand-fan {
   flex-wrap: nowrap;
   align-items: flex-end;
