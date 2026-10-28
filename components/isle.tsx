@@ -24,6 +24,7 @@ import { DEMO_BOARD } from "@/lib/board";
 import { type GameView, type Action } from "@/lib/game";
 import GameTable, { Lobby } from "./game-table";
 import Tutorial from "./tutorial";
+import SeafarersTutorial from "./seafarers-tutorial";
 import { Modal, Rules } from "./game-panels";
 class RoomRequestError extends Error {
   constructor(
@@ -376,6 +377,17 @@ export default function Isle({ onExit }: { onExit: () => void }) {
           <LoaderCircle className="spinner" />
           <p>正在回到你的棋桌…</p>
         </div>
+      ) : tutorial === "sea" ? (
+        <SeafarersTutorial
+          onExit={goHome}
+          onAudioState={onAudioState}
+          onCreate={(selected) => {
+            goHome();
+            setVariant("sea");
+            setScenario(selected);
+            setModal("create");
+          }}
+        />
       ) : tutorial ? (
         <Tutorial variant={tutorial} onExit={goHome} onAudioState={onAudioState} />
       ) : g ? (
@@ -434,7 +446,7 @@ export default function Isle({ onExit }: { onExit: () => void }) {
                 >
                   <BookOpen size={18} />
                   <span>
-                    航海家教学<b>九个场景 · 造船、布匹、海盗与奇迹</b>
+                    航海家场景教学<b>已经会基础版？选一关，只学它的新规则</b>
                   </span>
                 </button>
                 {lastRoom && (
