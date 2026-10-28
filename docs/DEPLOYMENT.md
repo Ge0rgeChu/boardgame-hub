@@ -183,3 +183,21 @@ GitHub `Ge0rgeChu/boardgame-hub` 是维护入口，main 保存审阅后的源码
 - PR #31动画增强未合并、未发布，v40已上线的实体牌桌继续保留。本批补入先前已验证的v40发布文档，未引入动画源码。
 - 发布归档 `sites-release/outputs/classic-label-v41.tar.gz`；本地SHA256 `a347e50120760e78c3888da96bd875e37f834a7ba488c4cde78a2aef3bedb64a`，平台content hash `e7a5d135866587170521860042ef0613d6261646a11a26fa824fd27dfc74606b`；旧构建保留 `outputs/dist-before-v41`。
 - 回退基线Sites v40 / `a3a6a46ac45b195347416a42229835eb5bfaedf1`，继续使用同一DB。本批没有新增保存字段。
+
+## 2026-10-28 发布：全站桌面游玩舒适度（Sites v43）
+
+- 用户明确授权本轮试改上线并保留可回退版本。PR #35以普通merge commit `2a8d55c16d737e012a4b4ecf94b041de6c4407d4`合并，源分支保留；受检head `280d4db07201d3389c657e77c603de0403e2bde9`。PR Checks `40657567509`与main Checks `40658321999`均SUCCESS，本地main已快进。
+- Sites源码 `e9151570d8286ecdb15f9b52f159ed35a39efc3b`，完整tree与GitHub合并源码均为 `b5d651231a3c3a26d38a77e4fe9b5d901cd3d234`；官方workflow保留Sites自身历史。原`.openai/hosting.json`项目ID、`d1=DB`和`r2=null`保持原样。
+- Version `appgprj_6ab34b72a1548191ac91622a58183484~appgver_10c09ec681a08191a25e6481a839c8d5`；Deployment `appgdep_6ae1b5628c048191a0be9adffbe29d7e`，平台于2026-10-28 **04:42:18 EDT**（08:42:18 UTC）返回`succeeded`。环境修订0，仍为原public站点[棋牌室](https://isle-friends-table.q-chu.chatgpt.site/)。
+- 大厅四游戏等位排列、共用弹窗/焦点/补字、阿瓦隆行动提前、World全图高度适配、卡坦建造联动、三国杀近手牌提示/确认及客户端请求恢复上线。无引擎、服务端API、SQL、保存格式或依赖变更，没有迁移、重建或清空DB。
+- 本轮发布副本重新通过typecheck、496项测试、格式及官方生产构建；发布前完整本地交互、两局HTTP和20尺寸检查见TESTING，不把历史测试当成本轮重跑。线上28个JS/CSS加4个字体共32个资源逐字节匹配发布构建。
+- 生产新命名三国杀房`S9Y65Q7BN`经五个隔离页面验证五/三候选、候选不重叠、手牌/身份隐私、近手牌真实制衡（revision+1、换一张且仍6张）、焦点跳转、pagehide收起身份、显式恢复和1366/390px牌桌。三款旧游戏六席新房保持座次/房主/身份映射，阿瓦隆六次发言、越权/提前动作拒绝、重复去重、重连与直接投票通过；线上教学的桌面/手机操作及秘密确认也通过。精确范围见TESTING。
+- 仅使用新建验收房和浏览器内教学，未操作已有玩家房间、未执行逐房前后比对或生产完整三国杀对局。不把五隔离页面验收等同五名真人从开局到胜负。
+- 发布归档`sites-release/outputs/play-comfort-v43.tar.gz`；本地压缩包SHA256 `cd19fc9efd0036e1853609d9f8d98a1fd99a0acdbdeff30057511029279047c6`，平台tar content hash `d833300119f2a4773fa5b16a7958b4b5619b11b00872538179adb015ba49d875`，186文件。旧构建保留`outputs/dist-before-v43`，未将凭证写入文件。
+
+### 本轮已核实的回退路径
+
+- 最近可用基线为Sites **v42**，不是更早不兼容新技能状态的版本。其archive-backed saved version在发布前通过原生工具确认仍存在：`appgprj_6ab34b72a1548191ac91622a58183484~appgver_0caeb2a8e07881918d0d145450dfe9ea`；Sites源码 `38cfa81eab969bc3a77c912c9194e73784946e58`，完整tree `055a84697fe51bfbcae8a53380b8f73a0093e64a`，原成功deployment `appgdep_6ae1aba279208191a64ab486bf671916`。v42完整发布记录另在PR #34。
+- 回退时对同一project调用官方`sites_deploy_site_version`并传上述v42 version_id，复用已保存发布包，保留当前环境、同一DB及所有房间；若平台不再提供该版本，可用保留的源码/归档重新发布。不得为回退删除、覆盖或重建rooms。
+- 本地v42归档`sites-release/outputs/motion-v42.tar.gz`仍存在，SHA256 `905728f8fbeae9fc02dbf0e5be095184c0bb454b6146873b2fe7102101894402`；本轮已经实际核对。
+- v43没有新增引擎或保存字段，v42可继续读取当前房间。**回退的是网页代码，不是对局时间：已发生的出牌、投票等操作不会倒回，房间保留最新状态。** 本轮只验证回退条件，没有为了测试而实际切回v42。
