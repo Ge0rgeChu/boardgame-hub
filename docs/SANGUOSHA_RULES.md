@@ -1,4 +1,4 @@
-# 三国杀规则核心 v5：经典标准25将
+# 三国杀规则核心：经典标准25将
 
 这是身份局及独立玩法复用的纯状态引擎；当前已发布范围与开发增量见STATUS和DEPLOYMENT。`/sanguosha` 接入4–10人身份局、1v1、斗地主、2v2及3v3，版本细节见[SANGUOSHA_MODES](SANGUOSHA_MODES.md)；`/sanguosha-preview` 仍是独立操作样板。规则实现不依赖或复制第三方程序逻辑。
 

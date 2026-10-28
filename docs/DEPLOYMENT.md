@@ -183,3 +183,16 @@ GitHub `Ge0rgeChu/boardgame-hub` 是维护入口，main 保存审阅后的源码
 - PR #31动画增强未合并、未发布，v40已上线的实体牌桌继续保留。本批补入先前已验证的v40发布文档，未引入动画源码。
 - 发布归档 `sites-release/outputs/classic-label-v41.tar.gz`；本地SHA256 `a347e50120760e78c3888da96bd875e37f834a7ba488c4cde78a2aef3bedb64a`，平台content hash `e7a5d135866587170521860042ef0613d6261646a11a26fa824fd27dfc74606b`；旧构建保留 `outputs/dist-before-v41`。
 - 回退基线Sites v40 / `a3a6a46ac45b195347416a42229835eb5bfaedf1`，继续使用同一DB。本批没有新增保存字段。
+
+## 2026-10-28 发布：三国杀人数与独立玩法（Sites v46）
+
+- PR #41在最终head `3b278eab4a167fbd0c0386c3ef5ed783f1e72e31`通过后正常merge为`651395980d57cb170839d49f552e528401545a48`；源分支保留，本地main已拉取。PR Checks `40780950909`、Linux Chrome `40780950904`和合并后main Checks `40781469550`均SUCCESS。
+- Sites源码`39c724cf31b0d3c48c26572b814961897834ecfa`，完整文件树与GitHub合并源码一致：`0f42dda289adeff196713952986c1ec0e309e8a3`。发布由官方source workflow检查、构建、提交、推送及打包，保留Sites自身历史。
+- Version `appgprj_6ab34b72a1548191ac91622a58183484~appgver_a1fc4e1f94b081918c4a057eb7b85d0a`；Deployment `appgdep_6ae279e527d881919c1bf1c098223833`于18:40:46 EDT（22:40:46 UTC）原生返回`succeeded`。原网址 https://isle-friends-table.q-chu.chatgpt.site、项目、public audience、DB绑定及环境修订0保留。
+- 开放4–10人身份局、6/8人双内奸及2011三将1v1、2024面杀斗地主、经典2v2（2024选将）、2011主帅3v3。各模式独立处理候选、阵营、行动、换将及胜负；仍沿用经典25将、标准牌、原画和浅纸桌面。规则版本、来源强度与数字实现约定见SANGUOSHA_MODES，不冒充全部扩展或官方全客户端。
+- 默认旧五人room v1 / engine v5继续兼容；新配置room v2、独立模式engine v6明确阻止旧程序误写。真正v45引擎的23组身份保存续接对照通过，其中修复闭月暂停时持久化新任务的问题。没有SQL迁移、数据库清空、房间重建或真实玩家旧房编辑。只有2v2的独立teamHand白名单授权查看队友牌，其他模式不共享。
+- 发布副本重新通过类型、全部633项测试（463三国杀＋170其他）、格式及官方production build。26场新增完整规则对局逐步校验恢复、隐私及牌守恒；本地13配置连续HTTP完成5809次动作，最终两套Chrome门禁通过，精确范围与曾中断的本地调试器限制见TESTING。
+- 生产HTTP仅新建六个命名验收房：身份4/10及四独立模式全部通过，37次准备操作、11次游戏操作（6次真实用牌/技能），含实际3v3行动交接、先发四张后选择首动、暗将隐私、2v2队友牌逐张比对、显式恢复及204。大厅和四游戏入口200；28个JS/CSS及4个WOFF2逐字节匹配本次构建。不是生产完整对局或原房间逐一前后比对。
+- 生产真实Chrome另建六个命名房，全部通过玩法创建、实际选将进入对局、显式恢复、1366/390px座位数和无整页横溢，无pageerror。3v3选择首动前能看本人四张，随后实际完成队伍行动交接；2v2打开队友牌面板并核对数量。线上3v3桌面和2v2手机截图已实际查看；证据`output/playwright/sgs-v46-production-c28d29eb/`。初次验收名称超过既有16字限制，修正忽略目录中的脚本名称后重跑成功，未改变应用验证。未运行线上完整对局、全部技能或其他浏览器品牌认证。
+- 发布包`sites-release/outputs/sanguosha-player-modes-v46.tar.gz`，本地SHA256 `1d22a259a5d53be7cf96c59cc188cd18d15fe069c0f3f3f89028a9ed8f40b478`；平台tar hash `a004967bd6d9c46d66d7f005ca26656f191ec594756fb1f1d88156d8128e52f7`，186文件。旧构建保留`outputs/dist-before-v46`，无凭证入库。
+- 前一版本v45归档已重新核实保留：`appgprj_6ab34b72a1548191ac91622a58183484~appgver_3ea95eb247908191bc4bfa1b0f95f2b5`，source `a725835cfb0db11825529d40920f5d6074e914f0`，tree `3788987c8e3330e7f5d90bc0b56206b3c3947a1e`。**完整回退v45会使新room v2 / engine v6房间不可操作**；应保留兼容后端、修复前端或向前修复，不能为回退清房、降级为身份规则或重写进行中对局。未实际执行回退。
