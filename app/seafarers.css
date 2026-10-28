@@ -713,3 +713,162 @@
   color: #526665;
   margin: 0;
 }
+
+/* Each voyage is a short lesson on the same light paper as the game. */
+.sea-lessons {
+  max-width: 1120px;
+  margin: auto;
+  padding: 64px 28px 40px;
+  color: #294a4b;
+}
+.sea-lessons > .text-button {
+  min-height: 44px;
+}
+.sea-lessons-heading {
+  margin: 16px 0 24px;
+}
+.sea-lessons-heading .eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.sea-lessons-heading h1 {
+  margin: 10px 0;
+  font: 500 clamp(28px, 3vw, 38px) var(--table-serif);
+  letter-spacing: 0.03em;
+}
+.sea-lessons-heading p,
+.sea-basics-entry p {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.8;
+  color: #52656a;
+}
+.sea-last-lesson {
+  margin-top: 12px;
+  min-height: 44px;
+}
+.sea-basics-entry {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  border: 1px solid #c8cec6;
+  border-left: 3px solid #306767;
+  padding: 18px 22px;
+  margin-bottom: 24px;
+  background: #eceee680;
+}
+.sea-basics-entry > svg {
+  flex-shrink: 0;
+}
+.sea-basics-entry > div {
+  flex: 1;
+}
+.sea-basics-entry h2 {
+  font-size: 17px;
+  font-weight: 600;
+  margin: 0 0 5px;
+}
+.sea-basics-entry .secondary {
+  flex-shrink: 0;
+  min-height: 44px;
+}
+.sea-lesson-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+.sea-lesson-card {
+  display: flex;
+  flex-direction: column;
+  padding: 20px;
+  border: 1px solid #c8cec6;
+  background: #fffdf466;
+  border-radius: 3px;
+  min-width: 0;
+}
+.sea-lesson-card-heading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.sea-lesson-number {
+  color: #9b7440;
+  font: 18px var(--table-serif);
+}
+.sea-lesson-card h2 {
+  font-size: 18px;
+  font-weight: 600;
+  margin: 0;
+  flex: 1;
+}
+.sea-lesson-card p {
+  margin: 12px 0;
+  font-size: 15px;
+  line-height: 1.8;
+  color: #52656a;
+  flex: 1;
+}
+.sea-lesson-card small {
+  line-height: 1.7;
+  color: #806039;
+}
+.sea-lesson-card .text-button {
+  justify-content: space-between;
+  width: 100%;
+  min-height: 44px;
+  margin-top: 10px;
+  border-top: 1px solid #c8cec680;
+  padding-top: 12px;
+}
+.sea-lessons button:focus-visible {
+  outline: 2px solid #9b3930;
+  outline-offset: 4px;
+}
+.sea-lessons-note {
+  margin-top: 24px;
+  color: #52656a;
+  font-size: 14px;
+  line-height: 1.8;
+}
+.guided-voyage[data-sea-lesson] .guide-topline {
+  flex-wrap: wrap;
+}
+.guided-voyage[data-sea-lesson] .guide-topline > span {
+  flex: 1 1 280px;
+}
+.guided-voyage[data-sea-lesson] .guide-topline button {
+  min-height: 44px;
+  font-size: 13px;
+}
+.guided-voyage[data-sea-lesson] .guide-lesson-rule {
+  margin: 7px 0;
+  font-size: 15px;
+  line-height: 1.7;
+  color: #52656a;
+}
+@media (max-width: 850px) {
+  .sea-lesson-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 560px) {
+  .sea-lessons {
+    padding: 60px 20px 28px;
+  }
+  .sea-basics-entry {
+    flex-wrap: wrap;
+    padding: 16px;
+    gap: 12px;
+  }
+  .sea-basics-entry > div {
+    flex-basis: calc(100% - 40px);
+  }
+  .sea-basics-entry .secondary {
+    width: 100%;
+  }
+  .sea-lesson-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+}

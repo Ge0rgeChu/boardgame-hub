@@ -1,6 +1,10 @@
 "use client";
-import { buildAdvancedSeaGuide } from "@/lib/seafarers-advanced-guide";
-import { buildSeaTutorialGuide } from "@/lib/seafarers-guide";
+import {
+  buildSeaLesson,
+  SEA_LESSONS,
+  seaLessonSaveKey,
+  type SeaLesson,
+} from "@/lib/seafarers-tutorial";
 import { useState, useEffect, useRef } from "react";
 import { ArrowRight, ArrowLeft, BookOpen, Check, Compass, Flag, RotateCcw } from "lucide-react";
 import { toast } from "sonner";
@@ -87,20 +91,28 @@ export default function Tutorial({
   onExit,
   variant = "base",
   onAudioState,
+  seaLesson = "basics",
+  onLessonMenu,
+  onComplete,
+  completionLabel = "邀请朋友开局",
 }: {
   onExit: () => void;
   variant?: "base" | "paired" | "sea";
   onAudioState?: (g: GameView | null, blocked?: boolean) => void;
+  seaLesson?: SeaLesson;
+  onLessonMenu?: () => void;
+  onComplete?: () => void;
+  completionLabel?: string;
 }) {
   const SAVE_KEY =
     variant === "sea"
-      ? "isle-seafarers-guide-v2"
+      ? seaLessonSaveKey(seaLesson)
       : variant === "paired"
         ? "isle-paired-guide-v1"
         : "isle-guided-voyage-v3";
   const [scenes] = useState(
     variant === "sea"
-      ? () => [...buildSeaTutorialGuide(), ...buildAdvancedSeaGuide()]
+      ? () => buildSeaLesson(seaLesson)
       : variant === "paired"
         ? buildPairedTutorialGuide
         : buildTutorialGuide,
@@ -132,13 +144,18 @@ export default function Tutorial({
   }
   function save(i: number) {
     try {
-      localStorage.setItem(SAVE_KEY, String(i));
+      localStorage.setItem(
+        SAVE_KEY,
+        variant === "sea" ? JSON.stringify({ step: i, total: scenes.length }) : String(i),
+      );
     } catch {}
   }
   useEffect(() => {
+    title.current?.focus({ preventScroll: true });
     try {
-      const saved = Number(localStorage.getItem(SAVE_KEY));
-      if (saved > 0 && saved < scenes.length - 1) setResume(saved);
+      const raw = localStorage.getItem(SAVE_KEY);
+      const saved = variant === "sea" ? JSON.parse(raw ?? "null")?.step : Number(raw);
+      if (Number.isInteger(saved) && saved > 0 && saved < scenes.length - 1) setResume(saved);
     } catch {}
   }, [scenes.length]);
   useEffect(() => {
@@ -150,6 +167,7 @@ export default function Tutorial({
     return () => clearTimeout(timer);
   }, [cooldown, table]);
   function enter(i: number, continuous = false) {
+    if (!scenes[i]) return;
     const reset = !continuous || !!scenes[i].preparation;
     update({
       game: reset ? structuredClone(scenes[i].game) : live.current.game,
@@ -259,15 +277,35 @@ export default function Tutorial({
       ref={root}
       aria-label="正式棋桌引导教学"
       data-guide-step={index + 1}
+      data-guide-move={at}
+      data-guide-done={done}
+      data-guide-busy={busy}
+      data-sea-lesson={variant === "sea" ? seaLesson : undefined}
     >
       <div className="guide-topline">
         <span>
           <Compass size={17} />
-          {variant === "paired" ? "扩展教学" : variant === "sea" ? "航海家教学" : "新手教学"}{" "}
+          {variant === "paired"
+            ? "扩展教学"
+            : variant === "sea"
+              ? SEA_LESSONS[seaLesson].title
+              : "新手教学"}{" "}
           <small>
-            {variant === "paired" ? "已会基础版 · 只学 5–6 人差异" : "两位模拟朋友 · 实战棋桌"}
+            {variant === "paired"
+              ? "已会基础版 · 只学 5–6 人差异"
+              : variant === "sea"
+                ? seaLesson === "basics"
+                  ? "已会基础版 · 认识航海新规则"
+                  : "已会基础版 · 只练这一关"
+                : "两位模拟朋友 · 实战棋桌"}
           </small>
         </span>
+        {onLessonMenu && (
+          <button className="text-button" onClick={onLessonMenu}>
+            <ArrowLeft size={14} />
+            选择其他场景
+          </button>
+        )}
         <button className="text-button" onClick={onExit}>
           保存并退出
           <ArrowRight size={14} />
@@ -294,6 +332,7 @@ export default function Tutorial({
           <h1 ref={title} tabIndex={-1}>
             {scene.title}
           </h1>
+          {variant === "sea" && <p className="guide-lesson-rule">{scene.body}</p>}
           <p role="status">
             {done ? (
               <>
@@ -317,8 +356,8 @@ export default function Tutorial({
               <ArrowRight size={16} />
             </button>
           ) : scene.mode === "finish" ? (
-            <button className="primary compact" onClick={onExit}>
-              邀请朋友开局
+            <button className="primary compact" onClick={onComplete ?? onExit}>
+              {completionLabel}
               <Flag size={16} />
             </button>
           ) : done ? (
@@ -350,14 +389,15 @@ export default function Tutorial({
       <div className="guide-details-row">
         <details
           className="guide-explanation"
-          open={scene.mode === "welcome" || scene.mode === "finish"}
+          open={variant !== "sea" && (scene.mode === "welcome" || scene.mode === "finish")}
         >
           <summary>
             <BookOpen size={14} />
-            本步讲解与规则 {scene.preparation && <small>含教学预设</small>}
+            {variant === "sea" ? "补充说明" : "本步讲解与规则"}{" "}
+            {scene.preparation && <small>含教学预设</small>}
           </summary>
           <div>
-            <p>{scene.body}</p>
+            {variant !== "sea" && <p>{scene.body}</p>}
             <p className="guide-tip">{scene.tip}</p>
             {scene.preparation && (
               <p className="guide-preparation">
