@@ -715,6 +715,21 @@
 }
 
 /* Each voyage is a short lesson on the same light paper as the game. */
+.isle-app:has(.sea-lessons) {
+  background: var(--table-paper);
+  color: var(--table-ink);
+  color-scheme: light;
+}
+.isle-app:has(.sea-lessons) .ocean-backdrop {
+  display: none;
+}
+.isle-app:has(.sea-lessons) .game-header {
+  background: var(--table-paper);
+  border-color: var(--table-rule);
+}
+.isle-app:has(.sea-lessons) .game-header :is(button, strong, span, svg) {
+  color: var(--table-ink);
+}
 .sea-lessons {
   max-width: 1120px;
   margin: auto;
@@ -756,7 +771,7 @@
   border-left: 3px solid #306767;
   padding: 18px 22px;
   margin-bottom: 24px;
-  background: #eceee680;
+  background: #eceee6;
 }
 .sea-basics-entry > svg {
   flex-shrink: 0;
@@ -783,7 +798,7 @@
   flex-direction: column;
   padding: 20px;
   border: 1px solid #c8cec6;
-  background: #fffdf466;
+  background: #fffdf4;
   border-radius: 3px;
   min-width: 0;
 }
@@ -824,6 +839,17 @@
 .sea-lessons button:focus-visible {
   outline: 2px solid #9b3930;
   outline-offset: 4px;
+}
+.sea-lessons .text-button {
+  color: var(--table-ink);
+}
+.sea-lessons .eyebrow {
+  color: #806039;
+}
+.sea-basics-entry .secondary {
+  color: var(--table-ink);
+  border-color: #9aa99c;
+  background: #fffdf4;
 }
 .sea-lessons-note {
   margin-top: 24px;
