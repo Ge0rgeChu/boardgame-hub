@@ -7,10 +7,59 @@ import { Dialog as DialogPrimitive } from "radix-ui"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 
+const DialogOpenerContext = React.createContext<
+  React.RefObject<HTMLElement | null> | null
+>(null)
+
+function activeElement() {
+  return typeof document !== "undefined" &&
+    document.activeElement instanceof HTMLElement
+    ? document.activeElement
+    : null
+}
+
+function DialogOpenerCapture({
+  open,
+  openerRef,
+}: {
+  open: boolean | undefined
+  openerRef: React.RefObject<HTMLElement | null>
+}) {
+  const previouslyOpen = React.useRef(false)
+  React.useLayoutEffect(() => {
+    if (open && !previouslyOpen.current) openerRef.current = activeElement()
+    previouslyOpen.current = !!open
+  }, [open, openerRef])
+  return null
+}
+
 function Dialog({
+  children,
+  open,
+  defaultOpen,
+  onOpenChange,
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Root>) {
-  return <DialogPrimitive.Root data-slot="dialog" {...props} />
+  const opener = React.useRef<HTMLElement | null>(null)
+
+  return (
+    <DialogOpenerContext.Provider value={opener}>
+      <DialogPrimitive.Root
+        data-slot="dialog"
+        open={open}
+        defaultOpen={defaultOpen}
+        onOpenChange={(nextOpen) => {
+          if (nextOpen) opener.current = activeElement()
+          onOpenChange?.(nextOpen)
+        }}
+        {...props}
+      >
+        {/* Keep first so its layout effect runs before a portal child's autoFocus. */}
+        <DialogOpenerCapture open={open ?? defaultOpen} openerRef={opener} />
+        {children}
+      </DialogPrimitive.Root>
+    </DialogOpenerContext.Provider>
+  )
 }
 
 function DialogTrigger({
@@ -51,26 +100,56 @@ function DialogContent({
   className,
   children,
   showCloseButton = true,
+  onOpenAutoFocus,
+  onCloseAutoFocus,
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Content> & {
   showCloseButton?: boolean
 }) {
+  const opener = React.useContext(DialogOpenerContext)
+  const returnFocus = React.useRef<HTMLElement | null>(null)
+
   return (
     <DialogPortal data-slot="dialog-portal">
       <DialogOverlay />
       <DialogPrimitive.Content
         data-slot="dialog-content"
         className={cn(
-          "fixed top-[50%] left-[50%] z-50 grid w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] gap-4 rounded-lg border bg-background p-6 shadow-lg duration-200 outline-none data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 sm:max-w-lg",
+          "table-dialog fixed top-[50%] left-[50%] z-50 grid max-h-[calc(100dvh-2rem)] w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] gap-4 overflow-y-auto rounded-lg border bg-background p-6 shadow-lg duration-200 outline-none data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 sm:max-w-lg",
           className
         )}
+        onOpenAutoFocus={(event) => {
+          const captured = opener?.current
+          returnFocus.current =
+            captured?.isConnected && captured !== document.body
+              ? captured
+              : activeElement()
+          onOpenAutoFocus?.(event)
+        }}
+        onCloseAutoFocus={(event) => {
+          onCloseAutoFocus?.(event)
+          // React autoFocus can focus a child before Radix dispatches its open event.
+          const captured = opener?.current
+          const target =
+            captured?.isConnected && captured !== document.body
+              ? captured
+              : returnFocus.current
+          if (
+            !event.defaultPrevented &&
+            target?.isConnected &&
+            target !== document.body
+          ) {
+            event.preventDefault()
+            target.focus({ preventScroll: true })
+          }
+        }}
         {...props}
       >
         {children}
         {showCloseButton && (
           <DialogPrimitive.Close
             data-slot="dialog-close"
-            className="absolute top-4 right-4 rounded-xs opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:ring-2 focus:ring-ring focus:ring-offset-2 focus:outline-hidden disabled:pointer-events-none data-[state=open]:bg-accent data-[state=open]:text-muted-foreground [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4"
+            className="absolute top-2 right-2 inline-flex size-11 items-center justify-center rounded-sm ring-offset-background transition-colors hover:bg-black/5 focus:ring-2 focus:ring-ring focus:ring-offset-2 focus:outline-hidden disabled:pointer-events-none [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4"
           >
             <XIcon />
             <span className="sr-only">关闭窗口</span>

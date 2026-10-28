@@ -397,14 +397,37 @@ export default function GameTable({
     !!candidate &&
     (["road", "ship"].includes(candidate.kind) ? edges : vertices).includes(candidate.at) &&
     (g.phase !== "main" || canAfford(me.hand!, COST[candidate.kind]));
+  function revealTarget(selector: string) {
+    requestAnimationFrame(() => {
+      const target = tableRef.current?.querySelector<HTMLElement>(selector);
+      if (!target) return;
+      const rect = target.getBoundingClientRect(),
+        room = window.innerHeight - 48,
+        visible = Math.max(
+          0,
+          Math.min(rect.bottom, window.innerHeight - 24) - Math.max(rect.top, 24),
+        ),
+        inView = rect.height <= room ? visible >= rect.height - 1 : visible >= room * 0.8;
+      target.focus({ preventScroll: true });
+      if (!inView)
+        target.scrollIntoView({
+          block: "nearest",
+          behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
+        });
+    });
+  }
   const place = async (type: string, at: number) => {
     if (mode === "place-port") {
       setPortAt(at);
+      revealTarget(".sea-port-placement");
       return;
     }
     if (mode === "move-ship" && type !== "robber") {
       if (moveFrom === null) setMoveFrom(at);
-      else setMoveTo(at);
+      else {
+        setMoveTo(at);
+        revealTarget(".sea-move-panel");
+      }
       return;
     }
     if (type === "robber") {
@@ -413,6 +436,7 @@ export default function GameTable({
       return;
     }
     setChoice({ kind: type as BuildChoice["kind"], at });
+    revealTarget(".isle-action-preview");
   };
   const confirmBuild = async () => {
     if (candidate && choiceValid && (await send({ type: candidate.kind, at: candidate.at }))) {
@@ -697,7 +721,7 @@ export default function GameTable({
           </div>
         )}
         {portPhase && myTurn && (
-          <section className="sea-port-placement">
+          <section className="sea-port-placement" tabIndex={-1}>
             <strong>
               {g.phase === "setup-port" ? "开局：轮流放置港口" : "将取得的港口迁移到自己的海岸"}
             </strong>
@@ -735,7 +759,7 @@ export default function GameTable({
         )}
         <AdvancedPanel g={g} send={send} busy={blocked} guide={guide?.action} />
         {mode === "move-ship" && (
-          <section className="sea-move-panel">
+          <section className="sea-move-panel" tabIndex={-1}>
             <p>
               {moveFrom === null
                 ? "选择一艘高亮的旧船。"
@@ -771,15 +795,17 @@ export default function GameTable({
           </section>
         )}
         {candidate && (
-          <BuildPreview
-            g={g}
-            choice={candidate}
-            valid={choiceValid}
-            busy={blocked}
-            guided={guide?.action?.type === candidate.kind && guide.action.at === candidate.at}
-            onConfirm={confirmBuild}
-            onCancel={() => setChoice(null)}
-          />
+          <div className="isle-action-preview" tabIndex={-1} aria-label="确认本次建造">
+            <BuildPreview
+              g={g}
+              choice={candidate}
+              valid={choiceValid}
+              busy={blocked}
+              guided={guide?.action?.type === candidate.kind && guide.action.at === candidate.at}
+              onConfirm={confirmBuild}
+              onCancel={() => setChoice(null)}
+            />
+          </div>
         )}{" "}
         {!presenting && <HarvestReceipt g={g} />}
         <section className="hand-area">
@@ -882,11 +908,14 @@ export default function GameTable({
                   className={`build-button ${build === k ? "selected" : ""}${g.phase === "main" && build !== k ? emphasis(k) : ""}`}
                   disabled={!afford(k) || !remaining || !legal}
                   title={`${label} · ${reason} · 剩余 ${remaining}`}
-                  onClick={() =>
-                    k === "development"
-                      ? send({ type: "development" })
-                      : (setChoice(null), setBuild(build === k ? null : k))
-                  }
+                  onClick={() => {
+                    if (k === "development") void send({ type: "development" });
+                    else {
+                      setChoice(null);
+                      setBuild(build === k ? null : k);
+                      if (build !== k) revealTarget(".game-board-viewport");
+                    }
+                  }}
                 >
                   <span>
                     <I size={18} />
@@ -912,6 +941,7 @@ export default function GameTable({
                   setBuild("move-ship");
                   setMoveFrom(null);
                   setMoveTo(null);
+                  revealTarget(".game-board-viewport");
                 }}
               >
                 <Sailboat size={21} />
