@@ -1,5 +1,6 @@
 import { uniformIndex } from "../random";
 import { coreGeneral, GENERAL_SEX, hasSkill, type GeneralId } from "./skills";
+import { projectPresentation, recordPublicCard, type PresentationState } from "./presentation";
 import {
   createDeck,
   isRed,
@@ -213,6 +214,8 @@ export interface Game {
   pending: Pending | null;
   winner: "lord" | "rebel" | "renegade" | null;
   events: string[];
+  /** Bounded public presentation history; missing in older compatible v5 saves. */
+  presentation?: PresentationState;
   receipts: { actor: string; id: string }[];
 }
 export type Action =
@@ -1249,6 +1252,13 @@ function play(
     secondary = victim.id;
   } else throw new Error("该牌只能在对应响应窗口使用");
   removeHand(g, p, c.id);
+  recordPublicCard(
+    g,
+    slot ? "equip" : "play",
+    p.id,
+    slot ? [p.id] : [...effectTargets, ...(secondary ? [secondary] : [])],
+    c,
+  );
   note(g, `${p.name}使用${c.name}。`);
   if (slot) {
     if (hasSkill(p, "lianying") && p.hand.length === 0) {
@@ -1384,6 +1394,7 @@ function forcedSlash(
   removeHand(g, p, id);
   g.pending = null;
   const targets = aliveOrder(g).filter((x) => [target, ...extras].includes(x));
+  recordPublicCard(g, "play", p.id, targets, card(g, id));
   g.tasks.unshift(
     ...targets.map((target) => ({
       kind: "effect" as const,
@@ -1877,6 +1888,15 @@ function respond(
   }
   requireRule(Array.isArray(extras) && extras.length === 0, "本次响应不能指定目标");
   removeHand(g, p, id);
+  const targets =
+    pending.kind === "respond"
+      ? [pending.source]
+      : pending.kind === "nullify"
+        ? [pending.effect.target]
+        : pending.kind === "rescue"
+          ? [pending.victim]
+          : [];
+  recordPublicCard(g, "respond", p.id, targets, c);
   const holdForLianying = hasSkill(p, "lianying") && p.hand.length === 0;
   // A triggering Nullification stays out of reshuffles until its Jizhi window ends.
   if (!(pending.kind === "nullify" && hasSkill(p, "jizhi")) && !holdForLianying) finishCard(g, id);
@@ -2433,6 +2453,7 @@ export function project(g: Game, viewer: string) {
       judging: p.judging.map((id) => card(g, id)),
     })),
     events: [...g.events],
+    presentation: projectPresentation(g.presentation),
   });
 }
 export function assertConservation(g: Game) {
