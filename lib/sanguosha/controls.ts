@@ -138,78 +138,92 @@ export function selection(
     ids.length === 1
   )
     max = 2;
-  function targetAllowed(id: string) {
-    if (!turn || !max) return false;
+  function targetReason(id: string): string | null {
+    if (!turn) return "当前由其他玩家操作。";
+    if (!max) return "这项操作无需指定目标。";
     const t = g.players.find((p) => p.id === id);
-    if (!t?.alive) return false;
-    if (mode === "rende")
-      return !pending && g.phase === "play" && hasSkill(me, "rende") && id !== viewer;
-    if (mode === "liuli")
-      return (
-        pending?.kind === "liuli" &&
-        hasSkill(me, "liuli") &&
-        id !== viewer &&
-        id !== pending.source &&
-        !emptyKongcheng(t) &&
-        dist(viewer, id) <= (range[equipment.weapon?.name ?? ""] ?? 1)
-      );
-    if (mode === "lijian")
-      return (
-        !pending &&
-        g.phase === "play" &&
-        hasSkill(me, "lijian") &&
-        !g.skillUses.includes("lijian") &&
-        id !== viewer &&
-        t.sex === "male" &&
-        (targets.length === 0 || (id !== targets[0] && !emptyKongcheng(t)))
-      );
-    if (pending?.kind === "yijiGive") return true;
-    if (tuxi) return id !== viewer && t.handCount > 0;
-    if (mode === "jieyin")
-      return (
-        !pending &&
-        g.phase === "play" &&
-        hasSkill(me, "jieyin") &&
-        !g.skillUses.includes("jieyin") &&
-        me.handCount >= 2 &&
-        id !== viewer &&
-        t.sex === "male" &&
-        t.hp < t.maxHp
-      );
-    if (mode === "qingnang") return t.hp < t.maxHp;
-    if (mode === "fanjian")
-      return (
-        !pending &&
-        g.phase === "play" &&
-        hasSkill(me, "fanjian") &&
-        !g.skillUses.includes("fanjian") &&
-        me.handCount > 0 &&
-        id !== viewer
-      );
-    if (name === "collateral" && !pending) {
-      if (targets.length === 0) return id !== viewer && !!t.equipment.weapon;
-      const holder = g.players.find((p) => p.id === targets[0])!;
-      return (
-        id !== holder.id &&
-        !emptyKongcheng(t) &&
-        dist(holder.id, id) <= (range[holder.equipment.weapon?.name ?? ""] ?? 1)
-      );
+    if (!t?.alive) return "该角色不存在或已阵亡。";
+    if (mode === "rende") {
+      if (pending || g.phase !== "play" || !hasSkill(me, "rende")) return "当前不能发动仁德。";
+      return id !== viewer ? null : "仁德必须交给其他角色。";
     }
-    if (id === viewer) return false;
-    if (["slash", "duel"].includes(name ?? "") && emptyKongcheng(t)) return false;
-    if (["snatch", "indulgence"].includes(name ?? "") && hasSkill(t, "qianxun")) return false;
-    if (name === "slash")
-      return (
-        id !== pending?.target && dist(viewer, id) <= (range[equipment.weapon?.name ?? ""] ?? 1)
-      );
-    if (name === "snatch" && !hasSkill(me, "qicai") && dist(viewer, id) > 1) return false;
+    if (mode === "liuli") {
+      if (pending?.kind !== "liuli" || !hasSkill(me, "liuli")) return "当前不能发动流离。";
+      if (id === viewer) return "流离不能转给自己。";
+      if (id === pending.source) return "流离不能转给出杀者。";
+      if (emptyKongcheng(t)) return "空城：没有手牌，不能成为杀的目标。";
+      const attackRange = range[equipment.weapon?.name ?? ""] ?? 1;
+      return dist(viewer, id) <= attackRange
+        ? null
+        : `弃牌后距离${dist(viewer, id)}，超出攻击范围${attackRange}。`;
+    }
+    if (mode === "lijian") {
+      if (pending || g.phase !== "play" || !hasSkill(me, "lijian")) return "当前不能发动离间。";
+      if (g.skillUses.includes("lijian")) return "本阶段已发动过离间。";
+      if (id === viewer) return "离间必须选择其他角色。";
+      if (t.sex !== "male") return "离间只能选择男性角色。";
+      if (targets.length === 0) return null;
+      if (id === targets[0]) return "必须选择另一名决斗角色。";
+      return emptyKongcheng(t) ? "空城：不能作为离间的决斗目标。" : null;
+    }
+    if (pending?.kind === "yijiGive") return null;
+    if (tuxi) {
+      if (id === viewer) return "突袭必须选择其他角色。";
+      return t.handCount > 0 ? null : "该角色没有手牌，不能成为突袭目标。";
+    }
+    if (mode === "jieyin") {
+      if (pending || g.phase !== "play" || !hasSkill(me, "jieyin")) return "当前不能发动结姻。";
+      if (g.skillUses.includes("jieyin")) return "本阶段已发动过结姻。";
+      if (me.handCount < 2) return "结姻需要两张手牌。";
+      if (id === viewer) return "结姻必须选择另一名角色。";
+      if (t.sex !== "male") return "结姻只能选择男性角色。";
+      return t.hp < t.maxHp ? null : "该角色体力已满，结姻需要受伤男性。";
+    }
+    if (mode === "qingnang") return t.hp < t.maxHp ? null : "青囊需要选择已受伤的角色。";
+    if (mode === "fanjian") {
+      if (pending || g.phase !== "play" || !hasSkill(me, "fanjian")) return "当前不能发动反间。";
+      if (g.skillUses.includes("fanjian")) return "本阶段已发动过反间。";
+      if (!(me.handCount > 0)) return "没有手牌，不能发动反间。";
+      return id !== viewer ? null : "反间必须选择其他角色。";
+    }
+    if (name === "collateral" && !pending) {
+      if (targets.length === 0) {
+        if (id === viewer) return "借刀先选择其他持武器角色。";
+        return t.equipment.weapon ? null : "该角色没有装备武器。";
+      }
+      const holder = g.players.find((p) => p.id === targets[0])!;
+      if (id === holder.id) return "杀的目标不能是持刀者自己。";
+      if (emptyKongcheng(t)) return "空城：没有手牌，不能成为杀的目标。";
+      const attackRange = range[holder.equipment.weapon?.name ?? ""] ?? 1;
+      return dist(holder.id, id) <= attackRange
+        ? null
+        : `与持刀者距离${dist(holder.id, id)}，超出其攻击范围${attackRange}。`;
+    }
+    if (id === viewer) return "这张牌不能指定自己。";
+    if (["slash", "duel"].includes(name ?? "") && emptyKongcheng(t))
+      return "空城：没有手牌，不能成为杀或决斗的新目标。";
+    if (["snatch", "indulgence"].includes(name ?? "") && hasSkill(t, "qianxun"))
+      return "谦逊：不能成为顺手牵羊或乐不思蜀的目标。";
+    if (name === "slash") {
+      if (id === pending?.target) return "必选的出杀目标已经固定，不需要再次选择。";
+      const attackRange = range[equipment.weapon?.name ?? ""] ?? 1;
+      return dist(viewer, id) <= attackRange
+        ? null
+        : `距离${dist(viewer, id)}，超出攻击范围${attackRange}。`;
+    }
+    if (name === "snatch" && !hasSkill(me, "qicai") && dist(viewer, id) > 1)
+      return `距离${dist(viewer, id)}，顺手牵羊要求距离1。`;
     if (
       ["snatch", "dismantlement"].includes(name ?? "") &&
       t.handCount + Object.keys(t.equipment).length + t.judging.length === 0
     )
-      return false;
-    if (name === "indulgence" && t.judging.some((c) => c.name === "indulgence")) return false;
-    return true;
+      return "该角色的手牌、装备和判定区都没有可选的牌。";
+    if (name === "indulgence" && t.judging.some((c) => c.name === "indulgence"))
+      return "该角色的判定区已有乐不思蜀。";
+    return null;
+  }
+  function targetAllowed(id: string) {
+    return targetReason(id) === null;
   }
   let valid = turn && cards.length === ids.length && targets.length >= min && targets.length <= max;
   if (name === "collateral" && !pending && targets.length === 2) {
@@ -395,6 +409,7 @@ export function selection(
     valid,
     materials,
     targetAllowed,
+    targetReason,
     maxTargets: max,
     hint:
       pending?.kind === "lordAid"
