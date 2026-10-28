@@ -6,7 +6,11 @@ type View = NonNullable<RoomView["game"]>;
 type Card = View["discard"][number];
 type Player = View["players"][number];
 const cardName = (id: string) => cardById(id)?.name ?? id;
-export function CardFace({ card }: { card: Card }) {
+export function CardFace({
+  card,
+}: {
+  card: Pick<Card, "id" | "name" | "rank"> & { suit: Card["suit"] | "none" };
+}) {
   const def = cardById(card.name);
   return (
     <span className="sg-online-card">
@@ -180,11 +184,13 @@ export function TableCenter({
   actorName,
   contextCard,
   onInspect,
+  summary,
 }: {
   game: View;
   actorName: string;
   contextCard?: Card | null;
   onInspect?: (card: Card) => void;
+  summary?: import("react").ReactNode;
 }) {
   const cards = contextCard
     ? [contextCard]
@@ -240,9 +246,11 @@ export function TableCenter({
           </small>
         </div>
       </div>
-      <p className="sg-last-event" title={text}>
-        {text}
-      </p>
+      {summary ?? (
+        <p className="sg-last-event" title={text}>
+          {text}
+        </p>
+      )}
     </section>
   );
 }

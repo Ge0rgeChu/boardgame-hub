@@ -18,11 +18,12 @@ const visible = (r: DOMRect) =>
   r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth;
 
 /** Animate only acknowledged, projected changes; never delay or submit an action. */
-export function useTableMotion(room: RoomView | null) {
+export function useTableMotion(room: RoomView | null, enabled = true, rate = 1) {
   const root = useRef<HTMLDivElement>(null);
   const previous = useRef<Snapshot | null>(null);
   const animations = useRef(new Set<Animation>());
   const badges = useRef(new Set<HTMLElement>());
+  const enabledBefore = useRef(enabled);
 
   useEffect(() => {
     const preference = matchMedia("(prefers-reduced-motion: reduce)");
@@ -74,9 +75,11 @@ export function useTableMotion(room: RoomView | null) {
       document.removeEventListener("visibilitychange", stop);
       stop();
     };
-  }, []);
+  }, [enabled, rate]);
 
   useLayoutEffect(() => {
+    const resumed = enabled && !enabledBefore.current;
+    enabledBefore.current = enabled;
     const table = root.current,
       game = room?.game;
     if (!table || !room || !game) {
@@ -119,6 +122,8 @@ export function useTableMotion(room: RoomView | null) {
     // Restore/rematch/old revisions establish a baseline, not a replay of history.
     if (
       !before ||
+      !enabled ||
+      resumed ||
       before.code !== next.code ||
       next.gameRevision <= before.gameRevision ||
       document.visibilityState !== "visible" ||
@@ -133,7 +138,11 @@ export function useTableMotion(room: RoomView | null) {
       delay = 0,
     ) => {
       if (!el?.animate || !visible(el.getBoundingClientRect())) return;
-      const a = el.animate(frames, { duration, delay, easing: "cubic-bezier(.2,.75,.25,1)" });
+      const a = el.animate(frames, {
+        duration: duration * rate,
+        delay: delay * rate,
+        easing: "cubic-bezier(.2,.75,.25,1)",
+      });
       animations.current.add(a);
       const done = () => {
         animations.current.delete(a);
@@ -150,11 +159,6 @@ export function useTableMotion(room: RoomView | null) {
         r.width,
         r.height,
       );
-    const origin = table
-      .querySelector<HTMLElement>(
-        next.deckCount < before.deckCount ? ".sg-draw-pile" : ".sg-public-play",
-      )
-      ?.getBoundingClientRect();
     let dealt = 0;
     for (const el of hand) {
       const id = el.dataset.handCard!,
@@ -167,8 +171,10 @@ export function useTableMotion(room: RoomView | null) {
           animate(el, [{ translate: `${dx}px ${dy}px` }, { translate: "0 0" }], 260);
       } else {
         // Long off-screen flights are confusing on a vertically scrolling phone.
-        const dx = origin && visible(origin) ? origin.left - to.left : 24;
-        const dy = origin && visible(origin) ? origin.top - to.top : 24;
+        // A net deck difference cannot distinguish drawing, giving and stealing.
+        // Until an authorized transfer cue exists, use a neutral local entry.
+        const dx = 18;
+        const dy = 18;
         animate(
           el,
           [
@@ -187,6 +193,7 @@ export function useTableMotion(room: RoomView | null) {
         320,
       );
     for (const el of publicCards) {
+      if (game.presentation?.events?.some((cue) => cue.revision > before.gameRevision)) continue;
       const id = el.dataset.publicCard!;
       if (before.publicCards.has(id)) continue;
       const to = el.getBoundingClientRect(),
@@ -248,6 +255,6 @@ export function useTableMotion(room: RoomView | null) {
         300,
       );
     }
-  }, [room?.code, room?.revision, room?.game]);
+  }, [room?.code, room?.revision, room?.game, enabled, rate]);
   return root;
 }
