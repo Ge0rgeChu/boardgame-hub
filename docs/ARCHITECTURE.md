@@ -30,4 +30,6 @@ World Tour 的无版本、j.version=1、j.version=2 保存规则各自分支；�
 
 ## 三国杀测试房间
 
+本地表现原型的`game.presentation`是可缺省的有界公开cue，不是动作输入或规则任务栈。记录真实已验证的用牌/响应/装备，牌面只含id/name/suit/rank，投影对事件和嵌套牌逐字段重建白名单；不发暗牌转移、观星候选、虚拟材料或内部援助顺序。客户端独立播放层按房间修订/游戏修订/序号去重，恢复和缺历史只建立基线；动画不得延迟提交、锁输入或修改deadline。它不是完整回放/数据库恢复日志。详细契约见[路线](SANGUOSHA_PROFESSIONAL_ROADMAP.md)。
+
 `/api/sanguosha` 使用独立 `sanguosha-room` v1 和 S 前缀，包装纯规则状态。房间 revision 负责 lobby/选将/对局的完整 CAS；内部 game revision 只计规则动作。API 先查房间回执，再检查修订并调用引擎；不接受玩家 ID、身份、候选池、随机源或完整状态。初始化保留服务端选将阶段抽好的座次/身份，牌堆仍由安全随机洗牌。无 SQL 迁移。
