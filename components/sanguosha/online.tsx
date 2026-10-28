@@ -22,6 +22,11 @@ import {
 } from "@/lib/sanguosha/interaction";
 import { CardFace as Art, PlayerCard, TableCenter } from "./table-presentation";
 import { useTableMotion } from "./table-motion";
+import {
+  PresentationLayer,
+  PresentationSummary,
+  type PresentationSpeed,
+} from "./presentation-layer";
 
 type View = NonNullable<RoomView["game"]>;
 const roleName = (id: string | null) => ROLES.find((r) => r.id === id)?.name ?? "身份未公开";
@@ -131,6 +136,7 @@ function promptText(g: View, name: (id?: string) => string) {
   }
 }
 export default function Sanguosha() {
+  const [motionSpeed, setMotionSpeed] = useState<PresentationSpeed>("normal");
   const [initialized, setInitialized] = useState(false);
   const [room, setRoom] = useState<RoomView | null>(null),
     [name, setName] = useState(""),
@@ -176,6 +182,9 @@ export default function Sanguosha() {
     history.replaceState(null, "", u);
   }, []);
   useEffect(() => {
+    const storedMotion = localStorage.getItem("sgs-motion");
+    if (storedMotion === "normal" || storedMotion === "fast" || storedMotion === "off")
+      setMotionSpeed(storedMotion);
     setName(localStorage.getItem("sgs-name") || "");
     setSaved(localStorage.getItem("sgs-room") || "");
     setCode(new URL(location.href).searchParams.get("room") || "");
@@ -320,7 +329,11 @@ export default function Sanguosha() {
     p = g?.pending;
   const myAction =
     !!g && g.status === "active" && (p ? p.actor === room?.you : g.turn === room?.you);
-  const tableRef = useTableMotion(room);
+  const tableRef = useTableMotion(
+    room,
+    !offline && motionSpeed !== "off",
+    motionSpeed === "fast" ? 0.5 : 1,
+  );
   const deadline = room?.deadline ?? null;
   const remaining =
     deadline === null
@@ -1173,6 +1186,22 @@ export default function Sanguosha() {
           ) : (
             <>
               <div className="sg-statusbar">
+                <label className="sg-motion-setting">
+                  动画
+                  <select
+                    aria-label="动画速度"
+                    value={motionSpeed}
+                    onChange={(event) => {
+                      const value = event.target.value as PresentationSpeed;
+                      setMotionSpeed(value);
+                      localStorage.setItem("sgs-motion", value);
+                    }}
+                  >
+                    <option value="normal">默认</option>
+                    <option value="fast">快速</option>
+                    <option value="off">关闭</option>
+                  </select>
+                </label>
                 <button onClick={() => setShowIdentity((v) => !v)}>
                   {showIdentity ? "收起身份" : "查看我的身份"}
                 </button>
@@ -1239,7 +1268,14 @@ export default function Sanguosha() {
                   ref={tableRef}
                   onKeyDown={tableKeys}
                   data-revision={room.revision}
+                  data-motion-speed={motionSpeed}
                 >
+                  <PresentationLayer
+                    room={room}
+                    tableRef={tableRef}
+                    speed={motionSpeed}
+                    connected={!offline}
+                  />
                   <section className="sg-opponents" aria-label="座次与角色">
                     {g.players.filter((s) => s.id !== room.you).map(renderPlayer)}
                   </section>
@@ -1248,6 +1284,11 @@ export default function Sanguosha() {
                     game={g}
                     actorName={playerName(p?.actor ?? g.turn)}
                     contextCard={contextCard}
+                    summary={
+                      g.presentation?.events?.length ? (
+                        <PresentationSummary room={room} />
+                      ) : undefined
+                    }
                     onInspect={(card) => {
                       setInspectId(card.id);
                       setInspectReason("");

@@ -32,6 +32,25 @@
   border: 1px solid var(--sgs-line);
   background: #fffaf0;
 }
+.sg-playing .sg-motion-setting {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+}
+.sg-playing .sg-motion-setting select {
+  width: auto;
+  min-height: 28px;
+  height: 28px;
+  padding: 2px 5px;
+  font-size: 12px;
+}
+.sg-play-surface[data-motion-speed="off"] *,
+.sg-play-surface[data-motion-speed="off"] *::before,
+.sg-play-surface[data-motion-speed="off"] *::after {
+  transition: none !important;
+  animation: none !important;
+}
 .sg-playing .sg-feedback:empty {
   display: none;
 }
