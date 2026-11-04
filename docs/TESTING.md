@@ -1,5 +1,15 @@
 # 测试与验收
 
+## 2026-11-04：Sites v48生产验收
+
+PR #45功能head`03acb226f6376e423dcde331213858d8d8359517`三项CI全绿：Checks`41780620387`、浏览器`41780620364`、字体契约`41780620427`。原生平台确认v48成功，精确来源/回退见DEPLOYMENT；PR仍开放未合并，后续发布记录仅维护文档。
+
+五个HTML入口200；29个JS/CSS、8个实际WOFF2、9个原画显示副本共46项逐字节SHA256匹配Sites构建，`outputs/responsiveness-v48-assets.{log,json}`。没有把该范围写成所有资产或所有房间逐一比对。
+
+生产真实Chrome/Firefox `font-entries-3539f65c`各12组公共入口（五入口、1366/390px及两DPR大厅）通过：实际下载字体覆盖可见CJK/placeholder/箭头、无页面异常、资源失败或整页横溢。Chrome大厅字体128,020B，Firefox214,676B；从大厅实际点击ISLE后才新增其余字符字体。Chrome生产大厅与拆分前本地截图逐像素一致；生产桌面大厅和Firefox手机三国杀入口截图已查看。证据`output/playwright/font-entries-3539f65c/result.json`及`outputs/responsiveness-v48-production-fonts-reviewed.log`。
+
+全部浏览器静音并关闭，没有创建房间、读取原玩家房间、SQL或游戏API写入。托管平台自身的`/cdn-cgi/challenge-platform/`正常安全验证POST每浏览器13次，单独记录共26次；首次通用POST计数把它们视为失败，保留原日志后仅修正该分类，未拦截/绕过验证、未放宽游戏/其他写入断言。完整多人对局、模式与计时证据仍来自本地和CI，不冒充生产真人实战。
+
 ## 2026-11-03至11-04：全站流畅度（发布前）
 
 未修改的main `d5a33c7`先通过类型、646项测试和生产构建；最终源码通过类型、格式（Windows EOL auto）、656项测试和生产构建。新增10项单飞调度回归，覆盖原频率、可见/联网事件合并、在途请求、离桌取消、离线退避、系统误报探测、真实成功恢复正常频率和离线后晚到响应。`outputs/comfort-final-all-tests.log`保留各套件66/32/17/18/18/26/16/463项、失败0。

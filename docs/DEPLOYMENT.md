@@ -1,5 +1,17 @@
 # 发布与回退
 
+## 2026-11-04：全站流畅度与首屏加载（Sites v48）
+
+- 平台于00:48:18 EST（05:48:18 UTC）返回`succeeded`。原网址 https://isle-friends-table.q-chu.chatgpt.site ，version `appgprj_6ab34b72a1548191ac91622a58183484~appgver_5e346c5574388191b6a262a2ab9e877a`，deployment `appgdep_6aeac71942d08191863c4e25e953bac0`。
+- 来源是开放且未合并的PR #45功能提交`03acb226f6376e423dcde331213858d8d8359517`，不是main。精确提交的Checks `41780620387`、浏览器 `41780620364`、字体契约 `41780620427`全部SUCCESS；保留源分支。后续发布记录只维护文档，不重复部署。
+- 独立Sites源码`b27aac34af90abfa73d7aef081f68f267f925dca`，完整tree`b8d4354a885d549bd907eea88c049424bc6187af`与受检GitHub提交一致。官方helper执行剩余构建、提交/推送和打包；没有把源CI的656项测试说成发布副本重跑。两端Git历史分别保留，没有force push。
+- 原project_id、public audience（access revision2）、`DB`绑定、r2=null及环境修订0保持。未改引擎/API、SQL或房间保存格式，未初始化/清空/重建数据库、未读取或编辑真实玩家旧房。四游戏、v47航海家独立课程及三国杀v1/v2、v5/v6规则兼容继续保留。
+- 内容：返回前台/网络恢复的单飞读取、离线误报探测、局部倒计时与手牌布局测量、原画响应式副本、同字形字体分片，以及ISLE与Firefox三国杀窄屏修复。原图、四个原字体文件、字重、字形覆盖和OFL保留；实际研究/测试与范围见PLAY_COMFORT/TESTING。
+- 原站五HTML入口200；29个JS/CSS、8个WOFF2及9个原画显示副本，共46项逐字节SHA256匹配发布构建，`outputs/responsiveness-v48-assets.{log,json}`。生产浏览器验收另列在TESTING，不把本地完整对局冒充生产实战。
+- 生产Chrome/Firefox `font-entries-3539f65c`共24组公共入口通过实际字体覆盖/下载、无横溢、页面错误和资源失败；Chrome首屏字体128,020B、Firefox214,676B，入ISLE后再加载其余字符。生产大厅及Firefox手机三国杀截图已查看。游戏API写入0、未创建/读取玩家房间；平台自身26次安全验证POST独立记录，未绕过。所有自建浏览器静音并关闭。
+- 包`sites-release/outputs/hub-responsiveness-v48-fonts.tar.gz`：本地压缩SHA256 `79944137d9b99f0260f97ad5ae03038fc228a068e697be6eb4f7da23bdd09162`；平台tar hash `f1257cf7b6425e0d035901143b383bee2e4cafc8f68d962373a63dcbde82a38e`，201文件。`outputs/dist-before-v48`保留实际v47构建；较早`hub-responsiveness-v48.tar.gz`/Sites源`16704be`只是未保存/未部署的中间准备，不是线上版本或回退目标。
+- 回退点为v47：`appgprj_6ab34b72a1548191ac91622a58183484~appgver_42a394b303ec8191a4e7527b8119980d`，源码`364d2c304eed2b3784dce1efa69b550f9edb6e75`。本批未改变数据格式，v47仍理解现有房间；不要清房、降级v2/v6或退回不兼容的v45后端。未实际执行回退，回退也不撤销已经完成的玩家操作。
+
 ## 两个远端的职责
 
 GitHub `Ge0rgeChu/boardgame-hub` 是维护入口，main 保存审阅后的源码。线上网站仍托管在 Sites，项目配置在 `.openai/hosting.json`，D1 的逻辑绑定是 DB。GitHub Actions 只检查代码，不发布网站。
