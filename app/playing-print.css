@@ -459,6 +459,7 @@
   gap: 0;
 }
 .player-card {
+  min-width: 0;
   border: 0;
   border-bottom: 1px solid var(--print-line);
   border-radius: 0;
@@ -473,6 +474,7 @@
   box-shadow: inset 3px 0 var(--player-color);
 }
 .player-main > strong {
+  min-width: 0;
   font-size: 14px;
   color: var(--table-ink);
 }
@@ -481,6 +483,10 @@
   color: var(--print-muted);
   font-size: 12px;
   line-height: 1.6;
+}
+.player-meta {
+  flex-wrap: wrap;
+  row-gap: 4px;
 }
 .player-main .player-score {
   color: #725723;
@@ -1846,6 +1852,7 @@
     gap: 20px;
   }
   .table-sidebar .player-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 0 16px;
   }
   .guide-coach,
