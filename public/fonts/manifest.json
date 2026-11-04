@@ -3,24 +3,56 @@
     "file": "noto-sans-sc-latin.woff2",
     "glyphs": 291,
     "bytes": 60876,
-    "sourceSha256": "a3041811a78c361b1de50f953c805e0244951c21c5bd412f7232ef0d899af0da"
+    "sourceSha256": "a3041811a78c361b1de50f953c805e0244951c21c5bd412f7232ef0d899af0da",
+    "sha256": "ebce07e8b95a3a52628f6f34e9df664568202820f14c984df510e8d7d24c0586"
   },
   {
     "file": "noto-sans-sc-cjk.woff2",
     "glyphs": 1250,
     "bytes": 337508,
-    "sourceSha256": "a3041811a78c361b1de50f953c805e0244951c21c5bd412f7232ef0d899af0da"
+    "sourceSha256": "a3041811a78c361b1de50f953c805e0244951c21c5bd412f7232ef0d899af0da",
+    "sha256": "beae7ab635f1f957667bbd00a10fc3484b468c9fa4e0167334bafb267f1acc4d"
   },
   {
     "file": "noto-serif-sc-latin.woff2",
     "glyphs": 291,
     "bytes": 86656,
-    "sourceSha256": "050080d9255a86808f2945bffac582b31ef32bc36411ce29563b4961670c66f9"
+    "sourceSha256": "050080d9255a86808f2945bffac582b31ef32bc36411ce29563b4961670c66f9",
+    "sha256": "9c3f2fd2cbd617c3b8e856e292fbfc87d655f36262a66d58e78c3bc9d11cbc4d"
   },
   {
     "file": "noto-serif-sc-cjk.woff2",
     "glyphs": 1250,
     "bytes": 435088,
-    "sourceSha256": "050080d9255a86808f2945bffac582b31ef32bc36411ce29563b4961670c66f9"
+    "sourceSha256": "050080d9255a86808f2945bffac582b31ef32bc36411ce29563b4961670c66f9",
+    "sha256": "91804a9a2db0442f500c3dfd3470feb57cdf597fbd4c614fa4cf52a6b5ecf920"
+  },
+  {
+    "file": "noto-sans-sc-critical.woff2",
+    "glyphs": 204,
+    "bytes": 57624,
+    "sourceSha256": "a3041811a78c361b1de50f953c805e0244951c21c5bd412f7232ef0d899af0da",
+    "sha256": "d9755ec27e6d7347ee009e90a5d2a084e1d9e4f45b48feaa170fd42bbd11275a"
+  },
+  {
+    "file": "noto-sans-sc-rest.woff2",
+    "glyphs": 1046,
+    "bytes": 287616,
+    "sourceSha256": "a3041811a78c361b1de50f953c805e0244951c21c5bd412f7232ef0d899af0da",
+    "sha256": "3bff774cb80084373297798fa86df179223c5b10d4ed7d15de6a85ae872c7f66"
+  },
+  {
+    "file": "noto-serif-sc-critical.woff2",
+    "glyphs": 19,
+    "bytes": 9520,
+    "sourceSha256": "050080d9255a86808f2945bffac582b31ef32bc36411ce29563b4961670c66f9",
+    "sha256": "5adfb8ca736396c562afdf118259732e65e5e7ea2d7b283143f39d4e2fbaed57"
+  },
+  {
+    "file": "noto-serif-sc-rest.woff2",
+    "glyphs": 1231,
+    "bytes": 426536,
+    "sourceSha256": "050080d9255a86808f2945bffac582b31ef32bc36411ce29563b4961670c66f9",
+    "sha256": "aedbf90b37a970a7f16790392cb4ad862aac80796deceb88f04260961bfcd587"
   }
 ]

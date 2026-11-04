@@ -61,43 +61,43 @@
   },
   {
     "path": "public/fonts/manifest.json",
-    "bytes": 705,
-    "sha256": "79dbbbb4f7dd28b37e3d3f0aaf2d52a003a6fcc432719796a761c295175def8a"
+    "bytes": 2127,
+    "sha256": "42e289511b76cd8a92254efc1319be2c3316b1e6a6e726115846e64335fd6a57"
   },
   {
     "path": "public/fonts/noto-sans-sc-cjk.woff2",
-    "bytes": 330964,
-    "sha256": "e0b593699f82f1e653d6ddd34f256c939ddce54e0e9999d7aa6e28c41e73c998"
+    "bytes": 337508,
+    "sha256": "beae7ab635f1f957667bbd00a10fc3484b468c9fa4e0167334bafb267f1acc4d"
   },
   {
     "path": "public/fonts/noto-sans-sc-latin.woff2",
-    "bytes": 60424,
-    "sha256": "0f84271bb4482cd97d957ecd49fdfa1329fab9aab244913be96d457c5423c5df"
+    "bytes": 60876,
+    "sha256": "ebce07e8b95a3a52628f6f34e9df664568202820f14c984df510e8d7d24c0586"
   },
   {
     "path": "public/fonts/noto-serif-sc-cjk.woff2",
-    "bytes": 424180,
-    "sha256": "63d6e33faf4424342d2dde1ce62f3a5b7be68e58e136e002172c161014c263d4"
+    "bytes": 435088,
+    "sha256": "91804a9a2db0442f500c3dfd3470feb57cdf597fbd4c614fa4cf52a6b5ecf920"
   },
   {
     "path": "public/fonts/noto-serif-sc-latin.woff2",
-    "bytes": 86272,
-    "sha256": "bbdfade0daa4ec70400c27b3658ce00e3d81e7f3d0bda6029b53391416a4a0a3"
+    "bytes": 86656,
+    "sha256": "9c3f2fd2cbd617c3b8e856e292fbfc87d655f36262a66d58e78c3bc9d11cbc4d"
   },
   {
     "path": "public/fonts/NotoSansSC-OFL.txt",
-    "bytes": 4388,
-    "sha256": "1c05c68c34f9708415aada51f17e1b0092d2cea709bf4a94cd38114f9e73d7d9"
+    "bytes": 4481,
+    "sha256": "e35ffdebb2225b49814c31889cbb3ce69cb3509e6a9f431edaba5e1a6de8cd15"
   },
   {
     "path": "public/fonts/NotoSerifSC-OFL.txt",
-    "bytes": 4350,
-    "sha256": "5e0da210fb04058a8c0087985d2d456b931c2579811a49655721d3cf0c36b6d6"
+    "bytes": 4444,
+    "sha256": "64538aaa923b7e75559725ecf64eff7b18f623857b8e6d31a7347743ab27e907"
   },
   {
     "path": "public/fonts/README.md",
-    "bytes": 1479,
-    "sha256": "8d86d5288e5fbdef18e0be32929e1328b70f6165609cdef7cbac453bbf2c1f52"
+    "bytes": 3158,
+    "sha256": "0e2d236119e5ea17c193edaf0901986ba92d065ee50222b4c57c94c650e1a1fe"
   },
   {
     "path": "public/isle-print.webp",
@@ -323,5 +323,25 @@
     "path": "public/artwork/world-print-960.webp",
     "bytes": 152474,
     "sha256": "2e2cf4cdf2ed72d2a60ebafa0578d7c747385ef34280be3604d6b07a91966abe"
+  },
+  {
+    "path": "public/fonts/noto-sans-sc-critical.woff2",
+    "bytes": 57624,
+    "sha256": "d9755ec27e6d7347ee009e90a5d2a084e1d9e4f45b48feaa170fd42bbd11275a"
+  },
+  {
+    "path": "public/fonts/noto-sans-sc-rest.woff2",
+    "bytes": 287616,
+    "sha256": "3bff774cb80084373297798fa86df179223c5b10d4ed7d15de6a85ae872c7f66"
+  },
+  {
+    "path": "public/fonts/noto-serif-sc-critical.woff2",
+    "bytes": 9520,
+    "sha256": "5adfb8ca736396c562afdf118259732e65e5e7ea2d7b283143f39d4e2fbaed57"
+  },
+  {
+    "path": "public/fonts/noto-serif-sc-rest.woff2",
+    "bytes": 426536,
+    "sha256": "aedbf90b37a970a7f16790392cb4ad862aac80796deceb88f04260961bfcd587"
   }
 ]
