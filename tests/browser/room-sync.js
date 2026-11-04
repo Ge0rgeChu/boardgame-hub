@@ -16,6 +16,9 @@ async (page, { base, runId, baseline = false }) => {
       observer.on("pageerror", (error) => errors.push(error.message));
       await observer.addInitScript(
         ({ api }) => {
+          // Keep automated seats quiet without changing the site's default sound setting.
+          localStorage.setItem("isle-sound", "false");
+          localStorage.setItem("avalon-sound", "off");
           window.__syncGate = { hidden: false, reads: [], writes: 0, active: 0, maxActive: 0 };
           // Exercise the visibility event path explicitly; this is not an OS tab-switch claim.
           Object.defineProperty(document, "hidden", { get: () => window.__syncGate.hidden });
@@ -76,6 +79,12 @@ async (page, { base, runId, baseline = false }) => {
       await observer.goto(base + path + (path.includes("?") ? "&" : "?") + "room=" + code);
       if (game === "sanguosha")
         await observer.getByRole("button", { name: /回到上次棋桌/ }).click();
+      const quiet = await observer.evaluate(
+        () =>
+          localStorage.getItem("isle-sound") === "false" &&
+          localStorage.getItem("avalon-sound") === "off",
+      );
+      if (!quiet) throw Error(`${game}: isolated test sound preferences were not disabled`);
       await observer.waitForFunction(
         (code) => document.body.innerText.replace(/\s/g, "").includes(code),
         code,
@@ -172,6 +181,7 @@ async (page, { base, runId, baseline = false }) => {
         onlineReadDelayMs: recovered,
         maxConcurrentReads: final.maxActive,
         noReplay: true,
+        testSoundDisabled: quiet,
         leftRoomStaysClosed: true,
         errors,
       });
