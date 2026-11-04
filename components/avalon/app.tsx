@@ -25,6 +25,7 @@ import {
 import { training } from "@/lib/avalon/tutorial";
 import { Table, Manual } from "./table";
 import { Modal } from "../game-panels";
+import { PrintArt } from "../print-art";
 import { SoundToggle } from "../sound-toggle";
 import { playTableCue } from "@/lib/audio-tones";
 type Reply = { game?: View; error?: string; left?: boolean };
@@ -379,12 +380,13 @@ export default function Avalon({ onExit }: { onExit: () => void }) {
                 </div>
                 <figure className="av-welcome-print">
                   <div className="av-print-mat">
-                    <img
+                    <PrintArt
                       className="av-welcome-art"
-                      src="/avalon-print.webp"
+                      art="avalon"
                       alt="烛光下的古老圆桌与湖畔城堡"
-                      width="1200"
-                      height="800"
+                      sizes="(max-width: 650px) calc(100vw - 58px), (max-width: 850px) calc((100vw - 124px) / 2), (max-width: 1256px) calc(56.4vw - 57.6px), 651px"
+                      fetchPriority="high"
+                      loading="eager"
                     />
                   </div>
                   <figcaption>

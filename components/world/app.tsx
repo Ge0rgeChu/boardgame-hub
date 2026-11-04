@@ -20,6 +20,7 @@ import WorldTutorial from "./tutorial";
 import WorldManual from "./manual";
 import { TokenIcon } from "./board";
 import { Modal } from "../game-panels";
+import { PrintArt } from "../print-art";
 export default function WorldApp({ onExit }: { onExit: () => void }) {
   const [g, setG] = useState<View | null>(null),
     [modal, setModal] = useState(""),
@@ -337,7 +338,12 @@ export default function WorldApp({ onExit }: { onExit: () => void }) {
               </p>
             </div>
             <div className="world-lobby-art">
-              <img src="/world-print.webp" alt="港城街角的版画插图" />
+              <PrintArt
+                art="world"
+                alt="港城街角的版画插图"
+                sizes="(max-width: 820px) 1px, (max-width: 1400px) calc(81vw - 440px), 690px"
+                loading="lazy"
+              />
               <span>世界巡游 · 等待房间</span>
             </div>
           </section>
@@ -356,7 +362,13 @@ export default function WorldApp({ onExit }: { onExit: () => void }) {
       ) : (
         <section className="world-welcome">
           <div className="world-welcome-art">
-            <img src="/world-print.webp" alt="世界巡游的港城街角版画" />
+            <PrintArt
+              art="world"
+              alt="世界巡游的港城街角版画"
+              sizes="(max-width: 650px) calc(100vw - 40px), (max-width: 900px) calc((100vw - 88px) / 2), (max-width: 1256px) calc(56.4vw - 31.6px), 677px"
+              fetchPriority="high"
+              loading="eager"
+            />
           </div>
           <div className="world-welcome-copy">
             <span className="world-eyebrow">世界巡游 · 2–6 人</span>

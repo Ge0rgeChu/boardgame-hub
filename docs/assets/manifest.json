@@ -278,5 +278,50 @@
     "path": "public/world-tokens-pewter.webp",
     "bytes": 88598,
     "sha256": "229625acbaa4d6428f10dfe5c7b2db997eb1151cbb31bb403cdb900643233d83"
+  },
+  {
+    "path": "public/artwork/avalon-print-320.webp",
+    "bytes": 20290,
+    "sha256": "9f197c908814539fb136d3f4f338f490960c02f52ebb9f2425872843c145bef5"
+  },
+  {
+    "path": "public/artwork/avalon-print-640.webp",
+    "bytes": 86482,
+    "sha256": "48795af0f6b75b5bf9664ba4d456da952d9762c318e1db7abc12d4e41a02bb58"
+  },
+  {
+    "path": "public/artwork/avalon-print-960.webp",
+    "bytes": 188722,
+    "sha256": "a17d85a3e3c9260e494f68ca7269c123db1e1e4bd2bc7da1d8f10c3f377dbf84"
+  },
+  {
+    "path": "public/artwork/isle-print-320.webp",
+    "bytes": 23874,
+    "sha256": "162d6c9e28856c08044dee036743370749871a3b6fc31eac916f4ddfb5c02cd4"
+  },
+  {
+    "path": "public/artwork/isle-print-640.webp",
+    "bytes": 76226,
+    "sha256": "79142a14ce5eb14a44b45a79877fd6c9caf7f623e501885ddd8639fbf9537848"
+  },
+  {
+    "path": "public/artwork/isle-print-960.webp",
+    "bytes": 135106,
+    "sha256": "c7c35ff18320dca70c08546306301af65d57f6e2d938252a4edacdb4c577568f"
+  },
+  {
+    "path": "public/artwork/world-print-320.webp",
+    "bytes": 25510,
+    "sha256": "15bd4686745f3a065a8f6393c8c26e287a38d2629a27901467bd916ddfc61f69"
+  },
+  {
+    "path": "public/artwork/world-print-640.webp",
+    "bytes": 83358,
+    "sha256": "400de6732fc542479e00138dd7d5b8b42727c2083de11dc371606ae60d495e3c"
+  },
+  {
+    "path": "public/artwork/world-print-960.webp",
+    "bytes": 152474,
+    "sha256": "2e2cf4cdf2ed72d2a60ebafa0578d7c747385ef34280be3604d6b07a91966abe"
   }
 ]

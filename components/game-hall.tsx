@@ -1,6 +1,7 @@
 "use client";
 import { lazy, Suspense, useEffect, useState } from "react";
 import { BookOpen, Dices, Users } from "lucide-react";
+import { PrintArt } from "./print-art";
 
 // Each game is loaded only when it is opened, so the hall does not ship every table.
 const loaders = {
@@ -22,7 +23,6 @@ const GAMES = [
     title: "阿瓦隆",
     edition: "圆桌密议",
     players: "5–10 人",
-    image: "/avalon-print.webp",
     alt: "烛光圆桌与湖畔城堡",
     description: "组队、表决、秘密执行任务。在朋友的言语与选择之间，找出值得信任的人。",
     detail: "经典角色 · 实战教学",
@@ -32,7 +32,6 @@ const GAMES = [
     title: "大富翁",
     edition: "世界巡游",
     players: "2–6 人",
-    image: "/world-print.webp",
     alt: "世界巡游的城市与港口",
     description:
       "买地收租，和朋友谈一笔交易。踩中自己的地产可以升级，翻开机会与命运，留一张道具应对意外。",
@@ -43,7 +42,6 @@ const GAMES = [
     title: "卡坦岛",
     edition: "海屿棋局",
     players: "3–6 人",
-    image: "/isle-print.webp",
     alt: "卡坦岛的森林、麦田与海岸",
     description: "用手里的资源交换所需，修路、建村庄。选好落脚点，率先拿到 10 分。",
     detail: "基础版 / 5–6 人扩展",
@@ -122,12 +120,12 @@ export default function GameHall() {
               onClick={() => choose(game.id)}
               aria-label={`进入${game.title}`}
             >
-              <img
-                src={game.image}
+              <PrintArt
+                art={game.id}
                 alt={game.alt}
-                width={1200}
-                height={800}
+                sizes="(max-width: 650px) calc(100vw - 44px), (max-width: 700px) calc((100vw - 76px) / 2), (max-width: 1100px) calc((100vw - 88px) / 2), (max-width: 1256px) calc((100vw - 128px) / 4), 282px"
                 fetchPriority={index === 0 ? "high" : "auto"}
+                loading={index === 0 ? "eager" : "lazy"}
               />
             </button>
             <div className="hall-game-body">
@@ -160,6 +158,8 @@ export default function GameHall() {
               alt="三国杀原版关羽肖像"
               width={574}
               height={761}
+              loading="lazy"
+              decoding="async"
               style={{ objectPosition: "center 25%" }}
             />
           </button>
