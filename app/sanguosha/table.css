@@ -72,6 +72,7 @@
   padding: 56px 0 40px;
 }
 .sg-entry-copy {
+  min-width: 0;
   max-width: 448px;
 }
 .sg-entry-copy h1 {
@@ -369,7 +370,7 @@
     padding-right: 20px;
   }
   .sg-entry {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     min-height: 0;
     padding-top: 28px;
   }
