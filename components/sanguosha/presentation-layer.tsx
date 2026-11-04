@@ -128,11 +128,13 @@ function Flight({ motion, done }: { motion: Motion; done: (sequence: number) => 
 export function PresentationLayer({
   room,
   tableRef,
+  handLayoutKey = "",
   speed = "normal",
   connected = true,
 }: {
   room: RoomView | null;
   tableRef: RefObject<HTMLDivElement | null>;
+  handLayoutKey?: string;
   speed?: PresentationSpeed;
   connected?: boolean;
 }) {
@@ -153,28 +155,42 @@ export function PresentationLayer({
       setLifecycle((value) => value + 1);
     };
     const preference = matchMedia("(prefers-reduced-motion: reduce)");
+    const measureHand = () => {
+      const table = tableRef.current;
+      if (table)
+        handRects.current = new Map(
+          [...table.querySelectorAll<HTMLElement>("[data-hand-card]")].map((el) => [
+            el.dataset.handCard!,
+            el.getBoundingClientRect(),
+          ]),
+        );
+    };
+    const transitioned = (event: TransitionEvent) => {
+      if (
+        event.propertyName === "transform" &&
+        event.target instanceof HTMLElement &&
+        event.target.matches("[data-hand-card]") &&
+        tableRef.current?.contains(event.target)
+      )
+        handRects.current.set(event.target.dataset.handCard!, event.target.getBoundingClientRect());
+    };
     const scroll = (event: Event) => {
       if (event.target instanceof HTMLElement && event.target.closest(".sg-hand-fan")) {
-        const table = tableRef.current;
-        if (table)
-          handRects.current = new Map(
-            [...table.querySelectorAll<HTMLElement>("[data-hand-card]")].map((el) => [
-              el.dataset.handCard!,
-              el.getBoundingClientRect(),
-            ]),
-          );
+        measureHand();
       } else invalidate();
     };
     window.addEventListener("resize", invalidate);
     window.addEventListener("pagehide", invalidate);
     document.addEventListener("visibilitychange", invalidate);
     document.addEventListener("scroll", scroll, true);
+    document.addEventListener("transitionend", transitioned);
     preference.addEventListener("change", invalidate);
     return () => {
       window.removeEventListener("resize", invalidate);
       window.removeEventListener("pagehide", invalidate);
       document.removeEventListener("visibilitychange", invalidate);
       document.removeEventListener("scroll", scroll, true);
+      document.removeEventListener("transitionend", transitioned);
       preference.removeEventListener("change", invalidate);
     };
   }, [tableRef]);
@@ -288,8 +304,9 @@ export function PresentationLayer({
     setMotions(next);
   }, [room, tableRef, speed, connected, lifecycle]);
 
-  // Local selection/hover renders can move a card without a room revision.
-  // Measure after the cue planner so a newly removed card keeps its last known origin.
+  // Local selection/hover can move a card without a room revision. The caller's
+  // stable layout key excludes countdown ticks; settled transforms are measured above.
+  // Run after the cue planner so a newly removed card keeps its last known origin.
   useLayoutEffect(() => {
     const table = tableRef.current;
     if (table)
@@ -299,7 +316,7 @@ export function PresentationLayer({
           el.getBoundingClientRect(),
         ]),
       );
-  });
+  }, [room, tableRef, handLayoutKey]);
 
   return (
     <div
