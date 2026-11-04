@@ -21,6 +21,8 @@
 
 显示副本可在现有锁定依赖安装完成后运行`node scripts/build-responsive-art.mjs`重建，使用工具链已有的sharp，质量82、不放大、不改构图。脚本核对1200×800输入及源文件未变；三张原图SHA256继续与原清单一致。新增九文件合计792,042B，逐项大小/哈希见manifest。浏览器实际选择与下载范围见[舒适度](PLAY_COMFORT.md)，不要把单图缩小比例当作整页提速比例。
 
+字体新增`*-critical.woff2`和`*-rest.woff2`，按unicode-range选择同一原字体的字符；旧四文件与OFL字节不变。`public/fonts/manifest.json`记录八文件真实哈希、覆盖和源TTF哈希。原生成命令保留，分片与无源码只读校验见[字体说明](../public/fonts/README.md)；字体契约CI不下载上游TTF，常规开发/发布无需Python。
+
 ## 来源与许可
 
 现有三款游戏的插画由本项目使用内置 image_gen 生成。开发中的三国杀预览例外：`public/sanguosha` 保存原版数字肖像、卡牌与身份图集，来源/字节数/SHA-256 见 [独立清单](assets/sanguosha-manifest.json)；网页显示同名 `.webp`（由原 PNG 以 WebP 质量 82 无缩放转换，25 张合计约 1.4MB，原图约 6.9MB），原 PNG 继续作为来源记录保留，规则版本和素材边界见 [三国杀开发记录](SANGUOSHA.md)。未将官方规则 PDF 放入运行素材。原版美术的公开再分发许可尚未核实，不能标为本项目原创或自动套用代码许可。
