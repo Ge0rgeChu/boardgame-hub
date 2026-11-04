@@ -62,7 +62,12 @@ function cli(args, { result = false } = {}) {
       `-s=${session}`,
       ...args,
     ],
-    { cwd: root, encoding: "utf8", timeout: 180_000, maxBuffer: 10 * 1024 * 1024 },
+    {
+      cwd: root,
+      encoding: "utf8",
+      timeout: process.env.SGS_TEST_TIMERS === "1" ? 240_000 : 180_000,
+      maxBuffer: 10 * 1024 * 1024,
+    },
   );
   const output = `${invoked.stdout || ""}${invoked.stderr || ""}`;
   cliLog.push({ command: args[0], output });
@@ -91,7 +96,11 @@ try {
   cli(["open", base + "/sanguosha", "--browser", browser]);
   opened = true;
   const config = { base, runId, evidence, hostName: `Gate-${runId}-0` };
-  if(process.env.SGS_TEST_MODES==='1') {
+  if (process.env.SGS_TEST_TIMERS === "1") {
+    const checks = await stage("sanguosha-timer", config);
+    await writeFile(join(evidence, "result.json"), JSON.stringify({ browser, checks }, null, 2));
+    console.log(JSON.stringify({ browser, checks, evidence }, null, 2));
+  } else if(process.env.SGS_TEST_MODES==='1') {
     const checks=await stage('sanguosha-modes',config);
     await writeFile(join(evidence,'result.json'),JSON.stringify({browser,checks},null,2));
     console.log(JSON.stringify({browser,checks,evidence},null,2));
