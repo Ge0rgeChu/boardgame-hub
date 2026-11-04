@@ -13,7 +13,9 @@ import { ENABLED_GENERALS, hasSkill } from "@/lib/sanguosha/skills";
 import type { RoomView, RoomAction } from "@/lib/sanguosha/room";
 import type { RoomSettings } from "@/lib/sanguosha/room";
 import { MODE_INFO, modeLabel, teamLabel } from "@/lib/sanguosha/mode-info";
+import { startRoomPolling } from "@/lib/room-poll";
 import { ModeSettings, ModeSelection } from "./mode-lobby";
+import { RoomTimer } from "./room-timer";
 import type { Action } from "@/lib/sanguosha/engine";
 import { selection, type Mode } from "@/lib/sanguosha/controls";
 import {
@@ -148,6 +150,7 @@ export default function Sanguosha() {
   const [aoeDirection, setAoeDirection] = useState<"clockwise" | "counterclockwise">("clockwise");
   const [motionSpeed, setMotionSpeed] = useState<PresentationSpeed>("normal");
   const [initialized, setInitialized] = useState(false);
+  const [clockOffset, setClockOffset] = useState(0);
   const [room, setRoom] = useState<RoomView | null>(null),
     [name, setName] = useState(""),
     [code, setCode] = useState(""),
@@ -176,13 +179,11 @@ export default function Sanguosha() {
   const current = useRef<RoomView | null>(null),
     pending = useRef(false),
     epoch = useRef(0),
-    clockOffset = useRef(0),
     timedOut = useRef({ key: "", at: 0 });
-  const [now, setNow] = useState(() => Date.now());
   const accept = useCallback((r: RoomView) => {
     if (current.current?.code === r.code && current.current.revision > r.revision) return;
     current.current = r;
-    clockOffset.current = r.serverNow - Date.now();
+    setClockOffset(r.serverNow - Date.now());
     setRoom(r);
     setOffline(false);
     localStorage.setItem("sgs-room", r.code);
@@ -227,43 +228,44 @@ export default function Sanguosha() {
   }, [room?.revision, room?.code]);
   useEffect(() => {
     if (!room) return;
-    let canceled = false,
-      timer: ReturnType<typeof setTimeout>;
-    const controller = new AbortController();
-    async function poll() {
-      try {
-        const r = current.current;
-        if (!r) return;
-        const res = await fetch(`/api/sanguosha?code=${r.code}&since=${r.revision}`, {
-          cache: "no-store",
-          signal: AbortSignal.any([controller.signal, AbortSignal.timeout(10000)]),
-        });
-        if (!canceled && current.current?.code === r.code) {
-          if (res.status === 204) setOffline(false);
-          else {
-            const body = (await res.json()) as {
-              room?: RoomView;
-              error?: string;
-            };
-            if (res.ok && body.room) accept(body.room);
-            else {
-              setOffline(true);
-              setError(body.error ?? "连接失败。");
+    let canceled = false;
+    const stop = startRoomPolling(
+      async (signal) => {
+        try {
+          const r = current.current;
+          if (!r) return;
+          const res = await fetch(`/api/sanguosha?code=${r.code}&since=${r.revision}`, {
+            cache: "no-store",
+            signal: AbortSignal.any([signal, AbortSignal.timeout(10000)]),
+          });
+          if (!canceled && current.current?.code === r.code) {
+            if (res.status === 204) {
+              setOffline(false);
+              return true;
+            } else {
+              const body = (await res.json()) as {
+                room?: RoomView;
+                error?: string;
+              };
+              if (canceled || current.current?.code !== r.code) return;
+              if (res.ok && body.room) {
+                accept(body.room);
+                return true;
+              } else {
+                setOffline(true);
+                setError(body.error ?? "连接失败。");
+              }
             }
           }
+        } catch {
+          if (!canceled) setOffline(true);
         }
-      } catch {
-        if (!canceled) setOffline(true);
-      } finally {
-        // Same cadence as the other tables: slow down while the tab is hidden.
-        if (!canceled) timer = setTimeout(poll, document.hidden ? 5000 : 1500);
-      }
-    }
-    timer = setTimeout(poll, 800);
+      },
+      { interval: 1500, initialDelay: 800, onOffline: () => setOffline(true) },
+    );
     return () => {
       canceled = true;
-      clearTimeout(timer);
-      controller.abort();
+      stop();
     };
   }, [room?.code, accept]);
   function home() {
@@ -344,11 +346,6 @@ export default function Sanguosha() {
     !offline && motionSpeed !== "off",
     motionSpeed === "fast" ? 0.5 : 1,
   );
-  const deadline = room?.deadline ?? null;
-  const remaining =
-    deadline === null
-      ? null
-      : Math.max(0, Math.ceil((deadline - now - clockOffset.current) / 1000));
   // The waiting seat applies its own default first; others step in a few seconds later
   // in case that seat is offline. The server checks the deadline and the room revision.
   const waitingOnMe =
@@ -357,21 +354,6 @@ export default function Sanguosha() {
         ? room.selection.actor === room.you
         : room.offers.length > 0 && !seat?.selected
       : myAction;
-  useEffect(() => {
-    if (deadline === null) return;
-    const id = setInterval(() => setNow(Date.now()), 500);
-    return () => clearInterval(id);
-  }, [deadline]);
-  useEffect(() => {
-    if (!room || deadline === null || busy) return;
-    const key = `${room.code}:${room.revision}`;
-    // Retry every few seconds if a request was lost or the clocks disagreed.
-    if (timedOut.current.key === key && now - timedOut.current.at < 4000) return;
-    if (now + clockOffset.current >= deadline + (waitingOnMe ? 500 : 3000)) {
-      timedOut.current = { key, at: now };
-      act({ type: "timeout" }, true);
-    }
-  });
   const playerName = (id?: string) => room?.players.find((p) => p.id === id)?.name ?? "玩家";
   const controls = g && room ? selection(g, room.you, mode, cards, targets) : null;
   const own = me ? [...(me.hand ?? []), ...Object.values(me.equipment)] : [];
@@ -1405,20 +1387,23 @@ export default function Sanguosha() {
                       : ""}
                   </span>
                 )}
-                {remaining !== null && (
-                  <span
-                    className={`sg-timer${remaining <= 10 ? " urgent" : ""}`}
-                    role="timer"
-                    aria-label={`剩余 ${remaining} 秒`}
-                  >
-                    {waitingOnMe
+                <RoomTimer
+                  code={room.code}
+                  revision={room.revision}
+                  deadline={room.deadline ?? null}
+                  clockOffset={clockOffset}
+                  waitingOnMe={waitingOnMe}
+                  label={
+                    waitingOnMe
                       ? "你的剩余时间"
                       : room.phase === "selecting"
                         ? "等待选将"
-                        : `等待${playerName(p?.actor ?? g?.turn)}`}{" "}
-                    · {remaining} 秒
-                  </span>
-                )}
+                        : `等待${playerName(p?.actor ?? g?.turn)}`
+                  }
+                  busy={busy}
+                  timeoutHistoryRef={timedOut}
+                  onTimeout={() => act({ type: "timeout" }, true)}
+                />
               </div>
               {room.phase === "selecting" ? (
                 <ModeSelection
@@ -1439,6 +1424,16 @@ export default function Sanguosha() {
                   <PresentationLayer
                     room={room}
                     tableRef={tableRef}
+                    handLayoutKey={JSON.stringify([
+                      cards,
+                      targets,
+                      mode,
+                      inspectId,
+                      inspectReason,
+                      showIdentity,
+                      error,
+                      notice,
+                    ])}
                     speed={motionSpeed}
                     connected={!offline}
                   />

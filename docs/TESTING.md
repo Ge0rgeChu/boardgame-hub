@@ -1,5 +1,35 @@
 # 测试与验收
 
+## 2026-11-04：Sites v48生产验收
+
+PR #45功能head`03acb226f6376e423dcde331213858d8d8359517`三项CI全绿：Checks`41780620387`、浏览器`41780620364`、字体契约`41780620427`。原生平台确认v48成功，精确来源/回退见DEPLOYMENT；PR仍开放未合并，后续发布记录仅维护文档。
+
+五个HTML入口200；29个JS/CSS、8个实际WOFF2、9个原画显示副本共46项逐字节SHA256匹配Sites构建，`outputs/responsiveness-v48-assets.{log,json}`。没有把该范围写成所有资产或所有房间逐一比对。
+
+生产真实Chrome/Firefox `font-entries-3539f65c`各12组公共入口（五入口、1366/390px及两DPR大厅）通过：实际下载字体覆盖可见CJK/placeholder/箭头、无页面异常、资源失败或整页横溢。Chrome大厅字体128,020B，Firefox214,676B；从大厅实际点击ISLE后才新增其余字符字体。Chrome生产大厅与拆分前本地截图逐像素一致；生产桌面大厅和Firefox手机三国杀入口截图已查看。证据`output/playwright/font-entries-3539f65c/result.json`及`outputs/responsiveness-v48-production-fonts-reviewed.log`。
+
+全部浏览器静音并关闭，没有创建房间、读取原玩家房间、SQL或游戏API写入。托管平台自身的`/cdn-cgi/challenge-platform/`正常安全验证POST每浏览器13次，单独记录共26次；首次通用POST计数把它们视为失败，保留原日志后仅修正该分类，未拦截/绕过验证、未放宽游戏/其他写入断言。完整多人对局、模式与计时证据仍来自本地和CI，不冒充生产真人实战。
+
+## 2026-11-03至11-04：全站流畅度（发布前）
+
+未修改的main `d5a33c7`先通过类型、646项测试和生产构建；最终源码通过类型、格式（Windows EOL auto）、656项测试和生产构建。新增10项单飞调度回归，覆盖原频率、可见/联网事件合并、在途请求、离桌取消、离线退避、系统误报探测、真实成功恢复正常频率和离线后晚到响应。`outputs/comfort-final-all-tests.log`保留各套件66/32/17/18/18/26/16/463项、失败0。
+
+- 四游戏基线另建固定main worktree与打包服务：`room-sync-5f738ad5`回前台到GET发起4,980–5,002ms；最终Chrome `room-sync-a704db54`为0–1ms，Firefox `room-sync-0bfdabd4`为0–1ms。真实浏览器断网/联网后分别1ms与1–2ms；均单一在途读取、没有恢复重放POST，离桌后监听/读取不再复活原房。可见性是显式事件级模拟，不冒充操作系统切标签；数字不是网络往返时延。`node scripts/test-room-sync-browser.mjs`仅允许准确localhost origin，`SGS_TEST_BROWSER=firefox`切引擎，`HUB_SYNC_BASELINE=1`只采旧版对照。
+- React commit观察：同一真实教学静止约3.2s，大富翁整桌/棋盘7→0次，Avalon身份桌4→0次，未启用ISLE时钟16→0次；真实新建本地房的三个活动计时均可递减、隐藏暂停、恢复校正。Avalon8秒发言归零没有自动交接，World通过30次真实动作到回应窗口后只有叶组件更新，ISLE保留200ms服务端相对进度。证据`outputs/countdown-fiber-{baseline-clean,final}.log`、`countdown-games-final-reviewed.log`。精确源码组件隔离测试另覆盖deadline替换、归零停表、卸载和ISLE时差；不等同于完整游戏/OS验收。
+- 三国杀稳定九张手牌、真实计时4.2s：几何读取72→0，旧读取总计约0.8ms；最终`sgs-layout` run `4db576c6`正常装备飞牌起点误差约0.00045px。消除重复工作不证明FPS提高。Chrome `sgs-browser-ed652623`及Firefox `sgs-browser-bcfc8f3c`原8动作门禁通过：真实杀闪/装备、输入穿透、480ms快速档、关闭/减少运动、恢复/重复不重播及真正提交成功但响应丢失后只播一次。六玩法配置Chrome `sgs-browser-9ff5eb1e`通过1366/390px、私有选将/恢复及3v3交接。
+- 新保留的`SGS_TEST_TIMERS=1 node scripts/test-sanguosha-browser.mjs`以真实API新建五隔离席位、无SQL夹具。最终Chrome `sgs-browser-90ae391d`自然等待30/60/30秒：主公离桌后其余玩家首补交+3188ms，余下选将+513ms、60秒出牌+719ms、30秒弃牌+595ms；各阶段修订只前进一步，手牌6→5并交给下一位。五席手牌隐私、390px刷新后显式恢复原座位/手牌通过。新增此门禁和四游戏同步命令到浏览器workflow，并补齐共享代码路径触发；Firefox计时与全模式未单独验收。
+- 原画验收`print-art-7c54d5ae`：12个新Chrome上下文，大厅/Avalon/World×1366/390×DPR1/2，currentSrc/实际字节、无整页溢出、pageerror0与POST0。桌面DPR1三张原图966,942B→69,674B，DPR2为246,066B；手机DPR1/2分别246,066B/476,302B。大尺寸保留原图，关羽/字体/代码不计入该降幅；Chrome仍可能预取lazy图。原1200图SHA256未变，九副本哈希入素材清单；代表截图已查看。
+- 卡坦窄屏旧问题经相同名字且字体加载完成后的基线确认：390px页面宽393px。最终真实房间、无CSS注入，3/5/6席×320/390共六组16字中文/英文昵称与四项统计全部保留，页面宽等于视口。`outputs/isle-layout-built.{log,json}`及图片已查看；99资源/34发展卡/15骑士/15道路是明示DOM布局压力值，未更改引擎或银行。
+- 现有真实本地HTTP回归：三国杀两完整对局92/95步（私有候选/手牌、CAS/去重、旧修订、恢复、胜负/重赛/退出），Avalon5/10人各三任务与刺杀，大富翁容量/去重/恢复/来源拒绝及旧卡坦兼容通过。脚本日志为`outputs/comfort-{sgs,avalon,world}-api.log`。
+- 额外复用航海家完整UI运行器，新run `sea-tutorial-ca4cf96b`在本轮打包版重新完成十课、41次本人动作、九个开房预填、22组布局及分课进度/键盘/基础配对入口，pageerror与API写入均0。此运行已结束且浏览器关闭后收到静音要求，不能写成该次已经静音。后续`room-sync-d443ea42`显式在四个隔离测试页面初始化声音关闭偏好并验证，四游戏恢复仍通过；不改网站默认声音、用户浏览器或系统音量。
+- 最终字体构建`font-entries-ca20c56a`：Chrome/Firefox各12组（五入口×1366/390px及大厅两DPR）实际下载字体、可见CJK/placeholder/箭头覆盖全部通过；首次大厅→ISLE点击才请求剩余字体，没有请求拦截、页面异常、资源失败、POST或横溢。Chrome大厅833,472→128,020B；Firefox此前新隔离生产v47基线920,128B，当前214,676B（多加载原拉丁衬线文件）。Chrome最终大厅与拆分前截图逐像素一致。原四WOFF2和两OFL字节不变，八文件大小/哈希、分片并集、CSS范围、字重/度量与现有UI字形由`python scripts/subset-fonts.py --check-split`实际校验；源TTF可选，无需下载。无源TTF、缺字与错误CSS字重的负向校验及文件不变检查也通过，未计入656项规则数；新增字体契约CI单独运行。
+- 字体延迟专项`d6c08a23`/`c837b369`在桌面/手机延迟真实rest字体再继续原响应：房间修订保持16，九张手牌和行动栏的四向几何变化均0；随后键盘确认装备飞牌起点正常，pageerror0。没有为未复现的问题新增周期测量或监听器。
+- Firefox390三国杀入口宽445px的问题在原线上v47同内容/旧字体下复现，确认为旧布局；只修改grid/flex最小宽度与选项换行。最终真实打包版、无CSS注入的`sg-entry-3f3e069b`覆盖Chrome/Firefox×320/390/1366×五模式及六人双内奸，共36设置状态；全部控件、选项文字、键盘End选择、宽度边界通过，错误/POST0。页面宽与窗口一致，未隐藏溢出或缩小字体。
+
+保留失败记录：第一轮同步脚本未处理卡坦房间码中的空格；一次仍运行的本地基线服务占用dist导致构建EPERM并中断静态资源；改为独立固定提交worktree后重建并完整重测。早期格式警告已修复，取消/中断计时与较早探针不算通过。沙箱Chrome crashpad、MSYS/gh认证受限采用项目已记载的正常权限重试，没有重新登录或提取token。
+
+全部验收仅本地命名房；不读取/改写真实玩家旧房、生产SQL或存档。UI、字体、原画与规则保持；源码和正式发布另按CI与DEPLOYMENT确认。不宣称所有设备、全部技能UI、用户INP第75百分位、长局FPS或真人舒适度认证；已跑的Chrome/Firefox范围如上，自建浏览器均关闭。
+
 ## 2026-10-28：Sites v47生产验收
 
 功能PR最终Checks`40785260082`及合并后main Checks`40785489062`通过；原生Sites v47成功，完整源码tree与合并提交一致。线上五个HTML入口200，28个JS/CSS及4字体逐字节匹配发布构建，证据`outputs/seafarers-v47-assets.{log,json}`。

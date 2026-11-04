@@ -18,6 +18,7 @@ import { SoundToggle } from "./sound-toggle";
 import { ClockFields } from "./turn-clock";
 import { useTableAudio } from "./table-audio";
 import { validClockSettings } from "@/lib/clock-settings";
+import { startRoomPolling } from "@/lib/room-poll";
 import Board from "./board";
 import { OceanBackdrop } from "./table-motion";
 import { DEMO_BOARD } from "@/lib/board";
@@ -125,44 +126,48 @@ export default function Isle({ onExit }: { onExit: () => void }) {
   useEffect(() => {
     const room = g?.code;
     if (!room) return;
-    let stopped = false,
-      timer: ReturnType<typeof setTimeout>;
-    const controller = new AbortController();
-    const poll = async () => {
-      if (stopped) return;
-      try {
-        const res = await fetch(`/api/game?code=${room}&since=${gameRef.current?.revision ?? -1}`, {
-          cache: "no-store",
-          signal: AbortSignal.any([controller.signal, AbortSignal.timeout(10000)]),
-        });
+    let stopped = false;
+    const stop = startRoomPolling(
+      async (signal) => {
         if (stopped) return;
-        if (res.status === 204) setOnline(true);
-        else {
-          const data = (await res.json()) as { game: GameView; error: string; left?: boolean };
-          if (res.ok) {
-            if (roomRef.current === room) updateGame(data.game);
+        try {
+          const res = await fetch(
+            `/api/game?code=${room}&since=${gameRef.current?.revision ?? -1}`,
+            {
+              cache: "no-store",
+              signal: AbortSignal.any([signal, AbortSignal.timeout(10000)]),
+            },
+          );
+          if (stopped) return;
+          if (res.status === 204) {
             setOnline(true);
-          } else if (res.status === 401) {
-            gameRef.current = null;
-            roomRef.current = "";
-            setG(null);
-            setError(data.error);
-            setCode(room);
-            setModal("join");
-            return;
-          } else setOnline(false);
+            return true;
+          } else {
+            const data = (await res.json()) as { game: GameView; error: string; left?: boolean };
+            if (stopped || roomRef.current !== room) return;
+            if (res.ok) {
+              if (roomRef.current === room) updateGame(data.game);
+              setOnline(true);
+              return true;
+            } else if (res.status === 401) {
+              gameRef.current = null;
+              roomRef.current = "";
+              setG(null);
+              setError(data.error);
+              setCode(room);
+              setModal("join");
+              return;
+            } else setOnline(false);
+          }
+        } catch {
+          if (!stopped) setOnline(false);
         }
-      } catch {
-        if (!stopped) setOnline(false);
-      } finally {
-        if (!stopped) timer = setTimeout(poll, document.hidden ? 5000 : 1200);
-      }
-    };
-    timer = setTimeout(poll, 1200);
+      },
+      { interval: 1200, onOffline: () => setOnline(false) },
+    );
     return () => {
       stopped = true;
-      clearTimeout(timer);
-      controller.abort();
+      stop();
     };
   }, [g?.code]);
   async function post(body: unknown) {

@@ -6,10 +6,17 @@ on:
       - "app/sanguosha/**"
       - "app/api/sanguosha/**"
       - "components/sanguosha/**"
+      - "components/countdown-seconds.tsx"
+      - "components/turn-clock.tsx"
+      - "components/isle.tsx"
+      - "components/avalon/**"
+      - "components/world/**"
+      - "lib/room-poll.ts"
       - "lib/sanguosha/**"
       - "tests/browser/**"
       - "tests/sanguosha*"
       - "scripts/test-sanguosha*.mjs"
+      - "scripts/test-room-sync-browser.mjs"
       - ".github/workflows/sanguosha-browser.yml"
       - "package.json"
       - "package-lock.json"
@@ -58,6 +65,8 @@ jobs:
           done
           node scripts/test-sanguosha-browser.mjs
           SGS_TEST_MODES=1 node scripts/test-sanguosha-browser.mjs
+          SGS_TEST_TIMERS=1 node scripts/test-sanguosha-browser.mjs
+          node scripts/test-room-sync-browser.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:

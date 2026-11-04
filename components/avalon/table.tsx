@@ -26,6 +26,7 @@ import {
   type Action,
 } from "@/lib/avalon/game";
 import { Modal } from "../game-panels";
+import { CountdownSeconds } from "../countdown-seconds";
 const ICON = {
   merlin: Sparkles,
   percival: Eye,
@@ -206,8 +207,7 @@ export function Table({
   const [identity, setIdentity] = useState(false),
     [team, setTeam] = useState<number[]>([]),
     [confirm, setConfirm] = useState<Action | null>(null),
-    [target, setTarget] = useState<number | null>(null),
-    [now, setNow] = useState(Date.now());
+    [target, setTarget] = useState<number | null>(null);
   useEffect(() => {
     setTeam([]);
     setTarget(null);
@@ -219,10 +219,6 @@ export function Table({
     };
     document.addEventListener("visibilitychange", hide);
     return () => document.removeEventListener("visibilitychange", hide);
-  }, []);
-  useEffect(() => {
-    const t = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(t);
   }, []);
   const beforeTeam = g.phase === "team-discussion",
     speaking = beforeTeam || g.phase === "discussion";
@@ -277,10 +273,11 @@ export function Table({
           {!g.orderedDiscussion && g.discussionSeconds > 0 && (
             <div className="av-countdown" role="timer">
               讨论提示：
-              {Math.max(
-                0,
-                g.discussionSeconds - Math.floor((now - g.discussionStarted) / 1000),
-              )} 秒 <small>到时不代替任何人操作</small>
+              <CountdownSeconds
+                key={g.discussionStarted + g.discussionSeconds * 1000}
+                deadline={g.discussionStarted + g.discussionSeconds * 1000}
+              />{" "}
+              秒 <small>到时不代替任何人操作</small>
             </div>
           )}
           {mine && (
@@ -335,10 +332,11 @@ export function Table({
           {g.discussionSeconds > 0 && (
             <div className="av-countdown" role="timer">
               本次发言提示：
-              {Math.max(
-                0,
-                g.discussionSeconds - Math.floor((now - g.discussionStarted) / 1000),
-              )} 秒 <small>到时仅提醒，由本人结束发言。</small>
+              <CountdownSeconds
+                key={g.discussionStarted + g.discussionSeconds * 1000}
+                deadline={g.discussionStarted + g.discussionSeconds * 1000}
+              />{" "}
+              秒 <small>到时仅提醒，由本人结束发言。</small>
             </div>
           )}
           {speaker === g.self ? (

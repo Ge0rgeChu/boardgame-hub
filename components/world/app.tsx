@@ -14,12 +14,14 @@ import {
 } from "lucide-react";
 import { Toaster, toast } from "sonner";
 import { PLAYER_COLORS, TOKENS } from "@/lib/world/data";
+import { startRoomPolling } from "@/lib/room-poll";
 import type { View, Action } from "@/lib/world/game";
 import WorldTable from "./table";
 import WorldTutorial from "./tutorial";
 import WorldManual from "./manual";
 import { TokenIcon } from "./board";
 import { Modal } from "../game-panels";
+import { PrintArt } from "../print-art";
 export default function WorldApp({ onExit }: { onExit: () => void }) {
   const [g, setG] = useState<View | null>(null),
     [modal, setModal] = useState(""),
@@ -98,35 +100,36 @@ export default function WorldApp({ onExit }: { onExit: () => void }) {
   useEffect(() => {
     const c = g?.code;
     if (!c) return;
-    let stopped = false,
-      timer: ReturnType<typeof setTimeout>;
-    const controller = new AbortController();
-    async function poll() {
-      try {
-        const r = await fetch(`/api/world?code=${c}&since=${ref.current?.revision ?? -1}`, {
-          cache: "no-store",
-          signal: AbortSignal.any([controller.signal, AbortSignal.timeout(10000)]),
-        });
-        if (stopped) return;
-        if (r.status === 204) setOnline(true);
-        else {
-          const data = (await r.json()) as { game: View; error: string };
-          if (r.ok) {
-            if (room.current === c) update(data.game);
+    let stopped = false;
+    const stop = startRoomPolling(
+      async (signal) => {
+        try {
+          const r = await fetch(`/api/world?code=${c}&since=${ref.current?.revision ?? -1}`, {
+            cache: "no-store",
+            signal: AbortSignal.any([signal, AbortSignal.timeout(10000)]),
+          });
+          if (stopped) return;
+          if (r.status === 204) {
             setOnline(true);
-          } else setOnline(false);
+            return true;
+          } else {
+            const data = (await r.json()) as { game: View; error: string };
+            if (stopped || room.current !== c) return;
+            if (r.ok) {
+              if (room.current === c) update(data.game);
+              setOnline(true);
+              return true;
+            } else setOnline(false);
+          }
+        } catch {
+          if (!stopped) setOnline(false);
         }
-      } catch {
-        if (!stopped) setOnline(false);
-      } finally {
-        if (!stopped) timer = setTimeout(poll, document.hidden ? 5000 : 1000);
-      }
-    }
-    timer = setTimeout(poll, 1000);
+      },
+      { interval: 1000, onOffline: () => setOnline(false) },
+    );
     return () => {
       stopped = true;
-      clearTimeout(timer);
-      controller.abort();
+      stop();
     };
   }, [g?.code]);
   async function post(body: unknown) {
@@ -337,7 +340,12 @@ export default function WorldApp({ onExit }: { onExit: () => void }) {
               </p>
             </div>
             <div className="world-lobby-art">
-              <img src="/world-print.webp" alt="港城街角的版画插图" />
+              <PrintArt
+                art="world"
+                alt="港城街角的版画插图"
+                sizes="(max-width: 820px) 1px, (max-width: 1400px) calc(81vw - 440px), 690px"
+                loading="lazy"
+              />
               <span>世界巡游 · 等待房间</span>
             </div>
           </section>
@@ -356,7 +364,13 @@ export default function WorldApp({ onExit }: { onExit: () => void }) {
       ) : (
         <section className="world-welcome">
           <div className="world-welcome-art">
-            <img src="/world-print.webp" alt="世界巡游的港城街角版画" />
+            <PrintArt
+              art="world"
+              alt="世界巡游的港城街角版画"
+              sizes="(max-width: 650px) calc(100vw - 40px), (max-width: 900px) calc((100vw - 88px) / 2), (max-width: 1256px) calc(56.4vw - 31.6px), 677px"
+              fetchPriority="high"
+              loading="eager"
+            />
           </div>
           <div className="world-welcome-copy">
             <span className="world-eyebrow">世界巡游 · 2–6 人</span>

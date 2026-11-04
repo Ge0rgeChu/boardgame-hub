@@ -68,6 +68,7 @@ import type { Guide } from "./table";
 import WorldBoard, { SpaceIcon, TokenIcon } from "./board";
 import WorldBoardViewport from "./board-viewport";
 import { Modal } from "../game-panels";
+import { CountdownSeconds } from "../countdown-seconds";
 type Props = {
   g: View;
   send: (a: Action) => Promise<boolean> | boolean;
@@ -145,8 +146,7 @@ export default function JailTable({ g, send, busy, guide }: Props) {
     [chat, setChat] = useState(""),
     [chatPending, setChatPending] = useState(false),
     [bid, setBid] = useState("10"),
-    [discard, setDiscard] = useState<string[]>([]),
-    [now, setNow] = useState(Date.now());
+    [discard, setDiscard] = useState<string[]>([]);
   const [positions, setPositions] = useState(g.players.map((p) => p.position)),
     [moving, setMoving] = useState<number | null>(null),
     [rolling, setRolling] = useState(false),
@@ -215,10 +215,6 @@ export default function JailTable({ g, send, busy, guide }: Props) {
     },
     [],
   );
-  useEffect(() => {
-    const t = setInterval(() => setNow(Date.now()), 500);
-    return () => clearInterval(t);
-  }, []);
   useEffect(() => {
     if (g.auction) setBid(String(g.auction.bid + 10));
   }, [g.auction?.bid, g.auction?.tile]);
@@ -468,8 +464,12 @@ export default function JailTable({ g, send, busy, guide }: Props) {
                 )}
                 <p>
                   可使用下方适用的响应牌，或确认继续。
-                  {!guide &&
-                    `剩余 ${Math.max(0, Math.ceil((x.deadline - now) / 1000))} 秒，超时自动放弃响应。`}
+                  {!guide && (
+                    <>
+                      剩余 <CountdownSeconds key={x.deadline} deadline={x.deadline} />{" "}
+                      秒，超时自动放弃响应。
+                    </>
+                  )}
                 </p>
                 {top && (
                   <div className="jail-stack">

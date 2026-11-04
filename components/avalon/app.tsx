@@ -27,6 +27,8 @@ import { Table, Manual } from "./table";
 import { Modal } from "../game-panels";
 import { SoundToggle } from "../sound-toggle";
 import { playTableCue } from "@/lib/audio-tones";
+import { startRoomPolling } from "@/lib/room-poll";
+import { PrintArt } from "../print-art";
 type Reply = { game?: View; error?: string; left?: boolean };
 const choices: Role[] = ["percival", "morgana", "mordred", "oberon"];
 function inviteUrl(code: string) {
@@ -135,46 +137,43 @@ export default function Avalon({ onExit }: { onExit: () => void }) {
     if (!g || tutorial) return;
     let live = true;
     const token = epoch.current,
-      room = g.code,
-      controller = new AbortController();
-    let timer: ReturnType<typeof setTimeout>;
-    const poll = async () => {
-      const v = current.current;
-      if (!v || v.code !== room) return;
-      try {
-        const r = await fetch(`/api/avalon?code=${room}&since=${v.revision}`, {
-          signal: AbortSignal.any([controller.signal, AbortSignal.timeout(10000)]),
-        });
-        if (!live || token !== epoch.current || current.current?.code !== room) return;
-        if (r.status === 204) {
-          setOnline(true);
-          return;
+      room = g.code;
+    const stop = startRoomPolling(
+      async (signal) => {
+        const v = current.current;
+        if (!v || v.code !== room) return;
+        try {
+          const r = await fetch(`/api/avalon?code=${room}&since=${v.revision}`, {
+            signal: AbortSignal.any([signal, AbortSignal.timeout(10000)]),
+          });
+          if (!live || token !== epoch.current || current.current?.code !== room) return;
+          if (r.status === 204) {
+            setOnline(true);
+            return true;
+          }
+          const d = (await r.json()) as Reply;
+          if (!live || token !== epoch.current || current.current?.code !== room) return;
+          if (r.ok && d.game) {
+            accept(d.game);
+            setOnline(true);
+            return true;
+          } else if (r.status === 401 || r.status === 404) {
+            home();
+            localStorage.removeItem("avalon-room");
+            setLast("");
+            setCode(room);
+            setEntry("join");
+            setError(d.error || "请重新加入房间。");
+          } else setOnline(false);
+        } catch {
+          if (live && token === epoch.current) setOnline(false);
         }
-        const d = (await r.json()) as Reply;
-        if (!live || token !== epoch.current || current.current?.code !== room) return;
-        if (r.ok && d.game) {
-          accept(d.game);
-          setOnline(true);
-        } else if (r.status === 401 || r.status === 404) {
-          home();
-          localStorage.removeItem("avalon-room");
-          setLast("");
-          setCode(room);
-          setEntry("join");
-          setError(d.error || "请重新加入房间。");
-        } else setOnline(false);
-      } catch {
-        if (live && token === epoch.current) setOnline(false);
-      } finally {
-        if (live && token === epoch.current)
-          timer = setTimeout(poll, document.hidden ? 5000 : 1300);
-      }
-    };
-    timer = setTimeout(poll, 1300);
+      },
+      { interval: 1300, onOffline: () => setOnline(false) },
+    );
     return () => {
       live = false;
-      clearTimeout(timer);
-      controller.abort();
+      stop();
     };
   }, [g?.code, tutorial]);
   function unlock() {
@@ -379,12 +378,13 @@ export default function Avalon({ onExit }: { onExit: () => void }) {
                 </div>
                 <figure className="av-welcome-print">
                   <div className="av-print-mat">
-                    <img
+                    <PrintArt
                       className="av-welcome-art"
-                      src="/avalon-print.webp"
+                      art="avalon"
                       alt="烛光下的古老圆桌与湖畔城堡"
-                      width="1200"
-                      height="800"
+                      sizes="(max-width: 650px) calc(100vw - 58px), (max-width: 850px) calc((100vw - 124px) / 2), (max-width: 1256px) calc(56.4vw - 57.6px), 651px"
+                      fetchPriority="high"
+                      loading="eager"
                     />
                   </div>
                   <figcaption>

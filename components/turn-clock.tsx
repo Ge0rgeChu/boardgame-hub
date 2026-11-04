@@ -208,13 +208,26 @@ export function LobbyClock({
 export function TurnClock({ g }: { g: GameView }) {
   const [now, setNow] = useState(g.serverNow),
     base = useRef({ server: g.serverNow, local: 0 });
+  const active = !!(g.turnSeconds && g.clock),
+    deadline = g.clock?.deadline ?? 0;
   useEffect(() => {
+    if (!active) return;
     base.current = { server: g.serverNow, local: performance.now() };
-    const tick = () => setNow(base.current.server + performance.now() - base.current.local);
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const tick = () => {
+      clearTimeout(timer);
+      if (document.hidden) return;
+      const next = base.current.server + performance.now() - base.current.local;
+      setNow(next);
+      if (next < deadline) timer = setTimeout(tick, 200);
+    };
     tick();
-    const id = setInterval(tick, 200);
-    return () => clearInterval(id);
-  }, [g.serverNow]);
+    document.addEventListener("visibilitychange", tick);
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener("visibilitychange", tick);
+    };
+  }, [g.serverNow, active, deadline]);
   if (!g.turnSeconds || !g.clock) return null;
   const c = g.clock,
     left = Math.max(0, Math.ceil((c.deadline - Math.max(now, c.startedAt)) / 1000)),

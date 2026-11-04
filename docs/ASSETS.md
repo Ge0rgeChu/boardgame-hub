@@ -5,6 +5,7 @@
 | 素材 | 用途/约束 |
 | --- | --- |
 | isle-print.webp、world-print.webp、avalon-print.webp | 大厅和游戏入口的原创印刷插画 |
+| artwork/*-print-{320,640,960}.webp | 从三张原图等比例缩小的显示副本；PrintArt按宽度与DPR选择，1200px原图仍保留 |
 | terrain-print.webp、development-print.webp | 地形/发展卡图集；替换时保持格子顺序和裁切比例 |
 | 海面与棋子 WebP | 原创海面、透明 3×2 六棋子图集；保留透明边距 |
 | avalon-roles/*-v2.webp | 八角色独立 2:3 肖像；姓名、阵营与规则仍用 HTML 显示 |
@@ -17,6 +18,10 @@
 已保存的实际提示词在 [prompts](assets/prompts/)，包括印刷素材、海面、棋子、航海家、阿瓦隆场景及两轮角色插画。提示词是生成记录，不保证再次生成会得到完全一致的图片。面部差异提示词属于编辑操作，需要参考前一版肖像。
 
 替换素材后转换为合适尺寸的 WebP；透明棋子保留 alpha。检查桌面/手机比例、图集定位、加载体积以及手册与实际牌面的一致性。更新 manifest 的大小和 SHA-256。原始高分辨率生成输出与过程截图未纳入应用仓库；当前可运行的成品素材完整保留。
+
+显示副本可在现有锁定依赖安装完成后运行`node scripts/build-responsive-art.mjs`重建，使用工具链已有的sharp，质量82、不放大、不改构图。脚本核对1200×800输入及源文件未变；三张原图SHA256继续与原清单一致。新增九文件合计792,042B，逐项大小/哈希见manifest。浏览器实际选择与下载范围见[舒适度](PLAY_COMFORT.md)，不要把单图缩小比例当作整页提速比例。
+
+字体新增`*-critical.woff2`和`*-rest.woff2`，按unicode-range选择同一原字体的字符；旧四文件与OFL字节不变。`public/fonts/manifest.json`记录八文件真实哈希、覆盖和源TTF哈希。原生成命令保留，分片与无源码只读校验见[字体说明](../public/fonts/README.md)；字体契约CI不下载上游TTF，常规开发/发布无需Python。
 
 ## 来源与许可
 
