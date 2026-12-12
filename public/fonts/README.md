@@ -40,7 +40,8 @@ Brotli 1.2.1 on Python 3.12.
 
 The critical Sans set comes from `components/game-hall.tsx`, including its boot
 message, punctuation and image descriptions. The Serif set comes from the hall's
-literal headings and game titles. The rest face contains every other character
+literal headings, game titles and the `*.title` keys of its text dictionary. The
+rest face contains every other character
 in the original CJK subset, so the union stays identical. Existing Latin files,
 font families, weight ranges, metrics and `swap` behavior stay the same. If new
 interface glyphs are absent from the original files, regenerate the four originals
