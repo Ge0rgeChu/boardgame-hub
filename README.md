@@ -1,3 +1,28 @@
+# Boardgame Hub
+
+![The hub page with Avalon, a Monopoly-style world tour, Catan and Sanguosha](docs/assets/hub-screenshot.webp)
+
+A website for playing board games online with friends. One player creates a room and shares the link or room code, and everyone else joins with a nickname, with no sign-up. Each player only sees their own hand. Catan, Avalon and the Monopoly-style game have interactive tutorials, and every game has a rules reference. The interface is in Chinese.
+
+**Live site:** https://isle-friends-table.q-chu.chatgpt.site/
+
+| Game | Players | What's included |
+| --- | --- | --- |
+| ISLE (Catan) | 3-6 | Base game, paired turns for 5-6 players, nine Seafarers scenarios |
+| WORLD TOUR (Monopoly-style) | 2-6 | Original map, Chance and Fate cards, a small set of items |
+| ROUND TABLE (Avalon) | 5-10 | Classic and optional roles, secret votes, quests and the assassination |
+| Sanguosha | 2-10 | The classic 25 generals: identity mode, three-general 1v1, Dou Dizhu, 2v2 and 3v3 |
+
+**Tech stack.** TypeScript, React 19 and the Next.js App Router, built on Vite with vinext and styled with Tailwind CSS 4. The site runs on Cloudflare Workers with a D1 (SQLite) database accessed through Drizzle ORM. The server is authoritative: a rules engine checks every action, the room state is saved with a compare-and-swap on its revision so simultaneous moves cannot overwrite each other, and each player receives a view filtered to what they are allowed to see. Other players' browsers pick up changes by polling.
+
+Setup, architecture and testing notes are in Chinese below.
+
+## Assets
+
+The Sanguosha artwork in `public/sanguosha/` (general portraits, cards and identity art) belongs to its respective owners. It is used here for a non-commercial fan project and will be removed on request. This is an unofficial adaptation and is not affiliated with the publishers of Catan, Monopoly, Avalon or Sanguosha.
+
+---
+
 # 同桌 · Boardgame Hub
 
 朋友之间凭链接开桌的在线桌游网站，无需注册；房间码、独立手牌、教学和规则手册都在网站内。
