@@ -1,5 +1,7 @@
 "use client";
 import { Switch } from "./ui/switch";
+import { common } from "@/lib/i18n/common";
+import { useT } from "@/lib/i18n/react";
 
 export function SoundToggle({
   enabled,
@@ -8,11 +10,12 @@ export function SoundToggle({
   enabled: boolean;
   onChange: (enabled: boolean) => void;
 }) {
+  const t = useT(common);
   return (
     <label
       className="sound-setting"
       data-enabled={enabled}
-      title={enabled ? "声音已开启：回合与操作提醒" : "声音已关闭"}
+      title={enabled ? t("sound.on") : t("sound.off")}
     >
       <svg
         className="sound-speaker"
@@ -31,7 +34,7 @@ export function SoundToggle({
         <path className="sound-wave sound-wave-far" d="M18 5a10 10 0 0 1 0 14" />
         <path className="sound-muted-mark" d="m16 9 5 6m0-6-5 6" />
       </svg>
-      <Switch aria-label="操作音效" checked={enabled} onCheckedChange={onChange} />
+      <Switch aria-label={t("sound.label")} checked={enabled} onCheckedChange={onChange} />
     </label>
   );
 }
