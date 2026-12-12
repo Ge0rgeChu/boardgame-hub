@@ -301,3 +301,16 @@
   line-height: 1.5;
   color: var(--table-red);
 }
+/* English hub header on phones: the longer title and the toggle need the room. */
+@media (max-width: 700px) {
+  .print-hall .hall-header .hall-access:lang(en) {
+    display: none;
+  }
+  .print-hall .hall-brand h1:lang(en) {
+    font-size: 22px;
+    letter-spacing: 0.04em;
+  }
+  .hall-section-heading h2:lang(en) {
+    white-space: nowrap;
+  }
+}

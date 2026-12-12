@@ -94,7 +94,7 @@ export const hall = bundle(
     "sanguosha.title": "Sanguosha",
     "sanguosha.enter": "Play Sanguosha, classic edition",
     "sanguosha.alt": "Original Sanguosha portrait of Guan Yu",
-    "sanguosha.edition": "Classic edition · Several modes",
+    "sanguosha.edition": "Classic · Several modes",
     "sanguosha.players": "2–10 players",
     "sanguosha.description":
       "Identity mode, three-general duels, Dou Dizhu and team battles. The classic 25 generals, with reconnection and response time limits.",
