@@ -8,6 +8,9 @@ import {
   type Action,
 } from "@/lib/avalon/game";
 import { secureRandom } from "@/lib/random";
+import { MessageError, lookup } from "@/lib/i18n/core";
+import { common, type CommonKey } from "@/lib/i18n/common";
+import { avalon, type AvalonKey } from "@/lib/avalon/messages";
 
 export const dynamic = "force-dynamic";
 type Row = { state: string; revision: number };
@@ -20,6 +23,10 @@ function json(data: unknown, status = 200, cookie?: string) {
   };
   if (cookie) headers["Set-Cookie"] = cookie;
   return new Response(JSON.stringify(data), { status, headers });
+}
+// Errors keep the Chinese `error` text older pages show, plus a `code` that newer pages translate.
+function fail(key: CommonKey | AvalonKey, status: number, extra?: Record<string, unknown>) {
+  return json({ error: lookup([avalon, common], "zh", key), code: key, ...extra }, status);
 }
 function guestCookie(req: Request) {
   return /(?:^|;\s*)isle_guest=([a-f0-9]{64})(?:;|$)/.exec(req.headers.get("cookie") || "")?.[1];
@@ -34,9 +41,9 @@ export async function GET(req: Request) {
   try {
     const u = new URL(req.url),
       code = normalize(u.searchParams.get("code"));
-    if (!codePattern.test(code)) return json({ error: "请输入 A 开头的 9 位房间码。" }, 400);
+    if (!codePattern.test(code)) return fail("avalon.api.code", 400);
     const token = guestCookie(req);
-    if (!token) return json({ error: "先用昵称加入这个房间。" }, 401);
+    if (!token) return fail("api.joinWithName", 401);
     const key = await keyOf(token),
       db = database();
     for (let attempt = 0; attempt < 6; attempt++) {
@@ -44,41 +51,40 @@ export async function GET(req: Request) {
         .prepare("SELECT state, revision FROM rooms WHERE code = ?")
         .bind(code)
         .first<Row>();
-      if (!row) return json({ error: "没有找到这个房间。" }, 404);
+      if (!row) return fail("api.notFound", 404);
       let g = JSON.parse(row.state) as Game;
-      if (g.kind !== "avalon") return json({ error: "房间类型不匹配。" }, 400);
+      if (g.kind !== "avalon") return fail("api.kindMismatch", 400);
       const p = g.players.find((p) => p.key === key);
-      if (!p) return json({ error: "你还未加入，或已离开房间。" }, 401);
+      if (!p) return fail("api.notJoined", 401);
       if (u.searchParams.get("since") === String(g.revision))
         return new Response(null, { status: 204, headers: { "Cache-Control": "no-store" } });
       return json({ game: projectGame(g, p.id) });
     }
-    return json({ error: "棋桌正在同步。" }, 409);
+    return fail("api.syncing", 409);
   } catch (e) {
     console.error("Room read failed", e instanceof Error ? e.message : "unknown");
-    return json({ error: "暂时连不上棋桌，正在等待恢复。" }, 503);
+    return fail("api.readFailed", 503);
   }
 }
 export async function POST(req: Request) {
   try {
     const origin = req.headers.get("origin");
-    if (origin && origin !== new URL(req.url).origin) return json({ error: "请求来源无效。" }, 403);
+    if (origin && origin !== new URL(req.url).origin) return fail("api.badOrigin", 403);
     if (!req.headers.get("content-type")?.includes("application/json"))
-      return json({ error: "请求格式无效。" }, 415);
+      return fail("api.badFormat", 415);
     const raw = await req.text();
-    if (raw.length > 5000) return json({ error: "请求过大。" }, 413);
+    if (raw.length > 5000) return fail("api.tooLarge", 413);
     let body;
     try {
       body = JSON.parse(raw);
     } catch {
-      return json({ error: "请求格式无效。" }, 400);
+      return fail("api.badFormat", 400);
     }
-    if (!body || typeof body !== "object") return json({ error: "请求格式无效。" }, 400);
+    if (!body || typeof body !== "object") return fail("api.badFormat", 400);
     let token = guestCookie(req),
       cookie: string | undefined;
     if (!token) {
-      if (!["create", "join"].includes(body.operation))
-        return json({ error: "请重新加入房间。" }, 401);
+      if (!["create", "join"].includes(body.operation)) return fail("api.rejoin", 401);
       const bytes = new Uint8Array(32);
       crypto.getRandomValues(bytes);
       token = Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
@@ -88,15 +94,14 @@ export async function POST(req: Request) {
       db = database();
     if (body.operation === "create") {
       const name = typeof body.name === "string" ? body.name.trim() : "";
-      if (!name || name.length > 16) return json({ error: "昵称请输入 1–16 个字。" }, 400);
+      if (!name || name.length > 16) return fail("api.nameLength", 400);
       if (!Number.isInteger(body.capacity) || body.capacity < 5 || body.capacity > 10)
-        return json({ error: "请选择 5–10 人房间。" }, 400);
+        return fail("avalon.api.capacity", 400);
       const count = await db
         .prepare("SELECT COUNT(*) AS n FROM rooms WHERE creator = ? AND updated_at > ?")
         .bind(key, Date.now() - 86400000)
         .first<{ n: number }>();
-      if (count && count.n >= 20)
-        return json({ error: "今天创建的房间较多，请先回到已有房间。" }, 429);
+      if (count && count.n >= 20) return fail("api.tooManyRooms", 429);
       const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
       for (let n = 0; n < 4; n++) {
         const code =
@@ -115,51 +120,50 @@ export async function POST(req: Request) {
           .run();
         if (r.meta.changes) return json({ game: projectGame(g, host.id) }, 200, cookie);
       }
-      return json({ error: "建房暂时失败，请重试。" }, 503);
+      return fail("api.createFailed", 503);
     }
     const code = normalize(body.code);
-    if (!codePattern.test(code)) return json({ error: "请输入 A 开头的 9 位房间码。" }, 400);
+    if (!codePattern.test(code)) return fail("avalon.api.code", 400);
     for (let attempt = 0; attempt < 12; attempt++) {
       const row = await db
         .prepare("SELECT state, revision FROM rooms WHERE code = ?")
         .bind(code)
         .first<Row>();
-      if (!row) return json({ error: "没有找到这个房间，请检查房间码。" }, 404);
+      if (!row) return fail("api.notFoundCheckCode", 404);
       const g = JSON.parse(row.state) as Game;
-      if (g.kind !== "avalon") return json({ error: "房间类型不匹配。" }, 400);
+      if (g.kind !== "avalon") return fail("api.kindMismatch", 400);
       let player = g.players.find((p) => p.key === key),
         next: Game;
       if (body.operation === "join") {
         if (player) return json({ game: projectGame(g, player.id) }, 200, cookie);
-        if (g.phase !== "lobby")
-          return json({ error: "这局已开始，只有原来的玩家可以重连。" }, 409);
-        if (g.players.length >= g.capacity) return json({ error: "房间已满。" }, 409);
+        if (g.phase !== "lobby") return fail("api.started", 409);
+        if (g.players.length >= g.capacity) return fail("api.full", 409);
         const name = typeof body.name === "string" ? body.name.trim() : "";
-        if (!name || name.length > 16) return json({ error: "昵称请输入 1–16 个字。" }, 400);
-        if (g.players.some((p) => p.name === name))
-          return json({ error: "房间里已有这个昵称，请换一个。" }, 400);
+        if (!name || name.length > 16) return fail("api.nameLength", 400);
+        if (g.players.some((p) => p.name === name)) return fail("api.nameTaken", 400);
         player = createPlayer(key, name);
         next = structuredClone(g);
         if (!next.players.length) next.host = player.id;
         next.players.push(player);
       } else if (body.operation === "action") {
-        if (!player) return json({ error: "请先加入房间。" }, 401);
+        if (!player) return fail("api.joinFirst", 401);
         if (typeof body.requestId !== "string" || !/^[a-zA-Z0-9-]{10,80}$/.test(body.requestId))
-          return json({ error: "操作编号无效。" }, 400);
+          return fail("api.badRequestId", 400);
         if (g.receipts.some((r) => r.id === body.requestId && r.actor === player!.id))
           return json({ game: projectGame(g, player.id) }, 200, cookie);
         if (body.revision !== g.revision)
-          return json(
-            { error: "棋桌刚有新变化，请根据最新棋盘再操作。", game: projectGame(g, player.id) },
-            409,
-          );
+          return fail("api.stale", 409, { game: projectGame(g, player.id) });
         try {
           next = applyAction(g, player.id, body.action as Action);
         } catch (e) {
-          return json({ error: e instanceof Error ? e.message : "操作无效。" }, 400);
+          if (e instanceof MessageError)
+            return json({ error: e.message, code: e.key, params: e.params }, 400);
+          return e instanceof Error
+            ? json({ error: e.message }, 400)
+            : fail("api.invalidAction", 400);
         }
         next.receipts = [...next.receipts, { id: body.requestId, actor: player.id }].slice(-256);
-      } else return json({ error: "操作类型无效。" }, 400);
+      } else return fail("api.badOperation", 400);
       next.revision = row.revision + 1;
       const result = await db
         .prepare(
@@ -173,9 +177,9 @@ export async function POST(req: Request) {
         return json({ game: projectGame(next, player.id) }, 200, cookie);
       }
     }
-    return json({ error: "棋桌正在同步，请稍后重试。" }, 409);
+    return fail("api.syncingRetry", 409);
   } catch (e) {
     console.error("Room write failed", e instanceof Error ? e.message : "unknown");
-    return json({ error: "游戏服务暂时不可用，你的对局仍保存在服务器。请稍后重试。" }, 503);
+    return fail("api.writeFailed", 503);
   }
 }
