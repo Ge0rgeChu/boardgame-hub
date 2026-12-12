@@ -249,3 +249,55 @@
     padding-top: 28px;
   }
 }
+
+/* Language choice. The wrapper for untranslated games must not affect layout. */
+.lang-scope {
+  display: contents;
+}
+.lang-toggle {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  border: 1px solid color-mix(in srgb, currentColor 35%, transparent);
+  border-radius: 999px;
+  padding: 2px;
+  gap: 2px;
+}
+.lang-toggle button {
+  min-width: 40px;
+  min-height: 32px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: inherit;
+  font: 500 0.8125rem/1 var(--table-ui);
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  opacity: 0.7;
+}
+/* System fonts for 中文, so an English page never downloads the Chinese web fonts for it. */
+.lang-toggle button:lang(zh) {
+  font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", system-ui, sans-serif;
+}
+.lang-toggle button[aria-pressed="true"] {
+  background: color-mix(in srgb, currentColor 12%, transparent);
+  font-weight: 650;
+  opacity: 1;
+}
+.lang-toggle button:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 1px;
+}
+.hall-header-end {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+.print-hall .hall-game p.hall-lang-note {
+  min-height: 0;
+  margin: -10px 0 18px;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: var(--table-red);
+}

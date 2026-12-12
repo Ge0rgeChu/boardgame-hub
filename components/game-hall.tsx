@@ -2,6 +2,9 @@
 import { lazy, Suspense, useEffect, useState } from "react";
 import { BookOpen, Dices, Users } from "lucide-react";
 import { PrintArt } from "./print-art";
+import { LanguageToggle } from "./language-toggle";
+import { bundle } from "@/lib/i18n/core";
+import { LangScope, useLang, useT } from "@/lib/i18n/react";
 
 // Each game is loaded only when it is opened, so the hall does not ship every table.
 const loaders = {
@@ -17,40 +20,101 @@ function prefetch(game: keyof typeof loaders) {
   loaders[game]().catch(() => {});
 }
 
-const GAMES = [
+// The hall's Chinese copy stays in this file: scripts/subset-fonts.py builds the
+// critical font subset from it, and reads the serif headings from the *.title keys.
+export const hall = bundle(
   {
-    id: "avalon" as const,
-    title: "阿瓦隆",
-    edition: "圆桌密议",
-    players: "5–10 人",
-    alt: "烛光圆桌与湖畔城堡",
-    description: "组队、表决、秘密执行任务。在朋友的言语与选择之间，找出值得信任的人。",
-    detail: "经典角色 · 实战教学",
-  },
-  {
-    id: "world" as const,
-    title: "大富翁",
-    edition: "世界巡游",
-    players: "2–6 人",
-    alt: "世界巡游的城市与港口",
-    description:
+    loading: "正在打开棋牌室…",
+    "brand.title": "棋牌室",
+    access: "无需注册 · 凭房间码加入",
+    "choose.title": "选择游戏",
+    tutorials: "三款实战教学 · 三国杀多种玩法",
+    gamesLabel: "选择桌游",
+    enterGame: "进入{title}",
+    play: "进入游戏",
+    "avalon.title": "阿瓦隆",
+    "avalon.edition": "圆桌密议",
+    "avalon.players": "5–10 人",
+    "avalon.alt": "烛光圆桌与湖畔城堡",
+    "avalon.description": "组队、表决、秘密执行任务。在朋友的言语与选择之间，找出值得信任的人。",
+    "avalon.detail": "经典角色 · 实战教学",
+    "world.title": "大富翁",
+    "world.edition": "世界巡游",
+    "world.players": "2–6 人",
+    "world.alt": "世界巡游的城市与港口",
+    "world.description":
       "买地收租，和朋友谈一笔交易。踩中自己的地产可以升级，翻开机会与命运，留一张道具应对意外。",
-    detail: "48 张事件 · 8 种普通道具",
+    "world.detail": "48 张事件 · 8 种普通道具",
+    "isle.title": "卡坦岛",
+    "isle.edition": "海屿棋局",
+    "isle.players": "3–6 人",
+    "isle.alt": "卡坦岛的森林、麦田与海岸",
+    "isle.description": "用手里的资源交换所需，修路、建村庄。选好落脚点，率先拿到 10 分。",
+    "isle.detail": "基础版 / 5–6 人扩展",
+    "sanguosha.title": "三国杀",
+    "sanguosha.enter": "进入三国杀经典版",
+    "sanguosha.alt": "三国杀原版关羽肖像",
+    "sanguosha.edition": "经典版 · 多种玩法",
+    "sanguosha.players": "2–10 人",
+    "sanguosha.description": "身份、三将对决、斗地主与团队战。经典 25 将，支持掉线恢复与回应时限。",
+    "sanguosha.detail": "标准牌＋EX · 规则速查",
+    invite: "创建房间后，把邀请链接发给朋友。",
+    credit: "非官方桌游改编 · 三国杀使用原版数字素材",
   },
   {
-    id: "isle" as const,
-    title: "卡坦岛",
-    edition: "海屿棋局",
-    players: "3–6 人",
-    alt: "卡坦岛的森林、麦田与海岸",
-    description: "用手里的资源交换所需，修路、建村庄。选好落脚点，率先拿到 10 分。",
-    detail: "基础版 / 5–6 人扩展",
+    loading: "Opening the game hall…",
+    "brand.title": "Boardgame Hub",
+    access: "No sign-up · Join with a room code",
+    "choose.title": "Choose a game",
+    tutorials: "Tutorials for three games · Several Sanguosha modes",
+    gamesLabel: "Choose a board game",
+    enterGame: "Play {title}",
+    play: "Play",
+    "avalon.title": "Avalon",
+    "avalon.edition": "The Round Table",
+    "avalon.players": "5–10 players",
+    "avalon.alt": "A candlelit round table and a lakeside castle",
+    "avalon.description":
+      "Build teams, vote and carry out secret quests. Work out who you can trust from what your friends say and do.",
+    "avalon.detail": "Classic roles · Interactive tutorial",
+    "world.title": "World Tour",
+    "world.edition": "Monopoly-style",
+    "world.players": "2–6 players",
+    "world.alt": "Cities and harbors on the world tour",
+    "world.description":
+      "Buy property, collect rent and strike deals with friends. Upgrade property you land on again, draw Chance and Fate cards, and keep an item for emergencies.",
+    "world.detail": "48 event cards · 8 standard items",
+    "isle.title": "Catan",
+    "isle.edition": "ISLE",
+    "isle.players": "3–6 players",
+    "isle.alt": "Forests, wheat fields and coastline of Catan",
+    "isle.description":
+      "Trade for the resources you need and build roads and settlements. Pick good starting spots and be the first to reach 10 points.",
+    "isle.detail": "Base game / 5–6 player extension",
+    "sanguosha.title": "Sanguosha",
+    "sanguosha.enter": "Play Sanguosha, classic edition",
+    "sanguosha.alt": "Original Sanguosha portrait of Guan Yu",
+    "sanguosha.edition": "Classic edition · Several modes",
+    "sanguosha.players": "2–10 players",
+    "sanguosha.description":
+      "Identity mode, three-general duels, Dou Dizhu and team battles. The classic 25 generals, with reconnection and response time limits.",
+    "sanguosha.detail": "Standard deck + EX · Quick rules",
+    invite: "Create a room, then send the invite link to your friends.",
+    credit: "Unofficial adaptations · Sanguosha uses the original digital art",
   },
-];
+);
+// Shown only in English, on games that have not been translated yet.
+const CHINESE_ONLY = "Currently in Chinese only";
+const TRANSLATED = new Set<string>(["avalon"]);
+
+const GAMES = ["avalon", "world", "isle"] as const;
+type Game = (typeof GAMES)[number];
 
 export default function GameHall() {
-  const [selected, setSelected] = useState<"world" | "isle" | "avalon" | null>(null),
+  const [selected, setSelected] = useState<Game | null>(null),
     [ready, setReady] = useState(false);
+  const { lang } = useLang(),
+    t = useT(hall);
   useEffect(() => {
     const p = new URL(location.href).searchParams,
       game = p.get("game"),
@@ -66,7 +130,7 @@ export default function GameHall() {
     );
     setReady(true);
   }, []);
-  function choose(game: "world" | "isle" | "avalon" | null) {
+  function choose(game: Game | null) {
     const u = new URL(location.href);
     u.searchParams.delete("room");
     if (game) u.searchParams.set("game", game);
@@ -75,7 +139,11 @@ export default function GameHall() {
     setSelected(game);
     window.scrollTo(0, 0);
   }
-  const loading = <div className="loading-room">正在打开棋牌室…</div>;
+  const note = (game: string) =>
+    lang === "en" && !TRANSLATED.has(game) ? (
+      <p className="hall-lang-note">{CHINESE_ONLY}</p>
+    ) : null;
+  const loading = <div className="loading-room">{t("loading")}</div>;
   if (!ready) return loading;
   if (selected)
     return (
@@ -83,9 +151,13 @@ export default function GameHall() {
         {selected === "avalon" ? (
           <Avalon onExit={() => choose(null)} />
         ) : selected === "world" ? (
-          <WorldApp onExit={() => choose(null)} />
+          <LangScope lang="zh">
+            <WorldApp onExit={() => choose(null)} />
+          </LangScope>
         ) : (
-          <Isle onExit={() => choose(null)} />
+          <LangScope lang="zh">
+            <Isle onExit={() => choose(null)} />
+          </LangScope>
         )}
       </Suspense>
     );
@@ -96,33 +168,36 @@ export default function GameHall() {
           <span aria-hidden="true">
             <Dices size={25} />
           </span>
-          <h1>棋牌室</h1>
+          <h1>{t("brand.title")}</h1>
         </div>
-        <p className="hall-access">无需注册 · 凭房间码加入</p>
+        <div className="hall-header-end">
+          <p className="hall-access">{t("access")}</p>
+          <LanguageToggle />
+        </div>
       </header>
       <div className="hall-section-heading">
-        <h2>选择游戏</h2>
+        <h2>{t("choose.title")}</h2>
         <span>
           <BookOpen size={16} />
-          三款实战教学 · 三国杀多种玩法
+          {t("tutorials")}
         </span>
       </div>
-      <section className="hall-games" aria-label="选择桌游">
+      <section className="hall-games" aria-label={t("gamesLabel")}>
         {GAMES.map((game, index) => (
           <article
-            className={`hall-game ${game.id}`}
-            key={game.id}
-            onPointerEnter={() => prefetch(game.id)}
-            onFocus={() => prefetch(game.id)}
+            className={`hall-game ${game}`}
+            key={game}
+            onPointerEnter={() => prefetch(game)}
+            onFocus={() => prefetch(game)}
           >
             <button
               className="hall-art"
-              onClick={() => choose(game.id)}
-              aria-label={`进入${game.title}`}
+              onClick={() => choose(game)}
+              aria-label={t("enterGame", { title: t(`${game}.title`) })}
             >
               <PrintArt
-                art={game.id}
-                alt={game.alt}
+                art={game}
+                alt={t(`${game}.alt`)}
                 sizes="(max-width: 650px) calc(100vw - 44px), (max-width: 700px) calc((100vw - 76px) / 2), (max-width: 1100px) calc((100vw - 88px) / 2), (max-width: 1256px) calc((100vw - 128px) / 4), 282px"
                 fetchPriority={index === 0 ? "high" : "auto"}
                 loading={index === 0 ? "eager" : "lazy"}
@@ -130,17 +205,18 @@ export default function GameHall() {
             </button>
             <div className="hall-game-body">
               <div className="hall-game-label">
-                <span>{game.edition}</span>
+                <span>{t(`${game}.edition`)}</span>
                 <span>
                   <Users size={15} />
-                  {game.players}
+                  {t(`${game}.players`)}
                 </span>
               </div>
-              <h2>{game.title}</h2>
-              <p>{game.description}</p>
+              <h2>{t(`${game}.title`)}</h2>
+              <p>{t(`${game}.description`)}</p>
+              {note(game)}
               <div className="hall-game-bottom">
-                <span>{game.detail}</span>
-                <button onClick={() => choose(game.id)}>进入游戏</button>
+                <span>{t(`${game}.detail`)}</span>
+                <button onClick={() => choose(game)}>{t("play")}</button>
               </div>
             </div>
           </article>
@@ -151,11 +227,11 @@ export default function GameHall() {
             onClick={() => {
               location.href = "/sanguosha";
             }}
-            aria-label="进入三国杀经典版"
+            aria-label={t("sanguosha.enter")}
           >
             <img
               src="/sanguosha/generals/100201.webp"
-              alt="三国杀原版关羽肖像"
+              alt={t("sanguosha.alt")}
               width={574}
               height={761}
               loading="lazy"
@@ -165,30 +241,31 @@ export default function GameHall() {
           </button>
           <div className="hall-game-body">
             <div className="hall-game-label">
-              <span>经典版 · 多种玩法</span>
+              <span>{t("sanguosha.edition")}</span>
               <span>
                 <Users size={15} />
-                2–10 人
+                {t("sanguosha.players")}
               </span>
             </div>
-            <h2>三国杀</h2>
-            <p>身份、三将对决、斗地主与团队战。经典 25 将，支持掉线恢复与回应时限。</p>
+            <h2>{t("sanguosha.title")}</h2>
+            <p>{t("sanguosha.description")}</p>
+            {note("sanguosha")}
             <div className="hall-game-bottom">
-              <span>标准牌＋EX · 规则速查</span>
+              <span>{t("sanguosha.detail")}</span>
               <button
                 onClick={() => {
                   location.href = "/sanguosha";
                 }}
               >
-                进入游戏
+                {t("play")}
               </button>
             </div>
           </div>
         </article>
       </section>
       <footer className="hall-footer">
-        <p>创建房间后，把邀请链接发给朋友。</p>
-        <span>非官方桌游改编 · 三国杀使用原版数字素材</span>
+        <p>{t("invite")}</p>
+        <span>{t("credit")}</span>
       </footer>
     </main>
   );
