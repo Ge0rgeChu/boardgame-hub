@@ -27,6 +27,8 @@ import {
 } from "@/lib/avalon/game";
 import { Modal } from "../game-panels";
 import { CountdownSeconds } from "../countdown-seconds";
+import { avalon } from "@/lib/avalon/messages";
+import { useT } from "@/lib/i18n/react";
 const ICON = {
   merlin: Sparkles,
   percival: Eye,
@@ -37,31 +39,20 @@ const ICON = {
   oberon: EyeOff,
   minion: Flag,
 };
-const phaseName = {
-  lobby: "等待入座",
-  reveal: "确认身份",
-  "team-discussion": "选队前发言",
-  team: "队长组队",
-  discussion: "选队后发言",
-  vote: "全员表决",
-  "vote-result": "表决结果",
-  quest: "执行任务",
-  "quest-result": "任务结果",
-  assassinate: "最终刺杀",
-  finished: "对局结束",
-};
 export function RoleCard({ role }: { role: Role }) {
   const r = ROLES[role],
-    Icon = ICON[role];
+    Icon = ICON[role],
+    t = useT(avalon),
+    name = t(`avalon.role.${role}`);
   return (
     <article
       className={"av-role av-identity-card " + (r.evil ? "evil" : "good")}
-      aria-label={r.name + "身份牌"}
+      aria-label={t("avalon.card.label", { role: name })}
     >
       <div className="av-role-art">
         <img
           src={"/avalon-roles/" + role + "-v2.webp"}
-          alt={r.name + "人物插画"}
+          alt={t("avalon.card.art", { role: name })}
           width={480}
           height={720}
           loading="lazy"
@@ -72,79 +63,54 @@ export function RoleCard({ role }: { role: Role }) {
         </span>
       </div>
       <div className="av-role-copy">
-        <small>{r.evil ? "邪恶阵营" : "正义阵营"}</small>
-        <h3>{r.name}</h3>
-        <p>{r.text}</p>
+        <small>{r.evil ? t("avalon.side.evil") : t("avalon.side.good")}</small>
+        <h3>{name}</h3>
+        <p>{t(`avalon.role.${role}.text`)}</p>
       </div>
     </article>
   );
 }
-const chapters = [
-  [
-    "开局与胜负",
-    "5–10 人，房间人数到齐后开始。开局随机排列座位并分配身份，首任队长随机决定，此后按本局座位顺序轮换。正义需要三次任务成功，并保护梅林免于刺杀。邪恶有三种赢法：三次任务失败、同一任务连续五支队伍被否决、最后刺中梅林。",
-  ],
-  [
-    "身份与私人信息",
-    "梅林看见除莫德雷德以外的邪恶玩家，包括奥伯伦。派西维尔看见梅林与莫甘娜的候选名单，无法区分。除奥伯伦外，邪恶成员互相认识，但不知道同伴的具体特殊角色。奥伯伦既不认识同伴，也不被同伴认识。对局中不要分享身份页面或截图。",
-  ],
-  [
-    "队长与表决",
-    "规则允许在组队前后讨论，没有固定的逐人发言顺序。网站新房间和重赛采用：先从队长起按座位顺序发言一圈，再由队长提名，直接全员投票；选队后不再安排第二轮发言，由本人点“结束发言”交接。这是方便线上交接的桌规，并非官方要求逐人发言；旧对局保留原流程。语音请使用你们的通话工具。队长允许不带自己。所有玩家都要表决，包括队长和未入队的人。严格超过半数赞成才通过，平票也算否决。所有票封存后统一公布每个人的表决；提交后不能更改。队伍被否决后换队长，任务次数不变；通过后连续否决次数清零。",
-  ],
-  [
-    "任务牌与特殊轮次",
-    "只有入队玩家提交任务牌。正义必须成功，邪恶可以成功或失败。收齐后只公布成功和失败张数，出牌者始终不公开。通常一张失败就令任务失败；7–10 人的第四次任务需要两张失败，第五次恢复一张。网站不会按提交顺序展示任务牌。",
-  ],
-  [
-    "刺杀梅林",
-    "三次任务成功后，身份继续保密。邪恶阵营可以讨论，由刺客选择并最终确认一位玩家。刺中梅林邪恶获胜，否则正义获胜。刺杀不可撤回；结束后全体身份公开，但不公开任务出牌者。",
-  ],
-  [
-    "角色配置",
-    "默认推荐：5–6 人用梅林、派西维尔、刺客、莫甘娜，其余补忠臣；7–9 人额外加入莫德雷德，剩余补普通角色；10 人同样组合并补一名爪牙。房主可以调整四种可选角色，梅林和刺客固定。五人加入派西维尔时需搭配莫甘娜或莫德雷德。不同组合影响难度，推荐配置不是胜率保证。本版暂不包含湖中仙女、兰斯洛特与其他扩展。",
-  ],
-  [
-    "联机、计时与重连",
-    "无需登录，以浏览器的本机座位凭证重连。换设备或清除浏览器数据不能自动找回座位。对局中不允许中途换人或移除玩家；朋友断线后请等待重连。“离开棋桌”返回首页并保留座位和身份，可点“回到上次棋桌”继续；等待房间的“离开房间”会释放座位。每人发言提示默认关闭；开启后仅提醒，由本人结束发言，不替人投票、出任务牌或刺杀。语音使用你们自己的通话工具。",
-  ],
-  ["完整角色卡", ""],
-];
+const REASONS = [
+  "avalon.reason.fiveRejects",
+  "avalon.reason.threeFails",
+  "avalon.reason.merlinFound",
+  "avalon.reason.merlinSurvived",
+] as const;
+// Rules chapters; the last one shows every role card.
+const CHAPTERS = [1, 2, 3, 4, 5, 6, 7, 8] as const;
 export function Manual({ open, close }: { open: boolean; close: () => void }) {
-  const [index, setIndex] = useState(0);
+  const [index, setIndex] = useState(0),
+    t = useT(avalon),
+    title = (n: (typeof CHAPTERS)[number]) => t(`avalon.manual.${n}.title`);
   return (
     <Modal
       open={open}
       onClose={close}
-      title="阿瓦隆玩法手册"
-      description="经典规则 · 5–10 人"
+      title={t("avalon.manual.title")}
+      description={t("avalon.manual.subtitle")}
       wide
       className="av-manual"
     >
       <div className="av-manual-layout">
         <label className="av-manual-chapter">
-          手册章节
+          {t("avalon.manual.chapter")}
           <select value={index} onChange={(e) => setIndex(+e.target.value)}>
-            {chapters.map((c, i) => (
-              <option key={c[0]} value={i}>
-                {String(i + 1).padStart(2, "0")} {c[0]}
+            {CHAPTERS.map((c, i) => (
+              <option key={c} value={i}>
+                {String(i + 1).padStart(2, "0")} {title(c)}
               </option>
             ))}
           </select>
         </label>
-        <nav aria-label="手册章节">
-          {chapters.map((c, i) => (
-            <button
-              key={c[0]}
-              className={index === i ? "selected" : ""}
-              onClick={() => setIndex(i)}
-            >
-              {String(i + 1).padStart(2, "0")} {c[0]}
+        <nav aria-label={t("avalon.manual.chapter")}>
+          {CHAPTERS.map((c, i) => (
+            <button key={c} className={index === i ? "selected" : ""} onClick={() => setIndex(i)}>
+              {String(i + 1).padStart(2, "0")} {title(c)}
             </button>
           ))}
         </nav>
         <article key={index}>
-          <h2>{chapters[index][0]}</h2>
+          <h2>{title(CHAPTERS[index])}</h2>
           {index === 7 ? (
             <div className="av-role-catalog">
               {(Object.keys(ROLES) as Role[]).map((r) => (
@@ -152,16 +118,18 @@ export function Manual({ open, close }: { open: boolean; close: () => void }) {
               ))}
             </div>
           ) : (
-            <p>{chapters[index][1]}</p>
+            <p>
+              {t(`avalon.manual.${CHAPTERS[index] as Exclude<(typeof CHAPTERS)[number], 8>}.text`)}
+            </p>
           )}
           {index === 0 && (
             <table>
-              <caption>任务人数与阵营</caption>
+              <caption>{t("avalon.manual.caption")}</caption>
               <thead>
                 <tr>
-                  <th>玩家</th>
-                  <th>正义 / 邪恶</th>
-                  <th>五次任务人数</th>
+                  <th>{t("avalon.manual.players")}</th>
+                  <th>{t("avalon.manual.sides")}</th>
+                  <th>{t("avalon.manual.sizes")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -178,15 +146,15 @@ export function Manual({ open, close }: { open: boolean; close: () => void }) {
             </table>
           )}
           <p className="av-fine">
-            规则依据：
+            {t("avalon.manual.source")}
             <a
               href="https://indieboardsandcards.com/our-games/the-resistance-avalon/"
               target="_blank"
               rel="noreferrer"
             >
-              Indie Boards & Cards《The Resistance: Avalon》
+              {t("avalon.manual.sourceLink")}
             </a>
-            。非官方改编，原创美术。
+            {t("avalon.manual.sourceAfter")}
           </p>
         </article>
       </div>
@@ -207,7 +175,8 @@ export function Table({
   const [identity, setIdentity] = useState(false),
     [team, setTeam] = useState<number[]>([]),
     [confirm, setConfirm] = useState<Action | null>(null),
-    [target, setTarget] = useState<number | null>(null);
+    [target, setTarget] = useState<number | null>(null),
+    t = useT(avalon);
   useEffect(() => {
     setTeam([]);
     setTarget(null);
@@ -229,31 +198,34 @@ export function Table({
     quest = g.quests.length,
     need = SIZES[g.capacity][Math.min(quest, 4)],
     hi = (type: string) => (expected?.type === type ? " guide-emphasis" : ""),
-    names = (ids: number[]) => ids.map((i) => g.players[i].name).join("、");
+    names = (ids: number[]) => ids.map((i) => g.players[i].name).join(t("avalon.list.sep")),
+    // Games that ended before message keys existed store only the Chinese text.
+    reasonKey = g.reasonKey ?? REASONS.find((k) => avalon.zh[k] === g.reason),
+    reason = reasonKey ? t(reasonKey) : g.reason;
   const hint =
     g.phase === "reveal"
-      ? "请私下查看身份与名单，然后确认。"
+      ? t("avalon.hint.reveal")
       : g.phase === "team"
-        ? `${g.players[g.leader].name} 选择 ${need} 位队员。`
+        ? t("avalon.hint.team", { leader: g.players[g.leader].name, n: need })
         : speaking && speaker !== null
-          ? `${g.players[speaker].name} 正在发言，其他人请先等待。`
+          ? t("avalon.hint.speaking", { name: g.players[speaker].name })
           : g.phase === "vote"
-            ? "每个人都要表决；全部提交后统一翻开。"
+            ? t("avalon.hint.vote")
             : g.phase === "quest"
-              ? "只有队员出任务牌；不公开每张牌的主人。"
+              ? t("avalon.hint.quest")
               : g.phase === "assassinate"
-                ? "三次任务成功。身份继续保密，等待刺客最终指认。"
+                ? t("avalon.hint.assassinate")
                 : g.phase === "finished"
-                  ? g.reason
-                  : "先查看结果，再由本次队长继续。";
+                  ? reason
+                  : t("avalon.hint.result");
   const actionFirst = !["team", "assassinate"].includes(g.phase);
   const actionPanel = (
-    <section className="av-actions" aria-label="当前操作">
+    <section className="av-actions" aria-label={t("avalon.actions.label")}>
       {g.phase === "reveal" &&
         (g.ack.includes(g.self) ? (
           <p>
             <Lock />
-            身份已确认，等待其他玩家。
+            {t("avalon.reveal.waiting")}
           </p>
         ) : (
           <button
@@ -261,23 +233,26 @@ export function Table({
             disabled={busy}
             onClick={() => setIdentity(true)}
           >
-            查看并确认身份
+            {t("avalon.reveal.check")}
           </button>
         ))}
       {g.phase === "team" && (
         <>
           <p>
-            本轮需要 <b>{need} 人</b>
-            {mine ? `，已选 ${team.length} 人` : "，等待队长提交"}。
+            {t("avalon.team.needBefore")}
+            <b>{t("avalon.team.needCount", { n: need })}</b>
+            {mine ? t("avalon.team.selected", { n: team.length }) : t("avalon.team.waiting")}
+            {t("avalon.team.needAfter")}
           </p>
           {!g.orderedDiscussion && g.discussionSeconds > 0 && (
             <div className="av-countdown" role="timer">
-              讨论提示：
+              {t("avalon.count.discussion")}
               <CountdownSeconds
                 key={g.discussionStarted + g.discussionSeconds * 1000}
                 deadline={g.discussionStarted + g.discussionSeconds * 1000}
-              />{" "}
-              秒 <small>到时不代替任何人操作</small>
+              />
+              {t("avalon.count.unit")}
+              <small>{t("avalon.count.noAction")}</small>
             </div>
           )}
           {mine && (
@@ -287,34 +262,34 @@ export function Table({
               onClick={() => setConfirm({ type: "propose", team })}
             >
               {g.discussionBeforeTeam
-                ? "提名并开始投票"
+                ? t("avalon.team.proposeVote")
                 : g.orderedDiscussion
-                  ? "提名并讨论队伍"
-                  : "提交这支队伍"}
+                  ? t("avalon.team.proposeDiscuss")
+                  : t("avalon.team.submit")}
             </button>
           )}
         </>
       )}
       {speaking && g.speech && speaker !== null && (
-        <section className="av-speech" aria-label="依次发言">
+        <section className="av-speech" aria-label={t("avalon.speech.label")}>
           <div className="av-speech-current" role="status" aria-live="polite">
             <span className="av-speech-token">
               <Mic size={24} />
             </span>
             <div>
               <small>
-                第 {g.speech.index + 1} / {g.capacity} 位 ·{" "}
-                {speaker === g.self ? "轮到你了" : "当前发言者"}
+                {t("avalon.speech.position", { n: g.speech.index + 1, total: g.capacity })}
+                {speaker === g.self ? t("avalon.speech.yourTurn") : t("avalon.speech.current")}
               </small>
-              <h3>{g.players[speaker].name} 正在发言</h3>
+              <h3>{t("avalon.speech.title", { name: g.players[speaker].name })}</h3>
             </div>
           </div>
           <p>
             {beforeTeam
-              ? "还未确定队伍。先交流判断和人选建议，发言结束后由队长选人。"
-              : `提名队伍：${names(g.team)}。谈谈你对这支队伍的判断。`}
+              ? t("avalon.speech.beforeTeam")
+              : t("avalon.speech.afterTeam", { names: names(g.team) })}
           </p>
-          <ol className="av-speech-order" aria-label="本轮发言顺序">
+          <ol className="av-speech-order" aria-label={t("avalon.speech.order")}>
             {g.speech.order.map((seat, i) => (
               <li
                 key={seat}
@@ -324,19 +299,24 @@ export function Table({
                 <span>{i + 1}</span>
                 {g.players[seat].name}
                 <small>
-                  {i < g.speech!.index ? "已发言" : i === g.speech!.index ? "发言中" : "等待"}
+                  {i < g.speech!.index
+                    ? t("avalon.speech.done")
+                    : i === g.speech!.index
+                      ? t("avalon.speech.now")
+                      : t("avalon.speech.waiting")}
                 </small>
               </li>
             ))}
           </ol>
           {g.discussionSeconds > 0 && (
             <div className="av-countdown" role="timer">
-              本次发言提示：
+              {t("avalon.count.speech")}
               <CountdownSeconds
                 key={g.discussionStarted + g.discussionSeconds * 1000}
                 deadline={g.discussionStarted + g.discussionSeconds * 1000}
-              />{" "}
-              秒 <small>到时仅提醒，由本人结束发言。</small>
+              />
+              {t("avalon.count.unit")}
+              <small>{t("avalon.count.reminder")}</small>
             </div>
           )}
           {speaker === g.self ? (
@@ -345,28 +325,34 @@ export function Table({
               disabled={busy}
               onClick={() => send({ type: "end-speech" })}
             >
-              结束发言 <ArrowRight size={18} />
+              {t("avalon.speech.end")}
+              <ArrowRight size={18} />
             </button>
           ) : (
-            <p className="av-speech-wait">等待 {g.players[speaker].name} 结束发言。</p>
+            <p className="av-speech-wait">
+              {t("avalon.speech.waitFor", { name: g.players[speaker].name })}
+            </p>
           )}
           <p className="av-fine">
             {nextSpeaker === null
               ? beforeTeam
-                ? "本位结束后，交给队长选择队员。"
-                : "本位结束后，全员开始秘密投票。"
-              : `下一位：${g.players[nextSpeaker].name}。`}
-            请使用你们自己的语音通话。
+                ? t("avalon.speech.lastBeforeTeam")
+                : t("avalon.speech.lastAfterTeam")
+              : t("avalon.speech.next", { name: g.players[nextSpeaker].name })}
+            {t("avalon.speech.voice")}
           </p>
         </section>
       )}
       {g.phase === "vote" && (
         <>
-          <p>队伍：{names(g.team)}</p>
+          <p>{t("avalon.vote.team", { names: names(g.team) })}</p>
           {submitted ? (
             <p className="av-sealed">
               <Lock />
-              你的{g.ownChoice ? "赞成" : "反对"}票已封存 · {g.submitted.length}/{g.capacity}
+              {t(g.ownChoice ? "avalon.vote.sealedApprove" : "avalon.vote.sealedReject", {
+                n: g.submitted.length,
+                total: g.capacity,
+              })}
             </p>
           ) : (
             <div className="av-ballots">
@@ -376,7 +362,7 @@ export function Table({
                 onClick={() => setConfirm({ type: "vote", choice: true })}
               >
                 <Check />
-                赞成
+                {t("avalon.vote.approve")}
               </button>
               <button
                 disabled={busy || (expected?.type === "vote" && expected.choice !== false)}
@@ -384,7 +370,7 @@ export function Table({
                 onClick={() => setConfirm({ type: "vote", choice: false })}
               >
                 <X />
-                反对
+                {t("avalon.vote.reject")}
               </button>
             </div>
           )}
@@ -392,7 +378,9 @@ export function Table({
       )}
       {g.phase === "vote-result" && (
         <div className="av-reveal" key={g.history.length}>
-          <h3>{g.history.at(-1)!.approved ? "队伍通过" : "队伍被否决"}</h3>
+          <h3>
+            {g.history.at(-1)!.approved ? t("avalon.result.approved") : t("avalon.result.rejected")}
+          </h3>
           <div className="av-votes">
             {g.history.at(-1)!.votes.map((yes, i) => (
               <span
@@ -410,7 +398,7 @@ export function Table({
               disabled={busy}
               onClick={() => send({ type: "continue" })}
             >
-              确认结果，继续
+              {t("avalon.result.continue")}
             </button>
           )}
         </div>
@@ -419,19 +407,23 @@ export function Table({
         <>
           {!g.team.includes(g.self) ? (
             <p>
-              等待 {names(g.team)} 封存任务牌（{g.submitted.length}/{g.team.length}）。
+              {t("avalon.quest.waitTeam", {
+                names: names(g.team),
+                n: g.submitted.length,
+                total: g.team.length,
+              })}
             </p>
           ) : submitted ? (
             <p className="av-sealed">
               <Lock />
-              任务牌已封存，等待队友（{g.submitted.length}/{g.team.length}）。
+              {t("avalon.quest.sealed", { n: g.submitted.length, total: g.team.length })}
             </p>
           ) : (
             <>
               <p>
                 {threshold(g.capacity, quest) === 2
-                  ? "本次至少两张失败才会失败。"
-                  : "本次一张失败就会失败。"}
+                  ? t("avalon.quest.twoFails")
+                  : t("avalon.quest.oneFail")}
               </p>
               <div className="av-ballots">
                 <button
@@ -440,7 +432,7 @@ export function Table({
                   onClick={() => setConfirm({ type: "quest", choice: true })}
                 >
                   <Shield />
-                  任务成功
+                  {t("avalon.quest.playSuccess")}
                 </button>
                 <button
                   className={"av-ballot reject" + (expected?.choice === false ? hi("quest") : "")}
@@ -452,8 +444,12 @@ export function Table({
                   onClick={() => setConfirm({ type: "quest", choice: false })}
                 >
                   <Swords />
-                  任务失败
-                  <small>{!ROLES[g.role!].evil ? "正义阵营不可使用" : "可以选择破坏任务"}</small>
+                  {t("avalon.quest.playFail")}
+                  <small>
+                    {!ROLES[g.role!].evil
+                      ? t("avalon.quest.goodCannot")
+                      : t("avalon.quest.evilCan")}
+                  </small>
                 </button>
               </div>
             </>
@@ -463,7 +459,12 @@ export function Table({
       {["quest-result", "assassinate", "finished"].includes(g.phase) && g.quests.length > 0 && (
         <div className="av-reveal">
           <h3>
-            第 {g.quests.length} 次任务：{g.quests.at(-1)!.success ? "成功" : "失败"}
+            {t(
+              g.quests.at(-1)!.success ? "avalon.quest.resultSuccess" : "avalon.quest.resultFail",
+              {
+                n: g.quests.length,
+              },
+            )}
           </h3>
           <div className="av-result-cards">
             {Array.from({ length: g.quests.at(-1)!.team.length }, (_, i) => {
@@ -475,19 +476,19 @@ export function Table({
                   style={{ animationDelay: i * 0.13 + "s" }}
                 >
                   {failed ? <Swords /> : <Shield />}
-                  {failed ? "失败" : "成功"}
+                  {failed ? t("avalon.card.fail") : t("avalon.card.success")}
                 </span>
               );
             })}
           </div>
-          <p>仅按牌面汇总展示，与座位和提交顺序无关。</p>
+          <p>{t("avalon.quest.tally")}</p>
           {g.phase === "quest-result" && mine && (
             <button
               className={"primary" + hi("continue")}
               disabled={busy}
               onClick={() => send({ type: "continue" })}
             >
-              确认结果，继续
+              {t("avalon.result.continue")}
             </button>
           )}
         </div>
@@ -495,23 +496,25 @@ export function Table({
       {g.phase === "assassinate" &&
         (g.self === g.assassin ? (
           <>
-            <p>点击一位玩家，再确认最终指认。</p>
+            <p>{t("avalon.assassin.pick")}</p>
             <button
               className={"av-danger" + hi("assassinate")}
               disabled={busy || target === null || target === g.self}
               onClick={() => setConfirm({ type: "assassinate", target: target! })}
             >
-              指认{target === null ? "梅林" : g.players[target].name}
+              {target === null
+                ? t("avalon.assassin.accuseNone")
+                : t("avalon.assassin.accuse", { name: g.players[target].name })}
             </button>
           </>
         ) : (
-          <p>等待刺客最终指认。请继续保护自己的身份。</p>
+          <p>{t("avalon.assassin.wait")}</p>
         ))}
       {g.phase === "finished" && (
         <>
           <p className="av-ending">
-            {g.reason}
-            {g.target !== null && ` 指认对象：${g.players[g.target].name}。`}
+            {reason}
+            {g.target !== null && t("avalon.finished.target", { name: g.players[g.target].name })}
           </p>
           {g.players[g.self].id === g.host && (
             <button
@@ -519,7 +522,7 @@ export function Table({
               disabled={busy || !!expected}
               onClick={() => send({ type: "rematch" })}
             >
-              再开一局
+              {t("avalon.finished.rematch")}
             </button>
           )}
         </>
@@ -532,31 +535,32 @@ export function Table({
         <header className="av-status">
           <div>
             <small>
-              第{" "}
-              {Math.min(
-                quest + (["quest-result", "assassinate", "finished"].includes(g.phase) ? 0 : 1),
-                5,
-              )}{" "}
-              次任务 · {phaseName[g.phase]}
+              {t("avalon.status.quest", {
+                n: Math.min(
+                  quest + (["quest-result", "assassinate", "finished"].includes(g.phase) ? 0 : 1),
+                  5,
+                ),
+                phase: t(`avalon.phase.${g.phase}`),
+              })}
             </small>
             <h2>
               {g.phase === "finished"
                 ? g.winner === "good"
-                  ? "正义获胜"
-                  : "邪恶获胜"
+                  ? t("avalon.title.goodWins")
+                  : t("avalon.title.evilWins")
                 : g.phase === "assassinate"
-                  ? "梅林能否幸存？"
-                  : "圆桌议事"}
+                  ? t("avalon.title.merlin")
+                  : t("avalon.title.council")}
             </h2>
             <p>{hint}</p>
           </div>
           <button className="av-private" onClick={() => setIdentity(true)}>
             <Eye size={18} />
-            查看我的身份
+            {t("avalon.private.button")}
           </button>
         </header>
         {actionFirst && actionPanel}
-        <div className="av-quests" aria-label="五次任务">
+        <div className="av-quests" aria-label={t("avalon.quests.label")}>
           {SIZES[g.capacity].map((size, i) => {
             const q = g.quests[i];
             return (
@@ -565,32 +569,38 @@ export function Table({
                 className={q ? (q.success ? "success" : "failure") : i === quest ? "current" : ""}
               >
                 <span>{i + 1}</span>
-                <strong>{q ? (q.success ? "成功" : "失败") : size + " 人"}</strong>
+                <strong>
+                  {q
+                    ? q.success
+                      ? t("avalon.card.success")
+                      : t("avalon.card.fail")
+                    : t("avalon.quests.size", { n: size })}
+                </strong>
                 <small>
                   {q
-                    ? q.fails + " 张失败"
+                    ? t("avalon.quests.fails", { count: q.fails })
                     : threshold(g.capacity, i) === 2
-                      ? "需 2 张失败"
-                      : "1 张失败即败"}
+                      ? t("avalon.quests.needTwo")
+                      : t("avalon.quests.needOne")}
                 </small>
               </div>
             );
           })}
         </div>
         <div className="av-rejects">
-          <span>连续否决</span>
+          <span>{t("avalon.rejects.label")}</span>
           {[1, 2, 3, 4, 5].map((n) => (
             <i key={n} className={g.rejects >= n ? "filled" : ""}>
               {n}
             </i>
           ))}
-          <small>第 5 次，邪恶获胜</small>
+          <small>{t("avalon.rejects.fifth")}</small>
         </div>
-        <div className="av-seats" aria-label="圆桌座位">
+        <div className="av-seats" aria-label={t("avalon.seats.label")}>
           <div className="av-table-mark" aria-hidden="true">
             <span />
             <Shield size={19} />
-            <span>圆桌席位</span>
+            <span>{t("avalon.seats.mark")}</span>
             <span />
           </div>
           {g.players.map((p, i) => (
@@ -636,24 +646,24 @@ export function Table({
               {g.leader === i && <Crown size={18} />}
               <strong>
                 {p.name}
-                {i === g.self && p.name !== "你" ? " · 你" : ""}
+                {i === g.self && p.name !== t("avalon.you") ? t("avalon.seat.you") : ""}
               </strong>
               <small>
                 {speaking && speaker === i
-                  ? "正在发言"
+                  ? t("avalon.seat.speaking")
                   : g.revealed
-                    ? ROLES[g.revealed[i]].name
+                    ? t(`avalon.role.${g.revealed[i]}`)
                     : g.phase === "reveal"
                       ? g.ack.includes(i)
-                        ? "已确认"
-                        : "查看身份中"
+                        ? t("avalon.seat.confirmed")
+                        : t("avalon.seat.checking")
                       : g.submitted.includes(i)
-                        ? "已封存"
+                        ? t("avalon.seat.sealed")
                         : g.team.includes(i)
-                          ? "任务队员"
+                          ? t("avalon.seat.onTeam")
                           : g.leader === i
-                            ? "本次队长"
-                            : "圆桌成员"}
+                            ? t("avalon.seat.leader")
+                            : t("avalon.seat.member")}
               </small>
             </button>
           ))}
@@ -663,35 +673,44 @@ export function Table({
       <aside className="av-history">
         <h3>
           <ScrollText size={20} />
-          公开记录
+          {t("avalon.history.title")}
         </h3>
-        <p>任务牌不对应个人；表决票型公开。</p>
+        <p>{t("avalon.history.note")}</p>
         {!g.history.length && (
           <div className="av-empty">
             {beforeTeam
-              ? "正在选队前讨论，尚未提名队伍。"
+              ? t("avalon.history.emptyBeforeTeam")
               : g.phase === "discussion"
-                ? "当前队伍正在讨论，尚无表决记录。"
-                : "第一支队伍还未提交。"}
+                ? t("avalon.history.emptyDiscussion")
+                : t("avalon.history.empty")}
           </div>
         )}
         {[...g.history].reverse().map((r, i) => (
           <details key={g.history.length - i} open={i === 0}>
             <summary>
-              任务 {r.quest + 1} · {r.approved ? "通过" : "否决"} · 队长 {g.players[r.leader].name}
+              {t(r.approved ? "avalon.history.approved" : "avalon.history.rejected", {
+                n: r.quest + 1,
+                leader: g.players[r.leader].name,
+              })}
             </summary>
-            <p>队员：{names(r.team)}</p>
+            <p>{t("avalon.history.team", { names: names(r.team) })}</p>
             <div className="av-history-votes">
               {r.votes.map((v, j) => (
                 <span key={j} className={v ? "approve" : "reject"}>
-                  {g.players[j].name}：{v ? "赞成" : "反对"}
+                  {t(v ? "avalon.history.voteApprove" : "avalon.history.voteReject", {
+                    name: g.players[j].name,
+                  })}
                 </span>
               ))}
             </div>
             {g.quests[r.quest] && r.approved && (
               <p>
-                结果：{g.quests[r.quest].fails} 张失败 ·{" "}
-                {g.quests[r.quest].success ? "任务成功" : "任务失败"}
+                {t(
+                  g.quests[r.quest].success
+                    ? "avalon.history.resultSuccess"
+                    : "avalon.history.resultFail",
+                  { count: g.quests[r.quest].fails },
+                )}
               </p>
             )}
           </details>
@@ -700,24 +719,22 @@ export function Table({
       <Modal
         open={identity}
         onClose={() => setIdentity(false)}
-        title="你的身份 · 仅自己可见"
-        description="不要向其他玩家展示此页面。"
+        title={t("avalon.identity.title")}
+        description={t("avalon.identity.description")}
         className="av-private-dialog"
       >
         {g.role && <RoleCard role={g.role} />}
         <h3>
           {g.role === "percival"
-            ? "梅林 / 莫甘娜候选"
+            ? t("avalon.identity.percival")
             : g.role === "merlin"
-              ? "你知道的邪恶玩家"
+              ? t("avalon.identity.merlin")
               : g.role && ROLES[g.role].evil
-                ? "你认识的邪恶同伴"
-                : "你的额外信息"}
+                ? t("avalon.identity.evil")
+                : t("avalon.identity.extra")}
         </h3>
-        <p>{g.known.length ? names(g.known) : "没有额外名单。请通过讨论与公开记录判断。"}</p>
-        {g.role === "percival" && g.known.length === 2 && (
-          <p>两人的顺序是座位顺序，不代表谁是梅林。</p>
-        )}
+        <p>{g.known.length ? names(g.known) : t("avalon.identity.none")}</p>
+        {g.role === "percival" && g.known.length === 2 && <p>{t("avalon.identity.order")}</p>}
         {g.phase === "reveal" && !g.ack.includes(g.self) && (
           <button
             className={"primary" + hi("ack")}
@@ -726,26 +743,28 @@ export function Table({
               if (await send({ type: "ack" })) setIdentity(false);
             }}
           >
-            记住了，确认身份
+            {t("avalon.identity.ack")}
           </button>
         )}
       </Modal>
       <Modal
         open={!!confirm}
         onClose={() => setConfirm(null)}
-        title="确认封存"
-        description="提交后不能更改。"
+        title={t("avalon.confirm.title")}
+        description={t("avalon.confirm.description")}
       >
         {confirm && (
           <>
             <p>
               {confirm.type === "propose"
-                ? `提交队伍：${names(confirm.team!)}`
+                ? t("avalon.confirm.team", { names: names(confirm.team!) })
                 : confirm.type === "assassinate"
-                  ? `最终指认 ${g.players[confirm.target!].name} 为梅林。`
+                  ? t("avalon.confirm.assassinate", { name: g.players[confirm.target!].name })
                   : confirm.type === "vote"
-                    ? `封存${confirm.choice ? "赞成" : "反对"}票。`
-                    : `封存一张${confirm.choice ? "成功" : "失败"}任务牌。`}
+                    ? t(confirm.choice ? "avalon.confirm.voteApprove" : "avalon.confirm.voteReject")
+                    : t(
+                        confirm.choice ? "avalon.confirm.questSuccess" : "avalon.confirm.questFail",
+                      )}
             </p>
             <button
               className={"primary" + (expected ? " guide-emphasis" : "")}
@@ -754,10 +773,10 @@ export function Table({
                 if (await send(confirm)) setConfirm(null);
               }}
             >
-              确认提交
+              {t("avalon.confirm.submit")}
             </button>
             <button className="secondary" onClick={() => setConfirm(null)}>
-              返回修改
+              {t("avalon.confirm.back")}
             </button>
           </>
         )}

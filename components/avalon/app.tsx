@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState, useMemo } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   BookOpen,
   Copy,
@@ -13,15 +13,7 @@ import {
   LoaderCircle,
 } from "lucide-react";
 import { Toaster, toast } from "sonner";
-import {
-  ROLES,
-  roleDeck,
-  apply,
-  project,
-  type Role,
-  type View,
-  type Action,
-} from "@/lib/avalon/game";
+import { roleDeck, apply, project, type Role, type View, type Action } from "@/lib/avalon/game";
 import { training } from "@/lib/avalon/tutorial";
 import { Table, Manual } from "./table";
 import { Modal } from "../game-panels";
@@ -29,7 +21,14 @@ import { SoundToggle } from "../sound-toggle";
 import { playTableCue } from "@/lib/audio-tones";
 import { startRoomPolling } from "@/lib/room-poll";
 import { PrintArt } from "../print-art";
-type Reply = { game?: View; error?: string; left?: boolean };
+import { LanguageToggle } from "../language-toggle";
+import { avalon, type AvalonKey } from "@/lib/avalon/messages";
+import { common } from "@/lib/i18n/common";
+import type { Bundle, Params } from "@/lib/i18n/core";
+import { useErrorText, useLang, useT } from "@/lib/i18n/react";
+type Reply = { game?: View; error?: string; code?: string; params?: Params; left?: boolean };
+type T = (key: AvalonKey, params?: Params) => string;
+const ERRORS: readonly Bundle[] = [avalon];
 const choices: Role[] = ["percival", "morgana", "mordred", "oberon"];
 function inviteUrl(code: string) {
   const u = new URL(location.href);
@@ -37,12 +36,12 @@ function inviteUrl(code: string) {
   u.searchParams.set("room", code);
   return u.toString();
 }
-async function copyInvite(code: string) {
+async function copyInvite(code: string, t: T) {
   try {
     await navigator.clipboard.writeText(inviteUrl(code));
-    toast.success("邀请链接已复制");
+    toast.success(t("avalon.invite.copied"));
   } catch {
-    toast.error("复制失败，请使用房间码：" + code);
+    toast.error(t("avalon.invite.copyFailed", { code }));
   }
 }
 export default function Avalon({ onExit }: { onExit: () => void }) {
@@ -60,6 +59,10 @@ export default function Avalon({ onExit }: { onExit: () => void }) {
     [last, setLast] = useState(""),
     [loading, setLoading] = useState(true),
     [leaving, setLeaving] = useState(false);
+  const t = useT(avalon),
+    tc = useT(common),
+    errorText = useErrorText(ERRORS),
+    { lang } = useLang();
   const current = useRef<View | null>(null),
     working = useRef(false),
     ctx = useRef<AudioContext | null>(null),
@@ -103,7 +106,7 @@ export default function Avalon({ onExit }: { onExit: () => void }) {
         setEntry("");
       } else {
         setEntry("join");
-        if (r.status !== 401) setError(d.error || "无法恢复房间。");
+        if (r.status !== 401) setError(errorText(d, t("avalon.err.restore")));
         if (
           localStorage.getItem("avalon-room") === room &&
           (r.status === 401 || r.status === 404)
@@ -116,7 +119,7 @@ export default function Avalon({ onExit }: { onExit: () => void }) {
       if (token === epoch.current) {
         setOnline(false);
         setEntry("join");
-        setError("暂时连不上棋桌，请稍后重试。");
+        setError(t("avalon.err.unreachable"));
       }
     } finally {
       if (token === epoch.current) setLoading(false);
@@ -163,7 +166,7 @@ export default function Avalon({ onExit }: { onExit: () => void }) {
             setLast("");
             setCode(room);
             setEntry("join");
-            setError(d.error || "请重新加入房间。");
+            setError(errorText(d, tc("api.rejoin")));
           } else setOnline(false);
         } catch {
           if (live && token === epoch.current) setOnline(false);
@@ -242,7 +245,7 @@ export default function Avalon({ onExit }: { onExit: () => void }) {
         body = { ...body, revision: v.revision };
       }
       if (d.game) accept(d.game);
-      if (!r.ok) throw Error(d.error || "操作未完成，请重试。");
+      if (!r.ok) throw Error(errorText(d, t("avalon.err.incomplete")));
       setOnline(true);
       if (d.left) {
         home();
@@ -257,9 +260,7 @@ export default function Avalon({ onExit }: { onExit: () => void }) {
     } catch (e) {
       if (token === epoch.current) {
         const message =
-          e instanceof Error && e.name !== "TimeoutError"
-            ? e.message
-            : "连接中断。请重试，已提交的选择会在同步后显示。";
+          e instanceof Error && e.name !== "TimeoutError" ? e.message : t("avalon.err.timeout");
         setError(message);
         if (!entry) toast.error(message);
       }
@@ -286,24 +287,24 @@ export default function Avalon({ onExit }: { onExit: () => void }) {
       <header className="av-header game-header">
         <button
           className="av-brand game-brand"
-          aria-label="返回阿瓦隆首页"
+          aria-label={t("avalon.home")}
           disabled={busy || loading}
           onClick={home}
         >
           <Shield size={27} />
-          <strong>阿瓦隆</strong>
-          <span>圆桌密议</span>
+          <strong>{t("avalon.name")}</strong>
+          <span>{t("avalon.edition")}</span>
         </button>
         <div className="av-header-actions top-actions game-actions">
           {g && (
             <span className={"av-connection" + (!online ? " offline" : "")}>
               {online ? <Wifi size={15} /> : <WifiOff size={15} />}
-              <span>{online ? "已连接" : "重连中"}</span>
+              <span>{online ? t("avalon.online") : t("avalon.reconnecting")}</span>
             </span>
           )}
           <button onClick={() => setManual(true)}>
             <BookOpen size={17} />
-            <span>玩法手册</span>
+            <span>{t("avalon.rules")}</span>
           </button>
           <button
             disabled={busy || loading}
@@ -313,7 +314,7 @@ export default function Avalon({ onExit }: { onExit: () => void }) {
             }}
           >
             <ArrowLeft size={16} />
-            <span>桌游大厅</span>
+            <span>{t("avalon.hall")}</span>
           </button>
           <SoundToggle
             enabled={sound}
@@ -324,64 +325,67 @@ export default function Avalon({ onExit }: { onExit: () => void }) {
               if (v && ctx.current) playTableCue(ctx.current, "own");
             }}
           />
+          <LanguageToggle />
         </div>
       </header>
       {loading ? (
         <div className="loading-room">
           <LoaderCircle className="spinner" />
-          <p>正在返回房间…</p>
+          <p>{t("avalon.returning")}</p>
         </div>
       ) : tutorial ? (
-        <Tutorial onExit={home} />
+        <Tutorial key={lang} onExit={home} />
       ) : (
         <>
           {error && !entry && (
             <div className="av-error" role="alert">
               {error}
-              <button onClick={() => setError("")}>收起</button>
+              <button onClick={() => setError("")}>{t("avalon.dismiss")}</button>
             </div>
           )}
           {g && !online && (
             <p className="av-error" role="status">
-              连接暂时中断，正在重连。请先保留此页面。
+              {t("avalon.offline")}
             </p>
           )}
           {!g ? (
             <>
               <section className="av-welcome">
                 <div className="av-welcome-copy">
-                  <span className="av-eyebrow">圆桌密议 · 5–10 人</span>
-                  <h1>阿瓦隆</h1>
-                  <p>组队、表决、执行任务。通过讨论与公开记录，判断谁值得信任。</p>
+                  <span className="av-eyebrow">{t("avalon.welcome.eyebrow")}</span>
+                  <h1>{t("avalon.name")}</h1>
+                  <p>{t("avalon.welcome.text")}</p>
                   <div className="av-welcome-buttons">
                     <button className="primary" onClick={() => openEntry("create")}>
                       <Users size={18} />
-                      创建房间
+                      {t("avalon.welcome.create")}
                     </button>
                     <button className="secondary" onClick={() => openEntry("join")}>
-                      使用房间码加入
+                      {t("avalon.welcome.join")}
                     </button>
                     <button className="av-learn" onClick={() => setTutorial(true)}>
                       <BookOpen size={20} />
                       <span>
-                        新手教学<small>在实际棋桌上练习身份、发言与投票</small>
+                        {t("avalon.welcome.tutorial")}
+                        <small>{t("avalon.welcome.tutorialNote")}</small>
                       </span>
                     </button>
                     {last && (
                       <button className="av-resume" onClick={() => void load(last)}>
                         <RotateCcw size={16} />
-                        回到上次棋桌<span>{last}</span>
+                        {t("avalon.welcome.resume")}
+                        <span>{last}</span>
                       </button>
                     )}
                   </div>
-                  <p className="av-entry-note">无需注册 · 语音请使用你们自己的通话工具</p>
+                  <p className="av-entry-note">{t("avalon.welcome.note")}</p>
                 </div>
                 <figure className="av-welcome-print">
                   <div className="av-print-mat">
                     <PrintArt
                       className="av-welcome-art"
                       art="avalon"
-                      alt="烛光下的古老圆桌与湖畔城堡"
+                      alt={t("avalon.welcome.alt")}
                       sizes="(max-width: 650px) calc(100vw - 58px), (max-width: 850px) calc((100vw - 124px) / 2), (max-width: 1256px) calc(56.4vw - 57.6px), 651px"
                       fetchPriority="high"
                       loading="eager"
@@ -389,27 +393,25 @@ export default function Avalon({ onExit }: { onExit: () => void }) {
                   </div>
                   <figcaption>
                     <span>AVALON · THE ROUND TABLE</span>
-                    <span>湖畔城堡 · 圆桌密议</span>
+                    <span>{t("avalon.welcome.caption")}</span>
                   </figcaption>
                 </figure>
               </section>
               <footer className="game-footer">
-                <span>创建房间后，把邀请链接发给朋友。</span>
-                <button onClick={() => setManual(true)}>
-                  规则参考 The Resistance: Avalon · 非官方改编
-                </button>
+                <span>{t("avalon.footer.invite")}</span>
+                <button onClick={() => setManual(true)}>{t("avalon.footer.rules")}</button>
               </footer>
             </>
           ) : (
             <>
               <div className="av-roomline">
-                <button onClick={() => void copyInvite(g.code)}>
+                <button onClick={() => void copyInvite(g.code, t)}>
                   <Copy size={16} />
-                  房间 {g.code} · 复制邀请
+                  {t("avalon.room.copy", { code: g.code })}
                 </button>
                 <button disabled={busy} onClick={() => setLeaving(true)}>
                   <LogOut size={16} />
-                  {g.phase === "lobby" ? "离开房间" : "离开棋桌"}
+                  {g.phase === "lobby" ? t("avalon.leave.room") : t("avalon.leave.table")}
                 </button>
               </div>
               {g.phase === "lobby" ? (
@@ -428,7 +430,7 @@ export default function Avalon({ onExit }: { onExit: () => void }) {
           setError("");
         }}
         locked={busy}
-        title={entry === "create" ? "创建阿瓦隆房间" : "加入阿瓦隆房间"}
+        title={entry === "create" ? t("avalon.entry.createTitle") : t("avalon.entry.joinTitle")}
         className="av-entry-dialog"
       >
         <form
@@ -439,19 +441,19 @@ export default function Avalon({ onExit }: { onExit: () => void }) {
           }}
         >
           <label>
-            你的昵称
+            {t("avalon.entry.name")}
             <input
               autoFocus
               maxLength={16}
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="朋友们怎么称呼你"
+              placeholder={t("avalon.entry.namePlaceholder")}
               disabled={busy}
             />
           </label>
           {entry === "create" ? (
             <label>
-              新房间人数
+              {t("avalon.entry.capacity")}
               <select
                 disabled={busy}
                 value={capacity}
@@ -459,20 +461,20 @@ export default function Avalon({ onExit }: { onExit: () => void }) {
               >
                 {[5, 6, 7, 8, 9, 10].map((n) => (
                   <option key={n} value={n}>
-                    {n} 人
+                    {t("avalon.entry.players", { n })}
                   </option>
                 ))}
               </select>
             </label>
           ) : (
             <label>
-              房间码
+              {t("avalon.entry.code")}
               <input
                 disabled={busy}
                 maxLength={12}
                 value={code}
                 onChange={(e) => setCode(e.target.value.toUpperCase().replace(/\s|-/g, ""))}
-                placeholder="A 开头的 9 位房间码"
+                placeholder={t("avalon.entry.codePlaceholder")}
               />
             </label>
           )}
@@ -487,7 +489,11 @@ export default function Avalon({ onExit }: { onExit: () => void }) {
               busy || !name.trim() || (entry === "join" && !/^A[A-HJ-NP-Z2-9]{8}$/.test(code))
             }
           >
-            {busy ? "正在连接…" : entry === "create" ? "创建房间" : "加入房间"}
+            {busy
+              ? t("avalon.entry.connecting")
+              : entry === "create"
+                ? t("avalon.entry.create")
+                : t("avalon.entry.join")}
           </button>
         </form>
       </Modal>
@@ -495,13 +501,13 @@ export default function Avalon({ onExit }: { onExit: () => void }) {
         open={leaving && !!g}
         onClose={() => setLeaving(false)}
         locked={busy}
-        title={g?.phase === "lobby" ? "离开等待房间？" : "离开棋桌？"}
+        title={g?.phase === "lobby" ? t("avalon.leave.lobbyTitle") : t("avalon.leave.tableTitle")}
         description={
           g?.phase === "lobby"
-            ? "离开后释放你的座位；如果你是房主，将由下一位玩家接任。"
+            ? t("avalon.leave.lobbyText")
             : g?.phase === "finished"
-              ? "返回阿瓦隆首页，仍可回到上次棋桌查看结果。"
-              : "你的座位和身份会保留，可以从首页回到上次棋桌。轮到你时，朋友仍需要等待你操作。"
+              ? t("avalon.leave.finishedText")
+              : t("avalon.leave.playingText")
         }
         className="av-leave-dialog"
       >
@@ -513,10 +519,10 @@ export default function Avalon({ onExit }: { onExit: () => void }) {
             else home();
           }}
         >
-          确认离开
+          {t("avalon.leave.confirm")}
         </button>
         <button className="secondary" disabled={busy} onClick={() => setLeaving(false)}>
-          留在房间
+          {t("avalon.leave.stay")}
         </button>
       </Modal>
       <Manual open={manual} close={() => setManual(false)} />
@@ -524,7 +530,7 @@ export default function Avalon({ onExit }: { onExit: () => void }) {
     </main>
   );
 }
-function Lobby({
+export function Lobby({
   g,
   send,
   busy,
@@ -535,7 +541,9 @@ function Lobby({
 }) {
   const host = g.players[g.self].id === g.host,
     [options, setOptions] = useState(g.options),
-    [seconds, setSeconds] = useState(g.discussionSeconds);
+    [seconds, setSeconds] = useState(g.discussionSeconds),
+    t = useT(avalon),
+    errorText = useErrorText(ERRORS);
   useEffect(() => {
     setOptions(g.options);
     setSeconds(g.discussionSeconds);
@@ -545,32 +553,43 @@ function Lobby({
   try {
     roleDeck(g.capacity, options);
   } catch (e) {
-    invalid = (e as Error).message;
+    invalid = errorText(e);
   }
+  const roleList = (roles: Role[]) =>
+      roles.map((r) => t(`avalon.role.${r}`)).join(t("avalon.list.sep")),
+    timer = (n: number) => (n ? t("avalon.lobby.seconds", { n }) : t("avalon.lobby.noLimit"));
   return (
     <section className="av-lobby">
       <div>
-        <small>房间 {g.code}</small>
-        <h2>等待朋友入座</h2>
-        <p className="av-fine">开局随机排列座位，入房顺序不决定队长和发言顺序。</p>
-        <button className="secondary" onClick={() => void copyInvite(g.code)}>
+        <small>{t("avalon.lobby.room", { code: g.code })}</small>
+        <h2>{t("avalon.lobby.title")}</h2>
+        <p className="av-fine">{t("avalon.lobby.shuffle")}</p>
+        <button className="secondary" onClick={() => void copyInvite(g.code, t)}>
           <Copy size={17} />
-          复制邀请链接
+          {t("avalon.lobby.copy")}
         </button>
         <div className="av-lobby-seats">
           {g.players.map((p, i) => (
             <div key={p.id}>
               <span>{i + 1}</span>
               <strong>{p.name}</strong>
-              <small>{p.id === g.host ? "房主" : p.ready ? "已准备" : "未准备"}</small>
+              <small>
+                {p.id === g.host
+                  ? t("avalon.lobby.host")
+                  : p.ready
+                    ? t("avalon.lobby.ready")
+                    : t("avalon.lobby.notReady")}
+              </small>
               {host && p.id !== g.host && (
                 <button disabled={busy} onClick={() => send({ type: "kick", playerId: p.id })}>
-                  移除
+                  {t("avalon.lobby.remove")}
                 </button>
               )}
             </div>
           ))}
-          {g.players.length < g.capacity && <p>还差 {g.capacity - g.players.length} 位朋友。</p>}
+          {g.players.length < g.capacity && (
+            <p>{t("avalon.lobby.missing", { count: g.capacity - g.players.length })}</p>
+          )}
         </div>
         {host ? (
           <button
@@ -583,7 +602,7 @@ function Lobby({
             }
             onClick={() => send({ type: "start" })}
           >
-            开始游戏
+            {t("avalon.lobby.start")}
           </button>
         ) : (
           <button
@@ -591,13 +610,13 @@ function Lobby({
             disabled={busy}
             onClick={() => send({ type: "ready", ready: !g.players[g.self].ready })}
           >
-            {g.players[g.self].ready ? "取消准备" : "我准备好了"}
+            {g.players[g.self].ready ? t("avalon.lobby.unready") : t("avalon.lobby.imReady")}
           </button>
         )}
       </div>
       <div className="av-settings">
-        <h3>本局配置 · {g.capacity} 人</h3>
-        <p>梅林、刺客固定加入；剩余名额补普通角色。</p>
+        <h3>{t("avalon.lobby.setup", { n: g.capacity })}</h3>
+        <p>{t("avalon.lobby.fixed")}</p>
         {choices.map((r) => (
           <label key={r}>
             <input
@@ -608,12 +627,12 @@ function Lobby({
                 setOptions(e.target.checked ? [...options, r] : options.filter((x) => x !== r))
               }
             />
-            <strong>{ROLES[r].name}</strong>
-            <span>{ROLES[r].text}</span>
+            <strong>{t(`avalon.role.${r}`)}</strong>
+            <span>{t(`avalon.role.${r}.text`)}</span>
           </label>
         ))}
         <label>
-          每人发言提示时长
+          {t("avalon.lobby.timer")}
           <select
             disabled={!host || busy}
             value={seconds}
@@ -621,33 +640,30 @@ function Lobby({
           >
             {[0, 60, 120, 180, 300, 600].map((n) => (
               <option key={n} value={n}>
-                {n ? n + " 秒" : "不限时"}
+                {timer(n)}
               </option>
             ))}
           </select>
         </label>
-        <p className="av-fine">
-          仅作提醒，由本人结束发言，不会自动交接、投票或出牌。设置更改后，朋友需要重新准备。
-        </p>
+        <p className="av-fine">{t("avalon.lobby.timerNote")}</p>
         {invalid && <p role="alert">{invalid}</p>}
         {host && dirty && (
           <>
-            <p>设置尚未保存；保存后所有朋友同步看到。</p>
+            <p>{t("avalon.lobby.unsaved")}</p>
             <button
               className="primary"
               disabled={busy || !!invalid}
               onClick={() => send({ type: "configure", options, seconds })}
             >
-              保存本局设置
+              {t("avalon.lobby.save")}
             </button>
           </>
         )}
         <div className="av-config-summary">
-          已生效：
-          {roleDeck(g.capacity, g.options)
-            .map((r) => ROLES[r].name)
-            .join("、")}
-          。每人发言提示：{g.discussionSeconds ? g.discussionSeconds + " 秒" : "不限时"}。
+          {t("avalon.lobby.active", {
+            roles: roleList(roleDeck(g.capacity, g.options)),
+            timer: timer(g.discussionSeconds),
+          })}
         </div>
       </div>
     </section>
@@ -667,8 +683,11 @@ function savedLesson() {
   if (old > 24) return 0;
   return old - (old >= 4 ? 1 : 0) - (old >= 11 ? 1 : 0);
 }
-function Tutorial({ onExit }: { onExit: () => void }) {
-  const scenes = useMemo(training, []),
+export function Tutorial({ onExit }: { onExit: () => void }) {
+  const { lang } = useLang(),
+    t = useT(avalon),
+    errorText = useErrorText(ERRORS),
+    [scenes] = useState(() => training(lang)),
     [index, setIndex] = useState(() => savedLesson()),
     [step, setStep] = useState(0),
     [state, setState] = useState(() => structuredClone(scenes[savedLesson()].g));
@@ -699,7 +718,7 @@ function Tutorial({ onExit }: { onExit: () => void }) {
       (e.target === undefined || e.target === a.target) &&
       (!e.team || [...e.team].sort().join(",") === [...(a.team ?? [])].sort().join(","));
     if (!ok) {
-      toast("先完成红圈提示的本步操作。正式对局可以自由选择。");
+      toast(t("avalon.tutorial.follow"));
       return false;
     }
     try {
@@ -707,7 +726,7 @@ function Tutorial({ onExit }: { onExit: () => void }) {
       setStep((s) => s + 1);
       return true;
     } catch (e) {
-      toast.error((e as Error).message);
+      toast.error(errorText(e));
       return false;
     }
   };
@@ -715,7 +734,7 @@ function Tutorial({ onExit }: { onExit: () => void }) {
     <section className="av-tutorial">
       <div className="av-tutorial-nav">
         <label>
-          练习章节
+          {t("avalon.tutorial.chapter")}
           <select value={index} onChange={(e) => nextScene(+e.target.value)}>
             {scenes.map((s, i) => (
               <option key={s.title} value={i}>
@@ -724,31 +743,29 @@ function Tutorial({ onExit }: { onExit: () => void }) {
             ))}
           </select>
         </label>
-        <button onClick={onExit}>保存并退出</button>
+        <button onClick={onExit}>{t("avalon.tutorial.saveExit")}</button>
       </div>
       <div className="av-lesson">
-        <small>
-          {index + 1} / {scenes.length} · 模拟朋友与固定局面
-        </small>
+        <small>{t("avalon.tutorial.progress", { n: index + 1, total: scenes.length })}</small>
         <h2>{scene.title}</h2>
         <p>{scene.text}</p>
         {scene.preset && (
           <details>
-            <summary>本步教学预设</summary>
+            <summary>{t("avalon.tutorial.preset")}</summary>
             <p>{scene.preset}</p>
           </details>
         )}
         <div>
           <button disabled={index === 0} onClick={() => nextScene(index - 1)}>
-            上一步
+            {t("avalon.tutorial.back")}
           </button>
-          <button onClick={() => nextScene(index)}>重练</button>
+          <button onClick={() => nextScene(index)}>{t("avalon.tutorial.retry")}</button>
           <button
             className={done ? "primary guide-emphasis" : "secondary"}
             disabled={!done}
             onClick={() => (index === scenes.length - 1 ? onExit() : nextScene(index + 1))}
           >
-            {done ? "下一步" : "完成当前操作后继续"}
+            {done ? t("avalon.tutorial.next") : t("avalon.tutorial.finishStep")}
           </button>
         </div>
       </div>
