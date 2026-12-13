@@ -1,4 +1,8 @@
 import type { Metadata } from "next";
+import { cookies, headers } from "next/headers";
+import { LANG_COOKIE, detectLang, htmlLang, translate } from "@/lib/i18n/core";
+import { common } from "@/lib/i18n/common";
+import { LangProvider } from "@/lib/i18n/react";
 import "./globals.css";
 import "./enhancements.css";
 import "./voyage.css";
@@ -15,23 +19,35 @@ import "./avalon.css";
 import "./avalon-art.css";
 import "./shell.css"; // Shared header, gutter and footer; keep last
 
-export const metadata: Metadata = {
-  title: "棋牌室 · 阿瓦隆、大富翁、卡坦岛与三国杀",
-  description: "阿瓦隆、大富翁、卡坦岛与三国杀在线桌游，免登录开房、规则速查、刷新续局。",
-  icons: {
-    icon: "/favicon.svg",
-    shortcut: "/favicon.svg",
-  },
-};
+// A saved choice (cookie) wins; otherwise English unless the browser asks for Chinese first.
+async function requestLang() {
+  const [jar, head] = await Promise.all([cookies(), headers()]);
+  return detectLang(jar.get(LANG_COOKIE)?.value, head.get("accept-language"));
+}
 
-export default function RootLayout({
+export async function generateMetadata(): Promise<Metadata> {
+  const lang = await requestLang();
+  return {
+    title: translate(common, lang, "site.title"),
+    description: translate(common, lang, "site.description"),
+    icons: {
+      icon: "/favicon.svg",
+      shortcut: "/favicon.svg",
+    },
+  };
+}
+
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const lang = await requestLang();
   return (
-    <html lang="zh-CN">
-      <body className="antialiased">{children}</body>
+    <html lang={htmlLang(lang)}>
+      <body className="antialiased">
+        <LangProvider initial={lang}>{children}</LangProvider>
+      </body>
     </html>
   );
 }

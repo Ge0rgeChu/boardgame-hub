@@ -1,43 +1,27 @@
 import { secureRandom, randomIndex } from "../random";
+import { messageError } from "../i18n/core";
+import { avalon, type AvalonKey } from "./messages";
 export type Role =
   "merlin" | "percival" | "loyal" | "assassin" | "morgana" | "mordred" | "oberon" | "minion";
+// Names and texts are the Chinese copy; the interface translates with the role keys.
+function role(r: Role, evil: boolean) {
+  return {
+    name: avalon.zh[`avalon.role.${r}`],
+    evil,
+    text: avalon.zh[`avalon.role.${r}.text`],
+  };
+}
+export type ReasonKey = Extract<AvalonKey, `avalon.reason.${string}`>;
+type ErrorKey = Extract<AvalonKey, `avalon.err.${string}`>;
 export const ROLES: Record<Role, { name: string; evil: boolean; text: string }> = {
-  merlin: {
-    name: "梅林",
-    evil: false,
-    text: "知道除莫德雷德以外的邪恶玩家，包括奥伯伦。帮助好人完成任务，同时隐藏自己。",
-  },
-  percival: {
-    name: "派西维尔",
-    evil: false,
-    text: "看见梅林与莫甘娜两位候选人，但无法分辨。若未加入莫甘娜，则只看见梅林。",
-  },
-  loyal: {
-    name: "亚瑟的忠臣",
-    evil: false,
-    text: "没有额外身份信息。通过组队、表决和任务结果寻找值得信任的人。",
-  },
-  assassin: {
-    name: "刺客",
-    evil: true,
-    text: "认识除奥伯伦外的邪恶同伴。三次任务成功后，指认梅林，命中即可翻盘。",
-  },
-  morgana: {
-    name: "莫甘娜",
-    evil: true,
-    text: "认识除奥伯伦外的邪恶同伴。与梅林一起出现在派西维尔的视野中。",
-  },
-  mordred: { name: "莫德雷德", evil: true, text: "认识除奥伯伦外的邪恶同伴，但梅林看不见你。" },
-  oberon: {
-    name: "奥伯伦",
-    evil: true,
-    text: "不认识邪恶同伴，其他邪恶玩家也不认识你；梅林仍然看得见你。",
-  },
-  minion: {
-    name: "莫德雷德的爪牙",
-    evil: true,
-    text: "认识除奥伯伦外的邪恶同伴。任务中可以出成功或失败，隐藏身份协助邪恶获胜。",
-  },
+  merlin: role("merlin", false),
+  percival: role("percival", false),
+  loyal: role("loyal", false),
+  assassin: role("assassin", true),
+  morgana: role("morgana", true),
+  mordred: role("mordred", true),
+  oberon: role("oberon", true),
+  minion: role("minion", true),
 };
 export const SIZES: Record<number, number[]> = {
   5: [2, 3, 2, 3, 3],
@@ -92,6 +76,7 @@ export type Game = {
   quests: Quest[];
   winner: "good" | "evil" | null;
   reason: string;
+  reasonKey?: ReasonKey;
   target: number | null;
   revision: number;
   receipts: { id: string; actor: string }[];
@@ -109,8 +94,9 @@ export type Action = {
   seconds?: number;
   playerId?: string;
 };
-function must(ok: unknown, msg: string): asserts ok {
-  if (!ok) throw Error(msg);
+// Throws with a message key; the error's message is the Chinese text, as before.
+function must(ok: unknown, key: ErrorKey): asserts ok {
+  if (!ok) throw messageError(avalon, key);
 }
 export function player(key: string, name: string): Player {
   return { id: crypto.randomUUID(), key, name, ready: false };
@@ -119,23 +105,23 @@ export function recommended(n: number): Role[] {
   return n >= 7 ? ["percival", "morgana", "mordred"] : ["percival", "morgana"];
 }
 export function roleDeck(n: number, options: Role[]): Role[] {
-  must(!!SIZES[n], "需要 5–10 人。");
+  must(!!SIZES[n], "avalon.err.size");
   must(
     Array.isArray(options) &&
       new Set(options).size === options.length &&
       options.every((r) => ["percival", "morgana", "mordred", "oberon"].includes(r)),
-    "角色配置无效。",
+    "avalon.err.options",
   );
   const deck: Role[] = ["merlin", "assassin", ...options],
     evil = deck.filter((r) => ROLES[r].evil).length,
     good = deck.length - evil;
-  must(evil <= EVIL[n] && good <= n - EVIL[n], "特殊角色超过阵营人数。");
+  must(evil <= EVIL[n] && good <= n - EVIL[n], "avalon.err.tooManySpecial");
   must(
     n !== 5 ||
       !options.includes("percival") ||
       options.includes("morgana") ||
       options.includes("mordred"),
-    "五人局使用派西维尔时，请同时加入莫甘娜或莫德雷德。",
+    "avalon.err.percivalFive",
   );
   return [
     ...deck,
@@ -183,10 +169,12 @@ export function shuffle<T>(arr: T[], random = secureRandom) {
   return result;
 }
 export const threshold = (n: number, quest: number) => (n >= 7 && quest === 3 ? 2 : 1);
-function finish(g: Game, winner: "good" | "evil", reason: string) {
+function finish(g: Game, winner: "good" | "evil", reason: ReasonKey) {
   g.phase = "finished";
   g.winner = winner;
-  g.reason = reason;
+  // reason keeps the Chinese text that older versions read; reasonKey is for translation.
+  g.reason = avalon.zh[reason];
+  g.reasonKey = reason;
   g.votes = {};
   g.cards = {};
 }
@@ -211,11 +199,11 @@ export function apply(
 ): Game {
   const g = structuredClone(original),
     p = g.players.findIndex((p) => p.id === actor);
-  must(p >= 0, "你没有这个房间的座位。");
-  must(a && typeof a.type === "string", "操作无效。");
+  must(p >= 0, "avalon.err.noSeat");
+  must(a && typeof a.type === "string", "avalon.err.invalid");
   const host = actor === g.host;
   if (a.type === "rematch") {
-    must(host && g.phase === "finished", "只有房主能在结束后再开一局。");
+    must(host && g.phase === "finished", "avalon.err.rematchHost");
     const next = create(g.code, g.players[0], g.capacity);
     next.host = g.host;
     next.players = g.players.map((p) => ({ ...p, ready: false }));
@@ -228,10 +216,10 @@ export function apply(
   if (g.phase === "lobby") {
     if (a.type === "leave" || a.type === "kick") {
       const who = a.type === "leave" ? actor : a.playerId;
-      must(a.type === "leave" || (host && who !== actor), "只有房主可以移除其他玩家。");
+      must(a.type === "leave" || (host && who !== actor), "avalon.err.kickHost");
       must(
         g.players.some((x) => x.id === who),
-        "没有这个座位。",
+        "avalon.err.noSuchSeat",
       );
       g.players = g.players.filter((x) => x.id !== who);
       if (who === g.host) g.host = g.players[0]?.id ?? "";
@@ -243,21 +231,21 @@ export function apply(
       return g;
     }
     if (a.type === "configure") {
-      must(host, "只有房主可以修改设置。");
+      must(host, "avalon.err.configureHost");
       roleDeck(g.capacity, a.options!);
       must(
         Number.isInteger(a.seconds) && a.seconds! >= 0 && a.seconds! <= 600,
-        "讨论提示时长为 0–600 秒。",
+        "avalon.err.seconds",
       );
       g.options = [...a.options!];
       g.discussionSeconds = a.seconds!;
       g.players.forEach((x) => (x.ready = false));
       return g;
     }
-    must(a.type === "start" && host, "等待房主开局。");
+    must(a.type === "start" && host, "avalon.err.waitHost");
     must(
       g.players.length === g.capacity && g.players.every((x) => x.id === g.host || x.ready),
-      "人数未齐，或还有朋友未准备。",
+      "avalon.err.notReady",
     );
     g.players = shuffle(g.players, random);
     g.roles = shuffle(roleDeck(g.capacity, g.options), random);
@@ -265,21 +253,21 @@ export function apply(
     g.phase = "reveal";
     return g;
   }
-  must(g.phase !== "finished", "本局已结束。");
+  must(g.phase !== "finished", "avalon.err.finished");
   if (g.phase === "reveal") {
-    must(a.type === "ack", "请先查看并确认身份。");
+    must(a.type === "ack", "avalon.err.ackFirst");
     if (!g.ack.includes(p)) g.ack.push(p);
     if (g.ack.length === g.capacity) newTeam(g, now);
     return g;
   }
   if (g.phase === "team") {
-    must(p === g.leader && a.type === "propose", "等待队长组队。");
+    must(p === g.leader && a.type === "propose", "avalon.err.waitLeader");
     must(
       Array.isArray(a.team) &&
         a.team.length === SIZES[g.capacity][g.quests.length] &&
         new Set(a.team).size === a.team.length &&
         a.team.every((i) => Number.isInteger(i) && i >= 0 && i < g.capacity),
-      "队伍人数或成员无效。",
+      "avalon.err.team",
     );
     g.team = [...a.team].sort((x, y) => x - y);
     if (g.orderedDiscussion && !g.discussionBeforeTeam) {
@@ -292,7 +280,7 @@ export function apply(
   if (g.phase === "discussion" || g.phase === "team-discussion") {
     must(
       g.speech && a.type === "end-speech" && p === g.speech.order[g.speech.index],
-      "只有当前发言者可以结束发言。",
+      "avalon.err.speaker",
     );
     g.speech.index++;
     g.discussionStarted = now;
@@ -303,8 +291,8 @@ export function apply(
     return g;
   }
   if (g.phase === "vote") {
-    must(a.type === "vote" && typeof a.choice === "boolean", "请选择赞成或反对。");
-    must(g.votes[p] === undefined, "你的票已封存。");
+    must(a.type === "vote" && typeof a.choice === "boolean", "avalon.err.voteChoice");
+    must(g.votes[p] === undefined, "avalon.err.voteSealed");
     g.votes[p] = a.choice;
     if (Object.keys(g.votes).length === g.capacity) {
       const votes = g.players.map((_, i) => g.votes[i]),
@@ -318,13 +306,13 @@ export function apply(
       });
       g.votes = {};
       g.rejects = approved ? 0 : g.rejects + 1;
-      if (g.rejects === 5) finish(g, "evil", "连续五支队伍未通过表决。");
+      if (g.rejects === 5) finish(g, "evil", "avalon.reason.fiveRejects");
       else g.phase = "vote-result";
     }
     return g;
   }
   if (g.phase === "vote-result") {
-    must(p === g.leader && a.type === "continue", "等待本次队长继续。");
+    must(p === g.leader && a.type === "continue", "avalon.err.waitContinue");
     if (g.history.at(-1)!.approved) g.phase = "quest";
     else {
       g.leader = (g.leader + 1) % g.capacity;
@@ -335,10 +323,10 @@ export function apply(
   if (g.phase === "quest") {
     must(
       a.type === "quest" && g.team.includes(p) && typeof a.choice === "boolean",
-      "只有任务队员可以提交任务牌。",
+      "avalon.err.questMember",
     );
-    must(g.cards[p] === undefined, "任务牌已封存。");
-    must(a.choice || ROLES[g.roles[p]].evil, "正义阵营只能提交成功。");
+    must(g.cards[p] === undefined, "avalon.err.questSealed");
+    must(a.choice || ROLES[g.roles[p]].evil, "avalon.err.goodSuccess");
     g.cards[p] = a.choice;
     if (Object.keys(g.cards).length === g.team.length) {
       const fails = Object.values(g.cards).filter((x) => !x).length,
@@ -346,37 +334,37 @@ export function apply(
       g.quests.push({ team: [...g.team], fails, success });
       g.cards = {};
       const wins = g.quests.filter((q) => q.success).length;
-      if (g.quests.length - wins === 3) finish(g, "evil", "三次任务失败。");
+      if (g.quests.length - wins === 3) finish(g, "evil", "avalon.reason.threeFails");
       else if (wins === 3) g.phase = "assassinate";
       else g.phase = "quest-result";
     }
     return g;
   }
   if (g.phase === "quest-result") {
-    must(p === g.leader && a.type === "continue", "等待本次队长继续。");
+    must(p === g.leader && a.type === "continue", "avalon.err.waitContinue");
     g.leader = (g.leader + 1) % g.capacity;
     newTeam(g, now);
     return g;
   }
   if (g.phase === "assassinate") {
-    must(a.type === "assassinate" && g.roles[p] === "assassin", "只有刺客可以最终指认。");
+    must(a.type === "assassinate" && g.roles[p] === "assassin", "avalon.err.assassinOnly");
     must(
       Number.isInteger(a.target) && a.target! >= 0 && a.target! < g.capacity && a.target !== p,
-      "请选择另一位玩家。",
+      "avalon.err.otherPlayer",
     );
     g.target = a.target!;
     finish(
       g,
       g.roles[g.target] === "merlin" ? "evil" : "good",
-      g.roles[g.target] === "merlin" ? "刺客找到了梅林。" : "三次任务成功，梅林幸存。",
+      g.roles[g.target] === "merlin" ? "avalon.reason.merlinFound" : "avalon.reason.merlinSurvived",
     );
     return g;
   }
-  throw Error("无法执行这个操作。");
+  throw messageError(avalon, "avalon.err.unknown");
 }
 export function project(g: Game, actor: string) {
   const self = g.players.findIndex((p) => p.id === actor);
-  must(self >= 0, "你没有这个房间的座位。");
+  must(self >= 0, "avalon.err.noSeat");
   const role = g.roles[self] ?? null,
     known =
       role === "merlin"
@@ -404,6 +392,7 @@ export function project(g: Game, actor: string) {
     quests: g.quests,
     winner: g.winner,
     reason: g.reason,
+    reasonKey: g.reasonKey ?? null,
     target: g.target,
     revision: g.revision,
     discussionSeconds: g.discussionSeconds,

@@ -1,6 +1,6 @@
 # 维护与贡献
 
-先读 [README](README.md)、[架构](docs/ARCHITECTURE.md) 和受影响游戏的[规则边界](docs/GAME_RULES.md)。使用 Issue 描述复现步骤或目标，再开小范围分支。
+先读 [README](README.zh-CN.md)、[架构](docs/ARCHITECTURE.md) 和受影响游戏的[规则边界](docs/GAME_RULES.md)。使用 Issue 描述复现步骤或目标，再开小范围分支。
 
 ```sh
 git switch main
