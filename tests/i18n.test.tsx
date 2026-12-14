@@ -52,16 +52,13 @@ test("plural forms and placeholders", () => {
   assert.equal(format("{a} and {b}", { a: 1 }), "1 and {b}");
 });
 
-test("language detection: saved choice first, then the browser's first language", () => {
-  assert.equal(detectLang("zh", "en-US"), "zh");
-  assert.equal(detectLang("en", "zh-CN"), "en");
-  assert.equal(detectLang(undefined, "zh-CN,zh;q=0.9,en;q=0.8"), "zh");
-  assert.equal(detectLang(undefined, "zh-TW"), "zh");
-  assert.equal(detectLang(undefined, "en-US,en;q=0.9,zh-CN;q=0.8"), "en");
-  assert.equal(detectLang(undefined, "en;q=0.5,zh;q=0.9"), "zh");
-  assert.equal(detectLang("fr", "fr-FR"), "en");
-  assert.equal(detectLang(null, null), "en");
-  assert.equal(detectLang(undefined, "*"), "en");
+test("language detection: a saved choice wins, otherwise English", () => {
+  assert.equal(detectLang("zh"), "zh");
+  assert.equal(detectLang("en"), "en");
+  assert.equal(detectLang(undefined), "en");
+  assert.equal(detectLang(null), "en");
+  assert.equal(detectLang("fr"), "en");
+  assert.equal(detectLang("zh-CN"), "en");
 });
 
 test("Avalon engine errors keep their Chinese text and carry a key", () => {

@@ -76,22 +76,9 @@ export function isLang(value: unknown): value is Lang {
   return value === "en" || value === "zh";
 }
 
-/** The saved choice wins; otherwise Chinese only when the browser's first language is Chinese. */
-export function detectLang(
-  saved: string | null | undefined,
-  acceptLanguage: string | null | undefined,
-): Lang {
-  if (isLang(saved)) return saved;
-  const first = (acceptLanguage || "")
-    .split(",")
-    .map((part, i) => {
-      const [tag, ...rest] = part.trim().split(";");
-      const q = rest.find((x) => x.trim().startsWith("q="));
-      return { tag: tag.trim().toLowerCase(), q: q ? Number(q.trim().slice(2)) : 1, i };
-    })
-    .filter((x) => x.tag && x.tag !== "*" && x.q > 0)
-    .sort((a, b) => b.q - a.q || a.i - b.i)[0];
-  return first?.tag.startsWith("zh") ? "zh" : "en";
+/** A saved choice (the `lang` cookie) wins; everyone else starts in English. */
+export function detectLang(saved: string | null | undefined): Lang {
+  return isLang(saved) ? saved : "en";
 }
 
 export const htmlLang = (lang: Lang) => (lang === "zh" ? "zh-CN" : "en");

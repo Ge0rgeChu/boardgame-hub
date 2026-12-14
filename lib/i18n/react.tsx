@@ -54,7 +54,7 @@ function readSaved(): Lang | null {
   }
 }
 
-/** Holds the page language. `initial` comes from the server (cookie or Accept-Language). */
+/** Holds the page language. `initial` comes from the server (the cookie, else English). */
 export function LangProvider({ initial, children }: { initial: Lang; children: ReactNode }) {
   // The server snapshot is null, so hydration renders `initial` and then switches if needed.
   const saved = useSyncExternalStore(subscribe, readSaved, () => null),

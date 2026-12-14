@@ -21,7 +21,7 @@ Avalon, Catan and the Monopoly-style game have interactive tutorials, and every 
 
 ## Languages
 
-The site is in English and Chinese. It picks a language from your browser and remembers the choice you make with the EN / 中文 switch. The hub and Avalon are fully translated. Catan, the Monopoly-style game and Sanguosha are still in Chinese only, and the hub says so on their cards.
+The site is in English and Chinese. It opens in English and remembers the choice you make with the EN / 中文 switch. The hub and Avalon are fully translated. Catan, the Monopoly-style game and Sanguosha are still in Chinese only, and the hub says so on their cards.
 
 ## Rooms and hidden information
 

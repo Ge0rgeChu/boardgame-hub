@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { cookies, headers } from "next/headers";
+import { cookies } from "next/headers";
 import { LANG_COOKIE, detectLang, htmlLang, translate } from "@/lib/i18n/core";
 import { common } from "@/lib/i18n/common";
 import { LangProvider } from "@/lib/i18n/react";
@@ -19,10 +19,9 @@ import "./avalon.css";
 import "./avalon-art.css";
 import "./shell.css"; // Shared header, gutter and footer; keep last
 
-// A saved choice (cookie) wins; otherwise English unless the browser asks for Chinese first.
+// A saved choice (cookie) wins; otherwise English.
 async function requestLang() {
-  const [jar, head] = await Promise.all([cookies(), headers()]);
-  return detectLang(jar.get(LANG_COOKIE)?.value, head.get("accept-language"));
+  return detectLang((await cookies()).get(LANG_COOKIE)?.value);
 }
 
 export async function generateMetadata(): Promise<Metadata> {
