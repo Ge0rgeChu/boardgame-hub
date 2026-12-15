@@ -1209,13 +1209,13 @@ export const isleUi = bundle(
     "isle.ui.adv.partners": { one: "{count} trading partner", other: "{count} trading partners" },
     "isle.ui.adv.clothRule":
       "Every two cloth is worth 1 point and doesn't count as a card in hand. Once 5 villages are sold out, the game ends after the current action: highest points wins, then most cloth.",
-    "isle.ui.adv.piratesGoal": "10 points + retake your fortress",
+    "isle.ui.adv.piratesGoal": "10 points + recapture your fortress",
     "isle.ui.adv.warships": { one: "{count} warship", other: "{count} warships" },
     "isle.ui.adv.fortLeft": {
       one: "Fortress has {count} layer left",
       other: "Fortress has {count} layers left",
     },
-    "isle.ui.adv.fortTaken": "Fortress retaken",
+    "isle.ui.adv.fortTaken": "Fortress recaptured",
     "isle.ui.adv.attack": "Attacks the fortress",
     "isle.ui.adv.defend": "Defends against the fleet",
     "isle.ui.adv.versus": "Warships {strength} vs pirates {die} ·",

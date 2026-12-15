@@ -486,37 +486,77 @@ export default function Board({
                       )}
                     </g>
                   </g>
-                  <rect
-                    className="harbor-label"
-                    x="-39"
-                    y="19"
-                    width="78"
-                    height="32"
-                    rx="8"
-                    fill="#113744"
-                    stroke={tint}
-                    strokeWidth="1.6"
-                  />
-                  <text
-                    x="-17"
-                    y="40"
-                    fill={tint}
-                    textAnchor="middle"
-                    fontSize={readable ? 18 : 15}
-                    fontWeight="750"
-                  >
-                    {port.resource === "any" ? tx("isle.ui.board.any") : res(port.resource)}
-                  </text>
-                  <text
-                    x="18"
-                    y="41"
-                    fill="#fff0ce"
-                    textAnchor="middle"
-                    fontSize="20"
-                    fontWeight="800"
-                  >
-                    {ratio}
-                  </text>
+                  {lang === "zh" ? (
+                    <>
+                      <rect
+                        className="harbor-label"
+                        x="-39"
+                        y="19"
+                        width="78"
+                        height="32"
+                        rx="8"
+                        fill="#113744"
+                        stroke={tint}
+                        strokeWidth="1.6"
+                      />
+                      <text
+                        x="-17"
+                        y="40"
+                        fill={tint}
+                        textAnchor="middle"
+                        fontSize={readable ? 18 : 15}
+                        fontWeight="750"
+                      >
+                        {port.resource === "any" ? tx("isle.ui.board.any") : res(port.resource)}
+                      </text>
+                      <text
+                        x="18"
+                        y="41"
+                        fill="#fff0ce"
+                        textAnchor="middle"
+                        fontSize="20"
+                        fontWeight="800"
+                      >
+                        {ratio}
+                      </text>
+                    </>
+                  ) : (
+                    (() => {
+                      // English names are longer than the two-character Chinese ones:
+                      // one centered line on a tag that grows with the word.
+                      const name =
+                          port.resource === "any" ? tx("isle.ui.board.any") : res(port.resource),
+                        width = Math.max(78, Math.round(name.length * (readable ? 9.5 : 8) + 50));
+                      return (
+                        <>
+                          <rect
+                            className="harbor-label"
+                            x={-width / 2}
+                            y="19"
+                            width={width}
+                            height="32"
+                            rx="8"
+                            fill="#113744"
+                            stroke={tint}
+                            strokeWidth="1.6"
+                          />
+                          <text
+                            x="0"
+                            y="40"
+                            fill={tint}
+                            textAnchor="middle"
+                            fontSize={readable ? 17 : 14}
+                            fontWeight="750"
+                          >
+                            {name}
+                            <tspan dx="5" fontSize="19" fontWeight="800">
+                              {ratio}
+                            </tspan>
+                          </text>
+                        </>
+                      );
+                    })()
+                  )}
                   <title>{tx("isle.ui.board.portTip", { label, ratio })}</title>
                 </g>
               </g>
