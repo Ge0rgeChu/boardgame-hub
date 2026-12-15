@@ -13,6 +13,7 @@ import {
   type RefParams,
 } from "../lib/i18n/core";
 import { isle } from "../lib/isle/messages";
+import { isleUi } from "../lib/isle/ui";
 import { LangProvider } from "../lib/i18n/react";
 import { common } from "../lib/i18n/common";
 import { avalon } from "../lib/avalon/messages";
@@ -22,7 +23,7 @@ import { collectAvalonErrors } from "./i18n/avalon-errors";
 import { renderCatan } from "./i18n/catan-scenarios";
 import { summarize, traceCatan, type CatanTrace } from "./i18n/catan-trace";
 
-const BUNDLES: Record<string, Bundle> = { common, avalon, hall, isle };
+const BUNDLES: Record<string, Bundle> = { common, avalon, hall, isle, isleUi };
 const CJK = /[　-〿一-鿿＀-￯]/;
 const placeholders = (text: string) => new Set([...text.matchAll(/\{(\w+)\}/g)].map((m) => m[1]));
 const forms = (msg: Msg) => (typeof msg === "string" ? [msg] : [msg.one, msg.other]);
@@ -132,6 +133,8 @@ test("API error codes resolve in both languages", () => {
   assert.ok(new MessageError("k", undefined, "文本") instanceof Error);
 });
 
+const TOGGLE = /<div class="lang-toggle"[^>]*>(?:<button[^>]*>[^<]*<\/button>)*<\/div>/g;
+
 // The engine trace plays 33 seeded games; it is shared by the tests below.
 let catanTrace: CatanTrace | undefined;
 const catan = () => (catanTrace ??= traceCatan());
@@ -195,7 +198,10 @@ test("Catan screens render the same Chinese as before the i18n work", () => {
     ] as const) {
       const screens = renderCatan(wrap);
       assert.deepEqual(Object.keys(screens).sort(), Object.keys(before).sort());
-      const changed = Object.keys(before).filter((k) => digest(screens[k]) !== before[k]);
+      // The language toggle is new on Catan's header; it shows only inside a language provider.
+      const changed = Object.keys(before).filter(
+        (k) => digest(screens[k].replace(TOGGLE, "")) !== before[k],
+      );
       assert.deepEqual(changed, [], `${label}: Chinese output changed`);
     }
   } finally {

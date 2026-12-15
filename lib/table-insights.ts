@@ -1,5 +1,7 @@
 import { goldPlayer } from "./seafarers";
-import { LABEL, RESOURCES, type Hand } from "./board";
+import { RESOURCES, type Hand } from "./board";
+import type { Lang } from "./i18n/core";
+import { isleText, type IsleTextKey } from "./isle/text";
 import { pieceCount, type GameView, type Offer } from "./game";
 export function offerRecipients(g: Pick<GameView, "players" | "current">, o: Offer) {
   return g.players
@@ -10,49 +12,61 @@ export function offerRecipients(g: Pick<GameView, "players" | "current">, o: Off
     );
 }
 
-export function resourceText(hand: Partial<Hand>) {
+export function resourceText(hand: Partial<Hand>, lang: Lang = "zh") {
+  const { t, res } = isleText(lang);
   return (
     RESOURCES.filter((r) => hand[r])
-      .map((r) => `${hand[r]} ${LABEL[r]}`)
-      .join("、") || "尚未选择"
+      .map((r) => t("isle.ui.res.amount", { count: hand[r]!, resource: res(r) }))
+      .join(lang === "zh" ? "、" : ", ") || t("isle.ui.res.none")
   );
 }
-export function shortageText(hand: Hand, cost: Partial<Hand>) {
+export function shortageText(hand: Hand, cost: Partial<Hand>, lang: Lang = "zh") {
   return resourceText(
     Object.fromEntries(RESOURCES.map((r) => [r, Math.max(0, (cost[r] || 0) - hand[r])])),
+    lang,
   );
 }
-export function waitingText(g: GameView) {
+export function waitingText(g: GameView, lang: Lang = "zh") {
+  const { t } = isleText(lang);
   if (g.phase === "gold-choice") {
     const p = goldPlayer(g);
-    return `等待 ${g.players[p]?.name ?? "玩家"} 选择自选资源奖励。`;
+    return t("isle.ui.wait.gold", { name: g.players[p]?.name ?? t("isle.ui.wait.player") });
   }
   const name = g.players[g.current].name;
   if (g.phase === "discard") {
     const waiting = g.players
       .map((p, i) =>
         g.pendingDiscards[i]
-          ? `${i === g.self ? "你" : p.name}（${g.pendingDiscards[i]} 张）`
+          ? t("isle.ui.wait.discardItem", {
+              name: i === g.self ? t("isle.ui.you") : p.name,
+              count: g.pendingDiscards[i],
+            })
           : null,
       )
       .filter(Boolean);
-    return `等待 ${waiting.join("、")} 弃牌；完成后由 ${name} 移动强盗。`;
+    return t("isle.ui.wait.discard", {
+      names: waiting.join(lang === "zh" ? "、" : ", "),
+      name,
+    });
   }
-  const step: Record<string, string> = {
-    "setup-port": "选择开局港口位置",
-    "place-port": "迁移取得的港口",
-    roll: "掷骰",
-    main:
-      g.paired?.stage === 2
-        ? "完成额外行动；此阶段不能与朋友交易"
-        : "交易或建造，你也可以向对方报价",
-    "setup-settlement": "选择村庄位置",
-    "setup-road": "连接开局道路",
-    robber: "选择强盗的新位置",
-    steal: "选择要偷取资源的对手",
-    "free-roads": `放置免费道路（剩余 ${g.freeRoads} 条）`,
-  };
-  return `等待 ${name} ${step[g.phase] || "完成当前操作"}。`;
+  const steps = [
+    "setup-port",
+    "place-port",
+    "roll",
+    "setup-settlement",
+    "setup-road",
+    "robber",
+    "steal",
+  ];
+  const step =
+    g.phase === "main"
+      ? t(g.paired?.stage === 2 ? "isle.ui.wait.step.mainExtra" : "isle.ui.wait.step.main")
+      : g.phase === "free-roads"
+        ? t("isle.ui.wait.step.free-roads", { count: g.freeRoads })
+        : steps.includes(g.phase)
+          ? t(`isle.ui.wait.step.${g.phase}` as IsleTextKey)
+          : t("isle.ui.wait.step.default");
+  return t("isle.ui.wait.other", { name, step });
 }
 export function scoreRows(g: GameView) {
   return g.players.map((p, i) => ({
