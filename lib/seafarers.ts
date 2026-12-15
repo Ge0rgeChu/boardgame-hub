@@ -16,6 +16,8 @@ import {
 } from "./board";
 import { makeSeaBoard, SEA_SCENARIOS, type SeaScenario } from "./seafarers-maps";
 import type { Game, Building, Phase } from "./game";
+import { resolveRef, type Ref } from "./i18n/core";
+import { isle, isleError, isleLine, terrainRef } from "./isle/messages";
 
 export type SeaPublic = {
   advanced?: AdvancedPublic;
@@ -45,12 +47,14 @@ export type SeaPosition = {
 };
 export const seaTarget = (g: { sea?: SeaPublic }) =>
   g.sea ? SEA_SCENARIOS[g.sea.scenario].target : 10;
-export const seaGoal = (g: { sea?: SeaPublic }) =>
+export const seaGoalRef = (g: { sea?: SeaPublic }): Ref =>
   g.sea?.scenario === "wonders"
-    ? "奇迹四级，或十分且奇迹领先"
+    ? { k: "isle.goal.wonders" }
     : g.sea?.scenario === "pirates"
-      ? "十分并夺回自己的要塞"
-      : `${seaTarget(g)} 分获胜`;
+      ? { k: "isle.goal.pirates" }
+      : { k: "isle.goal.points", p: { target: seaTarget(g) } };
+/** The goal in Chinese, as it was always shown. */
+export const seaGoal = (g: { sea?: SeaPublic }) => resolveRef([isle], "zh", seaGoalRef(g))!;
 export const land = (r: Terrain) => r !== "sea" && r !== "fog";
 export function initSeafarers(
   g: Game,
@@ -134,7 +138,15 @@ export function initSeafarers(
   // A pirate at the frame is represented by -1. Scenario frame starts are water,
   // not extra productive hexes; choosing the frame never allows theft.
   initAdvanced(g, players, random);
-  g.log = [{ id: 0, text: `航海家 · ${SEA_SCENARIOS[scenario].name}，${seaGoal(g)}。` }];
+  g.log = [
+    {
+      id: 0,
+      ...isleLine("isle.log.seaStart", {
+        scenario: { k: `isle.scenario.${scenario}` },
+        goal: seaGoalRef(g),
+      }),
+    },
+  ];
 }
 export function legalShips(g: SeaPosition, p: number, setupVertex?: number): number[] {
   const sea = g.sea;
@@ -262,7 +274,7 @@ export function seaSettlement(g: Game, p: number, vertex: number, setup: boolean
     s.bonus[p] = (s.bonus[p] ?? 0) + amount;
     g.log.push({
       id: (g.log.at(-1)?.id ?? 0) + 1,
-      text: `${g.players[p].name} 首次在新区域定居，额外获得 ${amount} 分。`,
+      ...isleLine("isle.log.regionBonus", { name: g.players[p].name, count: amount }),
     });
   }
 }
@@ -302,7 +314,7 @@ export function discover(g: Game, p: number, edgeId: number) {
     const t = g.board.tiles[id];
     if (t.resource !== "fog") continue;
     const terrain = s.fogDeck.pop();
-    if (!terrain) throw new Error("探索牌堆已用完。");
+    if (!terrain) throw isleError("isle.err.exploreEmpty");
     t.resource = terrain;
     t.number = terrain === "sea" || terrain === "desert" ? 0 : s.fogNumbers.pop()!;
     s.discovered.push({ tile: id, player: p, turn: g.turn });
@@ -314,7 +326,20 @@ export function discover(g: Game, p: number, edgeId: number) {
     }
     g.log.push({
       id: (g.log.at(-1)?.id ?? 0) + 1,
-      text: `${g.players[p].name} 发现了${LABEL[terrain]}${t.number ? `（${t.number}）` : ""}${terrain === "gold" ? "，可自选 1 张资源" : isResource(terrain) ? (paid ? "，领取 1 张对应资源" : "，银行已无对应资源") : ""}。`,
+      ...isleLine(
+        terrain === "gold"
+          ? "isle.log.discoveredGold"
+          : isResource(terrain)
+            ? paid
+              ? "isle.log.discoveredPaid"
+              : "isle.log.discoveredUnpaid"
+            : "isle.log.discovered",
+        {
+          name: g.players[p].name,
+          terrain: terrainRef(terrain),
+          number: t.number ? { k: "isle.log.tileNumber", p: { number: t.number } } : "",
+        },
+      ),
     });
   }
   s.discovered = s.discovered.slice(-24);

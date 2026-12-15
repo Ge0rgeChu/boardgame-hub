@@ -27,6 +27,13 @@ import GameTable, { Lobby } from "./game-table";
 import Tutorial from "./tutorial";
 import SeafarersTutorial from "./seafarers-tutorial";
 import { Modal, Rules } from "./game-panels";
+import { LanguageToggle } from "./language-toggle";
+import { useIsleText } from "./isle-text";
+import { useErrorText } from "@/lib/i18n/react";
+import type { Bundle } from "@/lib/i18n/core";
+import { isle } from "@/lib/isle/messages";
+import { isleUi } from "@/lib/isle/ui";
+const ERRORS: readonly Bundle[] = [isle, isleUi];
 class RoomRequestError extends Error {
   constructor(
     message: string,
@@ -37,6 +44,8 @@ class RoomRequestError extends Error {
   }
 }
 export default function Isle({ onExit }: { onExit: () => void }) {
+  const { t } = useIsleText(),
+    errorText = useErrorText(ERRORS);
   const [g, setG] = useState<GameView | null>(null),
     [modal, setModal] = useState(""),
     [tutorial, setTutorial] = useState<false | "base" | "paired" | "sea">(false),
@@ -94,15 +103,15 @@ export default function Isle({ onExit }: { onExit: () => void }) {
       if (initial) {
         setCode(room);
         setModal("join");
-        if (res.status !== 401) setError(data.error);
-      } else toast.error(data.error);
+        if (res.status !== 401) setError(errorText(data));
+      } else toast.error(errorText(data));
       return false;
     } catch {
       setOnline(false);
       if (initial) {
         setCode(room);
         setModal("join");
-        setError("暂时连不上棋桌，可以稍后重试。");
+        setError(t("isle.ui.err.offline"));
       }
       return false;
     }
@@ -153,7 +162,7 @@ export default function Isle({ onExit }: { onExit: () => void }) {
               gameRef.current = null;
               roomRef.current = "";
               setG(null);
-              setError(data.error);
+              setError(errorText(data));
               setCode(room);
               setModal("join");
               return;
@@ -180,7 +189,7 @@ export default function Isle({ onExit }: { onExit: () => void }) {
     const data = (await res.json()) as { game: GameView; error: string; left?: boolean };
     if (data.game) updateGame(data.game);
     if (!res.ok)
-      throw new RoomRequestError(data.error || "操作未完成，请重试。", res.status, data.game);
+      throw new RoomRequestError(errorText(data, t("isle.ui.err.retry")), res.status, data.game);
     setOnline(true);
     return data;
   }
@@ -225,7 +234,7 @@ export default function Isle({ onExit }: { onExit: () => void }) {
         }
       }
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "操作未完成");
+      toast.error(e instanceof Error ? e.message : t("isle.ui.err.incomplete"));
       void getRoom(current.code);
       return false;
     } finally {
@@ -254,7 +263,7 @@ export default function Isle({ onExit }: { onExit: () => void }) {
       setModal("");
       chime();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "暂时无法进入房间");
+      setError(e instanceof Error ? e.message : t("isle.ui.err.enter"));
     } finally {
       busyRef.current = false;
       setBusy(false);
@@ -329,35 +338,35 @@ export default function Isle({ onExit }: { onExit: () => void }) {
         <button
           className="wordmark logo-button game-brand"
           onClick={goHome}
-          aria-label="返回卡坦岛首页"
+          aria-label={t("isle.ui.header.home")}
         >
           <Hexagon size={27} />
-          <strong>卡坦岛</strong>
-          <span>海屿棋局</span>
+          <strong>{t("isle.ui.header.name")}</strong>
+          <span>{t("isle.ui.header.edition")}</span>
         </button>
         <div className="top-actions game-actions">
           {g && (
             <span
               className={`connection ${online ? "" : "offline"}`}
-              title={online ? "正在同步棋桌" : "连接中断，恢复网络后会自动重连"}
+              title={online ? t("isle.ui.header.syncing") : t("isle.ui.header.offline")}
             >
               {online ? <Wifi size={15} /> : <WifiOff size={15} />}
-              <span>{online ? "已连接" : "重连中"}</span>
+              <span>{online ? t("isle.ui.header.online") : t("isle.ui.header.reconnecting")}</span>
             </span>
           )}
           <button
-            aria-label="玩法手册"
+            aria-label={t("isle.ui.header.rules")}
             onClick={() => {
               setManual(g?.sea || tutorial === "sea" ? "sea" : "base");
               setModal("rules");
             }}
           >
             <BookOpen size={17} />
-            <span>玩法手册</span>
+            <span>{t("isle.ui.header.rules")}</span>
           </button>
-          <button aria-label="桌游大厅" onClick={onExit}>
+          <button aria-label={t("isle.ui.header.hub")} onClick={onExit}>
             <ArrowLeft size={16} />
-            <span>桌游大厅</span>
+            <span>{t("isle.ui.header.hub")}</span>
           </button>
           <SoundToggle
             enabled={sound}
@@ -372,15 +381,16 @@ export default function Isle({ onExit }: { onExit: () => void }) {
           />
           {g && sound && !audioReady && (
             <button className="isle-audio-unlock" onClick={() => activateAudio()}>
-              点击启用提醒音
+              {t("isle.ui.header.soundUnlock")}
             </button>
           )}
+          <LanguageToggle />
         </div>
       </header>
       {loading ? (
         <div className="loading-room">
           <LoaderCircle className="spinner" />
-          <p>正在回到你的棋桌…</p>
+          <p>{t("isle.ui.home.loading")}</p>
         </div>
       ) : tutorial === "sea" ? (
         <SeafarersTutorial
@@ -405,9 +415,9 @@ export default function Isle({ onExit }: { onExit: () => void }) {
         <>
           <section className="welcome">
             <div className="welcome-copy">
-              <div className="eyebrow">海屿棋局 · 3–6 人</div>
-              <h1>卡坦岛</h1>
-              <p className="intro">收集资源、建造村庄，或扬帆驶向新的岛屿。</p>
+              <div className="eyebrow">{t("isle.ui.home.eyebrow")}</div>
+              <h1>{t("isle.ui.home.title")}</h1>
+              <p className="intro">{t("isle.ui.home.intro")}</p>
               <div className="start-actions">
                 <button
                   className="primary"
@@ -418,7 +428,7 @@ export default function Isle({ onExit }: { onExit: () => void }) {
                 >
                   <span>
                     <Users size={19} />
-                    创建房间
+                    {t("isle.ui.home.create")}
                   </span>
                 </button>
                 <button
@@ -428,12 +438,13 @@ export default function Isle({ onExit }: { onExit: () => void }) {
                     setModal("join");
                   }}
                 >
-                  使用房间码加入
+                  {t("isle.ui.home.join")}
                 </button>
                 <button className="tutorial-link" onClick={() => setTutorial("base")}>
                   <BookOpen size={18} />
                   <span>
-                    新手教学<b>和两位模拟玩家练习完整对局</b>
+                    {t("isle.ui.home.tutorial")}
+                    <b>{t("isle.ui.home.tutorialNote")}</b>
                   </span>
                 </button>
                 <button
@@ -442,7 +453,8 @@ export default function Isle({ onExit }: { onExit: () => void }) {
                 >
                   <Users size={18} />
                   <span>
-                    5–6 人扩展教学<b>适合已经会玩基础版的玩家</b>
+                    {t("isle.ui.home.paired")}
+                    <b>{t("isle.ui.home.pairedNote")}</b>
                   </span>
                 </button>
                 <button
@@ -451,26 +463,27 @@ export default function Isle({ onExit }: { onExit: () => void }) {
                 >
                   <BookOpen size={18} />
                   <span>
-                    航海家场景教学<b>已经会基础版？选一关，只学它的新规则</b>
+                    {t("isle.ui.home.sea")}
+                    <b>{t("isle.ui.home.seaNote")}</b>
                   </span>
                 </button>
                 {lastRoom && (
                   <button className="resume-button" onClick={() => getRoom(lastRoom, true)}>
                     <RotateCcw size={15} />
-                    回到上次的棋桌 <span>{lastRoom}</span>
+                    {t("isle.ui.home.resume")} <span>{lastRoom}</span>
                   </button>
                 )}
               </div>
               <div className="game-facts">
-                <span>3–6 位朋友</span>
+                <span>{t("isle.ui.home.friends")}</span>
                 <i />
-                <span>基础版 · 航海家</span>
+                <span>{t("isle.ui.home.modes")}</span>
               </div>
             </div>
             <div className="island-stage">
               <div className="board-kicker">
-                <span>基础版棋盘</span>
-                <span>19 块地形 · 每局重新排列</span>
+                <span>{t("isle.ui.home.board")}</span>
+                <span>{t("isle.ui.home.boardNote")}</span>
               </div>
               <Board
                 board={DEMO_BOARD}
@@ -479,23 +492,21 @@ export default function Isle({ onExit }: { onExit: () => void }) {
             </div>
           </section>
           <footer className="home-footer game-footer">
-            <span>创建房间后，把邀请链接发给朋友。</span>
-            <button onClick={() => setModal("rules")}>规则参考 CATAN · 非官方改编</button>
+            <span>{t("isle.ui.home.footer")}</span>
+            <button onClick={() => setModal("rules")}>{t("isle.ui.home.credit")}</button>
           </footer>
         </>
       )}
       {g && !online && (
         <div className="connection-notice" role="status">
-          连接暂时中断，正在重连。请等待棋桌同步后再操作。
+          {t("isle.ui.home.offline")}
         </div>
       )}
       <Modal
         open={modal === "create" || modal === "join"}
         onClose={() => setModal("")}
-        title={modal === "create" ? "创建房间" : "加入房间"}
-        description={
-          modal === "create" ? "输入昵称，创建一个可以分享的房间。" : "输入朋友发来的 8 位房间码。"
-        }
+        title={modal === "create" ? t("isle.ui.form.create") : t("isle.ui.form.join")}
+        description={modal === "create" ? t("isle.ui.form.createText") : t("isle.ui.form.joinText")}
       >
         <form
           className="entry-form"
@@ -504,23 +515,23 @@ export default function Isle({ onExit }: { onExit: () => void }) {
             enter(modal === "create" ? "create" : "join");
           }}
         >
-          <label htmlFor="nickname">你的昵称</label>
+          <label htmlFor="nickname">{t("isle.ui.form.nickname")}</label>
           <input
             id="nickname"
             autoComplete="nickname"
             maxLength={16}
-            placeholder="输入昵称"
+            placeholder={t("isle.ui.form.nicknamePlaceholder")}
             value={name}
             onChange={(e) => setName(e.target.value)}
             required
           />
           {modal === "join" ? (
             <>
-              <label htmlFor="room-code">房间码</label>
+              <label htmlFor="room-code">{t("isle.ui.lobby.code")}</label>
               <input
                 id="room-code"
                 className="code-input"
-                placeholder="例如 ABCD 2345"
+                placeholder={t("isle.ui.form.codePlaceholder")}
                 autoComplete="off"
                 maxLength={12}
                 value={code}
@@ -530,7 +541,7 @@ export default function Isle({ onExit }: { onExit: () => void }) {
             </>
           ) : (
             <>
-              <label>选择玩法</label>
+              <label>{t("isle.ui.form.mode")}</label>
               <RadioGroup
                 value={variant}
                 onValueChange={(v) => setVariant(v as "base" | "sea")}
@@ -538,15 +549,15 @@ export default function Isle({ onExit }: { onExit: () => void }) {
               >
                 <label className={variant === "base" ? "chosen" : ""}>
                   <RadioGroupItem value="base" />
-                  基础卡坦
+                  {t("isle.ui.form.base")}
                 </label>
                 <label className={variant === "sea" ? "chosen" : ""}>
                   <RadioGroupItem value="sea" />
-                  航海家
+                  {t("isle.ui.form.sea")}
                 </label>
               </RadioGroup>
               {variant === "sea" && <ScenarioPicker value={scenario} onChange={setScenario} />}
-              <label>玩家人数与回合</label>
+              <label>{t("isle.ui.form.players")}</label>
               <RadioGroup
                 value={+capacity > 4 ? "paired" : "base"}
                 onValueChange={(v) => setCapacity(v === "paired" ? "6" : "4")}
@@ -554,21 +565,21 @@ export default function Isle({ onExit }: { onExit: () => void }) {
               >
                 <label className={+capacity < 5 ? "chosen" : ""}>
                   <RadioGroupItem value="base" />
-                  基础版 · 3–4 人
+                  {t("isle.ui.form.baseSize")}
                 </label>
                 <label className={+capacity > 4 ? "chosen" : ""}>
                   <RadioGroupItem value="paired" />
-                  扩展版 · 5–6 人
+                  {t("isle.ui.form.pairedSize")}
                 </label>
               </RadioGroup>
               <p className="small-note">
                 {variant === "sea"
-                  ? "每局选择一个场景。地图按开局人数使用对应布局，五至六人采用配对回合。"
+                  ? t("isle.ui.form.seaNote")
                   : +capacity > 4
-                    ? "30 块地形 · 配对回合。主回合结束后，指定朋友获得一次额外行动。至少 5 人开局；主行动与额外行动分别计时。"
-                    : "19 块地形 · 经典回合。至少 3 人开局。"}
+                    ? t("isle.ui.form.pairedNote")
+                    : t("isle.ui.form.baseNote")}
               </p>
-              <label>房间人数</label>
+              <label>{t("isle.ui.form.size")}</label>
               <RadioGroup value={capacity} onValueChange={setCapacity} className="capacity-options">
                 {(+capacity > 4 ? ["5", "6"] : ["3", "4"]).map((n) => (
                   <label
@@ -578,7 +589,7 @@ export default function Isle({ onExit }: { onExit: () => void }) {
                   >
                     <RadioGroupItem value={n} id={`capacity-${n}`} />
                     <Users size={19} />
-                    {n} 人桌
+                    {t("isle.ui.form.seats", { count: n })}
                   </label>
                 ))}
               </RadioGroup>
@@ -591,19 +602,21 @@ export default function Isle({ onExit }: { onExit: () => void }) {
               <div className="setup-options">
                 <span>
                   <CheckMark />
-                  {variant === "sea" ? "场景地图" : "随机岛屿"}
+                  {variant === "sea" ? t("isle.ui.form.seaMap") : t("isle.ui.form.randomIsland")}
                 </span>
                 <span>
                   <CheckMark />
-                  {+capacity > 4 ? "配对玩家规则" : "基础版规则"}
+                  {+capacity > 4 ? t("isle.ui.form.pairedRules") : t("isle.ui.form.baseRules")}
                 </span>
                 <span>
                   <CheckMark />
                   {variant === "sea" && scenario === "wonders"
-                    ? "奇迹竞赛"
+                    ? t("isle.ui.form.wonders")
                     : variant === "sea" && scenario === "pirates"
-                      ? "10 分＋要塞"
-                      : `${variant === "sea" ? SEA_SCENARIOS[scenario].target : 10} 分获胜`}
+                      ? t("isle.ui.form.pirates")
+                      : t("isle.goal.points", {
+                          target: variant === "sea" ? SEA_SCENARIOS[scenario].target : 10,
+                        })}
                 </span>
               </div>
             </>
@@ -623,28 +636,30 @@ export default function Isle({ onExit }: { onExit: () => void }) {
             }
             type="submit"
           >
-            {busy ? "正在准备棋桌…" : modal === "create" ? "创建房间" : "加入房间"}
+            {busy
+              ? t("isle.ui.form.preparing")
+              : modal === "create"
+                ? t("isle.ui.form.create")
+                : t("isle.ui.form.join")}
             {busy ? <LoaderCircle className="spinner" size={18} /> : null}
           </button>
-          <p className="small-note">
-            座位会保存在当前浏览器中。朋友请用各自设备加入；分享邀请链接不会分享你的手牌。
-          </p>
+          <p className="small-note">{t("isle.ui.form.note")}</p>
         </form>
       </Modal>
       <Modal
         open={modal === "rules"}
         onClose={() => setModal("")}
-        title="卡坦岛玩法手册"
-        description="基础规则、发展卡与航海家场景说明。"
+        title={t("isle.ui.manual.title")}
+        description={t("isle.ui.manual.text")}
         wide
         className="manual-dialog"
       >
         <div className="sea-manual-tabs">
           <button className={manual === "base" ? "selected" : ""} onClick={() => setManual("base")}>
-            基础版与 5–6 人
+            {t("isle.ui.manual.base")}
           </button>
           <button className={manual === "sea" ? "selected" : ""} onClick={() => setManual("sea")}>
-            航海家
+            {t("isle.ui.form.sea")}
           </button>
         </div>
         {manual === "sea" ? <SeaManual /> : <Rules />}

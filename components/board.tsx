@@ -21,7 +21,8 @@ import {
   Skull,
   Sailboat,
 } from "lucide-react";
-import { Board as BoardType, COLOR, LABEL, PLAYERS, hexPoints, type Terrain } from "@/lib/board";
+import { Board as BoardType, COLOR, PLAYERS, hexPoints, type Terrain } from "@/lib/board";
+import { useIsleText } from "./isle-text";
 import type { Building } from "@/lib/game";
 export const ResourceIcon = ({ type, size = 18 }: { type: Terrain; size?: number }) => {
   const Icon = {
@@ -49,7 +50,7 @@ const PORT_COLOR = {
 export type BoardGuideTarget = { type: string; at?: number };
 export default function Board({
   sea,
-  edgeLabel = "道路",
+  edgeLabel,
   board,
   buildings = {},
   roads = {},
@@ -90,7 +91,9 @@ export default function Board({
   producing?: number;
   producingTiles?: number[];
 }) {
-  const uid = useId().replace(/:/g, "");
+  const uid = useId().replace(/:/g, ""),
+    { t: tx, terrain, res, lang } = useIsleText(),
+    goal = tx("isle.ui.board.guideTarget");
   const kinds = ["wood", "brick", "wool", "grain", "ore", "desert"];
   const [portInfo, setPortInfo] = useState<number | null>(null);
   const shownPort = board.ports.find((p) => p.edge === portInfo);
@@ -129,7 +132,7 @@ export default function Board({
           board.viewBox ?? (board.tiles.length > 19 ? "-470 -490 940 980" : "-410 -372 820 744")
         }
         role="group"
-        aria-label="岛屿棋盘，可建造的位置会高亮显示"
+        aria-label={tx("isle.ui.board.aria")}
       >
         <defs>
           <linearGradient id={`${uid}-robber`} x1="0" y1="0" x2="1" y2="1">
@@ -244,12 +247,12 @@ export default function Board({
                   <g
                     className="sea-pirate"
                     transform={`translate(${t.x} ${t.y})`}
-                    aria-label="海盗封锁此海域"
+                    aria-label={tx("isle.ui.board.pirate")}
                   >
                     <circle r="28" fill="#183841" stroke="#ead6a0" strokeWidth="2" />
                     <Skull x={-15} y={-22} size={30} color="#f6ebc9" />
                     <Ship x={-19} y={0} size={38} color="#f6ebc9" />
-                    <title>海盗：相邻船不能移动，此海域边缘不能造船。</title>
+                    <title>{tx("isle.ui.board.pirateTip")}</title>
                   </g>
                 )}
                 {t.id === robber && (
@@ -267,15 +270,22 @@ export default function Board({
                   className="tile-outline"
                   data-tile-id={t.id}
                   aria-description={
-                    guideTarget?.type === "robber" && guideTarget.at === t.id
-                      ? "本步教学目标，按回车确认。"
-                      : undefined
+                    guideTarget?.type === "robber" && guideTarget.at === t.id ? goal : undefined
                   }
                   role={clickable ? "button" : undefined}
                   tabIndex={clickable ? 0 : undefined}
                   aria-label={
                     clickable
-                      ? `${t.resource === "sea" ? "把海盗移到" : "把强盗移到"}${LABEL[t.resource]} ${t.number || ""}，地块 ${t.id}`
+                      ? tx(
+                          t.resource === "sea"
+                            ? "isle.ui.board.movePirate"
+                            : "isle.ui.board.moveRobber",
+                          {
+                            terrain: terrain(t.resource),
+                            number: t.number || "",
+                            id: t.id,
+                          },
+                        )
                       : undefined
                   }
                   points={hexPoints(t.x, t.y, 60.5)}
@@ -335,7 +345,7 @@ export default function Board({
                     className="robber-piece"
                     transform={`translate(${t.x + (t.number ? (readable ? 23 : 20) : 0)} ${t.y - 15})`}
                     role="img"
-                    aria-label={`强盗驻扎在${LABEL[t.resource]}，此地块不生产资源`}
+                    aria-label={tx("isle.ui.board.robber", { terrain: terrain(t.resource) })}
                   >
                     <g className="robber-arrival">
                       <ellipse cy="26" rx="24" ry="8" fill="#061321" opacity=".6" />
@@ -365,7 +375,7 @@ export default function Board({
                         strokeLinecap="round"
                       />
                     </g>
-                    <title>强盗：这块地形暂停生产。移动到其他地形后恢复。</title>
+                    <title>{tx("isle.ui.board.robberTip")}</title>
                   </g>
                 )}
                 {t.id === robber && (
@@ -387,11 +397,18 @@ export default function Board({
                       fontWeight="700"
                       letterSpacing="2"
                     >
-                      已封锁
+                      {tx("isle.ui.board.blocked")}
                     </text>
                   </g>
                 )}
-                <title>{`${LABEL[t.resource]} · ${t.number ? `掷出 ${t.number} 时生产` : "不生产资源"}${t.id === robber ? " · 强盗封锁中" : ""}`}</title>
+                <title>
+                  {terrain(t.resource) +
+                    " · " +
+                    (t.number
+                      ? tx("isle.ui.board.produces", { number: t.number })
+                      : tx("isle.ui.board.barren")) +
+                    (t.id === robber ? tx("isle.ui.board.robbed") : "")}
+                </title>
               </g>
             );
           })}
@@ -407,7 +424,10 @@ export default function Board({
               len = Math.hypot(mx, my),
               x = port.x ?? mx + (mx / (len || 1)) * 80,
               y = port.y ?? my + (my / (len || 1)) * 80;
-            const label = port.resource === "any" ? "通用港口" : LABEL[port.resource] + "港口",
+            const label =
+                port.resource === "any"
+                  ? tx("isle.ui.board.portAny")
+                  : tx("isle.ui.board.port", { resource: res(port.resource) }),
               ratio = port.resource === "any" ? "3:1" : "2:1",
               tint = PORT_COLOR[port.resource],
               active = portInfo === port.edge;
@@ -430,7 +450,7 @@ export default function Board({
                   role="button"
                   aria-expanded={active}
                   aria-controls={`${uid}-port-details`}
-                  aria-label={label + " " + ratio + "，查看兑换说明"}
+                  aria-label={tx("isle.ui.board.portAria", { label, ratio })}
                   onClick={toggle}
                   onKeyDown={(e) => key(e, toggle)}
                   style={{ color: tint }}
@@ -466,38 +486,78 @@ export default function Board({
                       )}
                     </g>
                   </g>
-                  <rect
-                    className="harbor-label"
-                    x="-39"
-                    y="19"
-                    width="78"
-                    height="32"
-                    rx="8"
-                    fill="#113744"
-                    stroke={tint}
-                    strokeWidth="1.6"
-                  />
-                  <text
-                    x="-17"
-                    y="40"
-                    fill={tint}
-                    textAnchor="middle"
-                    fontSize={readable ? 18 : 15}
-                    fontWeight="750"
-                  >
-                    {port.resource === "any" ? "通用" : LABEL[port.resource]}
-                  </text>
-                  <text
-                    x="18"
-                    y="41"
-                    fill="#fff0ce"
-                    textAnchor="middle"
-                    fontSize="20"
-                    fontWeight="800"
-                  >
-                    {ratio}
-                  </text>
-                  <title>{label + " " + ratio + "：点击查看兑换方式与可建村的位置。"}</title>
+                  {lang === "zh" ? (
+                    <>
+                      <rect
+                        className="harbor-label"
+                        x="-39"
+                        y="19"
+                        width="78"
+                        height="32"
+                        rx="8"
+                        fill="#113744"
+                        stroke={tint}
+                        strokeWidth="1.6"
+                      />
+                      <text
+                        x="-17"
+                        y="40"
+                        fill={tint}
+                        textAnchor="middle"
+                        fontSize={readable ? 18 : 15}
+                        fontWeight="750"
+                      >
+                        {port.resource === "any" ? tx("isle.ui.board.any") : res(port.resource)}
+                      </text>
+                      <text
+                        x="18"
+                        y="41"
+                        fill="#fff0ce"
+                        textAnchor="middle"
+                        fontSize="20"
+                        fontWeight="800"
+                      >
+                        {ratio}
+                      </text>
+                    </>
+                  ) : (
+                    (() => {
+                      // English names are longer than the two-character Chinese ones:
+                      // one centered line on a tag that grows with the word.
+                      const name =
+                          port.resource === "any" ? tx("isle.ui.board.any") : res(port.resource),
+                        width = Math.max(78, Math.round(name.length * (readable ? 9.5 : 8) + 50));
+                      return (
+                        <>
+                          <rect
+                            className="harbor-label"
+                            x={-width / 2}
+                            y="19"
+                            width={width}
+                            height="32"
+                            rx="8"
+                            fill="#113744"
+                            stroke={tint}
+                            strokeWidth="1.6"
+                          />
+                          <text
+                            x="0"
+                            y="40"
+                            fill={tint}
+                            textAnchor="middle"
+                            fontSize={readable ? 17 : 14}
+                            fontWeight="750"
+                          >
+                            {name}
+                            <tspan dx="5" fontSize="19" fontWeight="800">
+                              {ratio}
+                            </tspan>
+                          </text>
+                        </>
+                      );
+                    })()
+                  )}
+                  <title>{tx("isle.ui.board.portTip", { label, ratio })}</title>
                 </g>
               </g>
             );
@@ -566,7 +626,7 @@ export default function Board({
                     strokeWidth={1.5}
                   />
                 )}
-                <title>玩家 {p + 1} 的船</title>
+                <title>{tx("isle.ui.board.ship", { n: p + 1 })}</title>
               </g>
             );
           })}
@@ -581,13 +641,11 @@ export default function Board({
                 key={id}
                 className="legal-road"
                 aria-description={
-                  guideTarget?.type === "road" && guideTarget.at === id
-                    ? "本步教学目标，按回车确认。"
-                    : undefined
+                  guideTarget?.type === "road" && guideTarget.at === id ? goal : undefined
                 }
                 role="button"
                 tabIndex={0}
-                aria-label={`${edgeLabel} ${id}`}
+                aria-label={`${edgeLabel ?? tx("isle.ui.piece.road")} ${id}`}
                 onClick={() => onEdge?.(id)}
                 onKeyDown={(e) => key(e, () => onEdge?.(id))}
               >
@@ -639,7 +697,9 @@ export default function Board({
                   stroke="#fff4d2"
                   strokeWidth={1.7}
                 />
-                <title>{b.level === 2 ? "城市" : "村庄"}</title>
+                <title>
+                  {b.level === 2 ? tx("isle.ui.piece.city") : tx("isle.ui.piece.settlement")}
+                </title>
               </g>
             );
           })}
@@ -653,12 +713,17 @@ export default function Board({
                 className="legal-vertex"
                 aria-description={
                   guideTarget?.at === id && ["settlement", "city"].includes(guideTarget.type)
-                    ? "本步教学目标，按回车确认。"
+                    ? goal
                     : undefined
                 }
                 role="button"
                 tabIndex={0}
-                aria-label={`${buildings[id] ? "升级城市" : "建造村庄"} ${id}，邻接${v.tiles.map((t) => LABEL[board.tiles[t].resource]).join("、")}`}
+                aria-label={tx(buildings[id] ? "isle.ui.board.upgrade" : "isle.ui.board.settle", {
+                  id,
+                  tiles: v.tiles
+                    .map((t) => terrain(board.tiles[t].resource))
+                    .join(lang === "zh" ? "、" : ", "),
+                })}
                 onClick={() => onVertex?.(id)}
                 onKeyDown={(e) => key(e, () => onVertex?.(id))}
               >
@@ -682,7 +747,11 @@ export default function Board({
           })}
         </g>
         {preview && (
-          <g className="isle-build-ghost" pointerEvents="none" aria-label="待确认的建造预览">
+          <g
+            className="isle-build-ghost"
+            pointerEvents="none"
+            aria-label={tx("isle.ui.board.ghost")}
+          >
             {["road", "ship", "port"].includes(preview.kind)
               ? (() => {
                   const e = board.edges[preview.at],
@@ -819,17 +888,17 @@ export default function Board({
           <div>
             <strong>
               {shownPort.resource === "any"
-                ? "通用港口 · 3:1"
-                : LABEL[shownPort.resource] + "港口 · 2:1"}
+                ? tx("isle.ui.bank.rate3")
+                : tx("isle.ui.bank.rate2", { resource: res(shownPort.resource) })}
             </strong>
             <p>
               {shownPort.resource === "any"
-                ? "3 张同一种资源，换 1 张其他资源。"
-                : `2 张${LABEL[shownPort.resource]}，换 1 张其他资源。`}
+                ? tx("isle.ui.board.rule3")
+                : tx("isle.ui.board.rule2", { resource: res(shownPort.resource) })}
             </p>
-            <small>在圈出的任一海岸交点建村庄或城市后可用。</small>
+            <small>{tx("isle.ui.board.portWhere")}</small>
           </div>
-          <button aria-label="关闭港口说明" onClick={() => setPortInfo(null)}>
+          <button aria-label={tx("isle.ui.board.closePort")} onClick={() => setPortInfo(null)}>
             <X size={16} />
           </button>
         </div>

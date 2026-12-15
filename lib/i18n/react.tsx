@@ -1,6 +1,7 @@
 "use client";
 import {
   createContext,
+  createElement,
   useCallback,
   useContext,
   useEffect,
@@ -54,7 +55,7 @@ function readSaved(): Lang | null {
   }
 }
 
-/** Holds the page language. `initial` comes from the server (cookie or Accept-Language). */
+/** Holds the page language. `initial` comes from the server (the cookie, else English). */
 export function LangProvider({ initial, children }: { initial: Lang; children: ReactNode }) {
   // The server snapshot is null, so hydration renders `initial` and then switches if needed.
   const saved = useSyncExternalStore(subscribe, readSaved, () => null),
@@ -125,4 +126,22 @@ export function useErrorText(bundles: readonly Bundle[]) {
     },
     [all, lang],
   );
+}
+
+const RICH = /<(b|strong|em)>(.*?)<\/\1>/g;
+/**
+ * Renders <b>, <strong> and <em> tags inside a message as elements; everything
+ * else stays plain text. Used for prose such as the rulebook, where a sentence
+ * starts with a bold lead-in.
+ */
+export function rich(text: string): ReactNode {
+  const parts: ReactNode[] = [];
+  let last = 0;
+  for (const m of text.matchAll(RICH)) {
+    if (m.index > last) parts.push(text.slice(last, m.index));
+    parts.push(createElement(m[1], { key: parts.length }, m[2]));
+    last = m.index + m[0].length;
+  }
+  if (last < text.length) parts.push(text.slice(last));
+  return parts.length === 1 ? parts[0] : parts;
 }

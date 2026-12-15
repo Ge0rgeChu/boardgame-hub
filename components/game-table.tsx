@@ -9,7 +9,7 @@ import {
 import { SeaStatus, GoldChoice } from "./seafarers";
 import {
   seaTarget,
-  seaGoal,
+  seaGoalRef,
   legalShips,
   movableShips,
   shipDestinations,
@@ -37,6 +37,9 @@ import { LobbyClock, TurnClock, useLobbyClock } from "./turn-clock";
 import DevelopmentCard from "./development-card";
 import { missingCost } from "./cost-display";
 import type { DevKind } from "@/lib/game";
+import { resolveRef } from "@/lib/i18n/core";
+import { isle } from "@/lib/isle/messages";
+import type { IsleTextKey } from "@/lib/isle/text";
 import {
   ArrowRight,
   ArrowRightLeft,
@@ -58,7 +61,10 @@ import {
   X,
 } from "lucide-react";
 import { toast } from "sonner";
-import { RESOURCES, LABEL, COLOR, PLAYERS } from "@/lib/board";
+import { useIsleText } from "./isle-text";
+import { isleText } from "@/lib/isle/text";
+import { useLang } from "@/lib/i18n/react";
+import { RESOURCES, COLOR, PLAYERS } from "@/lib/board";
 import {
   legalSettlements,
   legalRoads,
@@ -72,31 +78,17 @@ import {
 import BoardViewport from "./board-viewport";
 import Board, { ResourceIcon } from "./board";
 import { Modal, TradePanel, DevPanel, DiscardPanel, Cost, ResourceChips } from "./game-panels";
-const phaseLabel: Record<string, string> = {
-  "setup-port": "轮流放港口",
-  "place-port": "迁移港口",
-  "roll-resolution": "结算海盗奖励",
-  "gold-choice": "选择奖励资源",
-  "setup-settlement": "放置村庄",
-  "setup-road": "放置道路",
-  roll: "掷骰生产",
-  main: "交易与建造",
-  discard: "等待弃牌",
-  robber: "移动强盗",
-  steal: "选择一位对手",
-  "free-roads": "免费修路",
-  finished: "对局结束",
-};
 export { Dice } from "./table-motion";
-export async function copyInvite(code: string) {
+export async function copyInvite(code: string, lang: "zh" | "en" = "zh") {
+  const { t } = isleText(lang);
   const url = new URL(window.location.href);
   url.search = "";
   url.searchParams.set("room", code);
   try {
     await navigator.clipboard.writeText(url.href);
-    toast.success("邀请链接已复制，发给朋友即可。");
+    toast.success(t("isle.ui.invite.copied"));
   } catch {
-    toast.error("无法自动复制，请复制地址栏里的链接。");
+    toast.error(t("isle.ui.invite.failed"));
   }
 }
 export function Lobby({
@@ -111,31 +103,36 @@ export function Lobby({
   onHome: () => void;
 }) {
   const host = g.players[g.self].id === g.host,
-    clock = useLobbyClock(g, send, busy);
+    clock = useLobbyClock(g, send, busy),
+    { t, lang } = useIsleText();
   return (
     <section className="room-lobby">
       <div className="lobby-panel">
         <button className="text-button back-button" onClick={onHome}>
           <ChevronLeft size={16} />
-          返回首页
+          {t("isle.ui.backHome")}
         </button>
-        <h1>等待开局</h1>
+        <h1>{t("isle.ui.lobby.title")}</h1>
         <div className="invite-card">
-          <span>房间码</span>
-          <button onClick={() => copyInvite(g.code)} aria-label="复制邀请链接">
+          <span>{t("isle.ui.lobby.code")}</span>
+          <button onClick={() => copyInvite(g.code, lang)} aria-label={t("isle.ui.invite.copy")}>
             {g.code.slice(0, 4)} {g.code.slice(4)}
             <Copy size={18} />
           </button>
-          <p>发链接或房间码，邀请朋友入座。</p>
+          <p>{t("isle.ui.lobby.inviteNote")}</p>
         </div>
         {g.previousResult && (
           <details className="isle-previous-result">
-            <summary>查看上一局得分 · {g.previousResult.turns} 回合</summary>
+            <summary>{t("isle.ui.lobby.previous", { count: g.previousResult.turns })}</summary>
             <ScoreCards rows={g.previousResult.players} />
           </details>
         )}
         <p className="lobby-mode-label">
-          {g.capacity > 4 ? "5–6 人 · 配对回合" : g.sea ? "3–4 人 · 航海家" : "3–4 人基础版"}
+          {g.capacity > 4
+            ? t("isle.ui.lobby.mode.paired")
+            : g.sea
+              ? t("isle.ui.lobby.mode.sea")
+              : t("isle.ui.lobby.mode.base")}
         </p>
         <SeaStatus g={g} />
         <LobbyClock g={g} state={clock} busy={busy} />
@@ -154,9 +151,18 @@ export function Lobby({
                     </span>
                     <div>
                       <strong>
-                        {p.name} {i === g.self && p.name !== "你" && <small>你</small>}
+                        {p.name}{" "}
+                        {i === g.self && p.name !== "你" && p.name !== t("isle.ui.you") && (
+                          <small>{t("isle.ui.you")}</small>
+                        )}
                       </strong>
-                      <span>{p.id === g.host ? "房主" : p.ready ? "已准备" : "尚未准备"}</span>
+                      <span>
+                        {p.id === g.host
+                          ? t("isle.ui.lobby.host")
+                          : p.ready
+                            ? t("isle.ui.lobby.ready")
+                            : t("isle.ui.lobby.notReady")}
+                      </span>
                     </div>
                     {p.id === g.host ? (
                       <Crown size={18} className="gold" />
@@ -166,7 +172,7 @@ export function Lobby({
                     {host && p.id !== g.host && (
                       <button
                         className="icon-button"
-                        aria-label={`移除 ${p.name}`}
+                        aria-label={t("isle.ui.lobby.kick", { name: p.name })}
                         onClick={() => send({ type: "kick", playerId: p.id })}
                         disabled={busy}
                       >
@@ -180,8 +186,8 @@ export function Lobby({
                       <Users size={20} />
                     </span>
                     <div>
-                      <strong>等待加入</strong>
-                      <span>分享邀请链接</span>
+                      <strong>{t("isle.ui.lobby.open")}</strong>
+                      <span>{t("isle.ui.lobby.share")}</span>
                     </div>
                   </>
                 )}
@@ -200,7 +206,7 @@ export function Lobby({
             }
             onClick={() => send({ type: "start" })}
           >
-            开始游戏 · {g.players.length} 位玩家
+            {t("isle.ui.lobby.start", { count: g.players.length })}
             <ArrowRight size={20} />
           </button>
         ) : (
@@ -209,17 +215,17 @@ export function Lobby({
             disabled={busy}
             onClick={() => send({ type: "ready", ready: !g.players[g.self].ready })}
           >
-            {g.players[g.self].ready ? "取消准备" : "我准备好了"}
+            {g.players[g.self].ready ? t("isle.ui.lobby.unready") : t("isle.ui.lobby.imReady")}
             <Check size={20} />
           </button>
         )}
         <p className={"small-note" + (clock.pending ? " isle-clock-start-note" : "")}>
           {clock.pending
-            ? "请等待计时设置保存，或撤销修改，再开始游戏。"
+            ? t("isle.ui.lobby.clockPending")
             : g.capacity > 4
-              ? "5–6 人扩展 · 至少 5 人 · 配对玩家回合。"
-              : "基础版需要 3–4 人。"}
-          进入后系统决定先手；刷新页面可回到原座位。
+              ? t("isle.ui.lobby.pairedNote")
+              : t("isle.ui.lobby.baseNote")}
+          {t("isle.ui.lobby.seatNote")}
         </p>
         <button
           className="text-button muted"
@@ -228,20 +234,21 @@ export function Lobby({
             if (await send({ type: "leave" })) onHome();
           }}
         >
-          离开这个房间
+          {t("isle.ui.lobby.leave")}
         </button>
       </div>
       <div className="lobby-island">
         <div className="board-kicker">
-          <span>本局岛屿</span>
+          <span>{t("isle.ui.lobby.island")}</span>
           <span>
-            {g.sea ? "航海家场景地图" : "随机地形"} · {seaGoal(g)}
+            {g.sea ? t("isle.ui.lobby.seaMap") : t("isle.ui.lobby.randomMap")} ·{" "}
+            {resolveRef([isle], lang, seaGoalRef(g))}
           </span>
         </div>
         <Board board={g.board} robber={g.robber} sea={g.sea} />
         <div className="lobby-rule-note">
           <BookOpen size={21} />
-          <p>第一次玩可以先到首页完成「新手教学」。对局中也能随时打开玩法手册。</p>
+          <p>{t("isle.ui.lobby.tutorialNote")}</p>
         </div>
       </div>
     </section>
@@ -297,6 +304,7 @@ export default function GameTable({
   const [build, setBuild] = useState<string | null>(null),
     [dialog, setDialog] = useState(""),
     [chat, setChat] = useState("");
+  const { t, lang, res, log } = useIsleText();
   const me = g.players[g.self],
     myTurn = g.self === g.current,
     finished = g.phase === "finished",
@@ -345,44 +353,46 @@ export default function GameTable({
             : [];
   const colors = g.players.map((p) => PLAYERS[p.color]);
   const instruction = rolling
-    ? "骰子正在落定…"
+    ? t("isle.ui.instr.rolling")
     : motion.stage === "settled"
-      ? "两颗骰子的点数已确定，即将结算。"
+      ? t("isle.ui.instr.settled")
       : motion.stage === "harvest"
         ? motion.summary
         : finished
-          ? `${g.players[g.winner!].name} 赢得了这局比赛！`
+          ? t("isle.ui.instr.winner", { name: g.players[g.winner!].name })
           : ["discard", "gold-choice"].includes(g.phase)
-            ? waitingText(g)
+            ? waitingText(g, lang)
             : !myTurn
-              ? waitingText(g)
+              ? waitingText(g, lang)
               : portPhase
-                ? "选择高亮海岸边，确认放置港口。相邻港口之间需留一条边。"
+                ? t("isle.ui.instr.port")
                 : g.phase === "setup-settlement"
-                  ? "选择高亮交点，预览后确认建造。"
+                  ? t("isle.ui.instr.settlement")
                   : g.phase === "setup-road"
                     ? g.sea
-                      ? "可以放道路或船；选择高亮边，预览并确认。"
-                      : "选择虚线道路，预览后确认连接村庄。"
+                      ? t("isle.ui.instr.setupRouteSea")
+                      : t("isle.ui.instr.setupRoad")
                     : g.phase === "robber"
                       ? pirate
-                        ? "选择已知海域放海盗，或选择外海。"
-                        : "选择陆地放强盗，也可以切换为海盗。"
+                        ? t("isle.ui.instr.pirate")
+                        : t("isle.ui.instr.robber")
                       : g.phase === "steal"
                         ? g.sea?.scenario === "pirates"
-                          ? "选择任意一位对手，随机拿走 1 张资源。"
+                          ? t("isle.ui.instr.stealAny")
                           : advanced(g)?.clothTheft
-                            ? "选择对手，偷取一张资源或一匹布。"
-                            : "选择一位相邻对手，随机拿走 1 张资源。"
+                            ? t("isle.ui.instr.stealCloth")
+                            : t("isle.ui.instr.steal")
                         : g.phase === "free-roads"
-                          ? `免费${g.sea ? "道路／船" : "道路"}剩余 ${g.freeRoads} 个，点击高亮边。`
+                          ? t(g.sea ? "isle.ui.instr.freeRoutes" : "isle.ui.instr.freeRoads", {
+                              count: g.freeRoads,
+                            })
                           : g.phase === "roll"
-                            ? "轮到你了，掷骰开始这个回合。"
+                            ? t("isle.ui.instr.roll")
                             : build
-                              ? "选择高亮位置，查看预览和费用，再确认建造。"
+                              ? t("isle.ui.instr.build")
                               : extra
-                                ? "额外行动：可建造、银行兑换、买卡和使用旧卡；不能与朋友交易。"
-                                : "可以交易、建造、购买发展卡，或结束回合。";
+                                ? t("isle.ui.instr.extra")
+                                : t("isle.ui.instr.main");
   useEffect(() => {
     setChoice(null);
     setBuild(null);
@@ -468,13 +478,31 @@ export default function GameTable({
             </span>
             <div>
               <strong>
-                {finished ? "本局结束" : myTurn ? "你的回合" : `${current.name} 的回合`}
+                {finished
+                  ? t("isle.ui.turn.over")
+                  : myTurn
+                    ? t("isle.ui.turn.mine")
+                    : t("isle.ui.turn.other", { name: current.name })}
               </strong>
               <span>
                 {g.phase.startsWith("setup")
-                  ? `开局 · 第 ${g.setupStep < g.players.length ? 1 : g.setupStep < g.players.length * 2 ? 2 : 3} 轮`
-                  : `第 ${g.paired ? Math.ceil(g.turn / 2) : g.turn} 回合${g.paired ? (extra ? " · 额外行动" : " · 主行动") : ""}`}{" "}
-                · {phaseLabel[g.phase]}
+                  ? t("isle.ui.turn.setupRound", {
+                      round:
+                        g.setupStep < g.players.length
+                          ? 1
+                          : g.setupStep < g.players.length * 2
+                            ? 2
+                            : 3,
+                    })
+                  : t(
+                      g.paired
+                        ? extra
+                          ? "isle.ui.turn.numberExtra"
+                          : "isle.ui.turn.numberMain"
+                        : "isle.ui.turn.number",
+                      { turn: g.paired ? Math.ceil(g.turn / 2) : g.turn },
+                    )}{" "}
+                · {t(`isle.ui.phase.${g.phase}` as IsleTextKey)}
               </span>
             </div>
           </div>
@@ -495,7 +523,11 @@ export default function GameTable({
             ) : (
               <span className="dice-awaiting">
                 <Dices size={22} />
-                {extra ? "额外行动 · 不掷骰" : g.rolled ? "本次生产已完成" : "等待掷骰"}
+                {extra
+                  ? t("isle.ui.dice.extra")
+                  : g.rolled
+                    ? t("isle.ui.dice.done")
+                    : t("isle.ui.dice.waiting")}
               </span>
             )}
           </div>
@@ -512,7 +544,7 @@ export default function GameTable({
                   })
                 }
               >
-                查看得分复盘
+                {t("isle.ui.result.view")}
                 <Star size={17} />
               </button>
             ) : myTurn && g.phase === "roll" ? (
@@ -522,7 +554,7 @@ export default function GameTable({
                 onClick={rollDice}
               >
                 <Dices size={18} />
-                掷骰子
+                {t("isle.ui.roll")}
               </button>
             ) : myTurn && g.phase === "main" ? (
               <button
@@ -533,11 +565,11 @@ export default function GameTable({
                   send({ type: "end" });
                 }}
               >
-                {extra ? "结束额外行动" : "结束回合"}
+                {extra ? t("isle.ui.endExtra") : t("isle.ui.endTurn")}
                 <ArrowRight size={17} />
               </button>
             ) : (
-              <span className="phase-badge">{phaseLabel[g.phase]}</span>
+              <span className="phase-badge">{t(`isle.ui.phase.${g.phase}` as IsleTextKey)}</span>
             )}
           </div>
         </div>
@@ -545,7 +577,7 @@ export default function GameTable({
         <PairedTurn g={g} />
         <TurnClock g={g} />
         {g.sea && myTurn && ["setup-road", "free-roads"].includes(g.phase) && (
-          <div className="sea-action-choices" aria-label="选择道路或船">
+          <div className="sea-action-choices" aria-label={t("isle.ui.route.choose")}>
             <button
               className={
                 "secondary compact" + (routeKind === "road" ? " selected" : "") + emphasis("road")
@@ -557,7 +589,7 @@ export default function GameTable({
               }}
             >
               <Route size={18} />
-              道路
+              {t("isle.ui.piece.road")}
             </button>
             <button
               className={
@@ -569,28 +601,29 @@ export default function GameTable({
                 setChoice(null);
               }}
             >
-              <Sailboat size={18} />船
+              <Sailboat size={18} />
+              {t("isle.ui.piece.ship")}
             </button>
-            <span>本次免费 · 选择棋子后在棋盘上落子</span>
+            <span>{t("isle.ui.route.free")}</span>
           </div>
         )}
         {g.sea && myTurn && g.phase === "robber" && (
-          <div className="sea-action-choices" aria-label="选择强盗或海盗">
+          <div className="sea-action-choices" aria-label={t("isle.ui.robber.choose")}>
             <button
               className={"secondary compact" + (!pirate ? " selected" : "") + emphasis("robber")}
               disabled={blocked}
               onClick={() => setPirate(false)}
             >
-              移动强盗
+              {t("isle.ui.robber.move")}
             </button>
             <button
               className={"secondary compact" + (pirate ? " selected" : "") + emphasis("pirate")}
               disabled={blocked || !canMovePirate(g, g.self)}
-              title={!canMovePirate(g, g.self) ? "本场景不使用海盗，或尚未建立村落贸易" : undefined}
+              title={!canMovePirate(g, g.self) ? t("isle.ui.pirate.unavailable") : undefined}
               onClick={() => setPirate(true)}
             >
               <Skull size={18} />
-              移动海盗
+              {t("isle.ui.pirate.move")}
             </button>
             {pirate && g.sea.pirate !== -1 && (
               <button
@@ -598,12 +631,12 @@ export default function GameTable({
                 disabled={blocked}
                 onClick={() => send({ type: "pirate", at: -1 })}
               >
-                移到外海 · 不偷牌
+                {t("isle.ui.pirate.offBoard")}
               </button>
             )}
           </div>
         )}
-        <div className="mobile-player-rail" aria-label="玩家收获栏">
+        <div className="mobile-player-rail" aria-label={t("isle.ui.rail")}>
           {g.players.map((p, i) => (
             <div
               key={p.id}
@@ -611,7 +644,7 @@ export default function GameTable({
               style={{ "--player-color": PLAYERS[p.color] } as React.CSSProperties}
             >
               <span className="avatar small">{p.name[0]}</span>
-              <span>{i === g.self ? "你" : p.name}</span>
+              <span>{i === g.self ? t("isle.ui.you") : p.name}</span>
               {harvestFor(i) > 0 && <b className="rail-harvest">+{harvestFor(i)}</b>}
             </div>
           ))}
@@ -648,14 +681,14 @@ export default function GameTable({
             sea={g.sea}
             edgeLabel={
               mode === "place-port"
-                ? "放置港口"
+                ? t("isle.ui.edge.port")
                 : mode === "ship"
-                  ? "造船"
+                  ? t("isle.ui.edge.ship")
                   : mode === "move-ship"
                     ? moveFrom === null
-                      ? "移动旧船"
-                      : "船的新位置"
-                    : "建造道路"
+                      ? t("isle.ui.edge.moveShip")
+                      : t("isle.ui.edge.shipTarget")
+                    : t("isle.ui.edge.road")
             }
             board={g.board}
             buildings={g.buildings}
@@ -691,7 +724,7 @@ export default function GameTable({
         <div className="instruction-bar" role="status">
           <span className={`breathing-dot ${myTurn ? "" : "dim"}`} />
           {instruction}
-          {build && <button onClick={() => setBuild(null)}>取消</button>}
+          {build && <button onClick={() => setBuild(null)}>{t("isle.ui.cancel")}</button>}
         </div>
         {g.phase === "steal" && myTurn && (
           <div className="victim-options">
@@ -705,7 +738,7 @@ export default function GameTable({
                     disabled={blocked}
                     onClick={() => send({ type: "steal-cloth", victim: i })}
                   >
-                    {g.players[i].name} · 偷 1 匹布
+                    {t("isle.ui.steal.cloth", { name: g.players[i].name })}
                   </button>
                 ))}
             {g.victims.map((i) => (
@@ -715,7 +748,10 @@ export default function GameTable({
                 disabled={blocked}
                 onClick={() => send({ type: "steal", victim: i })}
               >
-                {g.players[i].name} · {g.players[i].handCount} 张
+                {t("isle.ui.steal.cards", {
+                  name: g.players[i].name,
+                  count: g.players[i].handCount,
+                })}
               </button>
             ))}
           </div>
@@ -723,7 +759,7 @@ export default function GameTable({
         {portPhase && myTurn && (
           <section className="sea-port-placement" tabIndex={-1}>
             <strong>
-              {g.phase === "setup-port" ? "开局：轮流放置港口" : "将取得的港口迁移到自己的海岸"}
+              {g.phase === "setup-port" ? t("isle.ui.port.setup") : t("isle.ui.port.move")}
             </strong>
             <div>
               {(g.phase === "setup-port"
@@ -736,11 +772,13 @@ export default function GameTable({
                   disabled={blocked}
                   onClick={() => setPortIndex(i)}
                 >
-                  {r === "any" ? "通用 3:1" : LABEL[r] + " 2:1"}
+                  {r === "any" ? t("isle.ui.port.generic") : res(r) + " 2:1"}
                 </button>
               ))}
             </div>
-            <p>{portAt === null ? "在棋盘上选择高亮边。" : `已选择海岸 ${portAt}，确认后放置。`}</p>
+            <p>
+              {portAt === null ? t("isle.ui.port.pick") : t("isle.ui.port.picked", { at: portAt })}
+            </p>
             <button
               className={
                 "primary compact" + (portAt === guide?.action?.at ? emphasis("place-port") : "")
@@ -753,7 +791,7 @@ export default function GameTable({
                 }
               }}
             >
-              确认放置港口
+              {t("isle.ui.port.confirm")}
             </button>
           </section>
         )}
@@ -762,10 +800,10 @@ export default function GameTable({
           <section className="sea-move-panel" tabIndex={-1}>
             <p>
               {moveFrom === null
-                ? "选择一艘高亮的旧船。"
+                ? t("isle.ui.move.pick")
                 : moveTo === null
-                  ? "现在选择这艘船的新位置。"
-                  : "确认将这艘船移到预览位置？本次移动不花资源。"}
+                  ? t("isle.ui.move.target")
+                  : t("isle.ui.move.confirmPrompt")}
             </p>
             {moveTo !== null && (
               <button
@@ -779,7 +817,7 @@ export default function GameTable({
                   }
                 }}
               >
-                确认移船
+                {t("isle.ui.move.confirm")}
               </button>
             )}
             <button
@@ -790,12 +828,16 @@ export default function GameTable({
                 setBuild(null);
               }}
             >
-              取消移动
+              {t("isle.ui.move.cancel")}
             </button>
           </section>
         )}
         {candidate && (
-          <div className="isle-action-preview" tabIndex={-1} aria-label="确认本次建造">
+          <div
+            className="isle-action-preview"
+            tabIndex={-1}
+            aria-label={t("isle.ui.build.confirmAria")}
+          >
             <BuildPreview
               g={g}
               choice={candidate}
@@ -811,11 +853,12 @@ export default function GameTable({
         <section className="hand-area">
           <div className="hand-heading">
             <span>
-              你的资源 <small>{finished ? "对局结束 · 手牌已公开" : "仅你可见"}</small>
+              {t("isle.ui.hand.title")}{" "}
+              <small>{finished ? t("isle.ui.hand.public") : t("isle.ui.hand.private")}</small>
             </span>
             <span className="own-score">
               <Star size={15} />
-              {me.points} / {seaTarget(g)} 分
+              {t("isle.ui.hand.score", { points: me.points, target: seaTarget(g) })}
             </span>
           </div>
           <div className="hand-and-dev">
@@ -836,7 +879,7 @@ export default function GameTable({
                   <strong key={me.hand![r]} className="resource-count">
                     {me.hand![r]}
                   </strong>
-                  <span>{LABEL[r]}</span>
+                  <span>{res(r)}</span>
                   {motion.stage === "harvest" &&
                     motion.harvest.some((h) => h.player === g.self && h.resource === r) && (
                       <em className="harvest-badge">
@@ -855,16 +898,16 @@ export default function GameTable({
             >
               <BookOpen size={24} />
               <strong>{me.devCount}</strong>
-              <span>发展卡</span>
+              <span>{t("isle.ui.devStack")}</span>
             </button>
           </div>
           <div className="build-toolbar">
             {[
-              ...(g.sea ? [["ship", "船", Sailboat]] : []),
-              ["road", "道路", Route],
-              ["settlement", "村庄", House],
-              ["city", "城市", Castle],
-              ["development", "发展卡", BookOpen],
+              ...(g.sea ? [["ship", t("isle.ui.piece.ship"), Sailboat]] : []),
+              ["road", t("isle.ui.piece.road"), Route],
+              ["settlement", t("isle.ui.piece.settlement"), House],
+              ["city", t("isle.ui.piece.city"), Castle],
+              ["development", t("isle.ui.piece.development"), BookOpen],
             ].map(([kind, label, Icon]) => {
               const k = kind as string,
                 I = Icon as typeof Route,
@@ -884,30 +927,30 @@ export default function GameTable({
                       : k === "city"
                         ? legalCities(g, g.self).length
                         : g.deckCount;
-              const missing = missingCost(k, me.hand!);
+              const missing = missingCost(k, me.hand!, lang);
               const reason = !remaining
-                ? "供应已用完"
+                ? t("isle.ui.reason.soldOut")
                 : missing
-                  ? "还缺 " + missing
+                  ? t("isle.ui.reason.missing", { missing })
                   : !myTurn
-                    ? "等待你的回合"
+                    ? t("isle.ui.reason.notTurn")
                     : g.phase !== "main"
-                      ? "先完成当前步骤"
+                      ? t("isle.ui.reason.finishStep")
                       : !legal
-                        ? "暂无合法位置"
+                        ? t("isle.ui.reason.noSpot")
                         : presenting
-                          ? "等待本轮结算"
+                          ? t("isle.ui.reason.resolving")
                           : blocked
-                            ? "正在同步…"
+                            ? t("isle.ui.reason.syncing")
                             : k === "development"
-                              ? "可以购买"
-                              : "可以建造";
+                              ? t("isle.ui.reason.canBuy")
+                              : t("isle.ui.reason.canBuild");
               return (
                 <button
                   key={k}
                   className={`build-button ${build === k ? "selected" : ""}${g.phase === "main" && build !== k ? emphasis(k) : ""}`}
                   disabled={!afford(k) || !remaining || !legal}
-                  title={`${label} · ${reason} · 剩余 ${remaining}`}
+                  title={t("isle.ui.build.title", { label: label as string, reason, remaining })}
                   onClick={() => {
                     if (k === "development") void send({ type: "development" });
                     else {
@@ -945,33 +988,31 @@ export default function GameTable({
                 }}
               >
                 <Sailboat size={21} />
-                <span>移动旧船</span>
-                <small>{g.sea.movedTurn === g.turn ? "本次已移动" : "每次行动 1 艘"}</small>
+                <span>{t("isle.ui.edge.moveShip")}</span>
+                <small>
+                  {g.sea.movedTurn === g.turn ? t("isle.ui.move.done") : t("isle.ui.move.limit")}
+                </small>
               </button>
             )}
             <button
               className={`trade-button${emphasis("bank")}${emphasis("offer")}`}
               disabled={blocked || g.phase !== "main" || (extra && !myTurn)}
-              title={extra ? "额外行动仅允许当前玩家与银行或港口兑换" : undefined}
+              title={extra ? t("isle.ui.trade.extraOnly") : undefined}
               onClick={() => setDialog("trade")}
             >
               <ArrowRightLeft size={20} />
-              <span>交易</span>
+              <span>{t("isle.ui.trade")}</span>
             </button>
           </div>
         </section>
       </section>
       <aside className="table-sidebar">
         <div className="sidebar-title">
-          <span>本局玩家</span>
+          <span>{t("isle.ui.players")}</span>
           <button
-            aria-label="复制邀请链接"
+            aria-label={t("isle.ui.invite.copy")}
             className="icon-button"
-            onClick={() =>
-              guide
-                ? toast("这是独立教学棋桌。回到首页创建房间，即可邀请朋友。")
-                : copyInvite(g.code)
-            }
+            onClick={() => (guide ? toast(t("isle.ui.tutorialInvite")) : copyInvite(g.code, lang))}
           >
             <Copy size={16} />
           </button>
@@ -988,7 +1029,9 @@ export default function GameTable({
                 <span className="avatar small">{p.name[0]}</span>
                 <strong>
                   {p.name}
-                  {i === g.self && p.name !== "你" && <small>你</small>}
+                  {i === g.self && p.name !== "你" && p.name !== t("isle.ui.you") && (
+                    <small>{t("isle.ui.you")}</small>
+                  )}
                 </strong>
                 <span className="player-score">
                   <Star size={13} />
@@ -997,13 +1040,17 @@ export default function GameTable({
               </div>
               <div className="player-meta">
                 {harvestFor(i) > 0 && <b className="player-harvest-badge">+{harvestFor(i)}</b>}
-                <span title="资源总数">资源 {p.handCount}</span>
-                <span title="发展卡总数">卡牌 {p.devCount}</span>
-                <span title="已打出的骑士">
+                <span title={t("isle.ui.meta.resourcesTitle")}>
+                  {t("isle.ui.meta.resources", { count: p.handCount })}
+                </span>
+                <span title={t("isle.ui.meta.cardsTitle")}>
+                  {t("isle.ui.meta.cards", { count: p.devCount })}
+                </span>
+                <span title={t("isle.ui.meta.knights")}>
                   <Shield size={12} />
                   {p.knights}
                 </span>
-                <span title="最长连续道路">
+                <span title={t("isle.ui.meta.road")}>
                   <Route size={12} />
                   {p.roadLength}
                 </span>
@@ -1016,8 +1063,12 @@ export default function GameTable({
             <div>
               <Route size={18} />
               <span>
-                {g.sea ? "最长路线" : "最长道路"}
-                <small>{g.longest === null ? "5 段起 · 未认领" : g.players[g.longest].name}</small>
+                {g.sea ? t("isle.ui.award.longestRoute") : t("isle.ui.award.longestRoad")}
+                <small>
+                  {g.longest === null
+                    ? t("isle.ui.award.roadUnclaimed")
+                    : g.players[g.longest].name}
+                </small>
               </span>
               <b>+2</b>
             </div>
@@ -1026,8 +1077,10 @@ export default function GameTable({
             <div>
               <Shield size={18} />
               <span>
-                最大骑士军队
-                <small>{g.army === null ? "3 骑士起 · 未认领" : g.players[g.army].name}</small>
+                {t("isle.ui.award.army")}
+                <small>
+                  {g.army === null ? t("isle.ui.award.armyUnclaimed") : g.players[g.army].name}
+                </small>
               </span>
               <b>+2</b>
             </div>
@@ -1035,7 +1088,7 @@ export default function GameTable({
         </div>
         <TableOffers g={g} busy={blocked} send={send} guide={guide?.action} />
         <details className="bank-stock">
-          <summary>银行资源 · 剩余发展卡 {g.deckCount}</summary>
+          <summary>{t("isle.ui.bank.summary", { count: g.deckCount })}</summary>
           <div>
             {RESOURCES.map((r) => (
               <span key={r} style={{ color: COLOR[r] }}>
@@ -1046,27 +1099,27 @@ export default function GameTable({
           </div>
         </details>
         <div className="journal">
-          <h3>对局记录</h3>
+          <h3>{t("isle.ui.journal")}</h3>
           <div className="journal-entries">
             {g.log
               .slice(-12)
               .reverse()
               .map((l, i) => (
                 <p key={l.id} className={i === 0 ? "latest" : ""}>
-                  {l.text}
+                  {log(l)}
                 </p>
               ))}
           </div>
         </div>
         <div className="chat-panel">
-          <h3>桌边聊天</h3>
+          <h3>{t("isle.ui.chat.title")}</h3>
           <div className="chat-messages">
             {g.chat.slice(-15).map((c, i) => (
               <p key={`${c.time}-${i}`}>
                 <strong style={{ color: PLAYERS[c.color] }}>{c.name}</strong> {c.text}
               </p>
             ))}
-            {!g.chat.length && <p className="muted">商量交易，或者打个招呼。</p>}
+            {!g.chat.length && <p className="muted">{t("isle.ui.chat.empty")}</p>}
           </div>
           <form
             onSubmit={(e) => {
@@ -1075,13 +1128,13 @@ export default function GameTable({
             }}
           >
             <input
-              aria-label="聊天消息"
-              placeholder="说点什么…"
+              aria-label={t("isle.ui.chat.label")}
+              placeholder={t("isle.ui.chat.placeholder")}
               maxLength={200}
               value={chat}
               onChange={(e) => setChat(e.target.value)}
             />
-            <button aria-label="发送消息" disabled={blocked || !chat.trim()}>
+            <button aria-label={t("isle.ui.chat.send")} disabled={blocked || !chat.trim()}>
               <Send size={17} />
             </button>
           </form>
@@ -1090,8 +1143,8 @@ export default function GameTable({
       <Modal
         open={dialog === "trade"}
         onClose={() => setDialog("")}
-        title="资源交易"
-        description={guide?.instruction || "选择要付出和获得的资源，再确认数量。"}
+        title={t("isle.ui.dialog.trade")}
+        description={guide?.instruction || t("isle.ui.dialog.tradeText")}
         wide
         className={guide ? "guide-dialog" : ""}
       >
@@ -1106,8 +1159,8 @@ export default function GameTable({
       <Modal
         open={dialog === "dev"}
         onClose={() => setDialog("")}
-        title="你的发展卡"
-        description={guide?.instruction || "查看手中的发展卡及使用条件。"}
+        title={t("isle.ui.dialog.dev")}
+        description={guide?.instruction || t("isle.ui.dialog.devText")}
         wide
         className={`cards-dialog ${guide?.action?.type === "play-dev" ? "guide-dialog" : ""}`}
       >
@@ -1116,8 +1169,8 @@ export default function GameTable({
       <Modal
         open={!presentingDice && g.phase === "discard" && !!g.pendingDiscards[g.self]}
         onClose={() => {}}
-        title="掷出了 7 · 选择弃牌"
-        description={guide?.instruction || "把一半资源归还银行，向下取整。"}
+        title={t("isle.ui.dialog.discard")}
+        description={guide?.instruction || t("isle.ui.dialog.discardText")}
         wide
         locked
         className={guide ? "guide-dialog" : ""}
@@ -1134,9 +1187,11 @@ export default function GameTable({
         open={!presenting && g.phase === "gold-choice" && goldPlayer(g) === g.self}
         onClose={() => {}}
         title={
-          advanced(g)?.pendingRoll !== undefined ? "击退海盗 · 选择奖励" : "金矿产出 · 选择资源"
+          advanced(g)?.pendingRoll !== undefined
+            ? t("isle.ui.dialog.pirateReward")
+            : t("isle.ui.dialog.gold")
         }
-        description={guide?.instruction || "选择你现在最需要的资源。"}
+        description={guide?.instruction || t("isle.ui.dialog.goldText")}
         wide
         locked
         className={guide ? "guide-dialog" : ""}
@@ -1153,8 +1208,8 @@ export default function GameTable({
       <Modal
         open={revealed !== null}
         onClose={() => setRevealed(null)}
-        title="获得发展卡"
-        description="这张卡面只有你能看见。"
+        title={t("isle.ui.dialog.drawn")}
+        description={t("isle.ui.dialog.drawnText")}
         className="drawn-card-dialog"
       >
         {revealed && (
@@ -1162,7 +1217,7 @@ export default function GameTable({
             <DevelopmentCard
               pirate={g.sea?.scenario === "pirates"}
               kind={revealed}
-              status={revealed === "vp" ? "已自动计入你的隐藏分" : "新购行动卡 · 下次你的回合可用"}
+              status={revealed === "vp" ? t("isle.ui.drawn.vp") : t("isle.ui.drawn.action")}
             />
             <button
               className="primary"
@@ -1171,7 +1226,7 @@ export default function GameTable({
                 setDialog("dev");
               }}
             >
-              查看手牌
+              {t("isle.ui.drawn.view")}
               <BookOpen size={18} />
             </button>
           </div>
@@ -1193,16 +1248,27 @@ export default function GameTable({
 }
 
 function PairedTurn({ g }: { g: GameView }) {
+  const { t } = useIsleText();
   if (!g.paired || g.phase.startsWith("setup") || g.phase === "finished") return null;
   const { primary, stage } = g.paired,
     second = (primary + 3) % g.players.length,
     next = (primary + 1) % g.players.length;
   return (
-    <section className="paired-turn" aria-label="配对回合顺序">
+    <section className="paired-turn" aria-label={t("isle.ui.paired.aria")}>
       <div className="paired-turn-roles">
         {[
-          { who: primary, role: 1, label: "主行动", note: "掷骰 · 自由交易 · 建造" },
-          { who: second, role: 2, label: "额外行动", note: "不掷骰 · 仅海运交易" },
+          {
+            who: primary,
+            role: 1,
+            label: t("isle.ui.paired.main"),
+            note: t("isle.ui.paired.mainNote"),
+          },
+          {
+            who: second,
+            role: 2,
+            label: t("isle.ui.paired.extra"),
+            note: t("isle.ui.paired.extraNote"),
+          },
         ].map(({ who, role, label, note }) => (
           <div
             className={stage === role ? "current" : ""}
@@ -1212,17 +1278,15 @@ function PairedTurn({ g }: { g: GameView }) {
             <b>{role === 1 ? "Ⅰ" : "Ⅱ"}</b>
             <span>
               <strong>
-                {who === g.self ? "你" : g.players[who].name} · {label}
+                {who === g.self ? t("isle.ui.you") : g.players[who].name} · {label}
               </strong>
               <small>{note}</small>
             </span>
-            {stage === role && <i>进行中</i>}
+            {stage === role && <i>{t("isle.ui.paired.active")}</i>}
           </div>
         ))}
       </div>
-      <p>
-        额外行动者是主玩家顺序往后数第 3 位 · 两人完成后，{g.players[next].name} 开始下一主回合。
-      </p>
+      <p>{t("isle.ui.paired.note", { name: g.players[next].name })}</p>
     </section>
   );
 }

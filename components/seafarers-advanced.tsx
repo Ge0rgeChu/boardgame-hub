@@ -13,13 +13,15 @@ import {
   Waypoints,
 } from "lucide-react";
 import type { Board as BoardType } from "@/lib/board";
-import { LABEL, RESOURCES, PLAYERS } from "@/lib/board";
+import { RESOURCES, PLAYERS } from "@/lib/board";
 import type { SeaPublic } from "@/lib/seafarers";
 import { advanced, WONDERS, wonderEligible, type WonderId } from "@/lib/seafarers-advanced";
 import { fortressRoute } from "@/lib/seafarers-pirates";
 import { canAfford, type GameView, type Action } from "@/lib/game";
 import { ResourceIcon } from "./board";
 import { Dice } from "./table-motion";
+import { useIsleText } from "./isle-text";
+import type { IsleTextKey } from "@/lib/isle/text";
 const icons = {
   wall: Castle,
   bridge: Waypoints,
@@ -38,6 +40,7 @@ export function AdvancedBoard({
   sea?: SeaPublic;
   colors: string[];
 }) {
+  const { t, res } = useIsleText();
   const a = sea?.advanced;
   if (!a) return null;
   return (
@@ -93,10 +96,12 @@ export function AdvancedBoard({
               role="img"
               aria-label={
                 r.kind === "vp"
-                  ? "部族奖励：1 分"
+                  ? t("isle.ui.adv.rewardVp")
                   : r.kind === "dev"
-                    ? "部族奖励：发展卡"
-                    : `可迁移${r.resource === "any" ? "通用" : LABEL[r.resource!]}港口`
+                    ? t("isle.ui.adv.rewardDev")
+                    : r.resource === "any"
+                      ? t("isle.ui.adv.rewardPortAny")
+                      : t("isle.ui.adv.rewardPort", { resource: res(r.resource!) })
               }
             >
               <circle
@@ -110,11 +115,13 @@ export function AdvancedBoard({
                 <g transform="translate(0 24)">
                   <rect x="-25" y="-9" width="50" height="17" rx="4" fill="#f2e9d2" />
                   <text textAnchor="middle" y="4" fontSize="11" fill="#244c50">
-                    {r.resource === "any" ? "通用 3:1" : LABEL[r.resource!] + " 2:1"}
+                    {r.resource === "any"
+                      ? t("isle.ui.adv.portAny")
+                      : t("isle.ui.adv.port", { resource: res(r.resource!) })}
                   </text>
                 </g>
               )}
-              <title>船驶到此边时领取；每份奖励只能领取一次。</title>
+              <title>{t("isle.ui.adv.rewardTip")}</title>
             </g>
           );
         })}
@@ -126,7 +133,11 @@ export function AdvancedBoard({
             className="sea-cloth-village"
             transform={`translate(${at.x} ${at.y})`}
             role="img"
-            aria-label={`${v.number} 号村落，剩余 ${v.stock} 匹布，${v.partners.length} 位贸易伙伴`}
+            aria-label={t("isle.ui.adv.village", {
+              number: v.number,
+              stock: v.stock,
+              partners: v.partners.length,
+            })}
           >
             <circle
               r="21"
@@ -158,7 +169,7 @@ export function AdvancedBoard({
                 stroke="#fff3d2"
               />
             ))}
-            <title>数字是村落产布骰点；旁边是库存，彩点代表已建立贸易的玩家。</title>
+            <title>{t("isle.ui.adv.villageTip")}</title>
           </g>
         );
       })}
@@ -170,13 +181,13 @@ export function AdvancedBoard({
             <g transform={`translate(${beach.x} ${beach.y})`}>
               <circle r="17" fill="#f4ecd5" stroke={colors[f.owner]} strokeWidth="4" />
               <Flag x={-10} y={-11} size={20} color="#274c51" />
-              <title>玩家 {f.owner + 1} 的登陆点：航线接通后可付费建村庄。</title>
+              <title>{t("isle.ui.adv.beach", { n: f.owner + 1 })}</title>
             </g>
             {f.health > 0 && (
               <g
                 transform={`translate(${at.x} ${at.y})`}
                 role="img"
-                aria-label={`玩家 ${f.owner + 1} 的要塞，剩余 ${f.health} 层防御`}
+                aria-label={t("isle.ui.adv.fort", { n: f.owner + 1, count: f.health })}
               >
                 <circle r="24" fill="#253e43" stroke={colors[f.owner]} strokeWidth="4" />
                 <Castle x={-17} y={-22} size={34} color="#f4ecd5" />
@@ -191,7 +202,7 @@ export function AdvancedBoard({
                     fill={i < f.health ? colors[f.owner] : "#667576"}
                   />
                 ))}
-                <title>攻城胜利移除一层；三层移除后恢复为自己的村庄。</title>
+                <title>{t("isle.ui.adv.fortTip")}</title>
               </g>
             )}
           </g>
@@ -215,7 +226,11 @@ export function AdvancedBoard({
                   strokeWidth="2"
                 />
                 <Icon x={-11} y={-11} size={22} color="#294d50" />
-                <title>{WONDERS[kind].name}建设条件位置；初始村庄不可放在这里。</title>
+                <title>
+                  {t("isle.ui.adv.marker", {
+                    wonder: t(`isle.wonder.${kind}` as IsleTextKey),
+                  })}
+                </title>
               </g>
             );
           }),
@@ -234,6 +249,7 @@ export function AdvancedPanel({
   busy: boolean;
   guide?: Action;
 }) {
+  const { t, res } = useIsleText();
   const a = advanced(g);
   if (!a) return null;
   const mine = g.self === g.current && g.phase === "main",
@@ -242,48 +258,60 @@ export function AdvancedPanel({
   const emphasize = (type: string, id?: WonderId) =>
     guide?.type === type && (!id || guide.wonderId === id) ? " guide-emphasis" : "";
   return (
-    <section className="sea-advanced-panel" aria-label="场景进度">
+    <section className="sea-advanced-panel" aria-label={t("isle.ui.adv.progress")}>
       {a.villages && (
         <>
           <div className="sea-panel-heading">
             <Spool />
-            <strong>布匹贸易</strong>
-            <span>售罄 {a.villages.filter((v) => !v.stock).length} / 5 个村落</span>
+            <strong>{t("isle.ui.adv.cloth")}</strong>
+            <span>
+              {t("isle.ui.adv.soldOut", { count: a.villages.filter((v) => !v.stock).length })}
+            </span>
           </div>
           <div className="sea-progress-roster">
             {g.players.map((p, i) => (
               <div key={p.id} style={{ borderColor: PLAYERS[p.color] }}>
-                <strong>{i === g.self ? "你" : p.name}</strong>
+                <strong>{i === g.self ? t("isle.ui.you") : p.name}</strong>
                 <span>
-                  {a.cloth?.[i] ?? 0} 匹布 · {Math.floor((a.cloth?.[i] ?? 0) / 2)} 分
+                  {t("isle.ui.adv.clothCount", {
+                    cloth: a.cloth?.[i] ?? 0,
+                    points: Math.floor((a.cloth?.[i] ?? 0) / 2),
+                  })}
                 </span>
                 <small>
-                  贸易伙伴 {a.villages!.filter((v) => v.partners.includes(i)).length} 个
+                  {t("isle.ui.adv.partners", {
+                    count: a.villages!.filter((v) => v.partners.includes(i)).length,
+                  })}
                 </small>
               </div>
             ))}
           </div>
-          <p>
-            两匹布得 1 分，不计入手牌。已有 5
-            个村落售罄时，本次行动结束即结算；比较总分，再比较布匹。
-          </p>
+          <p>{t("isle.ui.adv.clothRule")}</p>
         </>
       )}
       {a.forts && (
         <>
           <div className="sea-panel-heading">
             <Swords />
-            <strong>海盗群岛</strong>
-            <span>10 分＋夺回自己的要塞</span>
+            <strong>{t("isle.scenario.pirates")}</strong>
+            <span>{t("isle.ui.adv.piratesGoal")}</span>
           </div>
           <div className="sea-progress-roster">
             {g.players.map((p, i) => {
               const f = a.forts?.[i];
               return (
                 <div key={p.id} style={{ borderColor: PLAYERS[p.color] }}>
-                  <strong>{i === g.self ? "你" : p.name}</strong>
-                  <span>{a.warships!.filter((id) => g.sea!.ships[id] === i).length} 艘战船</span>
-                  <small>{f?.health ? `要塞剩余 ${f.health} 层` : "已夺回要塞"}</small>
+                  <strong>{i === g.self ? t("isle.ui.you") : p.name}</strong>
+                  <span>
+                    {t("isle.ui.adv.warships", {
+                      count: a.warships!.filter((id) => g.sea!.ships[id] === i).length,
+                    })}
+                  </span>
+                  <small>
+                    {f?.health
+                      ? t("isle.ui.adv.fortLeft", { count: f.health })
+                      : t("isle.ui.adv.fortTaken")}
+                  </small>
                 </div>
               );
             })}
@@ -294,38 +322,38 @@ export function AdvancedPanel({
               <div>
                 <strong>
                   {g.players[battle.player].name} ·{" "}
-                  {battle.kind === "fort" ? "进攻要塞" : "防御舰队"}
+                  {battle.kind === "fort" ? t("isle.ui.adv.attack") : t("isle.ui.adv.defend")}
                 </strong>
                 <p>
-                  战船 {battle.strength} 对海盗 {battle.die} ·{" "}
-                  {battle.result === "win" ? "获胜" : battle.result === "tie" ? "相同战力" : "落败"}
+                  {t("isle.ui.adv.versus", { strength: battle.strength, die: battle.die })}{" "}
+                  {battle.result === "win"
+                    ? t("isle.ui.adv.win")
+                    : battle.result === "tie"
+                      ? t("isle.ui.adv.tie")
+                      : t("isle.ui.adv.lose")}
                 </p>
                 <small>
                   {battle.kind === "fort"
                     ? battle.result === "win"
-                      ? `要塞剩余 ${battle.remaining} 层`
-                      : `损失 ${battle.removed.length} 艘船`
-                    : "先结算海盗，再生产资源或处理七点。"}
+                      ? t("isle.ui.adv.fortLeft", { count: battle.remaining ?? 0 })
+                      : t("isle.ui.adv.shipsLost", { count: battle.removed.length })
+                    : t("isle.ui.adv.fleetFirst")}
                 </small>
               </div>
             </div>
           )}
           {mine && a.forts[g.self]?.health > 0 && fortressRoute(g, g.self) && (
-            <p className="sea-important">
-              航线已到达你的要塞。结束行动时将掷一颗战斗骰，自动进攻；战斗后立即交接回合。
-            </p>
+            <p className="sea-important">{t("isle.ui.adv.reached")}</p>
           )}
-          <p>
-            骑士升级普通船。七点不移动强盗，可从任意一位对手处偷牌。本场景没有最长路线和最大骑士军队。
-          </p>
+          <p>{t("isle.ui.adv.piratesRule")}</p>
         </>
       )}
       {a.wonders && (
         <>
           <div className="sea-panel-heading">
             <Landmark />
-            <strong>奇迹建设</strong>
-            <span>完成四级，或进度领先且达到 10 分</span>
+            <strong>{t("isle.ui.adv.wonders")}</strong>
+            <span>{t("isle.ui.adv.wondersGoal")}</span>
           </div>
           <div className="sea-wonder-grid">
             {a.wonders.map((w) => {
@@ -338,27 +366,29 @@ export function AdvancedPanel({
                 <article key={w.id} className={owned ? "owned" : ""}>
                   <Icon className="sea-wonder-art" size={44} />
                   <div>
-                    <h3>{spec.name}</h3>
+                    <h3>{t(`isle.wonder.${w.id}` as IsleTextKey)}</h3>
                     <small>
-                      {w.owner === null ? "尚未领取" : g.players[w.owner].name + " · 已领取"}
+                      {w.owner === null
+                        ? t("isle.ui.adv.unclaimed")
+                        : t("isle.ui.adv.claimedBy", { name: g.players[w.owner].name })}
                     </small>
                   </div>
-                  <ol aria-label={`建设进度 ${w.level} / 4`}>
+                  <ol aria-label={t("isle.ui.adv.level", { level: w.level })}>
                     {[1, 2, 3, 4].map((n) => (
                       <li key={n} className={w.level >= n ? "complete" : ""}>
                         {n}
                       </li>
                     ))}
                   </ol>
-                  <p>{spec.requires}</p>
+                  <p>{t(`isle.ui.adv.requires.${w.id}` as IsleTextKey)}</p>
                   <div className="sea-wonder-cost">
                     {RESOURCES.filter((r) => spec.cost[r]).map((r) => (
-                      <span key={r} title={LABEL[r]}>
+                      <span key={r} title={res(r)}>
                         <ResourceIcon type={r} />
                         {spec.cost[r]}
                       </span>
                     ))}
-                    <small>每一级</small>
+                    <small>{t("isle.ui.adv.perLevel")}</small>
                   </div>
                   {w.owner === null ? (
                     <button
@@ -366,7 +396,7 @@ export function AdvancedPanel({
                       disabled={busy || !mine || !eligible}
                       onClick={() => send({ type: "claim-wonder", wonderId: w.id })}
                     >
-                      {eligible ? "领取奇迹" : "尚未满足条件"}
+                      {eligible ? t("isle.ui.adv.claim") : t("isle.ui.adv.notYet")}
                     </button>
                   ) : owned ? (
                     <button
@@ -374,10 +404,14 @@ export function AdvancedPanel({
                       disabled={busy || !mine || !canBuild}
                       onClick={() => send({ type: "build-wonder", wonderId: w.id })}
                     >
-                      {w.level === 4 ? "建设完成" : `建造第 ${w.level + 1} 级`}
+                      {w.level === 4
+                        ? t("isle.ui.adv.done")
+                        : t("isle.ui.adv.buildLevel", { level: w.level + 1 })}
                     </button>
                   ) : (
-                    <span className="sea-wonder-taken">由 {g.players[w.owner].name} 建造</span>
+                    <span className="sea-wonder-taken">
+                      {t("isle.ui.adv.builtBy", { name: g.players[w.owner].name })}
+                    </span>
                   )}
                 </article>
               );
@@ -387,12 +421,12 @@ export function AdvancedPanel({
       )}
       {a.rewards && (
         <p className="sea-reward-key">
-          <Star size={18} /> 红色奖章：1 分 <BookOpen size={18} /> 书本：发展卡 <Anchor size={18} />{" "}
-          锚：可迁移港口。船落在标记所在的边时领取。
+          <Star size={18} /> {t("isle.ui.adv.keyVp")} <BookOpen size={18} />{" "}
+          {t("isle.ui.adv.keyDev")} <Anchor size={18} /> {t("isle.ui.adv.keyPort")}
         </p>
       )}
       {a.heldPorts?.[g.self]?.length ? (
-        <p>你有 {a.heldPorts[g.self].length} 个待放港口；有合法沿海建筑时，系统会要求先放置。</p>
+        <p>{t("isle.ui.adv.heldPorts", { count: a.heldPorts[g.self].length })}</p>
       ) : null}
     </section>
   );

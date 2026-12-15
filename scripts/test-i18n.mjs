@@ -1,6 +1,7 @@
 import { build } from "esbuild";
 import { spawnSync } from "node:child_process";
 import path from "node:path";
+import { readFile } from "node:fs/promises";
 
 // Radix dialogs render through a portal, which static rendering skips. The
 // i18n tests swap in an inline stand-in so modal text is checked too.
@@ -14,6 +15,76 @@ const inlineModal = {
     );
   },
 };
+// Test-only patches so static rendering can reach state-driven screens: each
+// listed useState starts from a value the test sets on globalThis.__i18n, modal
+// content renders inline, and two tutorial helpers are exported. Every patch
+// must apply exactly once, so changing one of these lines fails the tests loudly.
+const O = (name, fallback) => `(globalThis as any).__i18n?.${name} ?? ${fallback}`;
+const PATCHES = {
+  "components/game-panels.tsx": [
+    ["export function Modal({", "export function Modal__dialog({"],
+    [
+      null,
+      `\nexport function Modal({ open, title, description, children }: { open: boolean; title: string; description?: string; children: React.ReactNode; [k: string]: unknown }) {\n  return open ? (<div data-modal><h2>{title}</h2><p>{description || title}</p>{children}</div>) : null;\n}\n`,
+    ],
+  ],
+  "components/isle.tsx": [
+    ['[modal, setModal] = useState("")', `[modal, setModal] = useState(${O("isleModal", '""')})`],
+    [
+      "[loading, setLoading] = useState(true)",
+      `[loading, setLoading] = useState(${O("isleLoading", "true")})`,
+    ],
+    [
+      'const [variant, setVariant] = useState<"base" | "sea">("base")',
+      `const [variant, setVariant] = useState<"base" | "sea">(${O("isleVariant", '"base"')})`,
+    ],
+    [
+      '[manual, setManual] = useState<"base" | "sea">("base")',
+      `[manual, setManual] = useState<"base" | "sea">(${O("isleManual", '"base"')})`,
+    ],
+  ],
+  "components/rulebook.tsx": [
+    [
+      "const [page, setPage] = useState(0),",
+      `const [page, setPage] = useState(${O("rulePage", "0")}),`,
+    ],
+  ],
+  "components/seafarers.tsx": [
+    [
+      "const [section, setSection] = useState(0),",
+      `const [section, setSection] = useState(${O("seaSection", "0")}),`,
+    ],
+  ],
+  "components/game-table.tsx": [
+    [
+      '[dialog, setDialog] = useState(""),',
+      `[dialog, setDialog] = useState(${O("tableDialog", '""')}),`,
+    ],
+  ],
+  "components/tutorial.tsx": [
+    [null, "\nexport { taskFor as __taskFor, friendSays as __friendSays };\n"],
+  ],
+};
+const statePatches = {
+  name: "state-patches",
+  setup(b) {
+    b.onLoad({ filter: /components[\\/].*\.tsx$/ }, async (args) => {
+      const rel = path.relative(process.cwd(), args.path).split(path.sep).join("/");
+      const list = PATCHES[rel];
+      if (!list) return undefined;
+      let src = await readFile(args.path, "utf8");
+      for (const [find, replace] of list) {
+        if (find === null) src += replace;
+        else {
+          const n = src.split(find).length - 1;
+          if (n !== 1) throw new Error(`i18n test patch for ${rel} matched ${n} times: ${find}`);
+          src = src.replace(find, replace);
+        }
+      }
+      return { contents: src, loader: "tsx" };
+    });
+  },
+};
 const entry = process.argv[2] || "tests/i18n.test.tsx";
 const outfile = `.sites-runtime/${path.basename(entry).replace(/\.tsx?$/, "")}.mjs`;
 await build({
@@ -23,10 +94,12 @@ await build({
   format: "esm",
   outfile,
   jsx: "automatic",
-  plugins: [inlineModal],
+  plugins: [inlineModal, statePatches],
   external: ["react", "react-dom", "lucide-react", "sonner", "radix-ui"],
   logLevel: "warning",
 });
-const args = entry.endsWith(".test.tsx") ? ["--test", outfile] : [outfile];
+const args = entry.endsWith(".test.tsx")
+  ? ["--test", outfile]
+  : [outfile, ...process.argv.slice(3)];
 const r = spawnSync(process.execPath, args, { stdio: "inherit" });
 process.exit(r.status ?? 1);

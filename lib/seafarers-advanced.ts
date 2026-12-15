@@ -10,6 +10,8 @@ import {
   PIRATE_MARKERS,
   type MapPoint,
 } from "./seafarers-layouts";
+import type { RefParams } from "./i18n/core";
+import { isleLine, type IsleKey } from "./isle/messages";
 export type Reward = {
   edge: number;
   kind: "vp" | "dev" | "port";
@@ -78,8 +80,8 @@ export type AdvancedPublic = {
     remaining?: number;
   };
 };
-const log = (g: Game, text: string) => {
-  g.log.push({ id: (g.log.at(-1)?.id ?? 0) + 1, text });
+const log = (g: Game, k: IsleKey, p?: RefParams) => {
+  g.log.push({ id: (g.log.at(-1)?.id ?? 0) + 1, ...isleLine(k, p) });
   g.log = g.log.slice(-80);
 };
 export const advanced = (g: { sea?: SeaPublic }) => g.sea?.advanced;
@@ -291,16 +293,16 @@ export function claimTribeReward(g: Game, p: number, edge: number) {
   reward.owner = p;
   if (reward.kind === "vp") {
     g.sea!.bonus[p] = (g.sea!.bonus[p] ?? 0) + 1;
-    log(g, `${g.players[p].name} 获得部族赠予的 1 分。`);
+    log(g, "isle.log.tribeVp", { name: g.players[p].name });
   }
   if (reward.kind === "dev") {
     const kind = g.sea!.tribeCards!.pop()!;
     g.players[p].dev.push({ id: crypto.randomUUID(), kind, bought: g.turn });
-    log(g, `${g.players[p].name} 获得一张发展卡；行动卡下次行动才可使用。`);
+    log(g, "isle.log.tribeDev", { name: g.players[p].name });
   }
   if (reward.kind === "port") {
     (a!.heldPorts![p] ??= []).push(reward.resource!);
-    log(g, `${g.players[p].name} 取得一个港口，可迁移至自己的海岸建筑旁。`);
+    log(g, "isle.log.tribePort", { name: g.players[p].name });
   }
 }
 export function enterPortChoice(g: Game) {
@@ -360,8 +362,8 @@ export function connectCloth(g: Game) {
       if (v.stock) {
         v.stock--;
         a.cloth![p] = (a.cloth![p] ?? 0) + 1;
-        log(g, `${g.players[p].name} 建立村落贸易，领取 1 匹布。`);
-      } else log(g, `${g.players[p].name} 连通了已售罄的村落。`);
+        log(g, "isle.log.clothTrade", { name: g.players[p].name });
+      } else log(g, "isle.log.clothSoldOut", { name: g.players[p].name });
     }
 }
 export function produceCloth(g: Game, sum: number) {
@@ -376,7 +378,7 @@ export function produceCloth(g: Game, sum: number) {
       else if (a.clothBank! > 0) a.clothBank!--;
       else continue;
       a.cloth![p] = (a.cloth![p] ?? 0) + 1;
-      log(g, `${g.players[p].name} 从 ${sum} 号村落领取 1 匹布。`);
+      log(g, "isle.log.clothPaid", { name: g.players[p].name, village: sum });
     }
   }
 }
@@ -462,9 +464,10 @@ export function finishCloth(g: Game, points: (p: number) => number) {
   g.winner = winners[0];
   g.phase = "finished";
   g.offers = [];
-  log(
-    g,
-    `五个村落布匹售罄，${winners.map((p) => g.players[p].name).join("、")} 以 ${best} 分、${cloth} 匹布获胜。`,
-  );
+  log(g, "isle.log.clothEnd", {
+    names: winners.map((p) => g.players[p].name),
+    points: best,
+    cloth,
+  });
   return true;
 }

@@ -15,6 +15,7 @@ import { randomIndex } from "./random";
 import { rollPresentationMs, harvestStartMs } from "./harvest-motion";
 
 import type { GameClock } from "./clock-settings";
+import { isleError } from "./isle/messages";
 export function clockGroup(g: Pick<Game, "phase" | "setupStep">) {
   return g.phase.startsWith("setup")
     ? "setup-" + g.setupStep
@@ -89,7 +90,7 @@ export function applyTimedAction(
   random = secureRandom,
 ) {
   if (g.clock?.ending && g.phase === "main" && action.type !== "chat")
-    throw new Error("回合时限已到，正在结束回合。");
+    throw isleError("isle.err.timeUp");
   return syncClock(g, applyAction(g, actor, action, random), now, action);
 }
 
@@ -112,7 +113,7 @@ export function advanceExpiredGame(original: Game, now = Date.now(), random = se
       at: pick(legalPortEdges(g, g.phase === "setup-port" ? undefined : g.current)),
       from: 0,
     });
-    addLog(g, "港口选择超时，已自动放在合法海岸。");
+    addLog(g, "isle.log.portTimeout");
   } else if (group.startsWith("setup")) {
     if (g.phase === "setup-settlement")
       perform({ type: "settlement", at: pick(legalSettlements(g, g.current, true)) });
@@ -124,7 +125,7 @@ export function advanceExpiredGame(original: Game, now = Date.now(), random = se
           : { type: "ship", at: pick(legalShips(g, g.current, g.setupVertex)) },
       );
     }
-    addLog(g, `${owner} 开局时间用完，已自动完成这组村庄与道路。`);
+    addLog(g, "isle.log.setupTimeout", { name: owner });
   } else if (group === "gold-choice") {
     for (let i = 0; i < g.players.length && g.phase === "gold-choice"; i++) {
       const p = goldPlayer(g),
@@ -137,7 +138,7 @@ export function advanceExpiredGame(original: Game, now = Date.now(), random = se
       }
       perform({ type: "gold-choice", cards }, p);
     }
-    addLog(g, "金矿选择时间用完，已从银行随机领取可用资源。");
+    addLog(g, "isle.log.goldTimeout");
   } else if (group === "discard") {
     for (const player of Object.keys(g.pendingDiscards).map(Number)) {
       const hand = { ...g.players[player].hand },
@@ -156,11 +157,11 @@ export function advanceExpiredGame(original: Game, now = Date.now(), random = se
       }
       perform({ type: "discard", cards }, player);
     }
-    addLog(g, "弃牌时间用完，已为尚未提交的玩家随机弃牌。");
+    addLog(g, "isle.log.discardTimeout");
   } else if (group === "robber") {
     if (g.phase === "robber") perform({ type: "robber", at: pick(legalRobberTiles(g)) });
     if (g.phase === "steal") perform({ type: "steal", victim: pick(g.victims) });
-    addLog(g, `${owner} 强盗操作超时，已自动完成移动和偷取。`);
+    addLog(g, "isle.log.robberTimeout", { name: owner });
   } else if (group === "free-roads") {
     for (let i = 0; i < 2 && g.phase === "free-roads"; i++) {
       const roads = legalRoads(g, g.current);
@@ -170,7 +171,7 @@ export function advanceExpiredGame(original: Game, now = Date.now(), random = se
           : { type: "ship", at: pick(legalShips(g, g.current)) },
       );
     }
-    addLog(g, `${owner} 修路时间用完，已自动放置剩余免费道路。`);
+    addLog(g, "isle.log.roadsTimeout", { name: owner });
   } else if (g.phase === "roll") {
     perform({ type: "roll" });
     if (g.clock) {
@@ -178,10 +179,10 @@ export function advanceExpiredGame(original: Game, now = Date.now(), random = se
       g.clock.remainingMs = 0;
       if ((g as Game).phase === "main") g.clock.deadline = g.clock.startedAt;
     }
-    addLog(g, `${owner} 回合时间用完，已自动掷骰；必要步骤完成后结束回合。`);
+    addLog(g, "isle.log.turnRolled", { name: owner });
   } else if (g.phase === "main") {
     perform({ type: "end" });
-    addLog(g, `${owner} 的回合时间用完，已自动结束回合。`);
+    addLog(g, "isle.log.turnEnded", { name: owner });
   }
   return g;
 }

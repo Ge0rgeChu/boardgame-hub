@@ -23,7 +23,7 @@ import {
   SelectContent,
   SelectItem,
 } from "@/components/ui/select";
-import { RESOURCES, LABEL, COLOR, blankHand, type Hand, type Resource } from "@/lib/board";
+import { RESOURCES, COLOR, blankHand, type Hand, type Resource } from "@/lib/board";
 import {
   DEV_LABEL,
   COST,
@@ -34,6 +34,8 @@ import {
   type GameView,
 } from "@/lib/game";
 import { ResourceIcon } from "./board";
+import { useIsleText } from "./isle-text";
+import { rich } from "@/lib/i18n/react";
 export function Modal({
   open,
   onClose,
@@ -81,6 +83,7 @@ export function ResourceSelect({
   label: string;
   guided?: boolean;
 }) {
+  const { res } = useIsleText();
   return (
     <Select value={value} onValueChange={(r) => onChange(r as Resource)}>
       <SelectTrigger
@@ -94,7 +97,7 @@ export function ResourceSelect({
           <SelectItem key={r} value={r}>
             <span className="inline-resource" style={{ color: COLOR[r] }}>
               <ResourceIcon type={r} />
-              {LABEL[r]}
+              {res(r)}
             </span>
           </SelectItem>
         ))}
@@ -113,14 +116,19 @@ export function Counter({
   max?: number;
   onChange: (v: number) => void;
 }) {
+  const { t } = useIsleText();
   return (
     <div className="counter">
-      <button aria-label={`减少${label}`} disabled={value <= 0} onClick={() => onChange(value - 1)}>
+      <button
+        aria-label={t("isle.ui.counter.less", { label })}
+        disabled={value <= 0}
+        onClick={() => onChange(value - 1)}
+      >
         <Minus size={14} />
       </button>
       <output aria-label={label}>{value}</output>
       <button
-        aria-label={`增加${label}`}
+        aria-label={t("isle.ui.counter.more", { label })}
         disabled={value >= max}
         onClick={() => onChange(value + 1)}
       >
@@ -142,6 +150,7 @@ export function ResourceGrid({
   label: string;
   guidedResource?: Resource;
 }) {
+  const { t, res } = useIsleText();
   return (
     <div className="resource-picker">
       {RESOURCES.map((r) => (
@@ -149,9 +158,9 @@ export function ResourceGrid({
           <span className="resource-symbol" style={{ color: COLOR[r] }}>
             <ResourceIcon type={r} size={24} />
           </span>
-          <span>{LABEL[r]}</span>
+          <span>{res(r)}</span>
           <Counter
-            label={`${label}${LABEL[r]}`}
+            label={t("isle.ui.grid.label", { action: label, resource: res(r) })}
             value={value[r]}
             max={max?.[r] ?? 24}
             onChange={(n) => onChange({ ...value, [r]: n })}
@@ -162,10 +171,11 @@ export function ResourceGrid({
   );
 }
 export function ResourceChips({ hand }: { hand: Partial<Hand> }) {
+  const { res } = useIsleText();
   return (
     <span className="resource-chips">
       {RESOURCES.filter((r) => hand[r]).map((r) => (
-        <span key={r} title={LABEL[r]} style={{ color: COLOR[r] }}>
+        <span key={r} title={res(r)} style={{ color: COLOR[r] }}>
           <ResourceIcon type={r} size={14} />
           {hand[r]}
         </span>
@@ -196,6 +206,7 @@ export function TradePanel({
     [receive, setReceive] = useState<Resource>("brick"),
     [amount, setAmount] = useState(1),
     [to, setTo] = useState("all");
+  const { t, lang, res } = useIsleText();
   const me = g.players[g.self],
     rate = tradeRate(g, g.self, pay),
     myTurn = g.current === g.self;
@@ -211,19 +222,21 @@ export function TradePanel({
     receiveTarget = guide?.type === "bank" ? RESOURCES.find((r) => guide.want?.[r]) : undefined;
   const bankReason =
     pay === receive
-      ? "请选择两种不同的资源。"
+      ? t("isle.ui.bank.same")
       : me.hand![pay] < rate * amount
-        ? "你还缺 " + shortageText(me.hand!, { [pay]: rate * amount })
+        ? t("isle.ui.trade.short", {
+            missing: shortageText(me.hand!, { [pay]: rate * amount }, lang),
+          })
         : g.bank[receive] < amount
-          ? "银行的" + LABEL[receive] + "只剩 " + g.bank[receive] + " 张。"
+          ? t("isle.ui.bank.bankShort", { resource: res(receive), count: g.bank[receive] })
           : "";
   const offerReason =
     !handCount(give) || !handCount(want)
-      ? "请在两边各选择至少 1 张资源。"
+      ? t("isle.ui.offer.bothSides")
       : RESOURCES.some((r) => give[r] > 0 && want[r] > 0)
-        ? "同一种资源不能同时出现在两边。"
+        ? t("isle.ui.offer.same")
         : !canAfford(me.hand!, give)
-          ? "你还缺 " + shortageText(me.hand!, give)
+          ? t("isle.ui.trade.short", { missing: shortageText(me.hand!, give, lang) })
           : "";
   const bankAction = async () => {
     if (await send({ type: "bank", give: { [pay]: rate * amount }, want: { [receive]: amount } }))
@@ -237,47 +250,45 @@ export function TradePanel({
           disabled={!myTurn}
           className={guide?.type === "bank" && mode !== "bank" ? "guide-emphasis" : ""}
         >
-          银行与港口
+          {t("isle.ui.tab.bank")}
         </TabsTrigger>
         <TabsTrigger
           value="players"
           disabled={g.paired?.stage === 2}
           className={guide?.type === "offer" && mode !== "players" ? "guide-emphasis" : ""}
         >
-          与朋友交易
+          {t("isle.ui.tab.players")}
         </TabsTrigger>
       </TabsList>
       <TabsContent value="bank">
-        {g.paired?.stage === 2 && (
-          <p className="paired-trade-note">额外行动不能与朋友交易。银行和已有港口照常可用。</p>
-        )}
+        {g.paired?.stage === 2 && <p className="paired-trade-note">{t("isle.ui.bank.paired")}</p>}
         <div className="bank-trade">
           <div>
-            <label>付出</label>
+            <label>{t("isle.ui.give")}</label>
             <ResourceSelect
               value={pay}
               onChange={setPay}
-              label="付出资源"
+              label={t("isle.ui.giveRes")}
               guided={!!payTarget && pay !== payTarget}
             />
-            <strong>{rate * amount} 张</strong>
+            <strong>{t("isle.ui.cards", { count: rate * amount })}</strong>
           </div>
           <ArrowRightLeft className="trade-arrow" size={24} />
           <div>
-            <label>获得</label>
+            <label>{t("isle.ui.get")}</label>
             <ResourceSelect
               value={receive}
               onChange={setReceive}
-              label="获得资源"
+              label={t("isle.ui.getRes")}
               guided={!!receiveTarget && pay === payTarget && receive !== receiveTarget}
             />
-            <strong>{amount} 张</strong>
+            <strong>{t("isle.ui.cards", { count: amount })}</strong>
           </div>
         </div>
         <div className="split-row">
-          <span>兑换组数 · 当前比例 {rate}:1</span>
+          <span>{t("isle.ui.bank.sets", { rate })}</span>
           <Counter
-            label="兑换组数"
+            label={t("isle.ui.bank.setsLabel")}
             value={amount}
             max={Math.min(Math.floor(me.hand![pay] / rate), g.bank[receive])}
             onChange={(n) => setAmount(Math.max(1, n))}
@@ -287,7 +298,11 @@ export function TradePanel({
           give={{ [pay]: rate * amount }}
           want={{ [receive]: amount }}
           counterpart={
-            rate === 4 ? "银行 · 4:1" : rate === 3 ? "通用港口 · 3:1" : LABEL[pay] + "港口 · 2:1"
+            rate === 4
+              ? t("isle.ui.bank.rate4")
+              : rate === 3
+                ? t("isle.ui.bank.rate3")
+                : t("isle.ui.bank.rate2", { resource: res(pay) })
           }
         />
         {bankReason && (
@@ -295,7 +310,7 @@ export function TradePanel({
             {bankReason}
           </p>
         )}
-        <p className="small-note">在港口的任一端建村庄，即可使用对应优惠。</p>
+        <p className="small-note">{t("isle.ui.bank.portNote")}</p>
         <button
           className="primary"
           disabled={
@@ -307,27 +322,32 @@ export function TradePanel({
           }
           onClick={bankAction}
         >
-          确认兑换 <ArrowRightLeft size={18} />
+          {t("isle.ui.bank.confirm")} <ArrowRightLeft size={18} />
         </button>
       </TabsContent>
       <TabsContent value="players">
-        <div className="trade-heading">我付出</div>
+        <div className="trade-heading">{t("isle.ui.players.give")}</div>
         <ResourceGrid
           value={give}
           onChange={setGive}
           max={me.hand!}
-          label="付出"
+          label={t("isle.ui.give")}
           guidedResource={giveTarget}
         />
-        <div className="trade-heading">我想要</div>
-        <ResourceGrid value={want} onChange={setWant} label="想要" guidedResource={wantTarget} />
+        <div className="trade-heading">{t("isle.ui.players.want")}</div>
+        <ResourceGrid
+          value={want}
+          onChange={setWant}
+          label={t("isle.ui.want")}
+          guidedResource={wantTarget}
+        />
         {myTurn ? (
           <Select value={to} onValueChange={setTo}>
-            <SelectTrigger aria-label="交易对象">
+            <SelectTrigger aria-label={t("isle.ui.players.to")}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">向所有朋友报价</SelectItem>
+              <SelectItem value="all">{t("isle.ui.players.all")}</SelectItem>
               {g.players.map(
                 (p, i) =>
                   i !== g.self && (
@@ -339,7 +359,9 @@ export function TradePanel({
             </SelectContent>
           </Select>
         ) : (
-          <p className="small-note">这笔报价会发给当前回合的 {g.players[g.current].name}。</p>
+          <p className="small-note">
+            {t("isle.ui.players.toCurrent", { name: g.players[g.current].name })}
+          </p>
         )}
         <TradeSummary
           give={give}
@@ -348,8 +370,8 @@ export function TradePanel({
             !myTurn
               ? g.players[g.current].name
               : to === "all"
-                ? "所有朋友"
-                : g.players[+to]?.name || "朋友"
+                ? t("isle.ui.offers.everyone")
+                : g.players[+to]?.name || t("isle.ui.players.friend")
           }
         />
         {offerReason && (
@@ -357,9 +379,7 @@ export function TradePanel({
             {offerReason}
           </p>
         )}
-        <p className="small-note">
-          双方都要提供资源，同一种资源不能出现在两边。对方接受后才会交换。
-        </p>
+        <p className="small-note">{t("isle.ui.players.note")}</p>
         <button
           className="primary"
           disabled={busy || !!offerReason || g.phase !== "main"}
@@ -367,7 +387,7 @@ export function TradePanel({
             if (await send({ type: "offer", give, want, to: to === "all" ? null : +to })) onClose();
           }}
         >
-          发送报价 <ArrowRightLeft size={18} />
+          {t("isle.ui.players.send")} <ArrowRightLeft size={18} />
         </button>
       </TabsContent>
     </Tabs>
@@ -382,6 +402,7 @@ export function DiscardPanel({
   send: (a: Action) => Promise<boolean>;
   busy: boolean;
 }) {
+  const { t, res } = useIsleText();
   const [cards, setCards] = useState(blankHand),
     hand = g.players[g.self].hand!,
     target = g.pendingDiscards[g.self] || 0,
@@ -391,16 +412,19 @@ export function DiscardPanel({
     <div className="isle-discard-panel">
       <div className="isle-discard-totals">
         <span>
-          当前手牌<strong>{total}</strong>
+          {t("isle.ui.discard.hand")}
+          <strong>{total}</strong>
         </span>
         <span>
-          需要弃掉<strong>{target}</strong>
+          {t("isle.ui.discard.need")}
+          <strong>{target}</strong>
         </span>
         <span>
-          弃牌后保留<strong>{total - target}</strong>
+          {t("isle.ui.discard.keep")}
+          <strong>{total - target}</strong>
         </span>
       </div>
-      <p className="small-note">下面是你现在持有的全部资源。选择要归还银行的牌；发展卡不计入。</p>
+      <p className="small-note">{t("isle.ui.discard.note")}</p>
       <div className="isle-discard-cards">
         {RESOURCES.map((r) => (
           <div
@@ -410,41 +434,37 @@ export function DiscardPanel({
           >
             <div className="isle-discard-resource">
               <ResourceIcon type={r} size={27} />
-              <strong>{LABEL[r]}</strong>
-              <span>
-                持有 <b>{hand[r]}</b> 张
-              </span>
+              <strong>{res(r)}</strong>
+              <span>{rich(t("isle.ui.discard.held", { count: hand[r] }))}</span>
             </div>
             <Counter
-              label={"弃掉" + LABEL[r]}
+              label={t("isle.ui.discard.counter", { resource: res(r) })}
               value={cards[r]}
               max={Math.min(hand[r], cards[r] + target - selected)}
               onChange={(n) => setCards({ ...cards, [r]: n })}
             />
             <div className="isle-discard-remaining">
-              弃掉 <b>{cards[r]}</b>
-              <span>
-                保留 <b>{hand[r] - cards[r]}</b>
-              </span>
+              {rich(t("isle.ui.discard.out", { count: cards[r] }))}
+              <span>{rich(t("isle.ui.discard.left", { count: hand[r] - cards[r] }))}</span>
             </div>
           </div>
         ))}
       </div>
       <div className="isle-discard-progress" role="status">
-        已选{" "}
+        {t("isle.ui.discard.selected")}{" "}
         <strong>
           {selected} / {target}
         </strong>
         {selected === target
-          ? " · 数量正确，可以提交"
-          : " · 还需选择 " + (target - selected) + " 张"}
+          ? t("isle.ui.discard.ready")
+          : t("isle.ui.discard.more", { count: target - selected })}
       </div>
       <button
         className="primary"
         disabled={busy || selected !== target || !canAfford(hand, cards)}
         onClick={() => send({ type: "discard", cards })}
       >
-        确认弃牌 · {selected} / {target}
+        {t("isle.ui.discard.confirm", { selected, target })}
         <Check size={18} />
       </button>
     </div>
