@@ -7,7 +7,7 @@ The English terms the site uses, so every screen, log and tutorial says the same
 - **Proposed** means new wording that needs review before it goes into the interface.
 - Spelling is American English (harbor, color, neighborhood).
 - Catan terms are in the interface. World Tour and Sanguosha terms are not in the interface yet.
-- **Sanguosha base edition: _Legends of the Three Kingdoms_ (LTK, English edition 2012, licensed by ZIKO Games).** Chosen over YOKA's _War of the Three Kingdoms_ (WTK, 2018) because its card names say what the card does (Dismantle, Snatch, Contentment rather than Burning Bridges, Stealing Sheep, Acedia), it is the edition most English players know, and it is the only one with a complete, consistent rulebook text. Sanguosha terms follow LTK only, with three deliberate exceptions noted below: skill names (new translations), general names (standard pinyin) and modes LTK doesn't have.
+- **Sanguosha base edition: _Legends of the Three Kingdoms_ (LTK, English edition 2012, licensed by ZIKO Games).** Chosen over YOKA's _War of the Three Kingdoms_ (WTK, 2018) because its card names say what the card does (Dismantle, Snatch, Contentment rather than Burning Bridges, Stealing Sheep, Acedia), it is the edition most English players know, and it is the only one with a complete, consistent rulebook text. Sanguosha terms follow LTK only, with four deliberate exceptions noted below: the four roles and the Lord Ability (WTK names, a product decision), skill names (new translations), general names (standard pinyin) and modes LTK doesn't have.
 
 ## Site and games
 
@@ -237,16 +237,16 @@ Our own Monopoly-style game. Money stays as plain numbers, as on the board. Chan
 
 ## Sanguosha (for phase 3)
 
-Base edition: _Legends of the Three Kingdoms_ (LTK), see the note at the top. **Official** here means the LTK name, taken from a transcript of the LTK rulebook; no printed card or rulebook scan was available to check. Exceptions: skills are new translations of the Chinese (the LTK skill names often drift from the meaning), generals use standard pinyin (the LTK rulebook spells them inconsistently, for example Diao Chen and Diao Chan), and modes LTK doesn't have get new names.
+Base edition: _Legends of the Three Kingdoms_ (LTK), see the note at the top. **Official** here means the LTK name, taken from a transcript of the LTK rulebook; no printed card or rulebook scan was available to check. Exceptions: the four roles and 主公技 use the WTK names (Lord, Loyalist, Rebel, Spy, Lord Ability), chosen because they read more plainly to new players; skills are new translations of the Chinese (the LTK skill names often drift from the meaning), generals use standard pinyin (the LTK rulebook spells them inconsistently, for example Diao Chen and Diao Chan), and modes LTK doesn't have get new names.
 
 ### Roles and factions
 
 | 中文 | English | Status | Notes |
 | --- | --- | --- | --- |
-| 主公 | Monarch | Official | LTK; WTK says Lord |
-| 忠臣 | Minister | Official | LTK; WTK says Loyalist |
-| 反贼 | Rebel | Official | LTK |
-| 内奸 | Turncoat | Official | LTK writes Turn-coat; WTK says Spy |
+| 主公 | Lord | Official | WTK, our one exception to LTK (LTK says Monarch) |
+| 忠臣 | Loyalist | Official | WTK (LTK says Minister) |
+| 反贼 | Rebel | Official | Same in LTK and WTK |
+| 内奸 | Spy | Official | WTK (LTK says Turncoat) |
 | 魏 | Wei | Official | LTK |
 | 蜀 | Shu | Official | LTK |
 | 吴 | Wu | Official | LTK |
@@ -386,7 +386,7 @@ Base edition: _Legends of the Three Kingdoms_ (LTK), see the note at the top. **
 | 判定 | judgment | Official | LTK |
 | 准备 / 判定 / 摸牌 / 出牌 / 弃牌 / 结束阶段 | Start / Judgment / Draw / Play / Discard / End Phase | Official | LTK |
 | 濒死 | near death | Official | LTK |
-| 主公技 | Monarch Ability | Official | LTK |
+| 主公技 | Lord Ability | Official | WTK, follows the role names (LTK says Monarch Ability) |
 | 锁定技 | Passive Ability | Official | LTK |
 | 限定技 | One-off Ability | Proposed | Not in the LTK rulebook; LTK-based player text |
 | 距离 | distance | Official | LTK |
