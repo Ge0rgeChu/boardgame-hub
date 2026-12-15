@@ -28,6 +28,7 @@ import { renderWorld } from "./i18n/world-scenarios";
 import { world, WORLD_BUNDLES } from "../lib/world/messages";
 import { worldCards } from "../lib/world/card-text";
 import { worldUi } from "../lib/world/ui";
+import { worldBook } from "../lib/world/book";
 import { summarize as summarizeWorld, traceWorld, type WorldTrace } from "./i18n/world-trace";
 
 const BUNDLES: Record<string, Bundle> = {
@@ -41,6 +42,7 @@ const BUNDLES: Record<string, Bundle> = {
   world,
   worldUi,
   worldCards,
+  worldBook,
 };
 const CJK = /[　-〿一-鿿＀-￯]/;
 const placeholders = (text: string) => new Set([...text.matchAll(/\{(\w+)\}/g)].map((m) => m[1]));
