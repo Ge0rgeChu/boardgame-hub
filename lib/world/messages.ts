@@ -185,6 +185,7 @@ export const world = bundle(
     "world.log.welcome": "欢迎来到世界巡游。",
     "world.log.jailStart": "世界巡游 · 踩地建设与监狱道具牌。",
     "world.log.balancedStart": "世界巡游 · 机会与命运。每人 1500，开局不发道具。",
+    "world.log.tutorialStart": "教学棋桌 · 两位模拟玩家会依次行动。",
     "world.log.joined": "{name} 加入世界巡游。",
     "world.log.orderClassic": "座位顺序已随机，{name} 先行。每人起始 1500。",
     "world.log.order": "座位顺序已随机，{name} 先行。",
@@ -477,6 +478,8 @@ export const world = bundle(
     "world.log.jailStart": "World Tour · build when you land, with jail item cards.",
     "world.log.balancedStart":
       "World Tour · Chance and Fate. Everyone starts with 1500 and no item cards.",
+    "world.log.tutorialStart":
+      "Practice table · Two practice players take their turns automatically.",
     "world.log.joined": "{name} joined World Tour.",
     "world.log.orderClassic": "Seats were shuffled. {name} goes first. Everyone starts with 1500.",
     "world.log.order": "Seats were shuffled. {name} goes first.",
