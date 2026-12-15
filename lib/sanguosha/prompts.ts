@@ -251,6 +251,15 @@ export const sgsPrompts = bundle(
     "sgs.prompt.hint.pick": "先选择一张可用手牌；需要目标时，再点选角色。",
     "sgs.prompt.hint.invalid": "所选牌不符合当前操作，请更换手牌或使用适用的技能。",
     "sgs.prompt.hint.noTarget": "这项操作不需要指定目标，可以确认。",
+    // Card cues shown as a card flies across the table
+    "sgs.cue.equip": "{actor}装备{card}",
+    "sgs.cue.peach": "{actor}用{card}救援{targets}",
+    "sgs.cue.nearDeath": "濒死角色",
+    "sgs.cue.nullify": "{actor}使用{card}，针对{targets}的锦囊",
+    "sgs.cue.respond": "{actor}打出{card}，回应{targets}",
+    "sgs.cue.play": "{actor}打出{card}",
+    "sgs.cue.useOn": "{actor}使用{card} → {targets}",
+    "sgs.cue.use": "{actor}使用{card}",
   },
   {
     // Modes and teams
@@ -554,6 +563,14 @@ export const sgsPrompts = bundle(
     "sgs.prompt.hint.invalid":
       "The chosen card doesn't fit this action. Pick another card or use a suitable ability.",
     "sgs.prompt.hint.noTarget": "This action doesn't need a target. You can confirm.",
+    "sgs.cue.equip": "{actor} equips {card}",
+    "sgs.cue.peach": "{actor} saves {targets} with {card}",
+    "sgs.cue.nearDeath": "a character near death",
+    "sgs.cue.nullify": "{actor} uses {card} on the scroll aimed at {targets}",
+    "sgs.cue.respond": "{actor} plays {card} in response to {targets}",
+    "sgs.cue.play": "{actor} plays {card}",
+    "sgs.cue.useOn": "{actor} uses {card} → {targets}",
+    "sgs.cue.use": "{actor} uses {card}",
   },
 );
 export type SgsPromptKey = keyof typeof sgsPrompts.zh;

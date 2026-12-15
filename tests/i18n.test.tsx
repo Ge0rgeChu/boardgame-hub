@@ -35,6 +35,9 @@ import { renderSanguosha } from "./i18n/sanguosha-scenarios";
 import { sgsNames } from "../lib/sanguosha/names";
 import { sgsPrompts } from "../lib/sanguosha/prompts";
 import { GAME_MODES, modeLabel, modeText, teamLabel } from "../lib/sanguosha/mode-info";
+import { describePublicCue } from "../lib/sanguosha/presentation-playback";
+import { cardName } from "../lib/sanguosha/prompts";
+import type { PublicCardCue } from "../lib/sanguosha/presentation";
 import {
   summarize as summarizeSanguosha,
   traceSanguosha,
@@ -412,4 +415,20 @@ test("Sanguosha mode and team labels in English contain no Chinese", () => {
       for (const leader of [false, true]) texts.push(teamLabel(mode, team, leader, "en"));
     for (const text of texts) assert.ok(!CJK.test(text), `${mode}: ${text}`);
   }
+});
+
+test("Sanguosha card cues in English contain no Chinese", () => {
+  const name = (id: string) => ({ p0: "Ann", p1: "Bo", p2: "Cy" })[id] ?? id;
+  for (const kind of ["equip", "respond", "play"])
+    for (const card of ["peach", "nullification", "slash", "duel", "crossbow"])
+      for (const targets of [[], ["p1"], ["p1", "p2"]]) {
+        const cue = {
+          kind,
+          actor: "p0",
+          card: { name: card },
+          targets,
+        } as unknown as PublicCardCue;
+        const text = describePublicCue(cue, name, (id) => cardName(id, "en"), "en");
+        assert.ok(!CJK.test(text), text);
+      }
 });
