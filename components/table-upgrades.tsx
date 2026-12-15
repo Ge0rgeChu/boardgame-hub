@@ -1,6 +1,6 @@
 "use client";
 import { ArrowRight, ArrowRightLeft, Crown, House, Route, Shield } from "lucide-react";
-import { LABEL, PLAYERS, blankHand } from "@/lib/board";
+import { PLAYERS, blankHand } from "@/lib/board";
 import { canAfford, roadLength, type Action, type GameView } from "@/lib/game";
 import {
   resourceText,
@@ -10,6 +10,8 @@ import {
   type ScoreRow,
 } from "@/lib/table-insights";
 import { Cost } from "./cost-display";
+import { useIsleText } from "./isle-text";
+import type { IsleTextKey } from "@/lib/isle/text";
 
 export type BuildChoice = { kind: "road" | "ship" | "settlement" | "city"; at: number };
 export function BuildPreview({
@@ -29,8 +31,9 @@ export function BuildPreview({
   onConfirm: () => void;
   onCancel: () => void;
 }) {
+  const { t, terrain } = useIsleText();
   const free = g.phase !== "main",
-    label = { ship: "船", road: "道路", settlement: "村庄", city: "城市" }[choice.kind];
+    label = t(`isle.ui.piece.${choice.kind}` as IsleTextKey);
   const tiles = ["road", "ship"].includes(choice.kind)
     ? []
     : g.board.vertices[choice.at].tiles
@@ -52,27 +55,31 @@ export function BuildPreview({
         ? roadLength({ ...g, roads: { ...g.roads, [choice.at]: g.self } }, g.self)
         : 0;
   return (
-    <section className="isle-build-preview" aria-label="建造预览">
+    <section className="isle-build-preview" aria-label={t("isle.ui.preview.aria")}>
       <div>
-        <span className="isle-eyebrow">建造预览 · 尚未落子</span>
-        <h3>{label} · 请确认此处</h3>
+        <span className="isle-eyebrow">{t("isle.ui.preview.eyebrow")}</span>
+        <h3>{t("isle.ui.preview.title", { label })}</h3>
         <p>
           {["road", "ship"].includes(choice.kind)
-            ? `最长连续路线：${g.players[g.self].roadLength} → ${length} 段。`
-            : `胜利点 +1；${choice.kind === "city" ? "相邻地块每次产出由 1 张增加到 2 张。" : "相邻地块命中骰点时获得资源。"}`}
+            ? t("isle.ui.preview.route", { from: g.players[g.self].roadLength, to: length })
+            : choice.kind === "city"
+              ? t("isle.ui.preview.city")
+              : t("isle.ui.preview.settlement")}
         </p>
         {tiles.length > 0 && (
           <p>
-            相邻产地：{tiles.map((t) => LABEL[t.resource] + " " + t.number).join(" / ")}
-            {ports.length > 0 ? " · 可使用此处港口" : ""}
+            {t("isle.ui.preview.tiles", {
+              tiles: tiles.map((x) => terrain(x.resource) + " " + x.number).join(" / "),
+            })}
+            {ports.length > 0 ? t("isle.ui.preview.port") : ""}
           </p>
         )}
         <div className="isle-preview-cost">
           {free ? (
-            <strong>本次免费</strong>
+            <strong>{t("isle.ui.preview.free")}</strong>
           ) : (
             <>
-              <span>需要支付</span>
+              <span>{t("isle.ui.preview.pay")}</span>
               <Cost kind={choice.kind} hand={g.players[g.self].hand!} />
             </>
           )}
@@ -84,19 +91,20 @@ export function BuildPreview({
           disabled={busy || !valid}
           onClick={onConfirm}
         >
-          确认建造
+          {t("isle.ui.preview.confirm")}
           <House size={17} />
         </button>
         <button className="text-button" onClick={onCancel}>
-          取消预览
+          {t("isle.ui.preview.cancel")}
         </button>
-        {!valid && !busy && <small>位置或资源已变化，请重新选择。</small>}
+        {!valid && !busy && <small>{t("isle.ui.preview.stale")}</small>}
       </div>
     </section>
   );
 }
 
 export function HarvestReceipt({ g }: { g: GameView }) {
+  const { t, lang, terrain } = useIsleText();
   const roll = g.events.findLast((e) => e.type === "roll");
   if (!roll || roll.type !== "roll") return null;
   const afterRoll = g.events.slice(g.events.indexOf(roll) + 1),
@@ -114,30 +122,34 @@ export function HarvestReceipt({ g }: { g: GameView }) {
     missed = roll.missed?.find((m) => m.player === g.self),
     count = own.reduce((n, h) => n + h.amount, 0);
   const reason = pending
-    ? `另有 ${pending} 张金矿资源等待你选择。`
+    ? t("isle.ui.harvest.pending", { count: pending })
     : total === 7
-      ? "7 不生产资源，先处理弃牌与强盗。"
+      ? t("isle.ui.harvest.seven")
       : missed?.blocked || missed?.shortage
         ? [
-            missed.blocked ? `${missed.blocked} 张被强盗封锁` : null,
-            missed.shortage ? `${missed.shortage} 张因银行库存不足未发放` : null,
+            missed.blocked ? t("isle.ui.harvest.blocked", { count: missed.blocked }) : null,
+            missed.shortage ? t("isle.ui.harvest.shortage", { count: missed.shortage }) : null,
           ]
             .filter(Boolean)
-            .join("；")
+            .join(lang === "zh" ? "；" : "; ")
         : count
-          ? "已按实际产出加入你的手牌。"
+          ? t("isle.ui.harvest.added")
           : roll.missed
-            ? "这次命中的地块旁没有你的村庄或城市。"
-            : "这次没有收到资源，可查看对局记录。";
+            ? t("isle.ui.harvest.noBuilding")
+            : t("isle.ui.harvest.none");
   return (
     <details className="isle-harvest-receipt" key={roll.id} open>
       <summary>
-        <span>
-          上次掷骰收获 · {roll.dice.join(" + ")} = {total}
-        </span>
-        <strong>{pending ? `+${count} 张 · 金矿待选` : count ? `+${count} 张` : "无收获"}</strong>
+        <span>{t("isle.ui.harvest.summary", { dice: roll.dice.join(" + "), total })}</span>
+        <strong>
+          {pending
+            ? t("isle.ui.harvest.countGold", { count })
+            : count
+              ? t("isle.ui.harvest.count", { count })
+              : t("isle.ui.harvest.nothing")}
+        </strong>
       </summary>
-      <p>{count ? resourceText(hand) : "你本次获得 0 张资源"}</p>
+      <p>{count ? resourceText(hand, lang) : t("isle.ui.harvest.zero")}</p>
       <small>{reason}</small>
       {count > 0 && (
         <div className="isle-harvest-sources">
@@ -146,8 +158,11 @@ export function HarvestReceipt({ g }: { g: GameView }) {
             own.filter((x) => x.tile === tile).forEach((x) => (h[x.resource] += x.amount));
             return (
               <span key={tile}>
-                {LABEL[g.board.tiles[tile].resource]} · {g.board.tiles[tile].number} 点地块 →{" "}
-                {resourceText(h)}
+                {t("isle.ui.harvest.source", {
+                  terrain: terrain(g.board.tiles[tile].resource),
+                  number: g.board.tiles[tile].number,
+                })}{" "}
+                {resourceText(h, lang)}
               </span>
             );
           })}
@@ -166,16 +181,19 @@ export function TradeSummary({
   want: Parameters<typeof resourceText>[0];
   counterpart: string;
 }) {
+  const { t, lang } = useIsleText();
   return (
     <div className="isle-trade-summary">
-      <small>交易对象 · {counterpart}</small>
+      <small>{t("isle.ui.trade.partner", { name: counterpart })}</small>
       <div>
         <span>
-          你付出<strong>{resourceText(give)}</strong>
+          {t("isle.ui.trade.give")}
+          <strong>{resourceText(give, lang)}</strong>
         </span>
         <ArrowRightLeft size={20} />
         <span>
-          你获得<strong>{resourceText(want)}</strong>
+          {t("isle.ui.trade.get")}
+          <strong>{resourceText(want, lang)}</strong>
         </span>
       </div>
     </div>
@@ -192,10 +210,11 @@ export function TableOffers({
   send: (a: Action) => Promise<boolean>;
   guide?: Action;
 }) {
+  const { t, lang } = useIsleText();
   if (!g.offers.length) return null;
   return (
     <section className="offers">
-      <h3>桌上报价 · {g.offers.length}</h3>
+      <h3>{t("isle.ui.offers.title", { count: g.offers.length })}</h3>
       {g.offers.map((o) => {
         const recipients = offerRecipients(g, o),
           rejected = recipients.filter((i) => o.rejected?.includes(i)),
@@ -205,7 +224,7 @@ export function TableOffers({
           affordable = canAfford(g.players[g.self].hand!, o.want),
           counterpart = mine
             ? o.to === null
-              ? "所有朋友"
+              ? t("isle.ui.offers.everyone")
               : g.players[o.to].name
             : g.players[o.from].name;
         return (
@@ -214,8 +233,14 @@ export function TableOffers({
             key={o.id}
           >
             <strong>
-              {mine ? "你的报价" : `${g.players[o.from].name} 的报价`}
-              {eligible && <small>{declined ? "你已拒绝" : "待你回应"}</small>}
+              {mine
+                ? t("isle.ui.offers.mine")
+                : t("isle.ui.offers.theirs", { name: g.players[o.from].name })}
+              {eligible && (
+                <small>
+                  {declined ? t("isle.ui.offers.declined") : t("isle.ui.offers.awaiting")}
+                </small>
+              )}
             </strong>
             {mine || eligible ? (
               <TradeSummary
@@ -225,21 +250,32 @@ export function TableOffers({
               />
             ) : (
               <p>
-                {g.players[o.from].name} 付出 {resourceText(o.give)}，向{" "}
-                {o.to === null ? "所有朋友" : g.players[o.to].name} 换取 {resourceText(o.want)}。
+                {t("isle.ui.offers.summary", {
+                  from: g.players[o.from].name,
+                  give: resourceText(o.give, lang),
+                  to: o.to === null ? t("isle.ui.offers.everyone") : g.players[o.to].name,
+                  want: resourceText(o.want, lang),
+                })}
               </p>
             )}
             <div className="isle-offer-responses" role="status">
               <b>
-                {rejected.length}/{recipients.length} 已拒绝
+                {t("isle.ui.offers.rejectedCount", {
+                  rejected: rejected.length,
+                  total: recipients.length,
+                })}
               </b>
               <span>
                 {rejected.length === recipients.length
-                  ? "所有接收人均已拒绝"
-                  : `${recipients.length - rejected.length} 人尚未回应`}
+                  ? t("isle.ui.offers.allRejected")
+                  : t("isle.ui.offers.pending", { count: recipients.length - rejected.length })}
               </span>
               {rejected.length > 0 && (
-                <small>已拒绝：{rejected.map((i) => g.players[i].name).join("、")}</small>
+                <small>
+                  {t("isle.ui.offers.rejectedBy", {
+                    names: rejected.map((i) => g.players[i].name).join(lang === "zh" ? "、" : ", "),
+                  })}
+                </small>
               )}
             </div>
             {mine ? (
@@ -248,11 +284,11 @@ export function TableOffers({
                 disabled={busy}
                 onClick={() => send({ type: "cancel-offer", offerId: o.id })}
               >
-                撤回报价
+                {t("isle.ui.offers.withdraw")}
               </button>
             ) : eligible ? (
               declined ? (
-                <small>已通知报价者，等待新的报价。</small>
+                <small>{t("isle.ui.offers.notified")}</small>
               ) : (
                 <>
                   <div className="isle-offer-actions">
@@ -263,25 +299,27 @@ export function TableOffers({
                       disabled={busy || !affordable}
                       onClick={() => send({ type: "accept", offerId: o.id })}
                     >
-                      接受交易
+                      {t("isle.ui.offers.accept")}
                     </button>
                     <button
                       className="isle-reject-button"
                       disabled={busy}
                       onClick={() => send({ type: "reject", offerId: o.id })}
                     >
-                      拒绝交易
+                      {t("isle.ui.offers.reject")}
                     </button>
                   </div>
                   {!affordable && (
                     <p className="isle-trade-error">
-                      你还缺 {shortageText(g.players[g.self].hand!, o.want)}
+                      {t("isle.ui.trade.short", {
+                        missing: shortageText(g.players[g.self].hand!, o.want, lang),
+                      })}
                     </p>
                   )}
                 </>
               )
             ) : (
-              <small>这笔报价发给其他玩家</small>
+              <small>{t("isle.ui.offers.others")}</small>
             )}
           </article>
         );
@@ -291,6 +329,7 @@ export function TableOffers({
 }
 
 export function ScoreCards({ rows }: { rows: ScoreRow[] }) {
+  const { t } = useIsleText();
   return (
     <div className="isle-score-grid">
       {rows.map((p) => (
@@ -303,44 +342,44 @@ export function ScoreCards({ rows }: { rows: ScoreRow[] }) {
             <span>
               {p.winner && <Crown size={17} />} {p.name}
             </span>
-            <b>{p.total} 分</b>
+            <b>{t("isle.ui.score.total", { count: p.total })}</b>
           </h3>
           <dl>
             <div>
-              <dt>村庄</dt>
+              <dt>{t("isle.ui.score.settlements")}</dt>
               <dd>{p.settlements} × 1</dd>
             </div>
             <div>
-              <dt>城市</dt>
+              <dt>{t("isle.ui.score.cities")}</dt>
               <dd>{p.cities} × 2</dd>
             </div>
             <div>
-              <dt>胜利点卡</dt>
+              <dt>{t("isle.ui.score.vp")}</dt>
               <dd>{p.victoryCards}</dd>
             </div>
             <div>
-              <dt>最长道路奖励</dt>
+              <dt>{t("isle.ui.score.longest")}</dt>
               <dd>+{p.longest}</dd>
             </div>
             {!!p.bonus && (
               <div>
-                <dt>场景奖励与布匹</dt>
+                <dt>{t("isle.ui.score.bonus")}</dt>
                 <dd>+{p.bonus}</dd>
               </div>
             )}
             <div>
-              <dt>最大骑士军队奖励</dt>
+              <dt>{t("isle.ui.score.army")}</dt>
               <dd>+{p.army}</dd>
             </div>
           </dl>
           <footer>
             <span>
               <Route size={14} />
-              最长 {p.roads} 段
+              {t("isle.ui.score.roads", { count: p.roads })}
             </span>
             <span>
               <Shield size={14} />
-              {p.knights} 骑士
+              {t("isle.ui.score.knights", { count: p.knights })}
             </span>
           </footer>
         </article>
@@ -361,22 +400,28 @@ export function GameResult({
   onHome: () => void;
   tutorial: boolean;
 }) {
-  const host = g.players[g.self].id === g.host;
+  const host = g.players[g.self].id === g.host,
+    { t, lang } = useIsleText();
   return (
-    <section id="isle-game-result" className="isle-game-result" aria-label="本局得分复盘">
+    <section
+      id="isle-game-result"
+      className="isle-game-result"
+      aria-label={t("isle.ui.result.aria")}
+    >
       <div className="isle-result-heading">
         <Crown size={32} />
         <div>
           <span className="isle-eyebrow">
-            本局得分复盘 · {g.paired ? Math.ceil(g.turn / 2) : g.turn} 回合
+            {t("isle.ui.result.eyebrow", { count: g.paired ? Math.ceil(g.turn / 2) : g.turn })}
           </span>
           <h2>
-            {(g.sea?.advanced?.sharedWinners ?? [g.winner!])
-              .map((i) => g.players[i].name)
-              .join("、")}{" "}
-            赢得本局
+            {t("isle.ui.result.won", {
+              names: (g.sea?.advanced?.sharedWinners ?? [g.winner!])
+                .map((i) => g.players[i].name)
+                .join(lang === "zh" ? "、" : " and "),
+            })}
           </h2>
-          <p>所有胜利点已公开，下面是每位玩家的最终得分。</p>
+          <p>{t("isle.ui.result.note")}</p>
         </div>
       </div>
       <ScoreCards rows={scoreRows(g)} />
@@ -391,19 +436,21 @@ export function GameResult({
                   window.scrollTo({ top: 0, behavior: "instant" });
               }}
             >
-              再来一局
+              {t("isle.ui.result.rematch")}
               <ArrowRight size={18} />
             </button>
           ) : (
-            <p>等待房主 {g.players.find((p) => p.id === g.host)?.name} 准备下一局。</p>
+            <p>
+              {t("isle.ui.result.waitHost", {
+                name: g.players.find((p) => p.id === g.host)?.name ?? "",
+              })}
+            </p>
           ))}
         <button className="secondary compact" onClick={onHome}>
-          {tutorial ? "完成教学，回到首页" : "回到首页"}
+          {tutorial ? t("isle.ui.result.homeTutorial") : t("isle.ui.result.home")}
         </button>
       </div>
-      {!tutorial && (
-        <small>再来一局会保留房间码和所有座位，重新生成岛屿。朋友重新准备后由房主开始。</small>
-      )}
+      {!tutorial && <small>{t("isle.ui.result.rematchNote")}</small>}
     </section>
   );
 }
