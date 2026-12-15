@@ -175,7 +175,8 @@ export function renderWorld(wrap: Wrap, lang: "zh" | "en" = "zh") {
   }
 
   // The tutorial: every lesson at every step.
-  const lessons = balancedLessons();
+  // English screens play the lessons built in English, as the tutorial does.
+  const lessons = balancedLessons(lang);
   lessons.forEach((lesson, index) => {
     let state = structuredClone(lesson.game);
     for (let at = 0; at <= lesson.moves.length; at++) {
