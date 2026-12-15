@@ -1,24 +1,32 @@
+import { lookup, type Lang, type Ref } from "../i18n/core";
 import { SPACES } from "./data";
-export function jailSpaceName(id: number, version = 1) {
+import { worldCards } from "./card-text";
+
+/** A space's name in the item-card versions, where some spaces are renamed. */
+export function jailSpaceRef(id: number, version = 1): Ref {
+  const k = (name: string) => ({ k: `world.jailSpace.${name}` });
   if (version === 2)
     return SPACES[id].kind === "chance"
-      ? "机会"
+      ? k("chance")
       : SPACES[id].kind === "chest"
-        ? "命运"
+        ? k("chest")
         : id === 10
-          ? "监狱 / 探访"
+          ? k("jail")
           : id === 30
-            ? "前往监狱"
-            : SPACES[id].name;
+            ? k("goJail")
+            : { k: `world.space.${id}` };
   return [4, 38].includes(id)
-    ? "前往普通监狱"
+    ? k("normalJail")
     : id === 10
-      ? "监狱 / 探访"
+      ? k("jail")
       : id === 30
-        ? "入狱格 / 超级监狱"
+        ? k("superJail")
         : SPACES[id].kind === "chance"
-          ? "逃脱骰"
+          ? k("escape")
           : SPACES[id].kind === "chest"
-            ? "抢劫骰"
-            : SPACES[id].name;
+            ? k("heist")
+            : { k: `world.space.${id}` };
+}
+export function jailSpaceName(id: number, version = 1, lang: Lang = "zh") {
+  return lookup([worldCards], lang, jailSpaceRef(id, version).k)!;
 }

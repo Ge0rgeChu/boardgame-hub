@@ -95,7 +95,7 @@ function gained(before: Game, after: Game): Text[] {
     if (t.kind === "debt" && !before.j?.queue.includes(t))
       out.push({ ...t, kind: "queue", text: t.reason });
   if (j?.finishReason && j.finishReason !== before.j?.finishReason)
-    out.push({ kind: "finish", text: j.finishReason });
+    out.push({ ...j.finishRef, kind: "finish", text: j.finishReason });
   if (j?.eventDie && JSON.stringify(j.eventDie) !== JSON.stringify(before.j?.eventDie))
     out.push({ ...j.eventDie, kind: "die", text: j.eventDie.label });
   return out;
@@ -323,7 +323,7 @@ function play(
   const make = version === "classic" ? create : version === "jail" ? createJail : createBalanced;
   let g = make("WTRACE234", player("s0", "A"), n, random);
   for (let i = 1; i < n; i++) g.players.push(player(`s${i}`, String.fromCharCode(65 + i), i));
-  texts.push(...g.log.map((text) => ({ kind: "log", text })));
+  texts.push(...g.log.map((text, i) => ({ kind: "log", text, ...(g.logRefs?.[i] ?? {}) })));
   const step = (p: number, a: Action) => {
     const next = apply(g, g.players[p].id, a, random);
     texts.push(...gained(g, next));

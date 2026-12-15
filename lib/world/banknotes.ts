@@ -1,3 +1,4 @@
+import { worldError } from "./messages";
 const DENOMINATIONS = [500, 100, 50, 20, 10, 5, 1];
 export const startingNotes = () =>
   [
@@ -24,7 +25,7 @@ export function change(amount: number) {
 // Pay with existing notes, breaking only the last note if necessary. The bank gives change.
 export function tender(notes: number[], amount: number) {
   if (!Number.isSafeInteger(amount) || amount < 0 || notes.reduce((a, b) => a + b, 0) < amount)
-    throw Error("现金不足。");
+    throw worldError("world.err.noCash");
   const remaining = [...notes].sort((a, b) => a - b);
   let paid = 0;
   while (paid < amount) paid += remaining.shift()!;

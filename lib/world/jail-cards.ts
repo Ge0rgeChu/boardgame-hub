@@ -1,4 +1,5 @@
 import { BALANCED_ITEMS, retainedCard } from "./balanced-cards";
+import { worldError } from "./messages";
 export type JailCard = {
   id: string;
   en: string;
@@ -334,7 +335,7 @@ export const JAIL_CARDS: JailCard[] = [
 export function jailCard(id: string) {
   const c =
     [...JAIL_CARDS, ...BALANCED_ITEMS].find((c) => c.id === id.split("#")[0]) ?? retainedCard(id);
-  if (!c) throw Error("未知道具牌。");
+  if (!c) throw worldError("world.err.unknownCard");
   return c;
 }
 export const cardIds = (deck: "normal" | "super") =>
