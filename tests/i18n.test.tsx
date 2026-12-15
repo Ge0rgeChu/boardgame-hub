@@ -14,6 +14,8 @@ import {
 } from "../lib/i18n/core";
 import { isle } from "../lib/isle/messages";
 import { isleUi } from "../lib/isle/ui";
+import { isleBook } from "../lib/isle/book";
+import { isleTutorial } from "../lib/isle/tutorial";
 import { LangProvider } from "../lib/i18n/react";
 import { common } from "../lib/i18n/common";
 import { avalon } from "../lib/avalon/messages";
@@ -23,7 +25,15 @@ import { collectAvalonErrors } from "./i18n/avalon-errors";
 import { renderCatan } from "./i18n/catan-scenarios";
 import { summarize, traceCatan, type CatanTrace } from "./i18n/catan-trace";
 
-const BUNDLES: Record<string, Bundle> = { common, avalon, hall, isle, isleUi };
+const BUNDLES: Record<string, Bundle> = {
+  common,
+  avalon,
+  hall,
+  isle,
+  isleUi,
+  isleBook,
+  isleTutorial,
+};
 const CJK = /[　-〿一-鿿＀-￯]/;
 const placeholders = (text: string) => new Set([...text.matchAll(/\{(\w+)\}/g)].map((m) => m[1]));
 const forms = (msg: Msg) => (typeof msg === "string" ? [msg] : [msg.one, msg.other]);

@@ -43,8 +43,13 @@ const noop = () => {};
 const send = async () => true;
 // The tutorial helpers are exported only in the test build (see scripts/test-i18n.mjs).
 const { __taskFor: taskFor, __friendSays: friendSays } = tutorialModule as unknown as {
-  __taskFor: (scene: GuideScene, move: GuideScene["moves"][number] | undefined, g: Game) => string;
-  __friendSays: (move: GuideScene["moves"][number], g: Game) => string;
+  __taskFor: (
+    scene: GuideScene,
+    move: GuideScene["moves"][number] | undefined,
+    g: Game,
+    lang: "zh" | "en",
+  ) => string;
+  __friendSays: (move: GuideScene["moves"][number], g: Game, lang: "zh" | "en") => string;
 };
 
 function lobby(n: number, random: () => number, scenario?: SeaScenario) {
@@ -92,7 +97,8 @@ function positions(start: Game, sea: boolean, random: () => number, every: numbe
   return kept;
 }
 
-export function renderCatan(wrap: Wrap): Record<string, string> {
+// lang must match the wrapper: the tutorial steps are built outside React.
+export function renderCatan(wrap: Wrap, lang: "zh" | "en" = "zh"): Record<string, string> {
   const out: Record<string, string> = {};
   const g0 = globalThis as unknown as { __i18n?: Overrides };
   const render = (name: string, node: ReactNode, overrides: Overrides = {}) => {
@@ -187,15 +193,6 @@ export function renderCatan(wrap: Wrap): Record<string, string> {
   for (const id of SEA_LESSON_IDS)
     render(`tutorial/sea/${id}`, <Tutorial onExit={noop} variant="sea" seaLesson={id} />);
   render("tutorial/seafarers-menu", <SeafarersTutorial onExit={noop} onCreate={noop} />);
-  // The steps below are built outside React, so they take the language the
-  // wrapped tutorial above rendered in (its English label marks English).
-  const lang: "zh" | "en" = out["tutorial/base"].includes(
-    'aria-label="Guided tutorial on the real table"',
-  )
-    ? "en"
-    : "zh";
-  const stepTask = taskFor as (...args: [...Parameters<typeof taskFor>, typeof lang]) => string,
-    stepFriend = friendSays as (...args: [...Parameters<typeof friendSays>, typeof lang]) => string;
   const lessons: [string, GuideScene[]][] = [
     ["base", buildTutorialGuide(lang)],
     ["paired", buildPairedTutorialGuide(lang)],
@@ -208,7 +205,7 @@ export function renderCatan(wrap: Wrap): Record<string, string> {
       let game = structuredClone(scene.game);
       for (let m = 0; m <= scene.moves.length; m++) {
         const move = scene.moves[m],
-          task = stepTask(scene, move, game, lang);
+          task = taskFor(scene, move, game, lang);
         const g = { ...projectGame(game, game.players[0].id), code: "GUIDE-0" };
         render(
           `guide/${lesson}/${s}/${m}`,
@@ -227,7 +224,7 @@ export function renderCatan(wrap: Wrap): Record<string, string> {
         try {
           const next = guideMove(game, move);
           if (move.actor !== 0)
-            out[`guide/${lesson}/${s}/${m}/friend`] = stepFriend(move, next, lang);
+            out[`guide/${lesson}/${s}/${m}/friend`] = friendSays(move, next, lang);
           game = next;
         } catch (e) {
           out[`guide/${lesson}/${s}/${m}/error`] = e instanceof Error ? e.message : String(e);

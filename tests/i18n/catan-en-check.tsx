@@ -16,7 +16,7 @@ const store: Record<string, string> = {};
 Date.now = () => 1_700_000_000_000;
 const prefixes = process.argv.slice(2);
 const CJK = /[\u3000-\u303f\u4e00-\u9fff\uff00-\uffef]+/g;
-const screens = renderCatan((n) => <LangProvider initial="en">{n}</LangProvider>);
+const screens = renderCatan((n) => <LangProvider initial="en">{n}</LangProvider>, "en");
 const found = new Map<string, string[]>();
 for (const [name, html] of Object.entries(screens)) {
   if (prefixes.length && !prefixes.some((p) => name.startsWith(p))) continue;
