@@ -97,14 +97,14 @@ const PATCHES = {
   // Manual tabs are picked by position, so the patch survives renaming the tab values.
   "components/world/manual.tsx": [
     [
-      'const [tab, setTab] = useState("规则"),',
-      `const [tab, setTab] = useState(["规则", "全部事件卡", "地产图鉴"][${O("manualTab", "0")}]),`,
+      'const [tab, setTab] = useState("rules"),',
+      `const [tab, setTab] = useState(["rules", "cards", "properties"][${O("manualTab", "0")}]),`,
     ],
   ],
   "components/world/balanced-manual.tsx": [
     [
-      'const [tab, setTab] = useState("规则"),',
-      `const [tab, setTab] = useState(["规则", "机会与命运", "普通道具", "地产图鉴"][${O("manualTab", "0")}]),`,
+      'const [tab, setTab] = useState("rules"),',
+      `const [tab, setTab] = useState(["rules", "events", "items", "properties"][${O("manualTab", "0")}]),`,
     ],
     [
       '[deck, setDeck] = useState("all");',
@@ -113,8 +113,8 @@ const PATCHES = {
   ],
   "components/world/jail-manual.tsx": [
     [
-      'const [tab, setTab] = useState("规则"),',
-      `const [tab, setTab] = useState(["规则", "全部道具牌", "地产图鉴"][${O("manualTab", "0")}]),`,
+      'const [tab, setTab] = useState("rules"),',
+      `const [tab, setTab] = useState(["rules", "items", "properties"][${O("manualTab", "0")}]),`,
     ],
     [
       '[deck, setDeck] = useState("all");',
