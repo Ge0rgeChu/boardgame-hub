@@ -267,7 +267,7 @@ export const worldTutorial = bundle(
     "world.tutorial.buy.title": "Buy where you land",
     "world.tutorial.buy.text": "Buy Santorini and watch your cash and title deeds change.",
     "world.tutorial.buy.tip":
-      "This version has no Snatch the Deed: the deed is yours as soon as you buy it. You can't pay to upgrade a property on the visit you buy it.",
+      "This version has no Snatch the Deed: the deed is yours as soon as you buy it. A property you just bought can't be upgraded on the spot.",
     "world.tutorial.buy.prepare": "You have landed on Santorini, which nobody owns.",
     "world.tutorial.watch.title": "Watch your two friends take a full turn",
     "world.tutorial.watch.text":
@@ -284,8 +284,7 @@ export const worldTutorial = bundle(
     "world.tutorial.winAuction.title": "Win an auction",
     "world.tutorial.winAuction.text":
       "Keep your bid at 10, confirm it, wait for your two friends to drop out and watch the deed change hands.",
-    "world.tutorial.winAuction.tip":
-      "You can't add a regular build to a property you just won at auction.",
+    "world.tutorial.winAuction.tip": "You can't build on a property you just won at auction.",
     "world.tutorial.winAuction.prepare": "Tokyo is up for auction.",
     "world.tutorial.rent.title": "Land and pay rent automatically",
     "world.tutorial.rent.text": "Roll onto Mist's property and watch the rent change hands.",
@@ -363,7 +362,7 @@ export const worldTutorial = bundle(
     "world.tutorial.utility.title": "Utility rent depends on the dice",
     "world.tutorial.utility.text": "Roll a 2, reach Solar Works and watch yourself pay 20.",
     "world.tutorial.utility.tip":
-      "One utility charges 4 × the roll; both charge 10 ×. A move card has no number on the dice, so rent dice are rolled separately.",
+      "One utility charges 4 × the roll; both charge 10 ×. If you got there with a move card and no dice, rent dice are rolled separately.",
     "world.tutorial.utility.prepare":
       "From space 10 to 12. Mist owns both Solar Works and Water Works.",
     "world.tutorial.chance.title": "Draw a Chance card, not an event die",
