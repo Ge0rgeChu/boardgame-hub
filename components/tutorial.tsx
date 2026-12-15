@@ -1,7 +1,7 @@
 "use client";
 import {
   buildSeaLesson,
-  SEA_LESSONS,
+  seaLessonInfo,
   seaLessonSaveKey,
   type SeaLesson,
 } from "@/lib/seafarers-tutorial";
@@ -20,72 +20,85 @@ import {
 import GameTable from "./game-table";
 import { buildPairedTutorialGuide } from "@/lib/paired-guide";
 import { rollPresentationMs } from "@/lib/harvest-motion";
+import type { Lang } from "@/lib/i18n/core";
+import { useErrorText, useLang, useT } from "@/lib/i18n/react";
+import { isle } from "@/lib/isle/messages";
+import { isleTutorial, tutorialText } from "@/lib/isle/tutorial";
 
 type Session = { game: Game; index: number; at: number; done: boolean; table: number };
-function taskFor(scene: GuideScene, move: GuideMove | undefined, g: Game) {
+function taskFor(scene: GuideScene, move: GuideMove | undefined, g: Game, lang: Lang = "zh") {
+  const T = (key: Parameters<typeof tutorialText>[1], params?: Record<string, string>) =>
+    tutorialText(lang, key, params);
   if (g.sea) {
     if (!move) return scene.task;
-    if (move.actor !== 0) return `${g.players[move.actor].name}正在行动，观察棋盘与资源变化。`;
-    if (move.action.type === "roll") return "点击「掷骰子」，观察两颗骰子与资源结算。";
-    if (move.action.type === "end") return "点击「结束回合」，让朋友继续行动。";
-    if (move.action.type === "ship") return "选择「船」，点红圈里的边，查看预览并确认建造。";
-    if (move.action.type === "road") return "选择「道路」，点红圈里的边，查看预览并确认建造。";
+    if (move.actor !== 0) return T("isle.tut.task.seaFriend", { name: g.players[move.actor].name });
+    if (move.action.type === "roll") return T("isle.tut.task.seaRoll");
+    if (move.action.type === "end") return T("isle.tut.task.seaEnd");
+    if (move.action.type === "ship") return T("isle.tut.task.seaShip");
+    if (move.action.type === "road") return T("isle.tut.task.seaRoad");
     return scene.task;
   }
   if (g.capacity > 4)
     return move && move.actor !== 0
-      ? `${g.players[move.actor].name}正在行动。${scene.task}`
+      ? T("isle.tut.task.pairedFriend", { name: g.players[move.actor].name, task: scene.task })
       : scene.task;
   if (!move) return scene.task;
-  if (move.actor !== 0)
-    return `${g.players[move.actor].name}正在行动，留意棋盘、手牌数量和对局记录。`;
+  if (move.actor !== 0) return T("isle.tut.task.friend", { name: g.players[move.actor].name });
   switch (move.action.type) {
     case "settlement":
-      return g.phase === "setup-settlement"
-        ? "所有合法交点都已显示。这次请点击红圈里的交点，查看预览，再点击「确认建造」。"
-        : "先点击下方「村庄」，再点击棋盘上红圈中的交点，查看预览并确认建造。";
+      return T(
+        g.phase === "setup-settlement"
+          ? "isle.tut.task.setupSettlement"
+          : "isle.tut.task.settlement",
+      );
     case "road":
-      return g.phase === "setup-road"
-        ? "相邻道路都已显示，请点击红圈里的那一条，查看预览并确认建造。"
-        : "先点击下方「道路」，再点击红圈中的边，查看费用，再确认建造。";
+      return T(g.phase === "setup-road" ? "isle.tut.task.setupRoad" : "isle.tut.task.road");
     case "city":
-      return "先点击下方「城市」，再点击红圈里的村庄，查看预览，再确认建造。";
+      return T("isle.tut.task.city");
     case "roll":
-      return "点击棋桌右上方的「掷骰子」，观察骰点和所有玩家的收获。";
+      return T("isle.tut.task.roll");
     case "end":
-      return "点击棋桌右上方的「结束回合」，朋友们会接着行动。";
+      return T("isle.tut.task.end");
     case "accept":
-      return "在「桌上报价」找到海风的报价，点击红圈标出的「接受交易」。";
+      return T("isle.tut.task.accept");
     case "offer":
-      return "点击「交易」→「与朋友交易」：付出 1 木材，想要 1 砖块，再发送报价。";
+      return T("isle.tut.task.offer");
     case "bank":
-      return "点击「交易」→「银行与港口」：付出木材、获得矿石，确认 2:1 兑换。";
+      return T("isle.tut.task.bank");
     case "development":
-      return "点击下方建造栏的「发展卡」购买，再查看新卡、收入手牌。";
+      return T("isle.tut.task.development");
     case "play-dev":
-      return "打开资源右侧的「发展卡」手牌，选择旧骑士，再确认使用。";
+      return T("isle.tut.task.playDev");
     case "robber":
-      return "所有可移动地块都已显示。这次点击红圈中的地块，移动强盗。";
+      return T("isle.tut.task.robber");
     case "steal":
-      return "在棋盘下方选择「海风」，随机拿走他的一张资源。";
+      return T("isle.tut.task.steal");
     case "discard":
-      return "在弃牌窗口自由选择合计 4 张资源，再确认弃牌。海风随后也会弃牌。";
+      return T("isle.tut.task.discard");
     default:
       return scene.task;
   }
 }
-function friendSays(move: GuideMove, g: Game) {
+function friendSays(move: GuideMove, g: Game, lang: Lang = "zh") {
+  const T = (key: Parameters<typeof tutorialText>[1]) => tutorialText(lang, key);
   const a = move.action.type;
-  if (a === "settlement") return "我把村庄放在这里，争取多收几种资源。";
+  if (a === "settlement") return T("isle.tut.say.settlement");
   if (a === "road")
-    return g.phase === "setup-road"
-      ? "接上一条路，准备往岛上走。"
-      : "用一张木材和砖块，把我的路再延长一段。";
-  if (a === "development") return "我买一张发展卡。先保密，下个回合再考虑使用。";
-  if (a === "accept") return "一木材换一砖块，可以，成交！";
-  if (a === "discard") return "我也超过七张了，选好四张归还银行。";
-  if (a === "end") return "我的回合结束，换下一位。";
+    return T(g.phase === "setup-road" ? "isle.tut.say.setupRoad" : "isle.tut.say.road");
+  if (a === "development") return T("isle.tut.say.development");
+  if (a === "accept") return T("isle.tut.say.accept");
+  if (a === "discard") return T("isle.tut.say.discard");
+  if (a === "end") return T("isle.tut.say.end");
   return "";
+}
+// Rule errors come from the engine (isle) or from the tutorial's own check.
+const ERROR_BUNDLES = [isle, isleTutorial];
+function buildScenes(variant: "base" | "paired" | "sea", seaLesson: SeaLesson, lang: Lang) {
+  return variant === "sea"
+    ? buildSeaLesson(seaLesson, lang)
+    : variant === "paired"
+      ? buildPairedTutorialGuide(lang)
+      : buildTutorialGuide(lang);
 }
 export default function Tutorial({
   onExit,
@@ -94,7 +107,7 @@ export default function Tutorial({
   seaLesson = "basics",
   onLessonMenu,
   onComplete,
-  completionLabel = "邀请朋友开局",
+  completionLabel,
 }: {
   onExit: () => void;
   variant?: "base" | "paired" | "sea";
@@ -110,13 +123,13 @@ export default function Tutorial({
       : variant === "paired"
         ? "isle-paired-guide-v1"
         : "isle-guided-voyage-v3";
-  const [scenes] = useState(
-    variant === "sea"
-      ? () => buildSeaLesson(seaLesson)
-      : variant === "paired"
-        ? buildPairedTutorialGuide
-        : buildTutorialGuide,
+  const { lang } = useLang(),
+    t = useT(isleTutorial),
+    errorText = useErrorText(ERROR_BUNDLES);
+  const [built, setBuilt] = useState<{ lang: Lang; scenes: GuideScene[]; restarted?: Session }>(
+    () => ({ lang, scenes: buildScenes(variant, seaLesson, lang) }),
   );
+  const scenes = built.scenes;
   const [session, setSession] = useState<Session>(() => ({
     game: structuredClone(scenes[0].game),
     index: 0,
@@ -131,11 +144,34 @@ export default function Tutorial({
     lock = useRef(false),
     root = useRef<HTMLElement>(null),
     title = useRef<HTMLHeadingElement>(null);
+  if (built.lang !== lang) {
+    // The players' names live in the game state, so a language switch rebuilds
+    // the scenes and restarts the current step in the new language.
+    const next = buildScenes(variant, seaLesson, lang),
+      index = Math.min(session.index, next.length - 1),
+      restarted = {
+        game: structuredClone(next[index].game),
+        index,
+        at: 0,
+        done: false,
+        table: session.table + 1,
+      };
+    setBuilt({ lang, scenes: next, restarted });
+    setSession(restarted);
+    setCooldown(0);
+    setError("");
+  }
+  useEffect(() => {
+    // After a language switch the handlers continue from the restarted step.
+    if (!built.restarted) return;
+    live.current = built.restarted;
+    lock.current = false;
+  }, [built]);
   const { game, index, at, done, table } = session,
     scene = scenes[index],
     move = done ? undefined : scene.moves[at];
   const busy = cooldown > 0 || (!!move && move.actor !== 0);
-  const task = taskFor(scene, move, game),
+  const task = taskFor(scene, move, game, lang),
     chapters = [...new Set(scenes.map((s) => s.chapter))];
   const g = { ...projectGame(game, game.players[0].id), code: `GUIDE-${table}` };
   function update(next: Session) {
@@ -224,11 +260,11 @@ export default function Tutorial({
       if (!current || current.actor === 0 || lock.current) return;
       try {
         let next = state.game;
-        const text = friendSays(current, next);
+        const text = friendSays(current, next, lang);
         if (text) next = guideMove(next, { actor: current.actor, action: { type: "chat", text } });
         commit(guideMove(next, current), current);
       } catch (e) {
-        setError(e instanceof Error ? e.message : "朋友的操作未完成，请重练本节。");
+        setError(errorText(e, t("isle.tut.ui.friendFailed")));
       }
     }, 650);
     return () => clearTimeout(timer);
@@ -241,7 +277,7 @@ export default function Tutorial({
         let next = guideMove(state.game, { actor: 0, action });
         next = guideMove(next, {
           actor: 1,
-          action: { type: "chat", text: "收到。先完成红圈标出的操作。" },
+          action: { type: "chat", text: t("isle.tut.say.chatReply") },
         });
         update({ ...state, game: next });
         return true;
@@ -251,12 +287,12 @@ export default function Tutorial({
       commit(next, { ...expected!, action });
       return true;
     } catch (e) {
-      const message = e instanceof Error ? e.message : "请先完成当前目标。";
+      const message = errorText(e, t("isle.tut.ui.finishGoal"));
       setError(message);
       toast(message, {
         description: state.done
-          ? "本步已完成，点击教学栏的「下一步」。"
-          : taskFor(scenes[state.index], expected, state.game),
+          ? t("isle.tut.ui.stepDoneToast")
+          : taskFor(scenes[state.index], expected, state.game, lang),
         duration: 4200,
       });
       return false;
@@ -275,7 +311,7 @@ export default function Tutorial({
     <section
       className="guided-voyage"
       ref={root}
-      aria-label="正式棋桌引导教学"
+      aria-label={t("isle.tut.ui.aria")}
       data-guide-step={index + 1}
       data-guide-move={at}
       data-guide-done={done}
@@ -286,32 +322,32 @@ export default function Tutorial({
         <span>
           <Compass size={17} />
           {variant === "paired"
-            ? "扩展教学"
+            ? t("isle.tut.ui.paired")
             : variant === "sea"
-              ? SEA_LESSONS[seaLesson].title
-              : "新手教学"}{" "}
+              ? seaLessonInfo(seaLesson, lang).title
+              : t("isle.tut.ui.base")}{" "}
           <small>
             {variant === "paired"
-              ? "已会基础版 · 只学 5–6 人差异"
+              ? t("isle.tut.ui.pairedNote")
               : variant === "sea"
                 ? seaLesson === "basics"
-                  ? "已会基础版 · 认识航海新规则"
-                  : "已会基础版 · 只练这一关"
-                : "两位模拟朋友 · 实战棋桌"}
+                  ? t("isle.tut.ui.seaBasicsNote")
+                  : t("isle.tut.ui.seaNote")
+                : t("isle.tut.ui.baseNote")}
           </small>
         </span>
         {onLessonMenu && (
           <button className="text-button" onClick={onLessonMenu}>
             <ArrowLeft size={14} />
-            选择其他场景
+            {t("isle.tut.ui.otherScenario")}
           </button>
         )}
         <button className="text-button" onClick={onExit}>
-          保存并退出
+          {t("isle.tut.ui.saveExit")}
           <ArrowRight size={14} />
         </button>
       </div>
-      <nav className="guide-chapters" aria-label="教学章节">
+      <nav className="guide-chapters" aria-label={t("isle.tut.ui.chapters")}>
         {chapters.map((chapter, i) => (
           <button
             key={chapter}
@@ -347,17 +383,17 @@ export default function Tutorial({
         <div className="guide-coach-action">
           {resume !== null && index === 0 && (
             <button className="secondary compact" onClick={() => enter(resume)}>
-              继续第 {resume + 1} 步
+              {t("isle.tut.ui.resume", { n: resume + 1 })}
             </button>
           )}
           {scene.mode === "welcome" ? (
             <button className="primary compact" onClick={() => enter(index + 1, true)}>
-              开始练习
+              {t("isle.tut.ui.start")}
               <ArrowRight size={16} />
             </button>
           ) : scene.mode === "finish" ? (
             <button className="primary compact" onClick={onComplete ?? onExit}>
-              {completionLabel}
+              {completionLabel ?? t("isle.tut.ui.invite")}
               <Flag size={16} />
             </button>
           ) : done ? (
@@ -366,18 +402,18 @@ export default function Tutorial({
               disabled={cooldown > 0}
               onClick={() => enter(index + 1, true)}
             >
-              下一步
+              {t("isle.tut.ui.next")}
               <ArrowRight size={16} />
             </button>
           ) : busy ? (
             <span className="guide-watching">
               <i />
-              观察棋桌变化…
+              {t("isle.tut.ui.watching")}
             </span>
           ) : (
             <button className="guide-locate" onClick={locate}>
               <span />
-              定位当前操作
+              {t("isle.tut.ui.locate")}
             </button>
           )}
         </div>
@@ -393,8 +429,8 @@ export default function Tutorial({
         >
           <summary>
             <BookOpen size={14} />
-            {variant === "sea" ? "补充说明" : "本步讲解与规则"}{" "}
-            {scene.preparation && <small>含教学预设</small>}
+            {variant === "sea" ? t("isle.tut.ui.seaDetails") : t("isle.tut.ui.details")}{" "}
+            {scene.preparation && <small>{t("isle.tut.ui.preset")}</small>}
           </summary>
           <div>
             {variant !== "sea" && <p>{scene.body}</p>}
@@ -410,11 +446,11 @@ export default function Tutorial({
         <div className="guide-navigation">
           <button className="text-button" disabled={index === 0} onClick={() => enter(index - 1)}>
             <ArrowLeft size={13} />
-            上一步
+            {t("isle.tut.ui.previous")}
           </button>
           <button className="text-button" onClick={() => enter(index)}>
             <RotateCcw size={13} />
-            重练
+            {t("isle.tut.ui.restart")}
           </button>
         </div>
       </div>
@@ -432,7 +468,7 @@ export default function Tutorial({
         onHome={onExit}
         guide={{
           action: !busy && move?.actor === 0 ? move.action : undefined,
-          instruction: done ? "本步已完成。先关闭弹窗，再在教学栏点击「下一步」。" : task,
+          instruction: done ? t("isle.tut.ui.stepDoneTable") : task,
         }}
       />
     </section>

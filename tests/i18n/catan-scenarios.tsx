@@ -187,17 +187,28 @@ export function renderCatan(wrap: Wrap): Record<string, string> {
   for (const id of SEA_LESSON_IDS)
     render(`tutorial/sea/${id}`, <Tutorial onExit={noop} variant="sea" seaLesson={id} />);
   render("tutorial/seafarers-menu", <SeafarersTutorial onExit={noop} onCreate={noop} />);
+  // The steps below are built outside React, so they take the language the
+  // wrapped tutorial above rendered in (its English label marks English).
+  const lang: "zh" | "en" = out["tutorial/base"].includes(
+    'aria-label="Guided tutorial on the real table"',
+  )
+    ? "en"
+    : "zh";
+  const stepTask = taskFor as (...args: [...Parameters<typeof taskFor>, typeof lang]) => string,
+    stepFriend = friendSays as (...args: [...Parameters<typeof friendSays>, typeof lang]) => string;
   const lessons: [string, GuideScene[]][] = [
-    ["base", buildTutorialGuide()],
-    ["paired", buildPairedTutorialGuide()],
-    ...SEA_LESSON_IDS.map((id) => [`sea-${id}`, buildSeaLesson(id)] as [string, GuideScene[]]),
+    ["base", buildTutorialGuide(lang)],
+    ["paired", buildPairedTutorialGuide(lang)],
+    ...SEA_LESSON_IDS.map(
+      (id) => [`sea-${id}`, buildSeaLesson(id, lang)] as [string, GuideScene[]],
+    ),
   ];
   for (const [lesson, scenes] of lessons)
     scenes.forEach((scene, s) => {
       let game = structuredClone(scene.game);
       for (let m = 0; m <= scene.moves.length; m++) {
         const move = scene.moves[m],
-          task = taskFor(scene, move, game);
+          task = stepTask(scene, move, game, lang);
         const g = { ...projectGame(game, game.players[0].id), code: "GUIDE-0" };
         render(
           `guide/${lesson}/${s}/${m}`,
@@ -215,7 +226,8 @@ export function renderCatan(wrap: Wrap): Record<string, string> {
         if (!move) break;
         try {
           const next = guideMove(game, move);
-          if (move.actor !== 0) out[`guide/${lesson}/${s}/${m}/friend`] = friendSays(move, next);
+          if (move.actor !== 0)
+            out[`guide/${lesson}/${s}/${m}/friend`] = stepFriend(move, next, lang);
           game = next;
         } catch (e) {
           out[`guide/${lesson}/${s}/${m}/error`] = e instanceof Error ? e.message : String(e);
