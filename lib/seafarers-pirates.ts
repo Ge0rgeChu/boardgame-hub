@@ -3,8 +3,10 @@ import type { Game } from "./game";
 import type { SeaPosition } from "./seafarers";
 import { advanced, ownVertices, shipPath } from "./seafarers-advanced";
 import { randomIndex } from "./random";
-const log = (g: Game, text: string) => {
-  g.log.push({ id: (g.log.at(-1)?.id ?? 0) + 1, text });
+import type { RefParams } from "./i18n/core";
+import { isleError, isleLine, type IsleKey } from "./isle/messages";
+const log = (g: Game, k: IsleKey, p?: RefParams) => {
+  g.log.push({ id: (g.log.at(-1)?.id ?? 0) + 1, ...isleLine(k, p) });
   g.log = g.log.slice(-80);
 };
 const mainCoast = (g: SeaPosition, id: number) =>
@@ -88,9 +90,9 @@ export function nextWarship(g: SeaPosition, p: number) {
 }
 export function convertWarship(g: Game, p: number) {
   const id = nextWarship(g, p);
-  if (id === undefined) throw new Error("需要一艘连接主岛建筑的普通船，才能升级战船。");
+  if (id === undefined) throw isleError("isle.err.warshipShip");
   advanced(g)!.warships!.push(id);
-  log(g, `${g.players[p].name} 将靠近主岛的一艘普通船升级为战船。`);
+  log(g, "isle.log.warship", { name: g.players[p].name });
 }
 export function moveFleet(g: Game, random: () => number) {
   const a = advanced(g);
@@ -99,7 +101,7 @@ export function moveFleet(g: Game, random: () => number) {
     path = a.fleetPath!,
     index = path.indexOf(g.sea!.pirate);
   g.sea!.pirate = path[(index + strength) % path.length];
-  log(g, `海盗舰队前进 ${strength} 格，战力 ${strength}。`);
+  log(g, "isle.log.fleetMoved", { strength });
   if (g.sea!.pirate === a.fleetSkip) return;
   const targets = [
     ...new Set(
@@ -132,15 +134,15 @@ export function moveFleet(g: Game, random: () => number) {
         g.bank[r]++;
         count++;
       }
-      log(g, `${g.players[p].name} 防御失败，随机弃掉 ${count} 张资源。`);
+      log(g, "isle.log.defenseLost", { name: g.players[p].name, count });
     }
     if (result === "win") {
       g.sea!.pendingGold[p] = (g.sea!.pendingGold[p] ?? 0) + 1;
       g.sea!.goldSources ??= {};
       (g.sea!.goldSources[p] ??= []).push({ tile: g.sea!.pirate, count: 1 });
-      log(g, `${g.players[p].name} 击退舰队，可领取 1 张自选资源。`);
+      log(g, "isle.log.defenseWon", { name: g.players[p].name });
     }
-    if (result === "tie") log(g, `${g.players[p].name} 与海盗势均力敌，没有损失。`);
+    if (result === "tie") log(g, "isle.log.defenseTie", { name: g.players[p].name });
   }
 }
 export function attackFortress(g: Game, p: number, random: () => number) {
@@ -156,8 +158,8 @@ export function attackFortress(g: Game, p: number, random: () => number) {
     f.health--;
     if (!f.health) {
       g.buildings[f.vertex] = { owner: p, level: 1 };
-      log(g, `${g.players[p].name} 夺回了要塞，村庄恢复生产。`);
-    } else log(g, `${g.players[p].name} 攻城获胜，要塞剩余 ${f.health} 层防御。`);
+      log(g, "isle.log.fortressTaken", { name: g.players[p].name });
+    } else log(g, "isle.log.fortressHit", { name: g.players[p].name, health: f.health });
   } else {
     for (const id of route.slice(-(result === "tie" ? 1 : 2))) {
       delete g.sea!.ships[id];
@@ -165,7 +167,12 @@ export function attackFortress(g: Game, p: number, random: () => number) {
       a!.warships = a!.warships!.filter((x) => x !== id);
       removed.push(id);
     }
-    log(g, `${g.players[p].name} 的战船 ${strength} 对海盗 ${die}，损失 ${removed.length} 艘船。`);
+    log(g, "isle.log.shipsLost", {
+      name: g.players[p].name,
+      strength,
+      die,
+      count: removed.length,
+    });
   }
   a!.battle = {
     id: (a!.battle?.id ?? 0) + 1,

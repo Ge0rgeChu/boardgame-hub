@@ -24,7 +24,7 @@ import {
   seaSettlement,
   seaRouteLength,
   seaTarget,
-  seaGoal,
+  seaGoalRef,
   queueGold,
   enterGold,
   goldPlayer,
@@ -51,6 +51,8 @@ import {
   type Hand,
   type Resource,
 } from "./board";
+import type { RefParams } from "./i18n/core";
+import { isleError, isleLine, type IsleKey } from "./isle/messages";
 export type DevKind = "knight" | "roads" | "plenty" | "monopoly" | "vp";
 export const DEV_LABEL: Record<DevKind, string> = {
   knight: "骑士",
@@ -100,6 +102,8 @@ export type Phase =
   | "setup-port"
   | "place-port"
   | "roll-resolution";
+/** A table log line. k and p (added later) rebuild the text in another language. */
+export type LogLine = { id: number; text: string; k?: string; p?: RefParams };
 export type Game = {
   production?: Harvest[];
   sea?: SeaState;
@@ -135,7 +139,7 @@ export type Game = {
   army: number | null;
   winner: number | null;
   offers: Offer[];
-  log: { id: number; text: string }[];
+  log: LogLine[];
   chat: { name: string; color: number; text: string; time: number }[];
   revision: number;
   receipts: { id: string; actor: string }[];
@@ -219,21 +223,22 @@ export function createGame(code: string, host: Player, capacity = 4, random = se
     army: null,
     winner: null,
     offers: [],
-    log: [{ id: 0, text: "新的岛屿，等待朋友入座。" }],
+    log: [{ id: 0, ...isleLine("isle.log.newIsland") }],
     chat: [],
     revision: 0,
     receipts: [],
     createdAt: Date.now(),
   };
 }
-function requireRule(value: unknown, message: string): asserts value {
-  if (!value) throw new Error(message);
+function requireRule(value: unknown, key: IsleKey): asserts value {
+  if (!value) throw isleError(key);
 }
 export const handCount = (h: Partial<Hand>) => RESOURCES.reduce((n, r) => n + (h[r] || 0), 0);
 export const canAfford = (h: Hand, cost: Partial<Hand>) =>
   RESOURCES.every((r) => h[r] >= (cost[r] || 0));
-export function addLog(g: Game, text: string) {
-  g.log.push({ id: (g.log.at(-1)?.id || 0) + 1, text });
+/** Adds a table log line: its Chinese text plus the key and params it was made from. */
+export function addLog(g: Game, k: IsleKey, p?: RefParams) {
+  g.log.push({ id: (g.log.at(-1)?.id || 0) + 1, ...isleLine(k, p) });
   g.log = g.log.slice(-80);
 }
 function transfer(from: Hand, to: Hand, cards: Partial<Hand>) {
@@ -244,18 +249,21 @@ function transfer(from: Hand, to: Hand, cards: Partial<Hand>) {
   }
 }
 function validateHand(value: unknown): Hand {
-  requireRule(value && typeof value === "object" && !Array.isArray(value), "请选择资源。");
+  requireRule(
+    value && typeof value === "object" && !Array.isArray(value),
+    "isle.err.chooseResources",
+  );
   const src = value as Record<string, unknown>;
   requireRule(
     Object.keys(src).every((k) => RESOURCES.includes(k as Resource)),
-    "资源类型无效。",
+    "isle.err.badResource",
   );
   const h = blankHand();
   for (const r of RESOURCES) {
     const n = src[r] ?? 0;
     requireRule(
       typeof n === "number" && Number.isInteger(n) && n >= 0 && n <= 24,
-      "资源数量无效。",
+      "isle.err.badAmount",
     );
     h[r] = n;
   }
@@ -386,7 +394,10 @@ function checkWin(g: Game) {
     g.winner = g.current;
     g.phase = "finished";
     g.offers = [];
-    addLog(g, `${g.players[g.current].name} 达到 ${totalPoints(g, g.current)} 分，赢得本局！`);
+    addLog(g, "isle.log.won", {
+      name: g.players[g.current].name,
+      points: totalPoints(g, g.current),
+    });
   }
 }
 export function tradeRate(g: Pick<Game, "board" | "buildings">, p: number, r: Resource) {
@@ -420,10 +431,7 @@ export function produce(g: Game, sum: number) {
     const total = owed.reduce((n, h) => n + h[r], 0),
       receivers = owed.filter((h) => h[r] > 0).length;
     if (total > g.bank[r] && receivers > 1) {
-      addLog(
-        g,
-        `银行的${{ wood: "木材", brick: "砖块", wool: "羊毛", grain: "麦子", ore: "矿石" }[r]}不足，本次该资源不发放。`,
-      );
+      addLog(g, "isle.log.bankShort", { resource: { k: `isle.res.${r}` } });
       continue;
     }
     for (let p = 0; p < owed.length; p++) {
@@ -475,21 +483,21 @@ function finishRobber(g: Game) {
 function applyGameAction(original: Game, actor: string, a: Action, random = secureRandom): Game {
   const g = structuredClone(original);
   const p = g.players.findIndex((x) => x.id === actor);
-  requireRule(p >= 0, "你没有这个房间的座位。");
+  requireRule(p >= 0, "isle.err.noSeat");
   const me = g.players[p];
-  requireRule(a && typeof a.type === "string", "操作无效。");
+  requireRule(a && typeof a.type === "string", "isle.err.invalid");
   if (a.type === "chat") {
     requireRule(
       typeof a.text === "string" && a.text.trim().length > 0 && a.text.length <= 200,
-      "消息应为 1–200 字。",
+      "isle.err.chatLength",
     );
     g.chat.push({ name: me.name, color: me.color, text: a.text.trim(), time: Date.now() });
     g.chat = g.chat.slice(-60);
     return g;
   }
   if (a.type === "rematch") {
-    requireRule(g.phase === "finished", "本局结束后才能再来一局。");
-    requireRule(actor === g.host, "只有房主可以准备下一局。");
+    requireRule(g.phase === "finished", "isle.err.rematchAfterEnd");
+    requireRule(actor === g.host, "isle.err.rematchHost");
     const players = g.players.map((x) => ({
       ...x,
       ready: false,
@@ -518,20 +526,20 @@ function applyGameAction(original: Game, actor: string, a: Action, random = secu
   }
   if (g.phase === "lobby") {
     if (a.type === "configure-clock") {
-      requireRule(actor === g.host, "只有房主可以修改计时。");
-      requireRule(
-        validClockSettings(a.turnSeconds, a.stepSeconds),
-        "回合时长须为 30–900 秒（或不限时），特殊操作须为 30–180 秒。",
-      );
+      requireRule(actor === g.host, "isle.err.clockHost");
+      requireRule(validClockSettings(a.turnSeconds, a.stepSeconds), "isle.err.clockRange");
       if ((g.turnSeconds ?? 0) === a.turnSeconds && (g.stepSeconds ?? 60) === a.stepSeconds)
         return g;
       g.turnSeconds = a.turnSeconds;
       g.stepSeconds = a.stepSeconds;
       g.players.forEach((x) => (x.ready = false));
-      addLog(
-        g,
-        `${me.name} 将房间计时改为${g.turnSeconds ? `每回合 ${g.turnSeconds} 秒，特殊操作 ${g.stepSeconds} 秒` : "不限时"}，请重新准备。`,
-      );
+      if (g.turnSeconds)
+        addLog(g, "isle.log.clockTimed", {
+          name: me.name,
+          turn: g.turnSeconds,
+          step: String(g.stepSeconds),
+        });
+      else addLog(g, "isle.log.clockOff", { name: me.name });
       return g;
     }
     if (a.type === "ready") {
@@ -540,20 +548,20 @@ function applyGameAction(original: Game, actor: string, a: Action, random = secu
     }
     if (a.type === "leave" || a.type === "kick") {
       const id = a.type === "leave" ? actor : a.playerId;
-      requireRule(a.type === "leave" || g.host === actor, "只有房主可以移除玩家。");
-      requireRule(id !== g.host || a.type === "leave", "不能移除自己。");
+      requireRule(a.type === "leave" || g.host === actor, "isle.err.kickHost");
+      requireRule(id !== g.host || a.type === "leave", "isle.err.kickSelf");
       g.players = g.players.filter((x) => x.id !== id);
       if (g.host === actor) g.host = g.players[0]?.id || "";
       return g;
     }
-    requireRule(a.type === "start" && g.host === actor, "等待房主开始游戏。");
+    requireRule(a.type === "start" && g.host === actor, "isle.err.waitHost");
     requireRule(
       g.players.length >= (g.capacity > 4 ? 5 : 3) && g.players.length <= g.capacity,
-      g.capacity > 4 ? "扩展版需要 5–6 位玩家。" : "基础版需要 3–4 位玩家。",
+      g.capacity > 4 ? "isle.err.playersExtension" : "isle.err.playersBase",
     );
     requireRule(
       g.players.every((x) => x.id === g.host || x.ready),
-      "还有朋友没有准备好。",
+      "isle.err.notReady",
     );
     if (g.sea && g.capacity === 4 && g.players.length === 3)
       initSeafarers(g, g.sea.scenario, 3, random);
@@ -562,21 +570,18 @@ function applyGameAction(original: Game, actor: string, a: Action, random = secu
     g.current = 0;
     if (g.capacity > 4) g.paired = { primary: 0, stage: 1 };
     startAdvanced(g);
-    addLog(g, `座位顺序已随机，${g.players[0].name} 先放置。开局顺序先正序、再倒序。`);
+    addLog(g, "isle.log.seatsShuffled", { name: g.players[0].name });
     return g;
   }
-  requireRule(g.phase !== "finished", "本局已经结束。");
+  requireRule(g.phase !== "finished", "isle.err.finished");
   if (a.type === "gold-choice") {
-    requireRule(g.phase === "gold-choice" && goldPlayer(g) === p, "请等待轮到你选择金矿资源。");
+    requireRule(g.phase === "gold-choice" && goldPlayer(g) === p, "isle.err.goldTurn");
     const cards = validateHand(a.cards);
-    requireRule(
-      goldCost(g, p, cards) && canAfford(g.bank, cards),
-      "请选择规定数量的银行现有资源。",
-    );
+    requireRule(goldCost(g, p, cards) && canAfford(g.bank, cards), "isle.err.goldPick");
     transfer(g.bank, me.hand, cards);
     delete g.sea!.pendingGold[p];
     if (g.sea!.goldSources) delete g.sea!.goldSources[p];
-    addLog(g, `${me.name} 从金矿获得 ${handCount(cards)} 张自选资源。`);
+    addLog(g, "isle.log.goldTaken", { name: me.name, count: handCount(cards) });
     if (!Object.keys(g.sea!.pendingGold).length || handCount(g.bank) === 0) {
       g.sea!.pendingGold = {};
       g.sea!.goldSources = {};
@@ -585,13 +590,13 @@ function applyGameAction(original: Game, actor: string, a: Action, random = secu
     return g;
   }
   if (a.type === "discard") {
-    requireRule(g.phase === "discard" && g.pendingDiscards[p] > 0, "你当前不需要弃牌。");
+    requireRule(g.phase === "discard" && g.pendingDiscards[p] > 0, "isle.err.noDiscard");
     const cards = validateHand(a.cards);
-    requireRule(handCount(cards) === g.pendingDiscards[p], "弃牌数量不正确。");
-    requireRule(canAfford(me.hand, cards), "手牌不足。");
+    requireRule(handCount(cards) === g.pendingDiscards[p], "isle.err.discardCount");
+    requireRule(canAfford(me.hand, cards), "isle.err.handShort");
     transfer(me.hand, g.bank, cards);
     delete g.pendingDiscards[p];
-    addLog(g, `${me.name} 弃掉 ${handCount(cards)} 张资源。`);
+    addLog(g, "isle.log.discarded", { name: me.name, count: handCount(cards) });
     if (!Object.keys(g.pendingDiscards).length) {
       g.phase = "robber";
       if (advanced(g)?.forts) {
@@ -602,21 +607,21 @@ function applyGameAction(original: Game, actor: string, a: Action, random = secu
     return g;
   }
   if (["offer", "accept", "reject"].includes(a.type))
-    requireRule(g.paired?.stage !== 2, "额外行动阶段不能与其他玩家交易；可以与银行或港口兑换。");
+    requireRule(g.paired?.stage !== 2, "isle.err.pairedTrade");
   if (a.type === "offer") {
-    requireRule(g.phase === "main", "掷骰并处理完强盗后才能交易。");
+    requireRule(g.phase === "main", "isle.err.tradeAfterRoll");
     const give = validateHand(a.give),
       want = validateHand(a.want);
-    requireRule(handCount(give) > 0 && handCount(want) > 0, "交易双方都需要提供资源。");
+    requireRule(handCount(give) > 0 && handCount(want) > 0, "isle.err.tradeBothSides");
     requireRule(
       RESOURCES.every((r) => !give[r] || !want[r]),
-      "同一种资源不能同时出现在交易两边。",
+      "isle.err.tradeSameResource",
     );
-    requireRule(canAfford(me.hand, give), "你没有足够的资源提出该交易。");
+    requireRule(canAfford(me.hand, give), "isle.err.offerShort");
     const to = p === g.current ? (a.to ?? null) : g.current;
     requireRule(
       to === null || (Number.isInteger(to) && to >= 0 && to < g.players.length && to !== p),
-      "交易对象无效。",
+      "isle.err.tradePartner",
     );
     g.offers = g.offers.filter((o) => o.from !== p);
     g.offers.push({ id: crypto.randomUUID(), from: p, to, give, want });
@@ -627,41 +632,41 @@ function applyGameAction(original: Game, actor: string, a: Action, random = secu
     return g;
   }
   if (a.type === "reject") {
-    requireRule(g.phase === "main", "当前不能回应交易。");
+    requireRule(g.phase === "main", "isle.err.cannotAnswer");
     const o = g.offers.find((o) => o.id === a.offerId);
     requireRule(
       o &&
         o.from !== p &&
         (o.to === null || o.to === p) &&
         (p === g.current || o.from === g.current),
-      "你不是这笔报价的接收人。",
+      "isle.err.notRecipient",
     );
     o.rejected = [...new Set([...(o.rejected ?? []), p])];
     return g;
   }
   if (a.type === "accept") {
-    requireRule(g.phase === "main", "当前不能交易。");
+    requireRule(g.phase === "main", "isle.err.cannotTrade");
     const o = g.offers.find((o) => o.id === a.offerId);
     requireRule(
       o &&
         o.from !== p &&
         (o.to === null || o.to === p) &&
         (p === g.current || o.from === g.current),
-      "这笔交易已失效。",
+      "isle.err.offerGone",
     );
-    requireRule(!o.rejected?.includes(p), "你已拒绝这笔报价，请等待对方重新报价。");
+    requireRule(!o.rejected?.includes(p), "isle.err.offerRejected");
     const sender = g.players[o.from];
     requireRule(
       canAfford(sender.hand, o.give) && canAfford(me.hand, o.want),
-      "交易一方的资源已发生变化，请重新报价。",
+      "isle.err.offerChanged",
     );
     transfer(sender.hand, me.hand, o.give);
     transfer(me.hand, sender.hand, o.want);
     g.offers = [];
-    addLog(g, `${sender.name} 与 ${me.name} 完成了资源交易。`);
+    addLog(g, "isle.log.traded", { from: sender.name, to: me.name });
     return g;
   }
-  requireRule(p === g.current, "还没有轮到你。");
+  requireRule(p === g.current, "isle.err.notYourTurn");
   if (g.phase === "setup-port" || g.phase === "place-port") {
     const ad = advanced(g)!,
       setup = g.phase === "setup-port",
@@ -670,13 +675,10 @@ function applyGameAction(original: Game, actor: string, a: Action, random = secu
       a.type === "place-port" &&
         a.at !== undefined &&
         legalPortEdges(g, setup ? undefined : p).includes(a.at),
-      "请选择高亮的海岸边；港口之间需留出至少一条边。",
+      "isle.err.portEdge",
     );
     const index = setup ? ad.portIndex! : (a.from ?? 0);
-    requireRule(
-      Number.isInteger(index) && index >= 0 && index < ports.length,
-      "请选择持有的港口。",
-    );
+    requireRule(Number.isInteger(index) && index >= 0 && index < ports.length, "isle.err.portHeld");
     addPort(g.board, a.at, ports[index]);
     if (setup) {
       ad.portIndex!++;
@@ -690,13 +692,13 @@ function applyGameAction(original: Game, actor: string, a: Action, random = secu
       delete ad.portPlayer;
       delete ad.portResume;
     }
-    addLog(g, `${me.name} 放置了一个港口。`);
+    addLog(g, "isle.log.portPlaced", { name: me.name });
     return g;
   }
   if (g.phase === "setup-settlement") {
     requireRule(
       a.type === "settlement" && a.at !== undefined && legalSettlements(g, p, true).includes(a.at),
-      "请在高亮的合法交点放置村庄。",
+      "isle.err.setupSettlement",
     );
     g.buildings[a.at] = { owner: p, level: 1 };
     seaSettlement(g, p, a.at, true);
@@ -711,7 +713,12 @@ function applyGameAction(original: Game, actor: string, a: Action, random = secu
     g.phase = "setup-road";
     addLog(
       g,
-      `${me.name} 放置了${g.setupStep < g.players.length ? "第一" : g.setupStep < g.players.length * 2 ? "第二" : "第三"}座村庄。`,
+      g.setupStep < g.players.length
+        ? "isle.log.setupSettlement1"
+        : g.setupStep < g.players.length * 2
+          ? "isle.log.setupSettlement2"
+          : "isle.log.setupSettlement3",
+      { name: me.name },
     );
     return g;
   }
@@ -720,7 +727,7 @@ function applyGameAction(original: Game, actor: string, a: Action, random = secu
       a.at !== undefined &&
         ((a.type === "road" && legalRoads(g, p, g.setupVertex).includes(a.at)) ||
           (a.type === "ship" && legalShips(g, p, g.setupVertex).includes(a.at))),
-      "道路或船必须连接刚刚放下的村庄。",
+      "isle.err.setupRoad",
     );
     if (a.type === "ship") {
       g.sea!.ships[a.at] = p;
@@ -731,7 +738,7 @@ function applyGameAction(original: Game, actor: string, a: Action, random = secu
       g.current = 0;
       g.turn = 1;
       g.phase = "roll";
-      addLog(g, `开局完成。掷骰、交易、建造，目标：${seaGoal(g)}。`);
+      addLog(g, "isle.log.setupDone", { goal: seaGoalRef(g) });
     } else {
       g.current =
         g.setupStep < g.players.length
@@ -744,12 +751,12 @@ function applyGameAction(original: Game, actor: string, a: Action, random = secu
     return g;
   }
   if (a.type === "roll") {
-    requireRule(g.phase === "roll" && !g.rolled, "本回合已掷过骰子。");
+    requireRule(g.phase === "roll" && !g.rolled, "isle.err.rolled");
     g.production = [];
     g.dice = rollDice(random);
     g.rolled = true;
     const sum = g.dice[0] + g.dice[1];
-    addLog(g, `${me.name} 掷出了 ${sum}（${g.dice.join(" + ")}）。`);
+    addLog(g, "isle.log.rolled", { name: me.name, sum, dice: g.dice.join(" + ") });
     moveFleet(g, random);
     if (advanced(g)?.forts && Object.keys(g.sea!.pendingGold).length) {
       advanced(g)!.pendingRoll = sum;
@@ -765,7 +772,7 @@ function applyGameAction(original: Game, actor: string, a: Action, random = secu
         Number.isInteger(a.at) &&
         a.at !== g.sea.pirate &&
         (a.at === -1 || g.board.tiles[a.at!]?.resource === "sea"),
-      "请选择另一块海域或棋盘外海。",
+      "isle.err.pirateHex",
     );
     g.sea.pirate = a.at!;
     if (advanced(g)?.villages) advanced(g)!.clothTheft = true;
@@ -780,7 +787,7 @@ function applyGameAction(original: Game, actor: string, a: Action, random = secu
                 .filter((n): n is number => n !== undefined && n !== p),
             ),
           ];
-    addLog(g, `${me.name} 移动了海盗。`);
+    addLog(g, "isle.log.pirateMoved", { name: me.name });
     if (g.victims.length) g.phase = "steal";
     else finishRobber(g);
     return g;
@@ -788,7 +795,7 @@ function applyGameAction(original: Game, actor: string, a: Action, random = secu
   if (a.type === "robber") {
     requireRule(
       g.phase === "robber" && Number.isInteger(a.at) && legalRobberTiles(g).includes(a.at!),
-      "请把强盗移动到另一块地形。",
+      "isle.err.robberHex",
     );
     g.robber = a.at!;
     if (advanced(g)?.villages) advanced(g)!.clothTheft = false;
@@ -799,7 +806,7 @@ function applyGameAction(original: Game, actor: string, a: Action, random = secu
           .filter((n): n is number => n !== undefined && n !== p),
       ),
     ];
-    addLog(g, `${me.name} 移动了强盗。`);
+    addLog(g, "isle.log.robberMoved", { name: me.name });
     if (g.victims.length) g.phase = "steal";
     else finishRobber(g);
     return g;
@@ -812,37 +819,34 @@ function applyGameAction(original: Game, actor: string, a: Action, random = secu
         a.victim !== undefined &&
         g.victims.includes(a.victim) &&
         (ad.cloth?.[a.victim] ?? 0) > 0,
-      "这位玩家没有可偷取的布匹。",
+      "isle.err.noCloth",
     );
     ad.cloth![a.victim]--;
     ad.cloth![p] = (ad.cloth![p] ?? 0) + 1;
-    addLog(g, `${me.name} 从 ${g.players[a.victim].name} 拿走 1 匹布。`);
+    addLog(g, "isle.log.clothStolen", { name: me.name, victim: g.players[a.victim].name });
     finishRobber(g);
     return g;
   }
   if (a.type === "steal") {
     requireRule(
       g.phase === "steal" && a.victim !== undefined && g.victims.includes(a.victim),
-      "请选择相邻的玩家。",
+      "isle.err.stealTarget",
     );
     const victim = g.players[a.victim],
       cards = RESOURCES.flatMap((r) => Array(victim.hand[r]).fill(r) as Resource[]);
     if (cards.length) {
       const r = cards[randomIndex(cards.length, random)];
       transfer(victim.hand, me.hand, { [r]: 1 });
-      addLog(g, `${me.name} 从 ${victim.name} 随机拿走 1 张资源。`);
-    } else addLog(g, `${victim.name} 没有资源可以被拿走。`);
+      addLog(g, "isle.log.stole", { name: me.name, victim: victim.name });
+    } else addLog(g, "isle.log.nothingToSteal", { victim: victim.name });
     finishRobber(g);
     return g;
   }
   if (a.type === "play-dev") {
-    requireRule(
-      ["roll", "main"].includes(g.phase) && !g.devPlayed,
-      "每回合只能使用一张行动发展卡。",
-    );
+    requireRule(["roll", "main"].includes(g.phase) && !g.devPlayed, "isle.err.oneDev");
     const index = me.dev.findIndex((c) => c.id === a.cardId),
       card = me.dev[index];
-    requireRule(card && card.kind !== "vp" && card.bought < g.turn, "这张卡本回合不能使用。");
+    requireRule(card && card.kind !== "vp" && card.bought < g.turn, "isle.err.devNotNow");
     g.resumePhase = g.phase as "roll" | "main";
     if (card.kind === "knight") {
       if (advanced(g)?.forts) convertWarship(g, p);
@@ -864,18 +868,18 @@ function applyGameAction(original: Game, actor: string, a: Action, random = secu
     if (card.kind === "plenty") {
       requireRule(
         Array.isArray(a.resources) && a.resources.length === Math.min(2, handCount(g.bank)),
-        "请选择两张银行现有的资源。",
+        "isle.err.plentyPick",
       );
       const h = blankHand();
       for (const r of a.resources) {
-        requireRule(RESOURCES.includes(r), "资源类型无效。");
+        requireRule(RESOURCES.includes(r), "isle.err.badResource");
         h[r]++;
       }
-      requireRule(canAfford(g.bank, h), "银行没有足够的该类资源。");
+      requireRule(canAfford(g.bank, h), "isle.err.bankShort");
       transfer(g.bank, me.hand, h);
     }
     if (card.kind === "monopoly") {
-      requireRule(a.resource && RESOURCES.includes(a.resource), "请选择一种资源。");
+      requireRule(a.resource && RESOURCES.includes(a.resource), "isle.err.chooseResource");
       for (let i = 0; i < g.players.length; i++)
         if (i !== p)
           transfer(g.players[i].hand, me.hand, { [a.resource]: g.players[i].hand[a.resource] });
@@ -883,7 +887,7 @@ function applyGameAction(original: Game, actor: string, a: Action, random = secu
     me.dev.splice(index, 1);
     g.devPlayed = true;
     g.offers = [];
-    addLog(g, `${me.name} 使用了「${DEV_LABEL[card.kind]}」。`);
+    addLog(g, "isle.log.devPlayed", { name: me.name, card: { k: `isle.dev.${card.kind}` } });
     updateAwards(g);
     checkWin(g);
     return g;
@@ -893,7 +897,7 @@ function applyGameAction(original: Game, actor: string, a: Action, random = secu
       a.at !== undefined &&
         ((a.type === "road" && legalRoads(g, p).includes(a.at)) ||
           (a.type === "ship" && legalShips(g, p).includes(a.at))),
-      "请在高亮位置放置免费道路或船。",
+      "isle.err.freeRoad",
     );
     if (a.type === "ship") {
       g.sea!.ships[a.at] = p;
@@ -906,25 +910,29 @@ function applyGameAction(original: Game, actor: string, a: Action, random = secu
     checkWin(g);
     return g;
   }
-  requireRule(g.phase === "main", "请先完成当前操作。");
+  requireRule(g.phase === "main", "isle.err.finishStep");
   if (a.type === "claim-wonder" || a.type === "build-wonder") {
     const ad = advanced(g),
       w = ad?.wonders?.find((w) => w.id === a.wonderId);
-    requireRule(w, "本场景没有这座奇迹。");
+    requireRule(w, "isle.err.noWonder");
     if (a.type === "claim-wonder") {
       requireRule(
         wonderEligible(g, p, w.id, totalPoints(g, p), roadLength(g, p)),
-        "尚未满足领取条件，或你已经领取了另一座奇迹。",
+        "isle.err.wonderClaim",
       );
       w.owner = p;
-      addLog(g, `${me.name} 领取了「${WONDERS[w.id].name}」。`);
+      addLog(g, "isle.log.wonderClaimed", { name: me.name, wonder: { k: `isle.wonder.${w.id}` } });
     } else {
-      requireRule(w.owner === p && w.level < 4, "只能建设自己的未完成奇迹。");
-      requireRule(canAfford(me.hand, WONDERS[w.id].cost), "奇迹建设资源不足。");
+      requireRule(w.owner === p && w.level < 4, "isle.err.wonderOwn");
+      requireRule(canAfford(me.hand, WONDERS[w.id].cost), "isle.err.wonderCost");
       transfer(me.hand, g.bank, WONDERS[w.id].cost);
       w.level++;
       g.offers = g.offers.filter((o) => o.from !== p);
-      addLog(g, `${me.name} 将「${WONDERS[w.id].name}」建至第 ${w.level} 级。`);
+      addLog(g, "isle.log.wonderBuilt", {
+        name: me.name,
+        wonder: { k: `isle.wonder.${w.id}` },
+        level: w.level,
+      });
     }
     return g;
   }
@@ -934,53 +942,62 @@ function applyGameAction(original: Game, actor: string, a: Action, random = secu
         a.from !== undefined &&
         a.at !== undefined &&
         shipDestinations(g, p, a.from, g.turn).includes(a.at),
-      "只能移动本回合未新造、未移动过的开放航线末端船，且不能经过海盗封锁。",
+      "isle.err.moveShip",
     );
     delete g.sea.ships[a.from];
     delete g.sea.built[a.from];
     g.sea.ships[a.at] = p;
     g.sea.built[a.at] = g.turn;
     g.sea.movedTurn = g.turn;
-    addLog(g, `${me.name} 调整了一艘船的位置。`);
+    addLog(g, "isle.log.shipMoved", { name: me.name });
     updateAwards(g);
     checkWin(g);
     return g;
   }
   if (["road", "ship", "settlement", "city", "development"].includes(a.type)) {
-    requireRule(canAfford(me.hand, COST[a.type]), "建造所需的资源不足。");
+    requireRule(canAfford(me.hand, COST[a.type]), "isle.err.buildCost");
     if (a.type === "ship") {
-      requireRule(g.sea && a.at !== undefined && legalShips(g, p).includes(a.at), "这里不能造船。");
+      requireRule(
+        g.sea && a.at !== undefined && legalShips(g, p).includes(a.at),
+        "isle.err.shipHere",
+      );
       g.sea.ships[a.at] = p;
       g.sea.built[a.at] = g.turn;
     }
     if (a.type === "road") {
-      requireRule(a.at !== undefined && legalRoads(g, p).includes(a.at), "这里不能建造道路。");
+      requireRule(a.at !== undefined && legalRoads(g, p).includes(a.at), "isle.err.roadHere");
       g.roads[a.at] = p;
     }
     if (a.type === "settlement") {
       requireRule(
         a.at !== undefined && legalSettlements(g, p).includes(a.at),
-        "村庄须连接自己的道路，并与所有村庄、城市间隔至少两条边。",
+        "isle.err.settlementHere",
       );
       g.buildings[a.at] = { owner: p, level: 1 };
       seaSettlement(g, p, a.at, false);
     }
     if (a.type === "city") {
-      requireRule(
-        a.at !== undefined && legalCities(g, p).includes(a.at),
-        "只能升级自己的村庄，且城市总数不超过 4。",
-      );
+      requireRule(a.at !== undefined && legalCities(g, p).includes(a.at), "isle.err.cityHere");
       g.buildings[a.at] = { owner: p, level: 2 };
     }
     if (a.type === "development") {
-      requireRule(g.deck.length, "发展卡已售罄。");
+      requireRule(g.deck.length, "isle.err.devSoldOut");
       me.dev.push({ id: crypto.randomUUID(), kind: g.deck.pop()!, bought: g.turn });
     }
     transfer(me.hand, g.bank, COST[a.type]);
     g.offers = g.offers.filter((o) => o.from !== p);
     addLog(
       g,
-      `${me.name} ${a.type === "ship" ? "建造了一艘船" : a.type === "development" ? "购买了一张发展卡" : a.type === "city" ? "升级了一座城市" : a.type === "settlement" ? "建造了一座村庄" : "修建了一条道路"}。`,
+      a.type === "ship"
+        ? "isle.log.built.ship"
+        : a.type === "development"
+          ? "isle.log.built.development"
+          : a.type === "city"
+            ? "isle.log.built.city"
+            : a.type === "settlement"
+              ? "isle.log.built.settlement"
+              : "isle.log.built.road",
+      { name: me.name },
     );
     updateAwards(g);
     checkWin(g);
@@ -991,20 +1008,20 @@ function applyGameAction(original: Game, actor: string, a: Action, random = secu
       want = validateHand(a.want);
     requireRule(
       handCount(give) > 0 && handCount(want) > 0 && RESOURCES.every((r) => !give[r] || !want[r]),
-      "请选择不同的付出和获得资源。",
+      "isle.err.bankSame",
     );
     let credits = 0;
     for (const r of RESOURCES) {
       const rate = tradeRate(g, p, r);
-      requireRule(give[r] % rate === 0, "付出的资源数量不符合港口兑换比例。");
+      requireRule(give[r] % rate === 0, "isle.err.bankRate");
       credits += give[r] / rate;
     }
-    requireRule(credits === handCount(want), "兑换数量不正确。");
-    requireRule(canAfford(me.hand, give) && canAfford(g.bank, want), "你或银行的资源不足。");
+    requireRule(credits === handCount(want), "isle.err.bankCount");
+    requireRule(canAfford(me.hand, give) && canAfford(g.bank, want), "isle.err.bankHand");
     transfer(me.hand, g.bank, give);
     transfer(g.bank, me.hand, want);
     g.offers = g.offers.filter((o) => o.from !== p);
-    addLog(g, `${me.name} 完成了银行 / 港口兑换。`);
+    addLog(g, "isle.log.bankTrade", { name: me.name });
     return g;
   }
   if (a.type === "end") {
@@ -1026,10 +1043,9 @@ function applyGameAction(original: Game, actor: string, a: Action, random = secu
     g.phase = g.paired?.stage === 2 ? "main" : "roll";
     g.rolled = g.paired?.stage === 2;
     if (g.paired)
-      addLog(
-        g,
-        `${g.players[g.current].name} 开始${g.paired.stage === 2 ? "额外行动：无需掷骰，可建造、海运兑换与使用旧发展卡。" : "主回合：掷骰、交易与建造。"}`,
-      );
+      addLog(g, g.paired.stage === 2 ? "isle.log.pairedExtra" : "isle.log.pairedMain", {
+        name: g.players[g.current].name,
+      });
     g.devPlayed = false;
     g.dice = [];
     g.offers = [];
@@ -1037,7 +1053,7 @@ function applyGameAction(original: Game, actor: string, a: Action, random = secu
     checkWin(g);
     return g;
   }
-  throw new Error("无法执行这个操作。");
+  throw isleError("isle.err.impossible");
 }
 export function applyAction(original: Game, actor: string, a: Action, random = secureRandom): Game {
   const next = applyGameAction(original, actor, a, random);
@@ -1075,7 +1091,7 @@ export function applyAction(original: Game, actor: string, a: Action, random = s
 }
 export function projectGame(g: Game, actor: string) {
   const self = g.players.findIndex((p) => p.id === actor);
-  requireRule(self >= 0, "你没有这个房间的座位。");
+  requireRule(self >= 0, "isle.err.noSeat");
   return {
     sea: publicSea(g.sea),
     paired: g.paired,

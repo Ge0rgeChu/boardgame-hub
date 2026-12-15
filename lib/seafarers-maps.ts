@@ -9,6 +9,7 @@ import {
   type Edge,
   type Resource,
 } from "./board";
+import { isleError } from "./isle/messages";
 
 export const SEA_SCENARIOS = {
   shores: {
@@ -482,7 +483,7 @@ export function makeSeaBoard(scenario: SeaScenario, players: number, random: () 
       }
       if (reds.length === red.length) break;
     }
-    if (reds.length !== red.length) throw new Error("无法生成合法数字布局，请重新创建房间。");
+    if (reds.length !== red.length) throw isleError("isle.err.numberLayout");
     const rs = shuffled(red, random),
       ns = shuffled(rest, random);
     productive.forEach((t) => (t.number = reds.includes(t.id) ? rs.pop()! : ns.pop()!));

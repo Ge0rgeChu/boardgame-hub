@@ -2,7 +2,17 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
-import { detectLang, format, MessageError, type Bundle, type Msg } from "../lib/i18n/core";
+import {
+  detectLang,
+  format,
+  loggedText,
+  MessageError,
+  resolveRef,
+  type Bundle,
+  type Msg,
+  type RefParams,
+} from "../lib/i18n/core";
+import { isle } from "../lib/isle/messages";
 import { LangProvider } from "../lib/i18n/react";
 import { common } from "../lib/i18n/common";
 import { avalon } from "../lib/avalon/messages";
@@ -10,9 +20,9 @@ import { hall } from "../components/game-hall";
 import { renderAvalon } from "./i18n/avalon-scenarios";
 import { collectAvalonErrors } from "./i18n/avalon-errors";
 import { renderCatan } from "./i18n/catan-scenarios";
-import { summarize, traceCatan } from "./i18n/catan-trace";
+import { summarize, traceCatan, type CatanTrace } from "./i18n/catan-trace";
 
-const BUNDLES: Record<string, Bundle> = { common, avalon, hall };
+const BUNDLES: Record<string, Bundle> = { common, avalon, hall, isle };
 const CJK = /[　-〿一-鿿＀-￯]/;
 const placeholders = (text: string) => new Set([...text.matchAll(/\{(\w+)\}/g)].map((m) => m[1]));
 const forms = (msg: Msg) => (typeof msg === "string" ? [msg] : [msg.one, msg.other]);
@@ -122,8 +132,56 @@ test("API error codes resolve in both languages", () => {
   assert.ok(new MessageError("k", undefined, "文本") instanceof Error);
 });
 
+// The engine trace plays 33 seeded games; it is shared by the tests below.
+let catanTrace: CatanTrace | undefined;
+const catan = () => (catanTrace ??= traceCatan());
+
 test("Catan rules, logs and timeouts keep their Chinese text", () => {
-  assert.deepEqual(summarize(traceCatan()), fixture("catan-zh-engine.json"));
+  assert.deepEqual(summarize(catan()), fixture("catan-zh-engine.json"));
+});
+
+test("Catan log lines rebuild their Chinese text from their key, and read in English", () => {
+  const seen = new Set<string>();
+  for (const [game, lines] of Object.entries(catan().logs))
+    for (const line of lines) {
+      const k = line.k as string | undefined,
+        p = line.p as RefParams | undefined;
+      assert.ok(k, `${game}: log line without a key: ${line.text}`);
+      if (seen.has(line.text)) continue;
+      seen.add(line.text);
+      assert.equal(resolveRef([isle], "zh", { k, p }), line.text, `${game}: ${k}`);
+      const en = loggedText([isle], "en", { text: line.text, k, p });
+      assert.ok(!CJK.test(en), `${game}: English log line contains Chinese: ${en}`);
+    }
+  // A line whose stored text no longer matches its key falls back to the stored text.
+  const stale = { text: "旧的文字", k: "isle.log.portPlaced", p: { name: "A" } };
+  assert.equal(loggedText([isle], "en", stale), "旧的文字");
+  assert.equal(loggedText([isle], "en", { text: "没有键的旧记录" }), "没有键的旧记录");
+  assert.equal(
+    loggedText([isle], "zh", { ...stale, text: "A 放置了一个港口。" }),
+    "A 放置了一个港口。",
+  );
+});
+
+test("Catan rule errors map to keys", () => {
+  const texts = new Set(Object.values(catan().errors).flat());
+  texts.delete("ok");
+  for (const text of texts) {
+    if (text.startsWith("stopped: ")) continue;
+    const key = Object.keys(isle.zh).find((k) => isle.zh[k as keyof typeof isle.zh] === text);
+    assert.ok(key?.startsWith("isle.err."), `no key for ${text}`);
+  }
+});
+
+test("Catan API errors map to keys", () => {
+  const api = fixture("catan-zh-api.json") as unknown as Record<string, { error: string | null }>;
+  for (const [name, reply] of Object.entries(api)) {
+    if (!reply.error) continue;
+    const key =
+      Object.keys(common.zh).find((k) => common.zh[k as keyof typeof common.zh] === reply.error) ??
+      Object.keys(isle.zh).find((k) => isle.zh[k as keyof typeof isle.zh] === reply.error);
+    assert.ok(key, `${name}: no key for ${reply.error}`);
+  }
 });
 
 test("Catan screens render the same Chinese as before the i18n work", () => {
