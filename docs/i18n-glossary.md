@@ -7,7 +7,7 @@ The English terms the site uses, so every screen, log and tutorial says the same
 - **Proposed** means new wording that needs review before it goes into the interface.
 - Spelling is American English (harbor, color, neighborhood).
 - Catan and World Tour terms are in the interface. Sanguosha terms are not in the interface yet. World Tour terms still marked Proposed are in use while they wait for review.
-- **Sanguosha base edition: _Legends of the Three Kingdoms_ (LTK, English edition 2012, licensed by ZIKO Games).** Chosen over YOKA's _War of the Three Kingdoms_ (WTK, 2018) because its card names say what the card does (Dismantle, Snatch, Contentment rather than Burning Bridges, Stealing Sheep, Acedia), it is the edition most English players know, and it is the only one with a complete, consistent rulebook text. Sanguosha terms follow LTK only, with four deliberate exceptions noted below: the four roles and the Lord Ability (WTK names, a product decision), skill names (new translations), general names (standard pinyin) and modes LTK doesn't have.
+- **Sanguosha base edition: _Legends of the Three Kingdoms_ (LTK, English edition 2012, licensed by ZIKO Games).** Chosen over YOKA's _War of the Three Kingdoms_ (WTK, 2018) because its card names say what the card does (Dismantle, Snatch, Contentment rather than Burning Bridges, Stealing Sheep, Acedia), it is the edition most English players know, and it is the only one with a complete, consistent rulebook text. Sanguosha terms follow LTK only, with four deliberate exceptions noted below: the four roles, the Lord Ability and Negation (WTK names, product decisions), skill names (new translations), general names (standard pinyin) and modes LTK doesn't have.
 
 ## Site and games
 
@@ -256,7 +256,7 @@ Our own Monopoly-style game. Money stays as plain numbers, as on the board. Chan
 
 ## Sanguosha (for phase 3)
 
-Base edition: _Legends of the Three Kingdoms_ (LTK), see the note at the top. **Official** here means the LTK name, taken from a transcript of the LTK rulebook; no printed card or rulebook scan was available to check. Exceptions: the four roles and 主公技 use the WTK names (Lord, Loyalist, Rebel, Spy, Lord Ability), chosen because they read more plainly to new players; skills are new translations of the Chinese (the LTK skill names often drift from the meaning), generals use standard pinyin (the LTK rulebook spells them inconsistently, for example Diao Chen and Diao Chan), and modes LTK doesn't have get new names.
+Base edition: _Legends of the Three Kingdoms_ (LTK), see the note at the top. **Official** here means the LTK name, taken from a transcript of the LTK rulebook; no printed card or rulebook scan was available to check. Exceptions: the four roles, 主公技 and 无懈可击 use the WTK names (Lord, Loyalist, Rebel, Spy, Lord Ability, Negation), chosen because they read more plainly to new players; skills are new translations of the Chinese (the LTK skill names often drift from the meaning), generals use standard pinyin (the LTK rulebook spells them inconsistently, for example Diao Chen and Diao Chan), and modes LTK doesn't have get new names.
 
 ### Roles and factions
 
@@ -298,7 +298,7 @@ Base edition: _Legends of the Three Kingdoms_ (LTK), see the note at the top. **
 | 桃园结义 | Peach Garden | Official | LTK |
 | 五谷丰登 | Bountiful Harvest | Official | LTK |
 | 借刀杀人 | Borrowed Sword | Official | LTK |
-| 无懈可击 | Ward | Official | LTK |
+| 无懈可击 | Negation | Site | WTK name, a product decision: it says what the card does (LTK: Ward) |
 | 乐不思蜀 | Contentment | Official | LTK |
 | 闪电 | Lightning | Official | LTK |
 | 诸葛连弩 | Zhuge Crossbow | Official | Later LTK printings; the 2012 rulebook says Chu Ko Nu |
