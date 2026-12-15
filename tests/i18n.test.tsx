@@ -363,7 +363,7 @@ test("World Tour screens render the same Chinese as before the i18n work", () =>
 
 // The Sanguosha trace plays 16 seeded games across the five modes.
 let sgsTrace: SgsTrace | undefined;
-const sgsRun = () => (sgsTrace ??= traceSanguosha());
+const sgsRun = () => (sgsTrace ??= traceSanguosha(true));
 
 test("Sanguosha logs, prompts and rule errors keep their Chinese text", () => {
   assert.deepEqual(summarizeSanguosha(sgsRun()), fixture("sanguosha-zh-engine.json"));
@@ -387,6 +387,21 @@ test("Sanguosha screens render the same Chinese as before the i18n work", () => 
     }
   } finally {
     Date.now = realNow;
+  }
+});
+
+test("Sanguosha table prompts in English contain no Chinese", () => {
+  // The test seats are named with single Chinese characters standing alone;
+  // anything else is untranslated.
+  const seat = new RegExp(`(?<!${CJK.source})[甲乙丙丁戊己庚辛壬癸](?!${CJK.source})`, "g");
+  const english = sgsRun().english!;
+  assert.deepEqual(Object.keys(english).sort(), Object.keys(sgsRun().prompts).sort());
+  for (const [game, lines] of Object.entries(english)) {
+    assert.equal(lines.length, sgsRun().prompts[game].length, `${game}: prompt count differs`);
+    for (const line of new Set(lines)) {
+      const hit = line.replace(seat, "").match(new RegExp(`.{0,40}${CJK.source}.{0,40}`));
+      assert.equal(hit, null, `${game}: untranslated text near ${hit?.[0]}`);
+    }
   }
 });
 
