@@ -5,6 +5,7 @@ import { Switch } from "./ui/switch";
 import { Progress } from "./ui/progress";
 import type { Action, GameView } from "@/lib/game";
 import { validClockSettings } from "@/lib/clock-settings";
+import { useIsleText } from "./isle-text";
 
 export function ClockFields({
   turn,
@@ -19,15 +20,16 @@ export function ClockFields({
   onStep: (n: number) => void;
   disabled?: boolean;
 }) {
+  const { t } = useIsleText();
   return (
     <div className="isle-clock-settings">
       <label className="isle-clock-toggle">
         <span>
           <Timer size={18} />
-          回合计时
+          {t("isle.ui.clock.title")}
         </span>
         <Switch
-          aria-label="回合计时"
+          aria-label={t("isle.ui.clock.title")}
           checked={turn !== 0}
           disabled={disabled}
           onCheckedChange={(on) => onTurn(on ? 120 : 0)}
@@ -37,9 +39,9 @@ export function ClockFields({
         <>
           <div className="isle-time-inputs">
             <label>
-              每回合
+              {t("isle.ui.clock.turn")}
               <input
-                aria-label="每回合秒数"
+                aria-label={t("isle.ui.clock.turnAria")}
                 type="number"
                 min={30}
                 max={900}
@@ -48,12 +50,12 @@ export function ClockFields({
                 disabled={disabled}
                 onChange={(e) => onTurn(Number(e.target.value) || -1)}
               />
-              <span>秒 · 30–900</span>
+              <span>{t("isle.ui.clock.range", { min: 30, max: 900 })}</span>
             </label>
             <label>
-              特殊操作
+              {t("isle.ui.clock.step")}
               <input
-                aria-label="特殊操作秒数"
+                aria-label={t("isle.ui.clock.stepAria")}
                 type="number"
                 min={30}
                 max={180}
@@ -62,15 +64,13 @@ export function ClockFields({
                 disabled={disabled}
                 onChange={(e) => onStep(Number(e.target.value))}
               />
-              <span>秒 · 30–180</span>
+              <span>{t("isle.ui.clock.range", { min: 30, max: 180 })}</span>
             </label>
           </div>
-          <p>
-            弃牌、强盗与免费道路单独计时；掷骰动画不占用操作时间。超时自动完成必要操作。开局每组村庄和道路使用一回合时长。
-          </p>
+          <p>{t("isle.ui.clock.note")}</p>
         </>
       ) : (
-        <p>不限时，由玩家主动结束回合。</p>
+        <p>{t("isle.ui.clock.off")}</p>
       )}
     </div>
   );
@@ -149,12 +149,15 @@ export function LobbyClock({
   busy: boolean;
 }) {
   const { host, turn, step, valid, saving, failed, pending, onTurn, onStep, retry, reset } = state;
+  const { t } = useIsleText();
   return (
-    <section className="isle-lobby-clock" aria-label="房间计时设置">
+    <section className="isle-lobby-clock" aria-label={t("isle.ui.clock.roomAria")}>
       <div className="isle-clock-summary" aria-live="polite">
-        <strong>本房间计时</strong>
+        <strong>{t("isle.ui.clock.room")}</strong>
         <span>
-          {g.turnSeconds ? `每回合 ${g.turnSeconds} 秒 · 特殊操作 ${g.stepSeconds} 秒` : "不限时"}
+          {g.turnSeconds
+            ? t("isle.ui.clock.summary", { turn: g.turnSeconds, step: g.stepSeconds })
+            : t("isle.ui.clock.none")}
         </span>
       </div>
       {host ? (
@@ -171,41 +174,42 @@ export function LobbyClock({
               <>
                 <span>
                   {!valid ? (
-                    "请输入有效时间，尚未保存。"
+                    t("isle.ui.clock.invalid")
                   ) : failed ? (
-                    "保存失败，朋友仍使用上方的房间计时。"
+                    t("isle.ui.clock.failed")
                   ) : (
                     <>
                       <LoaderCircle size={16} className="spinner" />
-                      正在保存到房间…
+                      {t("isle.ui.clock.saving")}
                     </>
                   )}
                 </span>
                 {failed && valid && (
                   <button className="secondary compact" disabled={busy || saving} onClick={retry}>
-                    重试保存
+                    {t("isle.ui.clock.retry")}
                   </button>
                 )}
                 <button className="text-button" disabled={busy || saving} onClick={reset}>
-                  撤销修改
+                  {t("isle.ui.clock.undo")}
                 </button>
               </>
             ) : (
               <span>
                 <Check size={16} />
-                已保存到房间
+                {t("isle.ui.clock.saved")}
               </span>
             )}
           </div>
-          <small>修改后自动保存并同步给所有玩家，朋友需要重新准备。</small>
+          <small>{t("isle.ui.clock.hostNote")}</small>
         </>
       ) : (
-        <small>房主修改后会自动同步。计时变更后，请重新准备。</small>
+        <small>{t("isle.ui.clock.guestNote")}</small>
       )}
     </section>
   );
 }
 export function TurnClock({ g }: { g: GameView }) {
+  const { t } = useIsleText();
   const [now, setNow] = useState(g.serverNow),
     base = useRef({ server: g.serverNow, local: 0 });
   const active = !!(g.turnSeconds && g.clock),
@@ -235,35 +239,38 @@ export function TurnClock({ g }: { g: GameView }) {
     urgent = left <= 10 && !waiting;
   const label =
     c.key === "discard"
-      ? "弃牌时间"
+      ? t("isle.ui.clock.label.discard")
       : c.key === "robber"
-        ? "移动强盗与偷取"
+        ? t("isle.ui.clock.label.robber")
         : c.key === "free-roads"
-          ? "免费修路时间"
+          ? t("isle.ui.clock.label.freeRoads")
           : c.key.startsWith("setup")
-            ? "开局落子时间"
+            ? t("isle.ui.clock.label.setup")
             : g.paired?.stage === 2
-              ? "额外行动剩余"
-              : "回合剩余";
+              ? t("isle.ui.clock.label.extra")
+              : t("isle.ui.clock.label.turn");
   const text = waiting
-    ? "正在结算 · 计时暂停"
+    ? t("isle.ui.clock.paused")
     : left === 0
-      ? "时间到 · 正在同步自动操作"
+      ? t("isle.ui.clock.timeUp")
       : c.ending
-        ? "本回合已超时，完成必要步骤后结束"
+        ? t("isle.ui.clock.overtime")
         : c.key === "discard"
-          ? "只为仍需弃牌的玩家计时"
+          ? t("isle.ui.clock.discarders")
           : g.current === g.self
-            ? "轮到你行动"
-            : `等待 ${g.players[g.current].name}`;
+            ? t("isle.ui.clock.yourTurn")
+            : t("isle.ui.clock.waiting", { name: g.players[g.current].name });
   return (
-    <section className={"isle-turn-clock" + (urgent ? " urgent" : "")} aria-label="回合倒计时">
+    <section
+      className={"isle-turn-clock" + (urgent ? " urgent" : "")}
+      aria-label={t("isle.ui.clock.countdown")}
+    >
       <div>
         <span>
           <Clock3 size={17} />
           {label}
         </span>
-        <strong aria-label={`剩余 ${left} 秒`}>
+        <strong aria-label={t("isle.ui.clock.left", { count: left })}>
           {Math.floor(left / 60)}:{String(left % 60).padStart(2, "0")}
         </strong>
       </div>
