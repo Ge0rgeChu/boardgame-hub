@@ -1,7 +1,9 @@
 import type { CSSProperties, ReactNode } from "react";
 import { Shield, Route, Wheat, Scale, Star } from "lucide-react";
-import { DEVELOPMENT_CARDS } from "@/lib/development-cards";
+import { developmentCard } from "@/lib/development-cards";
 import type { DevKind } from "@/lib/game";
+import { useLang, useT } from "@/lib/i18n/react";
+import { isleBook } from "@/lib/isle/book";
 const ICONS = { knight: Shield, roads: Route, plenty: Wheat, monopoly: Scale, vp: Star };
 export default function DevelopmentCard({
   kind,
@@ -16,7 +18,9 @@ export default function DevelopmentCard({
   compact?: boolean;
   pirate?: boolean;
 }) {
-  const card = DEVELOPMENT_CARDS[kind],
+  const { lang } = useLang(),
+    t = useT(isleBook),
+    card = developmentCard(kind, lang),
     Icon = ICONS[kind];
   return (
     <article
@@ -29,10 +33,16 @@ export default function DevelopmentCard({
           backgroundPosition: `${(card.index % 3) * 50}% ${Math.floor(card.index / 3) * 100}%`,
         }}
         role="img"
-        aria-label={`${card.name}卡原创插画`}
+        aria-label={t("isle.card.art", { name: card.name })}
       >
         <span className="card-classification">
-          {kind === "vp" ? "+1 胜利点" : kind === "knight" ? "骑士卡" : "进步卡"}
+          {t(
+            kind === "vp"
+              ? "isle.card.kind.vp"
+              : kind === "knight"
+                ? "isle.card.kind.knight"
+                : "isle.card.kind.progress",
+          )}
         </span>
       </div>
       <div className="dev-card-copy">
@@ -40,11 +50,7 @@ export default function DevelopmentCard({
           <Icon size={19} />
           {card.name}
         </h3>
-        <p>
-          {pirate && kind === "knight"
-            ? "把连接主岛、最靠近起点的一艘普通船升级为战船。"
-            : card.effect}
-        </p>
+        <p>{pirate && kind === "knight" ? t("isle.card.pirateKnight") : card.effect}</p>
         {status && <span className="card-status">{status}</span>}
         {children}
       </div>
