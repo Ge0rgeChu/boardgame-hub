@@ -435,7 +435,7 @@ export const worldBook = bundle(
       "This is our own variant that keeps build on landing: it uses Chance, Fate and the classic ways out of jail, but not the original's even building or last-player-standing finish. Cash is play money only.",
     "world.book.balanced.c1.title": "A full turn",
     "world.book.balanced.c1.p0":
-      "At the start of your turn, deal with jail first, then roll two dice and move; a movement item can replace your first roll. Buying, taxes, events and rent must be settled before you end your turn. Collect 200 when you pass or land on Bon Voyage moving forward, but not when moving back or going directly to jail.",
+      "At the start of your turn, deal with jail first, then roll two dice and move; a move item can replace your first roll. Buying, taxes, events and rent must be settled before you end your turn. Collect 200 when you pass or land on Bon Voyage moving forward, but not when moving back or going directly to jail.",
     "world.book.balanced.c1.p1":
       "After doubles, roll again once your space is settled. A third doubles in a row sends you directly to jail without making that move. Extra rolls from doubles are part of the same regular turn: they don't reset your active item play, and new items don't become usable early.",
     "world.book.balanced.c2.title": "Buying and auctions",
@@ -447,7 +447,7 @@ export const worldBook = bundle(
     "world.book.balanced.c3.p0":
       "A full color group only doubles the rent on unimproved streets. With houses or a hotel, use the matching rent on the title deed, without doubling. For example, a hotel on Star Harbor still charges 2000, not 4000. Mortgaged property collects no rent, but the group's other unmortgaged empty streets still get the bonus.",
     "world.book.balanced.c3.p1":
-      "Railroads charge 25/50/100/200 when the owner has 1/2/3/4 of them; utilities charge the roll ×4 with one, ×10 with both. The special Chance train events charge double railroad rent, and the energy event rolls again for ×10. When a movement item leaves no dice roll, utility rent uses a separate roll.",
+      "Railroads charge 25/50/100/200 when the owner has 1/2/3/4 of them; utilities charge the roll ×4 with one, ×10 with both. The special Chance train events charge double railroad rent, and the energy event rolls again for ×10. When a move item leaves no dice roll, utility rent uses a separate roll.",
     "world.book.balanced.c3.p2":
       "If the player paying holds a usable Rent Relief, there is a response window before payment: it cuts up to 100, once per rent. With no usable rent card, the money moves straight away.",
     "world.book.balanced.c4.title": "Build on landing, supply and selling back",
@@ -475,7 +475,7 @@ export const worldBook = bundle(
       "Change of Plans lets you collect 25 or move ahead 1–3 spaces. The screen shows each possible space, and you resolve it as usual after moving; passing Bon Voyage still pays 200. The new community cards take their everyday themes from the newer Community Chest cards; the amounts and wording are our own.",
     "world.book.balanced.c7.title": "Regular items: waiting and responses",
     "world.book.balanced.c7.p0":
-      "There are only 8 kinds of regular items, 21 cards in all, and no super cards. A regular item you just drew or got in a trade becomes usable from the start of your next regular turn. You can actively play at most one per regular turn, and movement items, Bargain Deed and Building Permit all count. A card that gets countered still uses up your play and the card.",
+      "There are only 8 kinds of regular items, 21 cards in all, and no super cards. A regular item you just drew or got in a trade becomes usable from the start of your next regular turn. You can actively play at most one per regular turn, and move items, Bargain Deed and Building Permit all count. A card that gets countered still uses up your play and the card.",
     "world.book.balanced.c7.p1":
       "Rent Relief and Caught in the Act are response cards and don't use your active play. Caught in the Act only cancels the card on top of the stack, with no jail penalty, and can itself be countered by another Caught in the Act; the last card played resolves first. Chance and Fate events can't be cancelled.",
     "world.book.balanced.c7.p2":
@@ -511,9 +511,9 @@ export const worldBook = bundle(
       "Every player who isn't bankrupt compares asset scores: cash + unmortgaged property prices + half the price of mortgaged ones + building costs − any unpaid jail fee. A hotel counts as five building costs, free buildings count too, and you lose 100 for regular Jail or 300 for Super Jail. Ties go to more cash, then more unmortgaged property value; if still tied, those players share the win.",
     "world.book.jail.c1.title": "A regular turn",
     "world.book.jail.c1.p0":
-      "First make any jail choice; then you may play usable active cards, trade or manage your assets. Roll two dice and move, or play a movement card instead of your first roll this turn. Resolve where you land: buying, rent, an event die or building. You can still play cards and manage assets afterward, then end your turn when ready.",
+      "First make any jail choice; then you may play usable active cards, trade or manage your assets. Roll two dice and move, or play a move card instead of your first roll this turn. Resolve where you land: buying, rent, an event die or building. You can still play cards and manage assets afterward, then end your turn when ready.",
     "world.book.jail.c1.p1":
-      "After doubles, roll again once your space is settled; a third doubles in a row sends you straight to regular Jail without making the third move. Extra rolls belong to the same regular turn: new cards still wait for your next regular turn, and a movement card can't replace an extra roll.",
+      "After doubles, roll again once your space is settled; a third doubles in a row sends you straight to regular Jail without making the third move. Extra rolls belong to the same regular turn: new cards still wait for your next regular turn, and a move card can't replace an extra roll.",
     "world.book.jail.c1.p2":
       "Collect 200 once when you pass or land exactly on Bon Voyage moving forward. Being sent to jail doesn't pay. Take a Breath has no cost and no reward; the Bank doesn't build up a parking jackpot.",
     "world.book.jail.c2.title": "Buying and auctions",
@@ -527,7 +527,7 @@ export const worldBook = bundle(
     "world.book.jail.c3.p0":
       "A regular build needs you to actually land on a color property that was already yours. Each landing lets you pay for at most one level: empty → 1 house → 2 houses → 3 houses → 4 houses → hotel. You can skip it, but you can't save it for later. Railroads, utilities and mortgaged property can't be built on.",
     "world.book.jail.c3.p1":
-      "You don't need the full color group, and you don't have to build evenly. Passing your own property, staying in place, having just bought it, having just won it at auction, or getting it in a trade after landing gives no regular build. Actually reaching your own property with a movement card does give you one.",
+      "You don't need the full color group, and you don't have to build evenly. Passing your own property, staying in place, having just bought it, having just won it at auction, or getting it in a trade after landing gives no regular build. Actually reaching your own property with a move card does give you one.",
     "world.book.jail.c3.p2":
       "Each level costs the group's building cost of 50 / 100 / 150 / 200. Upgrading four houses to a hotel returns the four houses and takes a hotel. You can't build if the supply has run out. Buildings go in the order the server receives valid moves; there is no auction when buildings run short.",
     "world.book.jail.c3.p3":
@@ -540,7 +540,7 @@ export const worldBook = bundle(
     "world.book.jail.c4.p2":
       "Reverse Rent makes the owner pay the final rent to the visitor; it reverses only once and doesn't double again. Evict the Landlord cancels this rent and sends the owner to Super Jail. Once responses are over, the money moves according to the final result.",
     "world.book.jail.c4.p3":
-      "Railroads cost 200; with 1 / 2 / 3 / 4 owned, each charges 25 / 50 / 100 / 200. Utilities cost 150; with one, rent is the total of your movement roll ×4, with both ×10. When a movement card leaves no usable dice roll, two dice are rolled just for the rent.",
+      "Railroads cost 200; with 1 / 2 / 3 / 4 owned, each charges 25 / 50 / 100 / 200. Utilities cost 150; with one, rent is the total of your movement roll ×4, with both ×10. When a move card leaves no usable dice roll, two dice are rolled just for the rent.",
     "world.book.jail.c5.title": "Selling, mortgages and debts",
     "world.book.jail.c5.p0":
       "Each building level sells back for half its building cost, and you don't need to sell evenly. To take a hotel back down to four houses, the Bank must have four houses; otherwise you can sell all of that property's buildings for half of five building costs.",

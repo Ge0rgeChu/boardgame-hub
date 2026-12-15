@@ -552,8 +552,8 @@ export const worldUi = bundle(
     "world.ui.board.waitRoll": "Waiting for a roll",
     "world.ui.board.passGo": "Pass Bon Voyage",
     "world.ui.board.collect": "Collect $200",
-    "world.ui.board.imprintBalanced": "Build where you land · Chance and Fate",
-    "world.ui.board.imprintLegacy": "Build where you land · a full color group pays double rent",
+    "world.ui.board.imprintBalanced": "Build on landing · Chance and Fate",
+    "world.ui.board.imprintLegacy": "Build on landing · a full color group pays double rent",
     "world.ui.board.imprintClassic": "2–6 players · the last player not bankrupt wins",
     "world.ui.board.tilePrice": ", price {price}",
     "world.ui.board.tileOwner": ", owned by {name}",
@@ -788,8 +788,8 @@ export const worldUi = bundle(
     "world.ui.jail.prompt.release": "{name} is getting out of jail",
     "world.ui.jail.prompt.waiting": "Waiting for responses",
     "world.ui.jail.roundLine": "Round {round} · {phase}",
-    "world.ui.jail.editionV2": "Chance and Fate · build where you land",
-    "world.ui.jail.editionV1": "Build where you land · original item rules",
+    "world.ui.jail.editionV2": "Chance and Fate · build on landing",
+    "world.ui.jail.editionV1": "Build on landing · original item rules",
     "world.ui.jail.finalRound":
       "All property is sold · scoring after round {final} (now round {round})",
     "world.ui.jail.superJail": "Super Jail",
@@ -921,15 +921,15 @@ export const worldUi = bundle(
     "world.ui.jail.note.heist": "Heist Die faces: 100, 200, 50, 50, jail, jail.",
     "world.ui.jail.yourCards": "Your item cards",
     "world.ui.jail.handV2":
-      "Active items {used}/1 · new items are ready on your next normal turn · keep cards can get you out of jail",
+      "Active items {used}/1 · new items are ready on your next regular turn · keep cards can get you out of jail",
     "world.ui.jail.handV1":
-      "New cards wait for your next normal turn · discard extras at the end of your turn",
+      "New cards wait for your next regular turn · discard extras at the end of your turn",
     "world.ui.jail.unDiscard": "Keep",
     "world.ui.jail.pickOne": "Discard",
     "world.ui.jail.viewItem": "View item",
     "world.ui.jail.willDiscard": "Will be discarded",
     "world.ui.jail.clickDiscard": "Click to discard",
-    "world.ui.jail.nextTurn": "Ready on your next normal turn",
+    "world.ui.jail.nextTurn": "Ready on your next regular turn",
     "world.ui.jail.noCardsV2":
       "You start with no item cards. The travel kit in Chance and Fate gives you a regular one.",
     "world.ui.jail.noCardsV1":
@@ -982,7 +982,7 @@ export const worldUi = bundle(
     "world.ui.jail.levelTag": "level {level}",
     "world.ui.jail.tradeItems": "Ready item cards you'll give",
     "world.ui.jail.tradeHelp":
-      "Other players' hands are secret. To get a specific card, ask its holder to make an offer that includes it. When you receive mortgaged land, you choose to pay interest and keep the mortgage or unmortgage it. Cards you receive are ready on your next normal turn.",
+      "Other players' hands are secret. To get a specific card, ask its holder to make an offer that includes it. When you receive mortgaged land, you choose to pay interest and keep the mortgage or unmortgage it. Cards you receive are ready on your next regular turn.",
   },
 );
 export type WorldUiKey = keyof typeof worldUi.zh;

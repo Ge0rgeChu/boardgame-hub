@@ -260,7 +260,7 @@ export const worldTutorial = bundle(
     // Lessons, in order
     "world.tutorial.roll.title": "Step one: roll and move",
     "world.tutorial.roll.text":
-      "Click Roll the dice in the red circle. You can look at every space, and a real game gives you the same options.",
+      "Click “Roll the dice” in the red circle. You can look at every space, and a real game gives you the same options.",
     "world.tutorial.roll.tip":
       "Everyone starts with 1500 and no item cards. The dice are fixed here so you can practice.",
     "world.tutorial.roll.prepare": "A fixed roll of 1 + 2 takes you to Santorini.",
@@ -305,7 +305,7 @@ export const worldTutorial = bundle(
       "You own only Santorini, not the other property in its color group.",
     "world.tutorial.doubles.title": "A doubles reroll is still the same turn",
     "world.tutorial.doubles.text":
-      "Roll doubles, land on your own property and upgrade once, then click to take your doubles reroll.",
+      "Roll doubles, land on your own property and upgrade once, then click “Take your bonus roll”.",
     "world.tutorial.doubles.tip":
       "Doubles first resolve where you land, then give you another roll. Cards you just got still wait until your next regular turn, and a move card can't replace this reroll.",
     "world.tutorial.doubles.prepare":
@@ -345,7 +345,7 @@ export const worldTutorial = bundle(
       "Buildings go with the deed. Assets and costs are checked again when both players confirm, so you never pay without getting the property.",
     "world.tutorial.trade.prepare": "Mist owns Santorini with one house.",
     "world.tutorial.offer.title": "You got an offer: accept it or not?",
-    "world.tutorial.offer.text": "Read Mist's offer, then click to accept the trade.",
+    "world.tutorial.offer.text": "Read Mist's offer, then click “Accept”.",
     "world.tutorial.offer.tip":
       "In a real game you can also decline. Everyone's hand is secret; a player can add their own ready item cards to an offer they make.",
     "world.tutorial.offer.prepare": "Mist offers 120 for your Positano.",
