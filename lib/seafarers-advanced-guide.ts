@@ -18,14 +18,19 @@ import {
 import { fortressRoute } from "./seafarers-pirates";
 import type { SeaScenario } from "./seafarers-maps";
 import { guideMove, type GuideScene, type GuideMove } from "./tutorial-guide";
+import type { Lang } from "./i18n/core";
+import { guideText, practiceName, tutorialText } from "./isle/tutorial";
 const move = (actor: number, action: Action, dice?: [number, number]): GuideMove => ({
   actor,
   action,
   dice,
 });
-function fresh(s: SeaScenario) {
-  const g = createGame("SEA-ADV-GUIDE", createPlayer("you", "你"), 3, seeded(934));
-  g.players.push(createPlayer("b", "海风", 1), createPlayer("c", "松林", 2));
+function fresh(s: SeaScenario, lang: Lang) {
+  const g = createGame("SEA-ADV-GUIDE", createPlayer("you", practiceName(lang, 0)), 3, seeded(934));
+  g.players.push(
+    createPlayer("b", practiceName(lang, 1), 1),
+    createPlayer("c", practiceName(lang, 2), 2),
+  );
   initSeafarers(g, s, 3, seeded(97));
   g.phase = "setup-settlement";
   startAdvanced(g);
@@ -58,8 +63,8 @@ function setupMove(g: Game): GuideMove {
       : { type: "road", at: legalRoads(g, p, g.setupVertex)[0] },
   );
 }
-function settled(s: SeaScenario) {
-  let g = fresh(s);
+function settled(s: SeaScenario, lang: Lang) {
+  let g = fresh(s, lang);
   while (g.phase.startsWith("setup") || g.phase === "gold-choice") g = guideMove(g, setupMove(g));
   g.phase = "main";
   g.rolled = true;
@@ -103,8 +108,8 @@ function pathTo(g: Game, goal: (vertex: number) => boolean, avoid: number[] = []
   }
   throw new Error("No advanced teaching route");
 }
-function tribeApproach(kind: "vp" | "dev" | "port") {
-  let g = settled("tribes");
+function tribeApproach(kind: "vp" | "dev" | "port", lang: Lang) {
+  let g = settled("tribes", lang);
   stock(g, { wood: 15, wool: 15 });
   const rewards = advanced(g)!.rewards!;
   const choices = rewards
@@ -128,8 +133,8 @@ function tribeApproach(kind: "vp" | "dev" | "port") {
   g.events = [];
   return { g, edge: r.edge };
 }
-function fleetReady() {
-  let g = settled("pirates");
+function fleetReady(lang: Lang) {
+  let g = settled("pirates", lang);
   g.sea!.pirate = -1;
   stock(g, { wood: 15, wool: 15 });
   let safety = 0;
@@ -143,17 +148,12 @@ function fleetReady() {
   g.events = [];
   return g;
 }
-export function buildAdvancedSeaGuide(): GuideScene[] {
+export function buildAdvancedSeaGuide(lang: Lang = "zh"): GuideScene[] {
+  const T = (key: Parameters<typeof tutorialText>[1]) => tutorialText(lang, key);
   const scenes: GuideScene[] = [];
-  let g = settled("tribes");
-  const add = (
-    chapter: string,
-    title: string,
-    body: string,
-    task: string,
-    moves: GuideMove[] = [],
-    preparation?: string,
-  ) => {
+  let g = settled("tribes", lang);
+  const add = (chapter: string, id: string, moves: GuideMove[] = []) => {
+    const { title, body, task, preparation } = guideText(lang, `isle.tut.adv.${id}`);
     scenes.push({
       chapter,
       title,
@@ -163,76 +163,31 @@ export function buildAdvancedSeaGuide(): GuideScene[] {
       preparation,
       game: structuredClone(g),
       mode: moves.length ? "npc" : "welcome",
-      tip: "这部分只练习各场景的差异。棋盘、操作和规则引擎与实战相同；教学局面和骰点预先安排。",
-      result: "本步完成，点击红圈中的下一步。",
+      tip: T("isle.tut.adv.tip"),
+      result: T("isle.tut.adv.result"),
     });
     for (const m of moves) g = guideMove(g, m);
   };
-  add(
-    "06 部族的礼物",
-    "遗忘的部族：奖励在船的落点",
-    "外围领地不允许定居。三类标记分别奖励 1 分、暗置发展卡和可迁移港口。接下来练习最后一段航程。",
-    "查看地图外侧的奖章、书本和港口标记。",
-    [],
-    "切换到部族场景，已按规则完成三人开局。",
-  );
-  let approach = tribeApproach("vp");
+  add(T("isle.tut.adv.ch6"), "tribes", []);
+  let approach = tribeApproach("vp", lang);
   g = approach.g;
-  add(
-    "06 部族的礼物",
-    "驶到奖章所在的边",
-    "船必须落在标记的边上，接近这块地形还不够。奖章只能领一次，其他玩家再到这里不会重复得分。",
-    "选择船，确认红圈这一段。",
-    [move(0, { type: "ship", at: approach.edge })],
-    "预先建好通向奖励的合法航线，资源由银行提供；最后一段由你完成。",
-  );
-  approach = tribeApproach("dev");
+  add(T("isle.tut.adv.ch6"), "medal", [move(0, { type: "ship", at: approach.edge })]);
+  approach = tribeApproach("dev", lang);
   g = approach.g;
-  add(
-    "06 部族的礼物",
-    "取得部族赠送的发展卡",
-    "这张卡只有你能看见。领取方式虽不同，行动卡仍要等下次自己的行动才能使用；胜利点立即计分。",
-    "造船领取，查看卡面后关闭窗口。",
-    [move(0, { type: "ship", at: approach.edge })],
-    "换到发展卡奖励附近的独立练习局面。",
-  );
-  approach = tribeApproach("port");
+  add(T("isle.tut.adv.ch6"), "devGift", [move(0, { type: "ship", at: approach.edge })]);
+  approach = tribeApproach("port", lang);
   g = approach.g;
-  add(
-    "06 部族的礼物",
-    "领取可迁移港口",
-    "取得港口后，有合法位置就要立即搬到自己的沿海建筑旁；没有位置才可以暂存。",
-    "先造船领取港口。",
-    [move(0, { type: "ship", at: approach.edge })],
-    "换到港口奖励附近，保留自己的沿海开局建筑。",
-  );
-  add(
-    "06 部族的礼物",
-    "亲自把港口搬回海岸",
-    "新港口要和已有港口留出至少一条边。放置后兑换比例立即生效，随后回到领取前的行动。",
-    "点击红圈海岸边，再确认放置港口。",
-    [move(0, { type: "place-port", at: legalPortEdges(g, 0)[0], from: 0 })],
-  );
-  g = fresh("cloth");
+  add(T("isle.tut.adv.ch6"), "portGift", [move(0, { type: "ship", at: approach.edge })]);
+  add(T("isle.tut.adv.ch6"), "placePort", [
+    move(0, { type: "place-port", at: legalPortEdges(g, 0)[0], from: 0 }),
+  ]);
+  g = fresh("cloth", lang);
   while (g.setupStep < 6) g = guideMove(g, setupMove(g));
-  add(
-    "07 布匹贸易",
-    "卡坦布匹：要放第三组建筑",
-    "这局前两组建筑不领取起始资源。现在按正序放第三组，只从这座村庄领取资源。中央村落不能殖民。",
-    "选择第三座村庄的位置，再接船或道路。",
-    [],
-    "切换到卡坦布匹，模拟朋友已完成前两轮，所有人的资源仍为零。",
-  );
+  add(T("isle.tut.adv.ch7"), "cloth", []);
   const third = setupMove(g),
     afterThird = guideMove(g, third),
     route = setupMove(afterThird);
-  add(
-    "07 布匹贸易",
-    "从第三座村庄收起始资源",
-    "所有合法位置都保留，这次用红圈位置练习。接好路线后，两位朋友会接着放第三组。",
-    "确认村庄，然后按红圈连接路线。",
-    [third, route],
-  );
+  add(T("isle.tut.adv.ch7"), "third", [third, route]);
   const friends: GuideMove[] = [];
   let plan = structuredClone(g);
   while (plan.phase.startsWith("setup")) {
@@ -240,14 +195,8 @@ export function buildAdvancedSeaGuide(): GuideScene[] {
     friends.push(m);
     plan = guideMove(plan, m);
   }
-  add(
-    "07 布匹贸易",
-    "朋友完成三轮开局",
-    "海风和松林也只有第三座村庄会发资源；每人总共三座村庄。",
-    "观察两位朋友放置与资源变化。",
-    friends,
-  );
-  g = settled("cloth");
+  add(T("isle.tut.adv.ch7"), "friends", friends);
+  g = settled("cloth", lang);
   stock(g, { wood: 15, wool: 15 });
   const options = advanced(g)!
     .villages!.map((v) => ({ v, path: pathTo(g, (id) => id === v.vertex) }))
@@ -256,28 +205,14 @@ export function buildAdvancedSeaGuide(): GuideScene[] {
     clothPath = options[0].path;
   for (const at of clothPath.slice(0, -1)) g = guideMove(g, move(0, { type: "ship", at }));
   g.events = [];
-  add(
-    "07 布匹贸易",
-    "接通村落，建立布匹贸易",
-    "这条船线从自己的建筑接到村落。连通立刻获得 1 匹布，村落库存从 5 降到 4；船线就此封闭。",
-    "造最后一艘船，观察库存和你的布匹栏。",
-    [move(0, { type: "ship", at: clothPath.at(-1)! })],
-    "预先铺好通向最近村落的合法航线，只差最后一段。",
-  );
+  add(T("isle.tut.adv.ch7"), "connect", [move(0, { type: "ship", at: clothPath.at(-1)! })]);
   g.current = 1;
   g.phase = "roll";
   g.rolled = false;
   g.turn++;
   g.events = [];
   const die = Math.min(6, village.number - 1);
-  add(
-    "07 布匹贸易",
-    "朋友掷骰，你的村落也产布",
-    "村落数字和地形数字分别结算。第二匹布到手后，你的布匹分数变成 1 分；它们不进入资源手牌。",
-    "观察海风的骰子和布匹数量。",
-    [move(1, { type: "roll" }, [die, village.number - die])],
-    "轮到海风掷骰，固定为已连通村落的数字。",
-  );
+  add(T("isle.tut.adv.ch7"), "clothRoll", [move(1, { type: "roll" }, [die, village.number - die])]);
   g.phase = "robber";
   g.current = 0;
   g.resumePhase = "main";
@@ -287,47 +222,22 @@ export function buildAdvancedSeaGuide(): GuideScene[] {
   g.sea!.ships[edge.id] = 1;
   advanced(g)!.cloth![1] = 1;
   advanced(g)!.villages![1].stock--;
-  add(
-    "07 布匹贸易",
-    "有贸易伙伴后，可以动海盗",
-    "你已经建立村落贸易，现在可以移动海盗。海风在目标海域有船，而且持有一匹布。",
-    "切换海盗，点红圈海域。",
-    [move(0, { type: "pirate", at: water.id })],
-    "设置七点处理完弃牌后的局面，给海风一匹来自村落库存的布和一艘相邻船。",
-  );
-  add(
-    "07 布匹贸易",
-    "这次偷布，不偷资源",
-    "卡坦布匹可在资源与布匹之间选择。偷布不会暴露对方的资源类型。",
-    "点击「海风 · 偷 1 匹布」。",
-    [move(0, { type: "steal-cloth", victim: 1 })],
-  );
-  g = settled("cloth");
+  add(T("isle.tut.adv.ch7"), "clothPirate", [move(0, { type: "pirate", at: water.id })]);
+  add(T("isle.tut.adv.ch7"), "stealCloth", [move(0, { type: "steal-cloth", victim: 1 })]);
+  g = settled("cloth", lang);
   const ca = advanced(g)!;
   const moved = ca.villages!.slice(0, 5).reduce((n, v) => n + v.stock, 0);
   ca.villages!.slice(0, 5).forEach((v) => (v.stock = 0));
   ca.cloth = { 0: 15, 1: moved - 15 };
-  add(
-    "07 布匹贸易",
-    "五个村落售罄，本次行动结束时结算",
-    "这是一条独立结束条件，不必等有人到 14 分。结算先比总分，再比布匹；你的布匹分数已显示在面板里。",
-    "结束回合，查看包含布匹的得分复盘。",
-    [move(0, { type: "end" })],
-    "快进到五个村落各卖完 5 匹布的局面，库存总量保持不变。",
-  );
-  g = settled("pirates");
+  add(T("isle.tut.adv.ch7"), "soldOut", [move(0, { type: "end" })]);
+  g = settled("pirates", lang);
   const knight = g.deck.indexOf("knight");
   g.deck.splice(knight, 1);
   g.players[0].dev.push({ id: "sea-warship-knight", kind: "knight", bought: 0 });
-  add(
-    "08 海盗与攻城",
-    "海盗群岛：先把普通船升级",
-    "骑士在这里不移动强盗，而是升级靠近主岛的普通船。要塞占用你的一枚村庄棋子，夺回前不生产，也不计分。",
-    "打开发展卡，使用旧骑士。",
-    [move(0, { type: "play-dev", cardId: "sea-warship-knight" })],
-    "切换海盗群岛，完成三人开局，并从牌堆预留一张旧骑士。",
-  );
-  g = fleetReady();
+  add(T("isle.tut.adv.ch8"), "warship", [
+    move(0, { type: "play-dev", cardId: "sea-warship-knight" }),
+  ]);
+  g = fleetReady(lang);
   const pa = advanced(g)!;
   pa.warships = fortressRoute(g, 0)!.slice(0, 3);
   const home = pa.forts![0].home,
@@ -338,95 +248,29 @@ export function buildAdvancedSeaGuide(): GuideScene[] {
   g.phase = "roll";
   g.rolled = false;
   g.events = [];
-  add(
-    "08 海盗与攻城",
-    "先移动舰队，再生产",
-    "两颗骰子较小值决定移动距离和海盗战力。你已有三艘战船，面对战力一的袭击会得到一张自选资源。",
-    "观察海风掷骰以及舰队的目的地。",
-    [move(1, { type: "roll" }, [1, 2])],
-    "预设一条合法远征航线和三艘战船，安排舰队下一步靠近你的起始村庄。",
-  );
-  add(
-    "08 海盗与攻城",
-    "击退海盗的奖励要先选",
-    "这次奖励发生在普通生产之前，领取后才会结算这次的三点资源。即使不是自己的回合也必须选择。",
-    "自由选一张资源并领取。",
-    [move(0, { type: "gold-choice", cards: { ore: 1 } })],
-  );
-  g = fleetReady();
+  add(T("isle.tut.adv.ch8"), "fleet", [move(1, { type: "roll" }, [1, 2])]);
+  add(T("isle.tut.adv.ch8"), "fleetReward", [move(0, { type: "gold-choice", cards: { ore: 1 } })]);
+  g = fleetReady(lang);
   advanced(g)!.warships = [];
-  add(
-    "08 海盗与攻城",
-    "攻城失败会损失末端船",
-    "路线已经接到自己的要塞。结束行动自动掷一颗战斗骰；普通船也能连航线，但不会增加战力。",
-    "结束回合，看清战斗骰与损失的两艘船。",
-    [move(0, { type: "end" }, [2, 2])],
-    "独立攻城练习：完整远征航线、零艘战船，战斗骰固定为 2。",
-  );
-  g = fleetReady();
+  add(T("isle.tut.adv.ch8"), "siegeLose", [move(0, { type: "end" }, [2, 2])]);
+  g = fleetReady(lang);
   advanced(g)!.warships = fortressRoute(g, 0)!.slice(0, 2);
-  add(
-    "08 海盗与攻城",
-    "战力相同也会失去一艘船",
-    "进攻要塞时必须严格大于海盗战力才获胜。平局会损失一艘，这和舰队防御的平局无损失不同。",
-    "结束回合，比较两艘战船与骰点 2。",
-    [move(0, { type: "end" }, [2, 2])],
-    "重新准备同一条合法航线，预设两艘战船。",
-  );
-  g = fleetReady();
+  add(T("isle.tut.adv.ch8"), "siegeTie", [move(0, { type: "end" }, [2, 2])]);
+  g = fleetReady(lang);
   advanced(g)!.warships = fortressRoute(g, 0)!.slice(0, 7);
-  add(
-    "08 海盗与攻城",
-    "战船更多，削去一层防御",
-    "这次战船数量超过战斗骰。要塞有三层，需要三次成功攻城；每次攻击后都结束行动。",
-    "结束回合，看要塞防御减少一层。",
-    [move(0, { type: "end" }, [2, 2])],
-    "再次重置完整航线，并预设足够的战船。",
-  );
-  g = settled("wonders");
+  add(T("isle.tut.adv.ch8"), "siegeWin", [move(0, { type: "end" }, [2, 2])]);
+  g = settled("wonders", lang);
   ownVertices(g, 0).forEach((v) => (g.buildings[v].level = 2));
   stock(g, { wood: 4, brick: 4, wool: 12 });
-  add(
-    "09 奇迹竞赛",
-    "先满足条件，再领取独占奇迹",
-    "你已有两座城市，满足大剧院的条件。领取不花资源，但每人只能领取一座；其他人之后不能领取同一座。",
-    "在棋盘下方的大剧院卡面点击「领取奇迹」。",
-    [move(0, { type: "claim-wonder", wonderId: "theater" })],
-    "切换到奇迹场景，预设两座自己的城市和四级建设所需资源；银行同步扣除。",
-  );
-  add(
-    "09 奇迹竞赛",
-    "每一级付相同的五张资源",
-    "大剧院每级花 1 砖、1 木、3 羊。建设进度不会增加胜利点；它决定另一条获胜路线。",
-    "在大剧院卡面点击「建造第 1 级」。",
-    [move(0, { type: "build-wonder", wonderId: "theater" })],
-  );
-  add(
-    "09 奇迹竞赛",
-    "同一次行动，可以继续建",
-    "有足够资源就能在同一次行动建多级，不需要每级等一个回合。",
-    "依次建造第二、三级，观察手牌和四格进度。",
-    [
-      move(0, { type: "build-wonder", wonderId: "theater" }),
-      move(0, { type: "build-wonder", wonderId: "theater" }),
-    ],
-  );
-  add(
-    "09 奇迹竞赛",
-    "完成第四级，不满十分也能赢",
-    "奇迹完成即获胜；另一条条件是至少 10 分且进度严格领先所有人。只到 10 分而进度落后，不能赢。",
-    "建造第四级，查看最终结果。",
-    [move(0, { type: "build-wonder", wonderId: "theater" })],
-  );
-  g = fresh("world");
-  add(
-    "10 随机新世界",
-    "新世界：先轮流放港口",
-    "海陆与数字已经随机生成。每次展示一个随机港口，由当前玩家选择海岸位置；全部放完才开始放初始村庄。",
-    "查看港口类型，点击红圈海岸，再确认放置。",
-    [move(0, { type: "place-port", at: legalPortEdges(g)[0] })],
-    "切换到随机新世界，使用固定随机种子方便练习；线上每局重新随机。",
-  );
+  add(T("isle.tut.adv.ch9"), "claim", [move(0, { type: "claim-wonder", wonderId: "theater" })]);
+  add(T("isle.tut.adv.ch9"), "level1", [move(0, { type: "build-wonder", wonderId: "theater" })]);
+  add(T("isle.tut.adv.ch9"), "moreLevels", [
+    move(0, { type: "build-wonder", wonderId: "theater" }),
+    move(0, { type: "build-wonder", wonderId: "theater" }),
+  ]);
+  add(T("isle.tut.adv.ch9"), "level4", [move(0, { type: "build-wonder", wonderId: "theater" })]);
+  g = fresh("world", lang);
+  add(T("isle.tut.adv.ch10"), "world", [move(0, { type: "place-port", at: legalPortEdges(g)[0] })]);
   const ports: GuideMove[] = [];
   plan = structuredClone(g);
   while (plan.phase === "setup-port") {
@@ -434,25 +278,8 @@ export function buildAdvancedSeaGuide(): GuideScene[] {
     ports.push(m);
     plan = guideMove(plan, m);
   }
-  add(
-    "10 随机新世界",
-    "朋友也会选择，依次放完所有港口",
-    "海风、松林和你轮流放置，港口不能紧贴。你的回合仍保留所有合法海岸，这次依照红圈练习。",
-    "轮到你时选红圈海岸并确认，其他时间观察朋友。",
-    ports,
-  );
-  add(
-    "10 随机新世界",
-    "港口就位，选择自己的家园岛",
-    "现在恢复正常的两轮开局。初始村庄所在岛是你的家园，之后首次在其他岛建村庄额外得 1 分。",
-    "选择红圈村庄位置并确认。",
-    [setupMove(g)],
-  );
-  add(
-    "10 随机新世界",
-    "九个场景，仍是一局选一个",
-    "你可以回到章节练习某一种特殊机制。在线建房时选择场景和人数，所有朋友使用同一地图与胜利条件。",
-    "练习结束，返回首页创建房间。",
-  );
+  add(T("isle.tut.adv.ch10"), "ports", ports);
+  add(T("isle.tut.adv.ch10"), "home", [setupMove(g)]);
+  add(T("isle.tut.adv.ch10"), "done");
   return scenes;
 }
