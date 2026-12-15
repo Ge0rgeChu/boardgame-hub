@@ -197,6 +197,27 @@ test("Catan API errors map to keys", () => {
   }
 });
 
+test("Catan screens in English contain no Chinese text", () => {
+  const realNow = Date.now;
+  Date.now = () => 1_700_000_000_000;
+  try {
+    const screens = renderCatan((n) => <LangProvider initial="en">{n}</LangProvider>, "en");
+    // The toggle offers "中文" on purpose, and the test seats are named with single
+    // Chinese characters standing alone; anything else is untranslated.
+    const seat = new RegExp(`(?<!${CJK.source})[甲乙丙丁戊己](?!${CJK.source})`, "g");
+    for (const [name, html] of Object.entries(screens)) {
+      const text = html
+        .replace(TOGGLE, "")
+        .replace(/<[^>]+>/g, " ")
+        .replace(seat, "");
+      const hit = text.match(new RegExp(`.{0,40}${CJK.source}.{0,40}`));
+      assert.equal(hit, null, `${name}: untranslated text near ${hit?.[0]}`);
+    }
+  } finally {
+    Date.now = realNow;
+  }
+});
+
 test("Catan screens render the same Chinese as before the i18n work", () => {
   const realNow = Date.now;
   Date.now = () => 1_700_000_000_000;
