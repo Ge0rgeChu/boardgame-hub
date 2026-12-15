@@ -31,6 +31,12 @@ import { worldUi } from "../lib/world/ui";
 import { worldBook } from "../lib/world/book";
 import { worldTutorial } from "../lib/world/tutorial-text";
 import { summarize as summarizeWorld, traceWorld, type WorldTrace } from "./i18n/world-trace";
+import { renderSanguosha } from "./i18n/sanguosha-scenarios";
+import {
+  summarize as summarizeSanguosha,
+  traceSanguosha,
+  type SgsTrace,
+} from "./i18n/sanguosha-trace";
 
 const BUNDLES: Record<string, Bundle> = {
   common,
@@ -339,6 +345,35 @@ test("World Tour screens render the same Chinese as before the i18n work", () =>
       ["zh provider", (n: React.ReactNode) => <LangProvider initial="zh">{n}</LangProvider>],
     ] as const) {
       const screens = renderWorld(wrap);
+      assert.deepEqual(Object.keys(screens).sort(), Object.keys(before).sort());
+      const changed = Object.keys(before).filter(
+        (k) => digest(screens[k].replace(TOGGLE, "")) !== before[k],
+      );
+      assert.deepEqual(changed, [], `${label}: Chinese output changed`);
+    }
+  } finally {
+    Date.now = realNow;
+  }
+});
+
+// The Sanguosha trace plays 16 seeded games across the five modes.
+let sgsTrace: SgsTrace | undefined;
+const sgsRun = () => (sgsTrace ??= traceSanguosha());
+
+test("Sanguosha logs, prompts and rule errors keep their Chinese text", () => {
+  assert.deepEqual(summarizeSanguosha(sgsRun()), fixture("sanguosha-zh-engine.json"));
+});
+
+test("Sanguosha screens render the same Chinese as before the i18n work", () => {
+  const realNow = Date.now;
+  Date.now = () => 1_700_000_000_000;
+  try {
+    const before = fixture("sanguosha-zh.json");
+    for (const [label, wrap] of [
+      ["no provider", (n: React.ReactNode) => <>{n}</>],
+      ["zh provider", (n: React.ReactNode) => <LangProvider initial="zh">{n}</LangProvider>],
+    ] as const) {
+      const screens = renderSanguosha(wrap);
       assert.deepEqual(Object.keys(screens).sort(), Object.keys(before).sort());
       const changed = Object.keys(before).filter(
         (k) => digest(screens[k].replace(TOGGLE, "")) !== before[k],

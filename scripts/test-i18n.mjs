@@ -13,6 +13,11 @@ const inlineModal = {
         ? { path: path.resolve("tests/i18n/modal-stub.tsx") }
         : undefined,
     );
+    b.onResolve({ filter: /^@\/components\/ui\/dialog$/ }, (args) =>
+      args.importer.includes(`${path.sep}components${path.sep}sanguosha${path.sep}`)
+        ? { path: path.resolve("tests/i18n/dialog-stub.tsx") }
+        : undefined,
+    );
   },
 };
 // Test-only patches so static rendering can reach state-driven screens: each
@@ -92,6 +97,95 @@ const PATCHES = {
     [
       "[trade, setTrade] = useState(false),",
       `[trade, setTrade] = useState(${O("worldTrade", "false")}),`,
+    ],
+  ],
+  "components/sanguosha/online.tsx": [
+    [
+      "const [teamDetails, setTeamDetails] = useState(false);",
+      `const [teamDetails, setTeamDetails] = useState(${O("sgsTeam", "false")});`,
+    ],
+    [
+      "const [initialized, setInitialized] = useState(false);",
+      `const [initialized, setInitialized] = useState(${O("sgsInit", "false")});`,
+    ],
+    [
+      "const [room, setRoom] = useState<RoomView | null>(null),",
+      `const [room, setRoom] = useState<RoomView | null>(${O("sgsRoom", "null")}),`,
+    ],
+    ['[name, setName] = useState(""),', `[name, setName] = useState(${O("sgsName", '""')}),`],
+    ['[code, setCode] = useState(""),', `[code, setCode] = useState(${O("sgsCode", '""')}),`],
+    ['[saved, setSaved] = useState(""),', `[saved, setSaved] = useState(${O("sgsSaved", '""')}),`],
+    ['[error, setError] = useState(""),', `[error, setError] = useState(${O("sgsError", '""')}),`],
+    [
+      '[notice, setNotice] = useState(""),',
+      `[notice, setNotice] = useState(${O("sgsNotice", '""')}),`,
+    ],
+    [
+      "[offline, setOffline] = useState(false),",
+      `[offline, setOffline] = useState(${O("sgsOffline", "false")}),`,
+    ],
+    [
+      "[showIdentity, setShowIdentity] = useState(false),",
+      `[showIdentity, setShowIdentity] = useState(${O("sgsIdentity", "false")}),`,
+    ],
+    ["[help, setHelp] = useState(false),", `[help, setHelp] = useState(${O("sgsHelp", "false")}),`],
+    [
+      "[leave, setLeave] = useState(false);",
+      `[leave, setLeave] = useState(${O("sgsLeave", "false")});`,
+    ],
+    [
+      "const [cards, setCards] = useState<string[]>([]),",
+      `const [cards, setCards] = useState<string[]>(${O("sgsCards", "[]")}),`,
+    ],
+    [
+      "[targets, setTargets] = useState<string[]>([]),",
+      `[targets, setTargets] = useState<string[]>(${O("sgsTargets", "[]")}),`,
+    ],
+    [
+      '[mode, setMode] = useState<Mode>("normal"),',
+      `[mode, setMode] = useState<Mode>(${O("sgsMode", '"normal"')}),`,
+    ],
+    [
+      "const [inspectId, setInspectId] = useState<string | null>(null),",
+      `const [inspectId, setInspectId] = useState<string | null>(${O("sgsInspect", "null")}),`,
+    ],
+    [
+      "[cardDetails, setCardDetails] = useState(false),",
+      `[cardDetails, setCardDetails] = useState(${O("sgsCardDetails", "false")}),`,
+    ],
+    [
+      "[playerDetails, setPlayerDetails] = useState<string | null>(null),",
+      `[playerDetails, setPlayerDetails] = useState<string | null>(${O("sgsPlayer", "null")}),`,
+    ],
+    [
+      '[suitChoice, setSuitChoice] = useState<"spade" | "club" | "heart" | "diamond" | null>(null);',
+      `[suitChoice, setSuitChoice] = useState<"spade" | "club" | "heart" | "diamond" | null>(${O("sgsSuit", "null")});`,
+    ],
+  ],
+  "components/sanguosha/preview.tsx": [
+    [
+      "const [state, dispatch] = useReducer(previewReducer, undefined, createPreview);",
+      `const [state, dispatch] = useReducer(previewReducer, undefined, () => ${O("previewState", "createPreview()")});`,
+    ],
+    [
+      'const [tab, setTab] = useState("table");',
+      `const [tab, setTab] = useState(${O("previewTab", '"table"')});`,
+    ],
+    [
+      'const [query, setQuery] = useState("");',
+      `const [query, setQuery] = useState(${O("previewQuery", '""')});`,
+    ],
+    [
+      'const [faction, setFaction] = useState("全部");',
+      `const [faction, setFaction] = useState(["全部", "蜀", "魏", "吴", "群"][${O("previewFaction", "0")}]);`,
+    ],
+    [
+      'const [kind, setKind] = useState("全部");',
+      `const [kind, setKind] = useState(["全部", "基本牌", "锦囊牌", "装备牌"][${O("previewKind", "0")}]);`,
+    ],
+    [
+      "const [detail, setDetail] = useState<General | CardDefinition | null>(null);",
+      `const [detail, setDetail] = useState<General | CardDefinition | null>(${O("previewDetail", "null")});`,
     ],
   ],
   // Manual tabs are picked by position, so the patch survives renaming the tab values.
