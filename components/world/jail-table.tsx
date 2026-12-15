@@ -59,7 +59,7 @@ import {
 } from "@/lib/world/game";
 import { mature, score, validateCard } from "@/lib/world/jail";
 import { jailSpaceName } from "@/lib/world/jail-spaces";
-import { jailCard, timingLabel, type JailCard } from "@/lib/world/jail-cards";
+import { jailCard, type JailCard } from "@/lib/world/jail-cards";
 import { balancedEvent } from "@/lib/world/balanced-cards";
 import { EventFace } from "./event-face";
 import { eventMs } from "@/lib/world/motion";
@@ -69,6 +69,14 @@ import WorldBoard, { SpaceIcon, TokenIcon } from "./board";
 import WorldBoardViewport from "./board-viewport";
 import { Modal } from "../game-panels";
 import { CountdownSeconds } from "../countdown-seconds";
+import { useErrorText, useT } from "@/lib/i18n/react";
+import type { Bundle } from "@/lib/i18n/core";
+import { world, dieFaces } from "@/lib/world/messages";
+import { worldUi, type WorldUiKey } from "@/lib/world/ui";
+import { useWorldText } from "@/lib/world/view-text";
+type T = (key: WorldUiKey, params?: Record<string, string | number>) => string;
+type W = ReturnType<typeof useWorldText>;
+const ERRORS: readonly Bundle[] = [world, worldUi];
 type Props = {
   g: View;
   send: (a: Action) => Promise<boolean> | boolean;
@@ -114,26 +122,34 @@ export function CardArt({ card, size = 36 }: { card: JailCard; size?: number }) 
   return <Icon size={size} strokeWidth={1.65} aria-hidden="true" />;
 }
 export function CardFace({ id, footer }: { id: string; footer?: React.ReactNode }) {
-  const c = jailCard(id);
+  const c = jailCard(id),
+    t = useT(worldUi),
+    w = useWorldText();
   return (
     <article className={`jail-card ${c.deck}`}>
       <header>
         <span>
-          {c.timing === "free" ? "保留卡" : c.deck === "normal" ? "普通道具" : "超级道具"}
+          {c.timing === "free"
+            ? t("world.ui.jail.keepCard")
+            : c.deck === "normal"
+              ? t("world.ui.jail.regularItem")
+              : t("world.ui.jail.superItem")}
         </span>
-        <small>{timingLabel[c.timing]}</small>
+        <small>{w.card(`world.timing.${c.timing}`)}</small>
       </header>
       <div className="jail-card-art">
         <CardArt card={c} />
       </div>
-      <h3>{c.title}</h3>
-      <p>{c.body}</p>
+      <h3>{w.cardTitle(id)}</h3>
+      <p>{w.cardBody(id)}</p>
       {footer && <footer>{footer}</footer>}
     </article>
   );
 }
 
 export default function JailTable({ g, send, busy, guide }: Props) {
+  const t = useT(worldUi),
+    w = useWorldText();
   const x = g.j!,
     v2 = x.version === 2,
     lastEvent = v2 && g.lastCard ? balancedEvent(g.lastCard) : undefined,
@@ -151,7 +167,7 @@ export default function JailTable({ g, send, busy, guide }: Props) {
     [moving, setMoving] = useState<number | null>(null),
     [rolling, setRolling] = useState(false),
     [presenting, setPresenting] = useState(false),
-    [notice, setNotice] = useState(""),
+    [noticeEvent, setNoticeEvent] = useState<Event | null>(null),
     [shownDice, setShownDice] = useState(g.dice),
     [cashEvent, setCashEvent] = useState<Event | null>(null);
   const seen = useRef(g.eventSeq),
@@ -173,7 +189,7 @@ export default function JailTable({ g, send, busy, guide }: Props) {
     for (const e of fresh) {
       timers.current.push(
         setTimeout(() => {
-          setNotice(e.text);
+          setNoticeEvent(e);
           setCashEvent(e.type === "money" ? e : null);
           setRolling(e.type === "roll" && !reduced);
           setMoving(e.type === "move" || e.type === "jail" ? e.player : null);
@@ -232,7 +248,11 @@ export default function JailTable({ g, send, busy, guide }: Props) {
     prompt = x.prompt,
     top = x.stack.at(-1),
     allowedManage = ["roll", "manage", "buy", "card", "debt"].includes(g.phase),
-    target = guide?.action;
+    target = guide?.action,
+    notice = noticeEvent
+      ? w.stored(noticeEvent.text, noticeEvent.k ? { k: noticeEvent.k, p: noticeEvent.p } : null)
+      : "",
+    list = (names: string[]) => names.join(w.lang === "zh" ? "、" : ", ");
   const emphasize = (a: Action) =>
     target?.type === a.type &&
     (!target.tile || target.tile === a.tile) &&
@@ -291,42 +311,57 @@ export default function JailTable({ g, send, busy, guide }: Props) {
     const deed = g.deeds[tile],
       space = SPACES[tile];
     return !mine || g.phase !== "manage" || x.build?.tile !== tile
-      ? "须在本回合踩中这块已持有的地产。"
+      ? t("world.ui.jail.build.landFirst")
       : deed.mortgaged
-        ? "先赎回抵押。"
+        ? t("world.ui.jail.build.redeemFirst")
         : deed.level === 5
-          ? "已达到酒店等级。"
+          ? t("world.ui.jail.build.maxed")
           : (deed.level === 4 ? bank.hotels < 1 : bank.houses < 1)
-            ? "银行建筑已用完，等待其他玩家售回。"
+            ? t("world.ui.jail.build.noStock")
             : me.cash < GROUPS[space.group!].cost
-              ? "现金不足以支付本次升级。"
+              ? t("world.ui.jail.build.noCash")
               : "";
   }
   const phase = {
-    lobby: "准备",
-    roll: "掷骰或使用移动牌",
-    manage: "建设与行动",
-    buy: "购买地产",
-    card: v2 ? "翻开事件牌" : "投掷事件骰",
-    auction: "全桌竞拍",
-    debt: "筹款",
-    mortgage: "接收抵押",
-    finished: "资产结算",
-    response: "回应窗口",
-    choice: "等待选择",
-    discard: "整理手牌",
+    lobby: t("world.ui.jphase.lobby"),
+    roll: t("world.ui.jphase.roll"),
+    manage: t("world.ui.jphase.manage"),
+    buy: t("world.ui.phase.buy"),
+    card: v2 ? t("world.ui.jphase.cardDraw") : t("world.ui.jphase.cardRoll"),
+    auction: t("world.ui.jphase.auction"),
+    debt: t("world.ui.jphase.debt"),
+    mortgage: t("world.ui.jphase.mortgage"),
+    finished: t("world.ui.jphase.finished"),
+    response: t("world.ui.jphase.response"),
+    choice: t("world.ui.jphase.choice"),
+    discard: t("world.ui.phase.discard"),
   }[g.phase];
   const promptText = top
-    ? `${g.players[top.actor].name} 打出「${jailCard(top.card).title}」`
+    ? t("world.ui.jail.prompt.played", {
+        name: g.players[top.actor].name,
+        card: w.cardTitle(top.card),
+      })
     : prompt?.kind === "rent"
-      ? `${g.players[prompt.reversed ? prompt.owner : prompt.player].name} 将向${g.players[prompt.reversed ? prompt.player : prompt.owner].name} 支付 ${prompt.cancelled ? 0 : prompt.amount} 租金`
+      ? t("world.ui.jail.prompt.rent", {
+          payer: g.players[prompt.reversed ? prompt.owner : prompt.player].name,
+          owner: g.players[prompt.reversed ? prompt.player : prompt.owner].name,
+          amount: prompt.cancelled ? 0 : prompt.amount,
+        })
       : prompt?.kind === "jail"
-        ? `${g.players[prompt.player].name} 即将进入${prompt.prison === "super" ? "超级" : "普通"}监狱`
+        ? t(
+            prompt.prison === "super"
+              ? "world.ui.jail.prompt.superJail"
+              : "world.ui.jail.prompt.regularJail",
+            { name: g.players[prompt.player].name },
+          )
         : prompt?.kind === "purchase"
-          ? `${g.players[prompt.player].name} 刚买下${SPACES[prompt.tile].name}`
+          ? t("world.ui.jail.prompt.purchase", {
+              name: g.players[prompt.player].name,
+              space: w.space(prompt.tile),
+            })
           : prompt?.kind === "release"
-            ? `${g.players[prompt.player].name} 正在办理出狱`
-            : "等待回应";
+            ? t("world.ui.jail.prompt.release", { name: g.players[prompt.player].name })
+            : t("world.ui.jail.prompt.waiting");
   return (
     <div className="world-table jail-table">
       <div className="world-turnbar">
@@ -337,29 +372,31 @@ export default function JailTable({ g, send, busy, guide }: Props) {
           <TokenIcon token={current.token} />
           <div>
             <strong>
-              {g.phase === "finished" ? "本局已结束" : mine ? "轮到你了" : `${current.name} 的回合`}
+              {g.phase === "finished"
+                ? t("world.ui.table.gameOver")
+                : mine
+                  ? t("world.ui.table.yourTurn")
+                  : t("world.ui.table.whoseTurn", { name: current.name })}
             </strong>
-            <small>
-              第 {x.round} 轮 · {phase}
-            </small>
+            <small>{t("world.ui.jail.roundLine", { round: x.round, phase })}</small>
           </div>
         </div>
         <div className="jail-edition">
           <ShieldAlert size={15} />
-          {v2 ? "机会与命运 · 踩地建设" : "踩地建设 · 旧道具版"}
+          {v2 ? t("world.ui.jail.editionV2") : t("world.ui.jail.editionV1")}
         </div>
         <div className="world-bank-stock">
           <House size={15} />
           {bank.houses}
           <Hotel size={15} />
           {bank.hotels}
-          <small>银行剩余</small>
+          <small>{t("world.ui.table.bankStock")}</small>
         </div>
       </div>
       {x.finalRound !== null && g.phase !== "finished" && (
         <div className="jail-final-round">
           <Clock size={15} />
-          地产已全部售出 · 第 {x.finalRound} 轮结束结算（当前第 {x.round} 轮）
+          {t("world.ui.jail.finalRound", { final: x.finalRound, round: x.round })}
         </div>
       )}
       <div className="world-player-strip">
@@ -373,13 +410,24 @@ export default function JailTable({ g, send, busy, guide }: Props) {
             <div>
               <strong>
                 {p.name}
-                {i === g.self && p.name !== "你" && <small>你</small>}
+                {i === g.self && p.name !== t("world.ui.table.you") && (
+                  <small>{t("world.ui.table.you")}</small>
+                )}
               </strong>
-              <span>{p.out ? "已破产" : `$ ${money(p.cash)}`}</span>
+              <span>{p.out ? t("world.ui.table.bankrupt") : `$ ${money(p.cash)}`}</span>
               <small>
                 {x.prison[i]
-                  ? `${x.prison[i].kind === "super" ? "超级监狱" : "普通监狱"} · ${v2 ? "出狱尝试" : "留狱"} ${x.prison[i].stays}/${v2 ? 3 : 2}`
-                  : `手牌 ${x.handCounts[i] ?? p.cards.length} 张`}
+                  ? t("world.ui.jail.strip.prison", {
+                      prison: t(
+                        x.prison[i].kind === "super"
+                          ? "world.ui.jail.superJail"
+                          : "world.ui.jail.regularJail",
+                      ),
+                      what: t(v2 ? "world.ui.jail.strip.tries" : "world.ui.jail.strip.stays"),
+                      stays: x.prison[i].stays,
+                      max: v2 ? 3 : 2,
+                    })
+                  : t("world.ui.jail.strip.hand", { count: x.handCounts[i] ?? p.cards.length })}
               </small>
             </div>
             {x.prison[i] && <LockKeyhole size={17} />}
@@ -395,7 +443,12 @@ export default function JailTable({ g, send, busy, guide }: Props) {
         ))}
       </div>
       <div className="world-play-grid">
-        <section ref={mapRef} tabIndex={-1} aria-label="棋盘区域" className="world-map-area">
+        <section
+          ref={mapRef}
+          tabIndex={-1}
+          aria-label={t("world.ui.table.mapArea")}
+          className="world-map-area"
+        >
           <WorldBoardViewport position={positions[g.self] ?? me.position} moving={moving}>
             <WorldBoard
               g={g}
@@ -414,24 +467,41 @@ export default function JailTable({ g, send, busy, guide }: Props) {
             {cashEvent && (
               <div className="world-payment">
                 <span>
-                  {cashEvent.from === undefined ? "银行" : g.players[cashEvent.from].name}
+                  {cashEvent.from === undefined
+                    ? t("world.ui.table.bank")
+                    : g.players[cashEvent.from].name}
                 </span>
                 <Coins size={16} />
                 <strong>{cashEvent.amount}</strong>
                 <ArrowRight size={15} />
-                <span>{cashEvent.to === undefined ? "银行" : g.players[cashEvent.to].name}</span>
+                <span>
+                  {cashEvent.to === undefined
+                    ? t("world.ui.table.bank")
+                    : g.players[cashEvent.to].name}
+                </span>
               </div>
             )}
-            <span>{notice || "点选地产可查看当前租金和完整地契。"}</span>
+            <span>{notice || t("world.ui.jail.tapDeed")}</span>
           </div>
           {x.eventDie && (
             <div className="jail-event-die" key={`${g.turn}-${x.eventDie.kind}-${x.eventDie.face}`}>
               <Dices />
               <div>
                 <small>
-                  {x.eventDie.kind === "escape" ? "逃脱骰" : "抢劫骰"} · 第 {x.eventDie.face} 面
+                  {t("world.ui.jail.dieFace", {
+                    die: w.card(
+                      x.eventDie.kind === "escape"
+                        ? "world.jailSpace.escape"
+                        : "world.jailSpace.heist",
+                    ),
+                    face: x.eventDie.face,
+                  })}
                 </small>
-                <strong>{x.eventDie.label}</strong>
+                <strong>
+                  {w.stored(x.eventDie.label, {
+                    k: dieFaces(x.eventDie.kind === "escape")[x.eventDie.face - 1],
+                  })}
+                </strong>
               </div>
             </div>
           )}
@@ -439,15 +509,19 @@ export default function JailTable({ g, send, busy, guide }: Props) {
         <aside className="world-sidebar">
           <section className="world-action-panel">
             <div className="world-panel-label">
-              <span>当前行动</span>
+              <span>{t("world.ui.jail.currentAction")}</span>
               <small>{phase}</small>
             </div>
             {g.phase === "finished" ? (
               <div className="world-win">
                 <Trophy size={36} />
-                <h2>{x.winners.map((i) => g.players[i].name).join("、")} 获胜</h2>
-                <p>{x.finishReason}</p>
-                {g.host === me.id && button("再开一局", { type: "rematch" })}
+                <h2>
+                  {t("world.ui.jail.winners", {
+                    names: list(x.winners.map((i) => g.players[i].name)),
+                  })}
+                </h2>
+                <p>{x.finishReason && w.stored(x.finishReason, x.finishRef)}</p>
+                {g.host === me.id && button(t("world.ui.jail.rematch"), { type: "rematch" })}
               </div>
             ) : g.phase === "response" ? (
               <div className="jail-response">
@@ -456,18 +530,23 @@ export default function JailTable({ g, send, busy, guide }: Props) {
                 {top && (
                   <div className="jail-declared-card">
                     <CardArt card={jailCard(top.card)} size={28} />
-                    <p>{jailCard(top.card).body}</p>
-                    {declaredTargets(g, top.action) && (
-                      <strong>目标：{declaredTargets(g, top.action)}</strong>
+                    <p>{w.cardBody(top.card)}</p>
+                    {declaredTargets(g, top.action, w, t) && (
+                      <strong>
+                        {t("world.ui.jail.targets", {
+                          targets: declaredTargets(g, top.action, w, t),
+                        })}
+                      </strong>
                     )}
                   </div>
                 )}
                 <p>
-                  可使用下方适用的响应牌，或确认继续。
+                  {t("world.ui.jail.respondHelp")}
                   {!guide && (
                     <>
-                      剩余 <CountdownSeconds key={x.deadline} deadline={x.deadline} />{" "}
-                      秒，超时自动放弃响应。
+                      {t("world.ui.jail.countBefore")}
+                      <CountdownSeconds key={x.deadline} deadline={x.deadline} />{" "}
+                      {t("world.ui.jail.countAfter")}
                     </>
                   )}
                 </p>
@@ -475,10 +554,10 @@ export default function JailTable({ g, send, busy, guide }: Props) {
                   <div className="jail-stack">
                     {x.stack.map((f, i) => (
                       <span key={f.card}>
-                        {i + 1}. {g.players[f.actor].name} · {jailCard(f.card).title}
+                        {i + 1}. {g.players[f.actor].name} · {w.cardTitle(f.card)}
                       </span>
                     ))}
-                    <small>后出的牌先结算</small>
+                    <small>{t("world.ui.jail.lastFirst")}</small>
                   </div>
                 )}
                 <div className="jail-quick-response">
@@ -490,37 +569,40 @@ export default function JailTable({ g, send, busy, guide }: Props) {
                       onClick={() => setCard(id)}
                     >
                       <CardArt card={jailCard(id)} size={18} />
-                      {jailCard(id).title}
+                      {w.cardTitle(id)}
                     </button>
                   ))}
                 </div>
                 {button(
-                  x.passed.includes(g.self) ? "已确认，等待朋友" : "不出牌，继续结算",
+                  x.passed.includes(g.self)
+                    ? t("world.ui.jail.confirmed")
+                    : t("world.ui.jail.passResolve"),
                   { type: "respond-pass" },
                   x.passed.includes(g.self),
                   true,
                 )}
                 <small>
-                  尚未确认：
-                  {g.players
-                    .filter((_, i) => !x.passed.includes(i))
-                    .map((p) => p.name)
-                    .join("、") || "无"}
+                  {t("world.ui.jail.unconfirmed")}
+                  {list(g.players.filter((_, i) => !x.passed.includes(i)).map((p) => p.name)) ||
+                    t("world.ui.trade.nothing")}
                 </small>
               </div>
             ) : g.phase === "choice" && prompt ? (
               <>
-                <h3>{g.players[prompt.player].name} 需要选择</h3>
+                <h3>{t("world.ui.jail.mustChoose", { name: g.players[prompt.player].name })}</h3>
                 {prompt.kind === "itinerary" ? (
                   <>
-                    <p>临时行程：领取 25，或前进 1–3 格。移动后照常买地、付租或触发事件。</p>
+                    <p>{t("world.ui.jail.itinerary")}</p>
                     {prompt.player === g.self && (
                       <>
-                        {button("领取补贴 25", { type: "choose", choice: "cash" })}
+                        {button(t("world.ui.jail.take25"), { type: "choose", choice: "cash" })}
                         {[1, 2, 3].map((n) => (
                           <div key={n}>
                             {button(
-                              `前进 ${n} 格 · ${jailSpaceName((me.position + n) % 40, 2)}`,
+                              t("world.ui.jail.moveN", {
+                                count: n,
+                                space: jailSpaceName((me.position + n) % 40, 2, w.lang),
+                              }),
                               { type: "choose", choice: String(n) },
                               false,
                               true,
@@ -532,26 +614,37 @@ export default function JailTable({ g, send, busy, guide }: Props) {
                   </>
                 ) : prompt.kind === "caper" ? (
                   <>
-                    <p>付给{g.players[prompt.sender].name} 100，或进入其超级监狱。</p>
+                    <p>{t("world.ui.jail.caper", { name: g.players[prompt.sender].name })}</p>
                     {prompt.player === g.self && (
                       <>
-                        {button("支付 100", { type: "choose", choice: "pay" }, me.cash < 100)}
-                        {button("进入超级监狱", { type: "choose", choice: "jail" }, false, true)}
+                        {button(
+                          t("world.ui.jail.pay100"),
+                          { type: "choose", choice: "pay" },
+                          me.cash < 100,
+                        )}
+                        {button(
+                          t("world.ui.jail.goSuper"),
+                          { type: "choose", choice: "jail" },
+                          false,
+                          true,
+                        )}
                       </>
                     )}
                   </>
                 ) : prompt.kind === "mortgage" ? (
                   <>
-                    <p>接收{SPACES[prompt.tile].name}：可直接赎回，也可付利息保留抵押。</p>
+                    <p>{t("world.ui.jail.receive", { space: w.space(prompt.tile) })}</p>
                     {prompt.player === g.self && (
                       <>
                         {button(
-                          `赎回 · ${mortgageCost(prompt.tile)}`,
+                          t("world.ui.deed.redeemFor", { cost: mortgageCost(prompt.tile) }),
                           { type: "choose", choice: "redeem" },
                           me.cash < mortgageCost(prompt.tile),
                         )}
                         {button(
-                          `保留抵押 · 利息 ${mortgageCost(prompt.tile, false)}`,
+                          t("world.ui.jail.keepInterest", {
+                            cost: mortgageCost(prompt.tile, false),
+                          }),
                           { type: "choose", choice: "keep" },
                           false,
                           true,
@@ -563,65 +656,77 @@ export default function JailTable({ g, send, busy, guide }: Props) {
               </>
             ) : g.phase === "discard" ? (
               <>
-                <h3>回合结束，保留六张牌</h3>
+                <h3>{t("world.ui.jail.keepSix")}</h3>
                 <p>
                   {mine
-                    ? `在下方勾选 ${me.cards.length - 6} 张弃牌。`
-                    : `等待${current.name} 整理手牌。`}
+                    ? t("world.ui.jail.pickDiscard", { count: me.cards.length - 6 })
+                    : t("world.ui.jail.waitDiscard", { name: current.name })}
                 </p>
                 {mine &&
                   button(
-                    `弃掉所选 ${discard.length} 张`,
+                    t("world.ui.jail.discardN", { count: discard.length }),
                     { type: "discard", cards: discard },
                     discard.length !== me.cards.length - 6,
                   )}
               </>
             ) : g.phase === "debt" ? (
               <>
-                <h3>{g.players[g.debts[0].from].name} 需要筹款</h3>
+                <h3>{t("world.ui.table.mustRaise", { name: g.players[g.debts[0].from].name })}</h3>
                 <div className="world-price">
-                  <small>{g.debts[0].reason}</small>
+                  <small>{w.stored(g.debts[0].reason, g.debts[0].reasonRef)}</small>
                   <strong>$ {g.debts[0].amount}</strong>
                   <span>
-                    收款方：{g.debts[0].to === null ? "银行" : g.players[g.debts[0].to!].name}
+                    {t("world.ui.jail.payee", {
+                      name:
+                        g.debts[0].to === null
+                          ? t("world.ui.table.bank")
+                          : g.players[g.debts[0].to!].name,
+                    })}
                   </span>
                 </div>
                 {g.debts[0].from === g.self && (
                   <>
                     <p>
-                      现金 {me.cash} ·{" "}
-                      {me.cash >= g.debts[0].amount
-                        ? "已足够支付欠款。"
-                        : `还差 ${g.debts[0].amount - me.cash}。可卖房、抵押、交易或使用收款牌筹款。`}
+                      {t("world.ui.jail.debtCash", {
+                        cash: me.cash,
+                        status:
+                          me.cash >= g.debts[0].amount
+                            ? t("world.ui.jail.enough")
+                            : t("world.ui.jail.short", { amount: g.debts[0].amount - me.cash }),
+                      })}
                     </p>
-                    {button("支付欠款", { type: "pay" }, me.cash < g.debts[0].amount)}
+                    {button(
+                      t("world.ui.table.payDebt"),
+                      { type: "pay" },
+                      me.cash < g.debts[0].amount,
+                    )}
                     {liquidValue(g, g.self) < g.debts[0].amount &&
-                      button("确认破产并结算本局", { type: "bankrupt" }, false, true)}
+                      button(t("world.ui.jail.bankruptEnd"), { type: "bankrupt" }, false, true)}
                   </>
                 )}
               </>
             ) : g.phase === "auction" && g.auction ? (
               <>
-                <h3>竞拍 · {SPACES[g.auction.tile].name}</h3>
+                <h3>{t("world.ui.table.auctionTitle", { name: w.space(g.auction.tile) })}</h3>
                 <div className="world-price">
-                  <small>当前最高价</small>
+                  <small>{t("world.ui.table.topBid")}</small>
                   <strong>$ {g.auction.bid}</strong>
                   <span>
                     {g.auction.leader === null
-                      ? "尚无人出价"
-                      : `${g.players[g.auction.leader].name} 领先`}
+                      ? t("world.ui.table.noBids")
+                      : t("world.ui.table.leading", { name: g.players[g.auction.leader].name })}
                   </span>
                 </div>
                 {g.auction.passed.includes(g.self) ? (
-                  <p>你已退出本次拍卖。</p>
+                  <p>{t("world.ui.jail.youPassed")}</p>
                 ) : g.auction.leader === g.self ? (
-                  <p>你暂时领先，等候其他玩家。</p>
+                  <p>{t("world.ui.jail.youLead")}</p>
                 ) : (
                   <>
                     <label className="world-field">
-                      你的出价
+                      {t("world.ui.table.yourBid")}
                       <input
-                        aria-label="竞拍出价"
+                        aria-label={t("world.ui.table.bidAria")}
                         type="number"
                         min={g.auction.bid + 1}
                         max={me.cash}
@@ -630,17 +735,17 @@ export default function JailTable({ g, send, busy, guide }: Props) {
                       />
                     </label>
                     {button(
-                      "确认出价",
+                      t("world.ui.table.confirmBid"),
                       { type: "bid", bid: +bid },
                       !Number.isSafeInteger(+bid) || +bid <= g.auction.bid || +bid > me.cash,
                     )}
-                    {button("退出本次拍卖", { type: "pass" }, false, true)}
+                    {button(t("world.ui.table.passAuction"), { type: "pass" }, false, true)}
                   </>
                 )}
               </>
             ) : presenting ? (
               <>
-                <h3>{rolling ? "骰子正在落定…" : "棋桌正在结算"}</h3>
+                <h3>{rolling ? t("world.ui.board.rolling") : t("world.ui.jail.resolving")}</h3>
                 <p>{notice}</p>
               </>
             ) : mine && g.phase === "roll" ? (
@@ -649,19 +754,21 @@ export default function JailTable({ g, send, busy, guide }: Props) {
                   <>
                     <div className="jail-prison-stamp">
                       <LockKeyhole size={30} />
-                      <strong>监狱</strong>
+                      <strong>{t("world.ui.jail.jail")}</strong>
                     </div>
-                    <p>
-                      已尝试 {prison.stays}/3 次。掷出对子后按点数前进，不再加掷；第三次失败先付
-                      50，再按点数前进。
-                    </p>
-                    {button("尝试掷对子", { type: "roll" })}
-                    {button("支付 50 出狱", { type: "bail" }, false, true)}
+                    <p>{t("world.ui.jail.v2tries", { stays: prison.stays })}</p>
+                    {button(t("world.ui.jail.tryDoubles"), { type: "roll" })}
+                    {button(t("world.ui.jail.bail50"), { type: "bail" }, false, true)}
                     {me.cards
                       .filter((id) => balancedEvent(id)?.effect === "free")
                       .map((id) => (
                         <div key={id}>
-                          {button("使用免费出狱卡", { type: "jail-card", card: id }, false, true)}
+                          {button(
+                            t("world.ui.table.useJailCard"),
+                            { type: "jail-card", card: id },
+                            false,
+                            true,
+                          )}
                         </div>
                       ))}
                   </>
@@ -669,81 +776,99 @@ export default function JailTable({ g, send, busy, guide }: Props) {
                   <>
                     <div className="jail-prison-stamp">
                       <LockKeyhole size={30} />
-                      <strong>{prison.kind === "super" ? "超级监狱" : "普通监狱"}</strong>
+                      <strong>
+                        {prison.kind === "super"
+                          ? t("world.ui.jail.superJail")
+                          : t("world.ui.jail.regularJail")}
+                      </strong>
                     </div>
                     <p>
-                      已经留狱 {prison.stays} 次。
-                      {prison.stays < 2 ? "可再留狱拿牌，也可现在出狱。" : "本回合必须出狱。"}
+                      {t("world.ui.jail.stayed", { stays: prison.stays })}
+                      {prison.stays < 2
+                        ? t("world.ui.jail.stayOrLeave")
+                        : t("world.ui.jail.mustLeave")}
                     </p>
-                    {prison.stays < 2 && button("留狱，领取一张牌", { type: "stay" })}
+                    {prison.stays < 2 && button(t("world.ui.jail.stayTake"), { type: "stay" })}
                     {button(
-                      `支付 ${prison.kind === "super" ? 300 : 100} 出狱`,
+                      t("world.ui.jail.payOut", { amount: prison.kind === "super" ? 300 : 100 }),
                       { type: "bail" },
                       false,
                       true,
                     )}
                     {prison.kind === "super" &&
                       button(
-                        "交出本次关押所得全部牌",
+                        t("world.ui.jail.giveCards"),
                         { type: "bail-cards" },
                         !!prison.broken ||
                           !prison.collected.length ||
                           !prison.collected.every((id) => me.cards.includes(id)),
                         true,
                       )}
-                    {prison.broken && <small>本次关押得到的牌已有转出或使用，只能付费出狱。</small>}
+                    {prison.broken && <small>{t("world.ui.jail.broken")}</small>}
                   </>
                 )
               ) : (
                 <>
-                  <h3>掷骰，前往下一格</h3>
+                  <h3>{t("world.ui.jail.rollNext")}</h3>
                   <p>
-                    {x.initialRoll
-                      ? "也可使用一张已可用的移动牌替代本次掷骰。"
-                      : "这是双骰加掷，不能再用移动牌代替。"}
+                    {x.initialRoll ? t("world.ui.jail.orMoveCard") : t("world.ui.jail.bonusRoll")}
                   </p>
-                  {button("掷骰子", { type: "roll" })}
+                  {button(t("world.ui.table.rollDice"), { type: "roll" })}
                 </>
               )
             ) : mine && g.phase === "buy" ? (
               <>
-                <h3>{SPACES[me.position].name}</h3>
+                <h3>{w.space(me.position)}</h3>
                 <div className="world-price">
-                  <small>印刷地价</small>
+                  <small>{t("world.ui.jail.printedPrice")}</small>
                   <strong>$ {SPACES[me.position].price}</strong>
                 </div>
-                <p>刚买下的地产本次不能普通升级。</p>
-                {button("买下这块地产", { type: "buy" }, me.cash < SPACES[me.position].price!)}
-                {button("交给银行拍卖", { type: "auction" }, false, true)}
+                <p>{t("world.ui.jail.noUpgradeYet")}</p>
+                {button(
+                  t("world.ui.table.buyIt"),
+                  { type: "buy" },
+                  me.cash < SPACES[me.position].price!,
+                )}
+                {button(t("world.ui.table.toAuction"), { type: "auction" }, false, true)}
               </>
             ) : mine && g.phase === "card" ? (
               v2 ? (
                 <>
                   <BookOpen size={32} />
-                  <h3>{g.draw === "chance" ? "机会" : "命运"}</h3>
-                  <p>翻开顶牌并执行。普通事件回到牌堆底，免费出狱卡留在手中。</p>
-                  {button("翻开这张牌", { type: "draw" })}
+                  <h3>
+                    {w.card(
+                      g.draw === "chance" ? "world.jailSpace.chance" : "world.jailSpace.chest",
+                    )}
+                  </h3>
+                  <p>{t("world.ui.jail.drawHelp")}</p>
+                  {button(t("world.ui.jail.drawThis"), { type: "draw" })}
                 </>
               ) : (
                 <>
                   <Dices size={32} />
-                  <h3>{g.draw === "chance" ? "逃脱骰" : "抢劫骰"}</h3>
+                  <h3>
+                    {w.card(
+                      g.draw === "chance" ? "world.jailSpace.escape" : "world.jailSpace.heist",
+                    )}
+                  </h3>
                   <p>
                     {g.draw === "chance"
-                      ? "三个面获得普通牌，三个面入狱。"
-                      : "四个面获得现金，两个面入狱。"}
+                      ? t("world.ui.jail.escapeFaces")
+                      : t("world.ui.jail.heistFaces")}
                   </p>
-                  {button("投掷事件骰", { type: "event-roll" })}
+                  {button(t("world.ui.jphase.cardRoll"), { type: "event-roll" })}
                 </>
               )
             ) : mine && g.phase === "manage" ? (
               <>
-                <h3>{x.build ? "这次可以付费升级" : "本次落点已处理"}</h3>
+                <h3>{x.build ? t("world.ui.jail.canUpgrade") : t("world.ui.jail.landingDone")}</h3>
                 {x.build ? (
                   <>
-                    <p>{SPACES[x.build.tile].name} · 仅此落点可升一级。</p>
+                    <p>{t("world.ui.jail.upgradeOnly", { space: w.space(x.build.tile) })}</p>
                     {button(
-                      `升级一次 · ${GROUPS[SPACES[x.build.tile].group!].cost}`,
+                      t("world.ui.jail.upgradeOnce", {
+                        cost: GROUPS[SPACES[x.build.tile].group!].cost,
+                      }),
                       { type: "build", tile: x.build.tile },
                       !!buildReason(x.build.tile),
                     )}
@@ -752,10 +877,12 @@ export default function JailTable({ g, send, busy, guide }: Props) {
                     )}
                   </>
                 ) : (
-                  <p>可以使用已可用的主动牌，或处理资产和交易。</p>
+                  <p>{t("world.ui.jail.manageHelp")}</p>
                 )}
                 {button(
-                  g.extra && !prison ? "继续双骰加掷" : "结束回合",
+                  g.extra && !prison
+                    ? t("world.ui.jail.bonusRollBtn")
+                    : t("world.ui.table.endTurn"),
                   { type: "end" },
                   false,
                   true,
@@ -763,8 +890,8 @@ export default function JailTable({ g, send, busy, guide }: Props) {
               </>
             ) : (
               <>
-                <h3>等候{current.name}</h3>
-                <p>你可以查看地契、参与交易；出现响应窗口时可出相应手牌。</p>
+                <h3>{t("world.ui.jail.waitFor", { name: current.name })}</h3>
+                <p>{t("world.ui.jail.waitHelp")}</p>
               </>
             )}
             {g.phase !== "finished" && (
@@ -774,7 +901,7 @@ export default function JailTable({ g, send, busy, guide }: Props) {
                 onClick={() => setTrade(true)}
               >
                 <ArrowRightLeft size={16} />
-                与玩家交易
+                {t("world.ui.table.tradeOpen")}
                 <ArrowRight size={14} />
               </button>
             )}
@@ -786,15 +913,29 @@ export default function JailTable({ g, send, busy, guide }: Props) {
           )}
           {g.offer && (
             <section className="world-offer">
-              <h3>{g.players[g.offer.from].name} 的报价</h3>
-              <p>给出：{offerText(g.offer.give, g.offer.cashGive, g.offer.cardGive)}</p>
-              <p>希望得到：{offerText(g.offer.want, g.offer.cashWant, g.offer.cardWant)}</p>
-              <small>交易对象：{g.players[g.offer.to].name} · 建筑随地转移</small>
+              <h3>{t("world.ui.jail.offerFrom", { name: g.players[g.offer.from].name })}</h3>
+              <p>
+                {t("world.ui.table.offerGive", {
+                  items: offerText(t, w, g.offer.give, g.offer.cashGive, g.offer.cardGive),
+                })}
+              </p>
+              <p>
+                {t("world.ui.jail.offerWant", {
+                  items: offerText(t, w, g.offer.want, g.offer.cashWant, g.offer.cardWant),
+                })}
+              </p>
+              <small>{t("world.ui.jail.offerTo", { name: g.players[g.offer.to].name })}</small>
               {g.offer.to === g.self &&
-                button("接受交易", { type: "accept", id: g.offer.id }, !allowedManage)}
+                button(
+                  t("world.ui.table.acceptTrade"),
+                  { type: "accept", id: g.offer.id },
+                  !allowedManage,
+                )}
               {[g.offer.from, g.offer.to].includes(g.self) &&
                 button(
-                  g.offer.from === g.self ? "撤回报价" : "拒绝报价",
+                  g.offer.from === g.self
+                    ? t("world.ui.table.withdrawOffer")
+                    : t("world.ui.table.rejectOffer"),
                   { type: "reject", id: g.offer.id },
                   !allowedManage,
                   true,
@@ -805,7 +946,7 @@ export default function JailTable({ g, send, busy, guide }: Props) {
             className="world-deed"
             ref={deedRef}
             tabIndex={-1}
-            aria-label="所选地块详情"
+            aria-label={t("world.ui.deed.aria")}
             style={
               {
                 "--district": s.group === undefined ? "#9eb8b1" : GROUPS[s.group].color,
@@ -813,47 +954,49 @@ export default function JailTable({ g, send, busy, guide }: Props) {
             }
           >
             <button className="world-back-board" onClick={() => reveal(mapRef.current)}>
-              返回棋盘
+              {t("world.ui.deed.backToBoard")}
             </button>
             <div className="world-deed-top">
-              <span>{s.group === undefined ? "地块说明" : GROUPS[s.group].name}</span>
+              <span>{s.group === undefined ? t("world.ui.deed.spaceInfo") : w.group(s.group)}</span>
               <SpaceIcon id={selected} jail={!v2} />
               <h3>
                 {v2
-                  ? jailSpaceName(selected, 2)
+                  ? jailSpaceName(selected, 2, w.lang)
                   : [4, 38].includes(selected)
-                    ? "前往普通监狱"
+                    ? w.card("world.jailSpace.normalJail")
                     : selected === 30
-                      ? "入狱格 / 超级监狱"
+                      ? w.card("world.jailSpace.superJail")
                       : s.kind === "chance"
-                        ? "逃脱骰"
+                        ? w.card("world.jailSpace.escape")
                         : s.kind === "chest"
-                          ? "抢劫骰"
-                          : s.name}
+                          ? w.card("world.jailSpace.heist")
+                          : w.space(s.id)}
               </h3>
             </div>
             {d ? (
               <>
                 <div className="world-deed-owner">
-                  {d.owner === null ? "银行持有" : `${g.players[d.owner].name} 的地产`}
-                  {d.mortgaged ? " · 已抵押" : ""}
+                  {d.owner === null
+                    ? t("world.ui.deed.bankOwned")
+                    : t("world.ui.deed.ownedBy", { name: g.players[d.owner].name })}
+                  {d.mortgaged ? t("world.ui.deed.mortgagedSuffix") : ""}
                 </div>
                 <div className="world-current-rent">
-                  <span>当前租金</span>
+                  <span>{t("world.ui.jail.currentRent")}</span>
                   <strong>
                     {d.owner === null
-                      ? "尚未售出"
+                      ? t("world.ui.deed.unsold")
                       : d.mortgaged
-                        ? "不收租"
+                        ? t("world.ui.deed.noRent")
                         : s.kind === "utility"
-                          ? `骰点 × ${rent(g, selected, 1)}`
+                          ? t("world.ui.deed.diceTimes", { n: rent(g, selected, 1) })
                           : `$ ${rent(g, selected)}`}
                   </strong>
-                  <small>已计入建筑与整组加成，翻倍效果不相乘</small>
+                  <small>{t("world.ui.jail.rentIncludes")}</small>
                 </div>
                 <dl>
                   <div>
-                    <dt>购买价 / 抵押值</dt>
+                    <dt>{t("world.ui.jail.priceMortgage")}</dt>
                     <dd>
                       {s.price} / {s.price! / 2}
                     </dd>
@@ -861,27 +1004,31 @@ export default function JailTable({ g, send, busy, guide }: Props) {
                   {s.rent ? (
                     s.rent.map((r, i) => (
                       <div key={i} className={i === d.level ? "current" : ""}>
-                        <dt>{["空地", "一房", "两房", "三房", "四房", "酒店"][i]}印刷租金</dt>
+                        <dt>{t(`world.ui.jail.rentRow.${i}` as WorldUiKey)}</dt>
                         <dd>{r}</dd>
                       </div>
                     ))
                   ) : (
                     <div>
-                      <dt>{s.kind === "rail" ? "车站数量决定租金" : "按本次移动骰点计租"}</dt>
+                      <dt>
+                        {s.kind === "rail"
+                          ? t("world.ui.jail.railRent")
+                          : t("world.ui.jail.utilityRent")}
+                      </dt>
                       <dd>{s.kind === "rail" ? "25 / 50 / 100 / 200" : "×4 / ×10"}</dd>
                     </div>
                   )}
                   {s.group !== undefined && (
                     <div>
-                      <dt>每次升级费用</dt>
+                      <dt>{t("world.ui.jail.upgradeCost")}</dt>
                       <dd>{GROUPS[s.group].cost}</dd>
                     </div>
                   )}
                 </dl>
                 {s.kind === "street" && (
                   <p className="world-deed-note">
-                    普通升级须踩中本地，每次付费升一级；不需整组、不需均匀。
-                    {v2 ? "完整同色组仅空地租金 ×2；有建筑按地契金额。" : "整组让所有等级租金 ×2。"}
+                    {t("world.ui.jail.streetNote")}
+                    {v2 ? t("world.ui.jail.streetV2") : t("world.ui.jail.streetV1")}
                   </p>
                 )}
                 {own && g.phase !== "finished" && (
@@ -889,19 +1036,21 @@ export default function JailTable({ g, send, busy, guide }: Props) {
                     {s.kind === "street" && (
                       <>
                         {button(
-                          d.level === 4 ? "升级酒店" : "付费升级",
+                          d.level === 4
+                            ? t("world.ui.deed.upgradeHotel")
+                            : t("world.ui.jail.paidUpgrade"),
                           { type: "build", tile: selected },
                           animationBlocked || !!buildReason(selected),
                         )}
                         {button(
-                          "售回一层",
+                          t("world.ui.jail.sellOne"),
                           { type: "sell", tile: selected },
                           !canManageAssets || d.level === 0 || (d.level === 5 && bank.houses < 4),
                           false,
                         )}
                         {d.level > 0 &&
                           button(
-                            "售回本地全部建筑",
+                            t("world.ui.jail.sellAll"),
                             { type: "sell-all", tile: selected },
                             !canManageAssets,
                             true,
@@ -909,7 +1058,9 @@ export default function JailTable({ g, send, busy, guide }: Props) {
                       </>
                     )}
                     {button(
-                      d.mortgaged ? `赎回 · ${mortgageCost(selected)}` : `抵押 · +${s.price! / 2}`,
+                      d.mortgaged
+                        ? t("world.ui.deed.redeemFor", { cost: mortgageCost(selected) })
+                        : t("world.ui.jail.mortgagePlus", { amount: s.price! / 2 }),
                       { type: d.mortgaged ? "redeem" : "mortgage", tile: selected },
                       !canManageAssets ||
                         d.level > 0 ||
@@ -923,29 +1074,29 @@ export default function JailTable({ g, send, busy, guide }: Props) {
               <p className="world-deed-note">
                 {v2
                   ? selected === 0
-                    ? "正向经过或到达领 200；入狱瞬移不领。"
+                    ? t("world.ui.jail.note.start")
                     : selected === 20
-                      ? "免费休息，不领额外奖金。"
+                      ? t("world.ui.jail.note.parkingV2")
                       : selected === 10
-                        ? "普通经过或落点只算探访，不发牌；关押后可付 50、用出狱卡或尝试对子。"
+                        ? t("world.ui.jail.note.jailV2")
                         : selected === 30
-                          ? "直接前往 10 号监狱，本回合不再移动，不发牌。"
+                          ? t("world.ui.jail.note.goJailV2")
                           : s.kind === "tax"
-                            ? `向银行缴纳 ${s.amount}。`
+                            ? t("world.ui.jail.note.taxV2", { amount: s.amount ?? 0 })
                             : s.kind === "chance"
-                              ? "翻开一张机会并立即执行；24 张中有 4 张道具奖励。"
-                              : "翻开一张命运并立即执行；24 张中有 4 张道具奖励。"
+                              ? t("world.ui.jail.note.chanceV2")
+                              : t("world.ui.jail.note.chestV2")
                   : selected === 0
-                    ? "正向经过或到达领 200；入狱瞬移不领。"
+                    ? t("world.ui.jail.note.start")
                     : selected === 20
-                      ? "休息，无费用、无奖金。"
+                      ? t("world.ui.jail.note.parkingV1")
                       : selected === 10
-                        ? "普通路过或停留抽一张普通牌。入狱则按关押规则抽牌，不重复领取。"
+                        ? t("world.ui.jail.note.jailV1")
                         : [4, 30, 38].includes(selected)
-                          ? "落点会送你进普通监狱。超级监狱位于 30 号角，只有道具牌能送入；从这里出狱不会再次触发入狱。"
+                          ? t("world.ui.jail.note.goJailV1")
                           : s.kind === "chance"
-                            ? "逃脱骰六面：1 牌、1 牌、2 牌、入狱、入狱、入狱。"
-                            : "抢劫骰六面：100、200、50、50、入狱、入狱。"}
+                            ? t("world.ui.jail.note.escape")
+                            : t("world.ui.jail.note.heist")}
               </p>
             )}
           </section>
@@ -955,13 +1106,13 @@ export default function JailTable({ g, send, busy, guide }: Props) {
         <div className="world-section-heading">
           <div>
             <h2>
-              你的道具牌 <small>{me.cards.length} / 6</small>
+              {t("world.ui.jail.yourCards")} <small>{me.cards.length} / 6</small>
             </h2>
           </div>
           <p>
             {v2
-              ? `主动道具 ${x.activeUsed ? 1 : 0}/1 · 新道具下个正常回合可用 · 保留卡可用于出狱`
-              : "新牌等下个正常回合 · 回合结束弃超额牌"}
+              ? t("world.ui.jail.handV2", { used: x.activeUsed ? 1 : 0 })
+              : t("world.ui.jail.handV1")}
           </p>
         </div>
         <div className="jail-hand-cards">
@@ -975,7 +1126,7 @@ export default function JailTable({ g, send, busy, guide }: Props) {
                   : setCard(id)
               }
               aria-pressed={mine && g.phase === "discard" ? discard.includes(id) : undefined}
-              aria-label={`${mine && g.phase === "discard" ? (discard.includes(id) ? "取消弃牌" : "选择弃牌") : "查看道具"} ${jailCard(id).title}`}
+              aria-label={`${mine && g.phase === "discard" ? (discard.includes(id) ? t("world.ui.jail.unDiscard") : t("world.ui.jail.pickOne")) : t("world.ui.jail.viewItem")} ${w.cardTitle(id)}`}
             >
               <CardFace
                 id={id}
@@ -984,20 +1135,20 @@ export default function JailTable({ g, send, busy, guide }: Props) {
                     discard.includes(id) ? (
                       <>
                         <Check size={14} />
-                        将弃掉
+                        {t("world.ui.jail.willDiscard")}
                       </>
                     ) : (
-                      "点击选择弃牌"
+                      t("world.ui.jail.clickDiscard")
                     )
                   ) : mature(g, g.self, id) ? (
                     <>
                       <Sparkles size={14} />
-                      {timingLabel[jailCard(id).timing]}
+                      {w.card(`world.timing.${jailCard(id).timing}`)}
                     </>
                   ) : (
                     <>
                       <Clock size={14} />
-                      下一正常回合可用
+                      {t("world.ui.jail.nextTurn")}
                     </>
                   )
                 }
@@ -1006,14 +1157,12 @@ export default function JailTable({ g, send, busy, guide }: Props) {
           ))}
           {!me.cards.length && (
             <p className="world-empty">
-              {v2
-                ? "开局没有道具。机会、命运中的随行锦囊会给一张普通道具。"
-                : "暂时没有道具牌。路过监狱、投掷逃脱骰或留狱可获得。"}
+              {v2 ? t("world.ui.jail.noCardsV2") : t("world.ui.jail.noCardsV1")}
             </p>
           )}
         </div>
         <details className="jail-wallet">
-          <summary>我的纸钞面额（仅自己可见）</summary>
+          <summary>{t("world.ui.jail.wallet")}</summary>
           <div>
             {[500, 100, 50, 20, 10, 5, 1].map((v) => (
               <span key={v}>
@@ -1022,18 +1171,14 @@ export default function JailTable({ g, send, busy, guide }: Props) {
               </span>
             ))}
           </div>
-          <small>
-            {v2
-              ? "纸钞由银行自动找零；摸走纸钞最多向一人收取 50。"
-              : "付款使用现有纸钞并由银行找零；“摸走纸钞”抽取其中随机一张。"}
-          </small>
+          <small>{v2 ? t("world.ui.jail.walletV2") : t("world.ui.jail.walletV1")}</small>
         </details>
       </section>
       <section className="world-assets">
         <div className="world-section-heading">
-          <h2>你的地产</h2>
+          <h2>{t("world.ui.jail.yourProperty")}</h2>
           <p>
-            现金 {money(me.cash)} · 当前资产分 {money(score(g, g.self))}
+            {t("world.ui.jail.cashScore", { cash: money(me.cash), score: money(score(g, g.self)) })}
           </p>
         </div>
         <div className="world-asset-list">
@@ -1052,13 +1197,13 @@ export default function JailTable({ g, send, busy, guide }: Props) {
               }}
             >
               <SpaceIcon id={s.id} />
-              <strong>{s.name}</strong>
+              <strong>{w.space(s.id)}</strong>
               <small>
                 {g.deeds[s.id].mortgaged
-                  ? "抵押"
+                  ? t("world.ui.board.mortgaged")
                   : g.deeds[s.id].level === 5
-                    ? "酒店"
-                    : `${g.deeds[s.id].level} 房`}
+                    ? t("world.ui.assets.hotel")
+                    : t("world.ui.jail.levelHouses", { count: g.deeds[s.id].level })}
               </small>
             </button>
           ))}
@@ -1066,19 +1211,16 @@ export default function JailTable({ g, send, busy, guide }: Props) {
       </section>
       {g.phase === "finished" && (
         <section className="jail-results">
-          <h2>最终资产清单</h2>
-          <p>
-            现金 + 地价（抵押计一半）+ 建筑原价 −
-            待付出狱费。并列依次比现金、未抵押地价，仍相同共同获胜。
-          </p>
+          <h2>{t("world.ui.jail.results")}</h2>
+          <p>{t("world.ui.jail.resultsNote")}</p>
           <table>
             <thead>
               <tr>
-                <th>玩家</th>
-                <th>现金</th>
-                <th>地产与建筑</th>
-                <th>监狱扣分</th>
-                <th>资产分</th>
+                <th>{t("world.ui.jail.player")}</th>
+                <th>{t("world.ui.trade.cash")}</th>
+                <th>{t("world.ui.jail.landBuildings")}</th>
+                <th>{t("world.ui.jail.jailPenalty")}</th>
+                <th>{t("world.ui.jail.score")}</th>
               </tr>
             </thead>
             <tbody>
@@ -1089,7 +1231,7 @@ export default function JailTable({ g, send, busy, guide }: Props) {
                     {x.winners.includes(i) && (
                       <span className="result-winner-mark">
                         <Trophy size={14} aria-hidden="true" />
-                        获胜
+                        {t("world.ui.jail.won")}
                       </span>
                     )}
                   </th>
@@ -1100,7 +1242,7 @@ export default function JailTable({ g, send, busy, guide }: Props) {
                       (x.prison[i] ? (v2 ? 50 : x.prison[i].kind === "super" ? 300 : 100) : 0)}
                   </td>
                   <td>{x.prison[i] ? (v2 ? 50 : x.prison[i].kind === "super" ? 300 : 100) : 0}</td>
-                  <td>{p.out ? "破产" : score(g, i)}</td>
+                  <td>{p.out ? t("world.ui.jail.broke") : score(g, i)}</td>
                 </tr>
               ))}
             </tbody>
@@ -1109,9 +1251,10 @@ export default function JailTable({ g, send, busy, guide }: Props) {
       )}
       <div className="world-bottom">
         <section>
-          <h3>对局记录</h3>
+          <h3>{t("world.ui.log.title")}</h3>
           <ol>
-            {g.log
+            {w
+              .log(g)
               .slice(-12)
               .reverse()
               .map((l, i) => (
@@ -1120,7 +1263,7 @@ export default function JailTable({ g, send, busy, guide }: Props) {
           </ol>
         </section>
         <section>
-          <h3>桌边聊天</h3>
+          <h3>{t("world.ui.chat.title")}</h3>
           <div className="world-chat">
             {g.chat.slice(-8).map((c, i) => (
               <p key={i}>
@@ -1136,13 +1279,16 @@ export default function JailTable({ g, send, busy, guide }: Props) {
             }}
           >
             <input
-              aria-label="聊天消息"
+              aria-label={t("world.ui.chat.aria")}
               value={chat}
               maxLength={180}
               onChange={(e) => setChat(e.target.value)}
-              placeholder="说点什么…"
+              placeholder={t("world.ui.chat.placeholder")}
             />
-            <button aria-label="发送聊天" disabled={busy || chatPending || !chat.trim()}>
+            <button
+              aria-label={t("world.ui.chat.send")}
+              disabled={busy || chatPending || !chat.trim()}
+            >
               <Send size={17} />
             </button>
           </form>
@@ -1151,8 +1297,8 @@ export default function JailTable({ g, send, busy, guide }: Props) {
       <Modal
         open={!!card}
         onClose={() => setCard(null)}
-        title={card ? jailCard(card).title : "道具牌"}
-        description="只有满足卡面上的使用时机，才能打出这张牌。"
+        title={card ? w.cardTitle(card) : t("world.ui.jail.itemCard")}
+        description={t("world.ui.jail.cardModalNote")}
         wide
       >
         {card && (
@@ -1171,8 +1317,8 @@ export default function JailTable({ g, send, busy, guide }: Props) {
       <Modal
         open={trade}
         onClose={() => setTrade(false)}
-        title="提出交易"
-        description="现金、地产、已可用的道具均可协商交换；建筑随地转移。"
+        title={t("world.ui.jail.tradeTitle")}
+        description={t("world.ui.jail.tradeNote")}
         wide
       >
         <JailTrade
@@ -1188,31 +1334,35 @@ export default function JailTable({ g, send, busy, guide }: Props) {
   );
 }
 
-function offerText(tiles: number[], cash: number, cards: string[]) {
+function offerText(t: T, w: W, tiles: number[], cash: number, cards: string[]) {
   return (
     [
-      ...tiles.map((t) => SPACES[t].name),
-      ...(cash ? [`现金 ${cash}`] : []),
-      ...cards.map((c) => jailCard(c).title),
-    ].join("、") || "无"
+      ...tiles.map((id) => w.space(id)),
+      ...(cash ? [t("world.ui.assets.cash", { cash })] : []),
+      ...cards.map((c) => w.cardTitle(c)),
+    ].join(w.lang === "zh" ? "、" : ", ") || t("world.ui.trade.nothing")
   );
 }
-function declaredTargets(g: View, a: Action) {
+function declaredTargets(g: View, a: Action, w: W, t: T) {
+  const join = (tiles: number[]) =>
+    tiles.map((id) => w.space(id)).join(w.lang === "zh" ? "、" : ", ");
   const c = jailCard(a.card!),
     parts: string[] = [];
   if (["player", "swap", "swap2"].includes(c.target))
     parts.push(
-      c.id === "blackmail" && a.choice === "all" ? "全体其他玩家" : (g.players[a.to!]?.name ?? ""),
+      c.id === "blackmail" && a.choice === "all"
+        ? t("world.ui.jail.allOthers")
+        : (g.players[a.to!]?.name ?? ""),
     );
   if (
     ["own", "other", "unowned", "space", "group", "bank-swap"].includes(c.target) &&
     c.id !== "robbery" &&
     SPACES[a.tile!]
   )
-    parts.push(jailSpaceName(a.tile!));
-  if (a.give?.length) parts.push(`交出 ${a.give.map((t) => SPACES[t].name).join("、")}`);
-  if (a.want?.length) parts.push(`取得 ${a.want.map((t) => SPACES[t].name).join("、")}`);
-  if (c.id === "zoning") parts.push(`${a.count} 栋房屋`);
+    parts.push(jailSpaceName(a.tile!, 1, w.lang));
+  if (a.give?.length) parts.push(t("world.ui.jail.give", { spaces: join(a.give) }));
+  if (a.want?.length) parts.push(t("world.ui.jail.take", { spaces: join(a.want) }));
+  if (c.id === "zoning") parts.push(t("world.ui.assets.houses", { count: a.count ?? 0 }));
   return parts.filter(Boolean).join(" · ");
 }
 function CardForm({
@@ -1228,6 +1378,9 @@ function CardForm({
   disabled: boolean;
   onPlay: (a: Action) => Promise<void>;
 }) {
+  const t = useT(worldUi),
+    w = useWorldText(),
+    errorText = useErrorText(ERRORS);
   const v2 = g.j!.version === 2,
     c = jailCard(id),
     preset = guide?.action?.card === id ? guide.action : null,
@@ -1252,10 +1405,10 @@ function CardForm({
   try {
     if (c.timing === "free") {
       if (g.current !== g.self || g.phase !== "roll" || !g.j!.prison[g.self])
-        throw Error("在自己回合开始、仍在监狱时使用。");
+        throw Error(t("world.ui.jail.freeTiming"));
     } else validateCard(g as unknown as Game, g.self, action);
   } catch (e) {
-    error = e instanceof Error ? e.message : "当前不可用";
+    error = errorText(e, t("world.ui.jail.unavailable"));
   }
   const needsPlayer = ["player", "swap", "swap2"].includes(c.target),
     toggle = (arr: number[], v: number, set: (a: number[]) => void) =>
@@ -1290,18 +1443,18 @@ function CardForm({
       >
         {c.id === "blackmail" && (
           <label className="world-field">
-            收取方式
+            {t("world.ui.jail.collectHow")}
             <select value={choice} onChange={(e) => setChoice(e.target.value)}>
-              <option value="one">指定一人付 150</option>
-              <option value="all">其余每人付 50</option>
+              <option value="one">{t("world.ui.jail.oneOf150")}</option>
+              <option value="all">{t("world.ui.jail.allPay50")}</option>
             </select>
           </label>
         )}
         {needsPlayer && !(c.id === "blackmail" && choice === "all") && (
           <label className="world-field">
-            目标玩家
+            {t("world.ui.jail.targetPlayer")}
             <select
-              aria-label="目标玩家"
+              aria-label={t("world.ui.jail.targetPlayer")}
               value={to}
               onChange={(e) => {
                 setTo(+e.target.value);
@@ -1322,12 +1475,16 @@ function CardForm({
         {["own", "other", "unowned", "bank-swap", "space", "group"].includes(c.target) &&
           c.id !== "robbery" && (
             <label className="world-field">
-              目标地点
-              <select aria-label="目标地点" value={tile} onChange={(e) => setTile(+e.target.value)}>
-                <option value={-1}>请选择地块</option>
+              {t("world.ui.jail.targetSpace")}
+              <select
+                aria-label={t("world.ui.jail.targetSpace")}
+                value={tile}
+                onChange={(e) => setTile(+e.target.value)}
+              >
+                <option value={-1}>{t("world.ui.jail.pickSpace")}</option>
                 {tiles.map((s) => (
                   <option key={s.id} value={s.id}>
-                    {s.id}. {jailSpaceName(s.id, g.j!.version)}
+                    {s.id}. {jailSpaceName(s.id, g.j!.version, w.lang)}
                     {s.price ? ` · ${s.price}` : ""}
                   </option>
                 ))}
@@ -1336,7 +1493,7 @@ function CardForm({
           )}
         {["swap", "swap2", "bank-swap"].includes(c.target) && (
           <div className="jail-tile-choices">
-            <h4>你交出的地产</h4>
+            <h4>{t("world.ui.jail.yourLand")}</h4>
             {SPACES.filter((s) => g.deeds[s.id]?.owner === g.self).map((s) => (
               <label key={s.id} className="world-check">
                 <input
@@ -1344,14 +1501,14 @@ function CardForm({
                   checked={give.includes(s.id)}
                   onChange={() => toggle(give, s.id, setGive)}
                 />
-                {s.name}
+                {w.space(s.id)}
               </label>
             ))}
           </div>
         )}
         {["swap", "swap2"].includes(c.target) && (
           <div className="jail-tile-choices">
-            <h4>对方交出的地产</h4>
+            <h4>{t("world.ui.jail.theirLand")}</h4>
             {SPACES.filter((s) => g.deeds[s.id]?.owner === to).map((s) => (
               <label key={s.id} className="world-check">
                 <input
@@ -1359,7 +1516,7 @@ function CardForm({
                   checked={want.includes(s.id)}
                   onChange={() => toggle(want, s.id, setWant)}
                 />
-                {s.name}
+                {w.space(s.id)}
               </label>
             ))}
           </div>
@@ -1371,7 +1528,7 @@ function CardForm({
               g.j!.prison[i] &&
               Object.values(g.deeds).some((d) => d.owner === i) && (
                 <label key={p.id} className="world-field">
-                  从{p.name}取得
+                  {t("world.ui.jail.takeFrom", { name: p.name })}
                   <select
                     value={want.find((t) => g.deeds[t]?.owner === i) ?? -1}
                     onChange={(e) => {
@@ -1382,10 +1539,10 @@ function CardForm({
                       ]);
                     }}
                   >
-                    <option value={-1}>选择一块地产</option>
+                    <option value={-1}>{t("world.ui.jail.pickProperty")}</option>
                     {SPACES.filter((s) => g.deeds[s.id]?.owner === i).map((s) => (
                       <option key={s.id} value={s.id}>
-                        {s.name}
+                        {w.space(s.id)}
                       </option>
                     ))}
                   </select>
@@ -1394,28 +1551,26 @@ function CardForm({
           )}
         {c.id === "zoning" && (
           <label className="world-field">
-            免费建造数量
+            {t("world.ui.jail.freeBuild")}
             <select
-              aria-label="免费建造数量"
+              aria-label={t("world.ui.jail.freeBuild")}
               value={count}
               onChange={(e) => setCount(+e.target.value)}
             >
-              <option value={1}>一栋房屋</option>
-              <option value={2}>两栋房屋</option>
+              <option value={1}>{t("world.ui.jail.oneHouse")}</option>
+              <option value={2}>{t("world.ui.jail.twoHouses")}</option>
             </select>
           </label>
         )}
         <p className={error ? "jail-card-reason" : "jail-card-valid"} role="status">
           {error ||
-            (c.timing === "free"
-              ? "使用后回到原牌堆底，并可正常掷骰。"
-              : "可以使用。提交后进入全桌响应窗口。")}
+            (c.timing === "free" ? t("world.ui.jail.freeAfter") : t("world.ui.jail.canPlay"))}
         </p>
         <button
           className={`primary ${preset ? "guide-emphasis" : ""}`}
           disabled={disabled || sending || !!error}
         >
-          打出这张牌
+          {t("world.ui.jail.playThis")}
           <ArrowRight size={16} />
         </button>
       </form>
@@ -1433,6 +1588,8 @@ function JailTrade({
   disabled: boolean;
   onSubmit: (a: Action) => Promise<void>;
 }) {
+  const t = useT(worldUi),
+    w = useWorldText();
   const preset = guide?.action?.type === "offer" ? guide.action : null,
     [to, setTo] = useState(preset?.to ?? g.players.findIndex((_, i) => i !== g.self)),
     [give, setGive] = useState<number[]>(preset?.give ?? []),
@@ -1467,7 +1624,7 @@ function JailTrade({
       }}
     >
       <label className="world-field">
-        交易对象
+        {t("world.ui.trade.with")}
         <select
           value={to}
           onChange={(e) => {
@@ -1488,9 +1645,9 @@ function JailTrade({
       <div className="world-trade-columns">
         {[false, true].map((other) => (
           <section key={String(other)}>
-            <h3>{other ? "你希望得到" : "你愿意给出"}</h3>
+            <h3>{other ? t("world.ui.jail.youWant") : t("world.ui.trade.give")}</h3>
             <label className="world-field">
-              现金
+              {t("world.ui.trade.cash")}
               <input
                 type="number"
                 min={0}
@@ -1506,13 +1663,16 @@ function JailTrade({
                   checked={(other ? want : give).includes(s.id)}
                   onChange={() => toggle(other ? want : give, s.id, other ? setWant : setGive)}
                 />
-                {s.name} · {g.deeds[s.id].mortgaged ? "抵押" : `${g.deeds[s.id].level} 级`}
+                {w.space(s.id)} ·{" "}
+                {g.deeds[s.id].mortgaged
+                  ? t("world.ui.board.mortgaged")
+                  : t("world.ui.jail.levelTag", { level: g.deeds[s.id].level })}
               </label>
             ))}
           </section>
         ))}
       </div>
-      <h4>你愿意转让的已可用的道具</h4>
+      <h4>{t("world.ui.jail.tradeItems")}</h4>
       {g.players[g.self].cards
         .filter((id) => mature(g, g.self, id))
         .map((id) => (
@@ -1524,17 +1684,15 @@ function JailTrade({
                 setCards((v) => (v.includes(id) ? v.filter((c) => c !== id) : [...v, id]))
               }
             />
-            {jailCard(id).title}
+            {w.cardTitle(id)}
           </label>
         ))}
-      <p className="small-note">
-        对手手牌保密；想换取某张牌时，可让持牌方发起包含它的报价。接收抵押地另选付息保留或赎回；获得的牌下一正常回合可用。
-      </p>
+      <p className="small-note">{t("world.ui.jail.tradeHelp")}</p>
       <button
         className={`primary ${preset ? "guide-emphasis" : ""}`}
         disabled={disabled || sending || !!g.offer}
       >
-        发出交易提议
+        {t("world.ui.trade.send")}
         <ArrowRight size={16} />
       </button>
     </form>
