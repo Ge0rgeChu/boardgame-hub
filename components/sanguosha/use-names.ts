@@ -16,6 +16,7 @@ export function useNames() {
     cardText: (id: string) => tn(`sgs.cardText.${id}` as SgsNameKey),
     skills: (id: string) =>
       (GENERAL_SKILLS[id as GeneralId] ?? []).map((s) => tn(`sgs.skill.${s}` as SgsNameKey)),
+    skill: (id: string) => tn(`sgs.skill.${id}` as SgsNameKey),
     skillText: (id: string) => tn(`sgs.skillText.${id}` as SgsNameKey),
     faction: (f: string) => tn(factionKey(f)),
     kind: (k: string) => tn(kindKey(k)),
