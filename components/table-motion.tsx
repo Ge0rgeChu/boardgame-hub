@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useMemo, useRef, useState, type RefObject, type CSSProperties } from "react";
-import { COLOR, LABEL, PLAYERS } from "@/lib/board";
-import { DEV_LABEL, type GameView } from "@/lib/game";
+import { COLOR, PLAYERS } from "@/lib/board";
+import type { GameView } from "@/lib/game";
 import type { Harvest, TableEvent } from "@/lib/table-events";
 import {
   harvestBatches,
@@ -12,6 +12,8 @@ import {
   RECIPIENT_STAGGER_MS,
 } from "@/lib/harvest-motion";
 import { ResourceIcon } from "./board";
+import { useIsleText } from "./isle-text";
+import type { IsleTextKey } from "@/lib/isle/text";
 
 const PIPS: Record<number, number[]> = {
   1: [4],
@@ -31,12 +33,13 @@ const FACE_ROTATION = [
   "rotateY(-180deg)",
 ];
 export function Dice({ value, rolling = false }: { value: number; rolling?: boolean }) {
+  const { t } = useIsleText();
   return (
     <span
       className={`dice-socket ${rolling ? "is-tossing" : ""}`}
       data-die-value={value}
       role="img"
-      aria-label={rolling ? "骰子正在翻滚" : `${value} 点`}
+      aria-label={rolling ? t("isle.ui.dice.tumbling") : t("isle.ui.dice.pips", { count: value })}
     >
       <span
         className="dice-cube"
@@ -64,6 +67,7 @@ export function DicePair({
   rolling?: boolean;
   labels?: boolean;
 }) {
+  const { t } = useIsleText();
   return (
     <div className={`dice-pair ${rolling ? "rolling-pair" : ""}`}>
       {[0, 1].map((i) => (
@@ -71,8 +75,8 @@ export function DicePair({
           <Dice value={values[i] || 1} rolling={rolling} />
           {labels && (
             <span className="die-caption">
-              {i === 0 ? "白骰" : "金骰"}
-              <b>{rolling ? "…" : `${values[i]} 点`}</b>
+              {i === 0 ? t("isle.ui.dice.white") : t("isle.ui.dice.gold")}
+              <b>{rolling ? "…" : t("isle.ui.dice.pips", { count: values[i] })}</b>
             </span>
           )}
         </div>
@@ -89,19 +93,30 @@ export function DiceReadout({
   rolling?: boolean;
   previous?: boolean;
 }) {
+  const { t } = useIsleText();
   return (
     <div
       className="dice-readout"
       aria-label={
         rolling
-          ? "正在掷骰"
-          : `${previous ? "上次" : "本次"}掷骰：白骰 ${values[0]} 点，金骰 ${values[1]} 点，合计 ${values[0] + values[1]} 点`
+          ? t("isle.ui.dice.rolling")
+          : t(previous ? "isle.ui.dice.readoutLast" : "isle.ui.dice.readoutThis", {
+              white: values[0],
+              gold: values[1],
+              total: values[0] + values[1],
+            })
       }
     >
-      <small>{rolling ? "正在掷骰" : previous ? "上次掷骰" : "本次掷骰"}</small>
+      <small>
+        {rolling
+          ? t("isle.ui.dice.rolling")
+          : previous
+            ? t("isle.ui.dice.last")
+            : t("isle.ui.dice.this")}
+      </small>
       <span>
         {rolling ? (
-          "等待落定"
+          t("isle.ui.dice.settling")
         ) : (
           <>
             <b className="ivory-result">{values[0]}</b>
@@ -126,7 +141,8 @@ export function DiceTheater({
   name: string;
   hasHarvest: boolean;
 }) {
-  const total = values[0] + values[1];
+  const total = values[0] + values[1],
+    { t } = useIsleText();
   return (
     <div
       className={`dice-theater ${rolling ? "throwing" : "settled"}`}
@@ -134,14 +150,14 @@ export function DiceTheater({
     >
       <div className="dice-theater-tray">
         <p className="dice-thrower">
-          {name} · {rolling ? "掷出骰子" : "骰子已落定"}
+          {name} · {rolling ? t("isle.ui.dice.throws") : t("isle.ui.dice.settled")}
         </p>
         <DicePair values={values} rolling={rolling} labels />
         <div className="dice-result" role="status" aria-atomic="true">
           {rolling ? (
             <>
-              <strong>等待落定</strong>
-              <span>两颗骰子正在翻滚…</span>
+              <strong>{t("isle.ui.dice.settling")}</strong>
+              <span>{t("isle.ui.dice.bothTumbling")}</span>
             </>
           ) : (
             <>
@@ -153,10 +169,10 @@ export function DiceTheater({
               </strong>
               <span>
                 {total === 7
-                  ? "掷出 7：先弃牌，再移动强盗"
+                  ? t("isle.ui.dice.seven")
                   : hasHarvest
-                    ? "接下来按地块依次发放资源"
-                    : "本轮没有资源产出"}
+                    ? t("isle.ui.dice.harvestNext")
+                    : t("isle.ui.dice.noHarvest")}
               </span>
             </>
           )}
@@ -167,6 +183,10 @@ export function DiceTheater({
 }
 
 export function useTableMotion(g: GameView) {
+  const text = useIsleText(),
+    textNow = useRef(text);
+  textNow.current = text;
+  const { t, res } = text;
   const tableCode = useRef(g.code);
   const seen = useRef(new Set((g.events ?? []).map((e) => e.id)));
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
@@ -248,23 +268,24 @@ export function useTableMotion(g: GameView) {
       );
     } else {
       const event = fresh.at(-1)!;
-      const name = g.players[event.player]?.name || "玩家";
+      const { t, dev } = textNow.current;
+      const name = g.players[event.player]?.name || t("isle.ui.notice.player");
       const text =
         event.type === "build"
-          ? `${name} ${event.kind === "ship" ? "造好了船" : event.kind === "city" ? "升级了城市" : event.kind === "road" ? "修好了道路" : "建好了村庄"}`
+          ? t(`isle.ui.notice.build.${event.kind}` as IsleTextKey, { name })
           : event.type === "card"
-            ? `${name} 使用了「${DEV_LABEL[event.kind]}」`
+            ? t("isle.ui.notice.card", { name, card: dev(event.kind) })
             : event.type === "purchase"
-              ? `${name} 获得了一张发展卡`
+              ? t("isle.ui.notice.purchase", { name })
               : event.type === "trade"
-                ? `${name} 完成了交易`
+                ? t("isle.ui.notice.trade", { name })
                 : event.type === "pirate"
-                  ? "海盗已移动"
+                  ? t("isle.ui.notice.pirate")
                   : event.type === "move-ship"
-                    ? "航线已调整"
+                    ? t("isle.ui.notice.moveShip")
                     : event.type === "gold-choice"
-                      ? `${name} 已领取自选资源`
-                      : "强盗已移动";
+                      ? t("isle.ui.notice.gold", { name })
+                      : t("isle.ui.notice.robber");
       setNotice(text);
       timers.current.push(
         setTimeout(() => setNotice((current) => (current === text ? "" : current)), 2600),
@@ -279,14 +300,19 @@ export function useTableMotion(g: GameView) {
   const producingTiles = harvest.length ? Array.from(new Set(harvest.map((h) => h.tile))) : [];
   const summary = roll
     ? roll.gold
-      ? `自选资源 · ${g.players[roll.player].name} 领取自选资源`
+      ? t("isle.ui.motion.gold", { name: g.players[roll.player].name })
       : total === 7
-        ? "掷出 7 · 处理弃牌与强盗"
+        ? t("isle.ui.motion.seven")
         : batch
           ? reduced
-            ? `掷出 ${total} · 资源已发放`
-            : `掷出 ${total} · ${LABEL[batch.harvest[0].resource]}地块 ${batchIndex + 1}/${batches.length} 正在发放`
-          : `掷出 ${total} · 本次没有资源产出`
+            ? t("isle.ui.motion.paid", { total })
+            : t("isle.ui.motion.batch", {
+                total,
+                terrain: res(batch.harvest[0].resource),
+                index: batchIndex + 1,
+                count: batches.length,
+              })
+          : t("isle.ui.motion.none", { total })
     : "";
   return { roll, stage, notice, summary, harvest, producingTiles, batchIndex, arrivingRoll };
 }
@@ -309,7 +335,8 @@ export function ResourceFlights({
   root: RefObject<HTMLElement | null>;
   g: { self: number; players: { name: string; color: number }[] };
 }) {
-  const [flights, setFlights] = useState<Flight[]>([]);
+  const [flights, setFlights] = useState<Flight[]>([]),
+    { res } = useIsleText();
   const players = useRef(g.players);
   players.current = g.players;
   useEffect(() => {
@@ -379,7 +406,7 @@ export function ResourceFlights({
           <ResourceIcon type={f.resource} size={22} />
           <b>+{f.amount}</b>
           <span>
-            {f.name} · {LABEL[f.resource]}
+            {f.name} · {res(f.resource)}
           </span>
         </div>
       ))}
