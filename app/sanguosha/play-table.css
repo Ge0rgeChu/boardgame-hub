@@ -826,7 +826,9 @@
   letter-spacing: 0.02em;
 }
 :lang(en) .sg-card-table .sg-hero-name {
-  font-size: 17px;
+  right: 4px;
+  font-size: 15px;
+  overflow-wrap: anywhere;
   line-height: 1.1;
   letter-spacing: 0;
 }
