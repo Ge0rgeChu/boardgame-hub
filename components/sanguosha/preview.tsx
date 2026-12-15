@@ -23,6 +23,7 @@ import { createPreview, previewReducer, expectedCard, canConfirm } from "@/lib/s
 import { useLang, useT } from "@/lib/i18n/react";
 import { sgsUi, type SgsUiKey } from "@/lib/sanguosha/ui";
 import { useNames } from "./use-names";
+import { LanguageToggle } from "../language-toggle";
 
 // The walkthrough log is stored as Chinese text; show each known line in the current language.
 const LOG_KEYS: Record<string, SgsUiKey> = Object.fromEntries(
@@ -103,6 +104,7 @@ export default function Preview() {
         </a>
         <span>{t("sgs.ui.preview.tagline")}</span>
         <b>{t("sgs.ui.preview.devPreview")}</b>
+        <LanguageToggle />
       </header>
       <section className="sgs-heading">
         <div>

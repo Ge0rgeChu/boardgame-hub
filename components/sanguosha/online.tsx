@@ -33,6 +33,7 @@ import {
   type PresentationSpeed,
 } from "./presentation-layer";
 import { useT } from "@/lib/i18n/react";
+import { LanguageToggle } from "../language-toggle";
 import { sgsUi, type SgsUiKey } from "@/lib/sanguosha/ui";
 import { useNames } from "./use-names";
 
@@ -1164,6 +1165,7 @@ export default function Sanguosha() {
             <ArrowLeft size={16} />
             <span>{t("sgs.ui.hall")}</span>
           </a>
+          <LanguageToggle />
         </div>
       </header>
       <div className="sg-feedback" aria-live="polite">

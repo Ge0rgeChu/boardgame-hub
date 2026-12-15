@@ -462,6 +462,10 @@ export const sgsUi = bundle(
     "sgs.ui.error.timeout": "操作响应超时，结果可能已提交。请等待棋桌同步，再确认结果。",
     "sgs.ui.error.dropped": "连接中断，结果可能已提交。恢复连接后，请先确认棋桌状态。",
     "sgs.ui.error.restore": "连接失败，请恢复棋桌后确认。",
+    // Page titles
+    "sgs.ui.meta.title": "三国杀 · 经典版 · 2–10人多种玩法 · 棋牌室",
+    "sgs.ui.meta.previewTitle": "三国杀 · 牌桌预览 | 棋牌室",
+    "sgs.ui.meta.previewDescription": "经典标准版武将与牌面图鉴，以及本地操作演示。",
   },
   {
     // Preview page
@@ -962,6 +966,11 @@ export const sgsUi = bundle(
     "sgs.ui.error.dropped":
       "The connection dropped; your move may have gone through. Once you're back, check the table first.",
     "sgs.ui.error.restore": "Connection failed. Reopen the table and check.",
+    // Page titles
+    "sgs.ui.meta.title": "Sanguosha · Classic · 2–10 players, several modes · Game room",
+    "sgs.ui.meta.previewTitle": "Sanguosha · Table preview | Game room",
+    "sgs.ui.meta.previewDescription":
+      "The classic standard generals and cards, plus a local walkthrough.",
   },
 );
 export type SgsUiKey = keyof typeof sgsUi.zh;
