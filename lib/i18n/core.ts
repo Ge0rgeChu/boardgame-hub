@@ -72,6 +72,50 @@ export function messageError<K extends string>(b: Bundle<K>, key: K, params?: Pa
   return new MessageError(key, params, translate(b, "zh", key, params));
 }
 
+/**
+ * A stored message: a key plus params. A param may be another reference (a card
+ * or resource name) or a list of values, so the whole text can be rebuilt in
+ * either language.
+ */
+export type RefValue = string | number | Ref | readonly (string | Ref)[];
+export type RefParams = Record<string, RefValue>;
+export type Ref = { k: string; p?: RefParams };
+
+/** Builds the text for a reference, or undefined when a key is unknown. */
+export function resolveRef(bundles: readonly Bundle[], lang: Lang, ref: Ref): string | undefined {
+  const params: Params = {};
+  const one = (v: string | number | Ref) =>
+    typeof v === "object" ? resolveRef(bundles, lang, v) : v;
+  for (const [name, value] of Object.entries(ref.p ?? {})) {
+    if (Array.isArray(value)) {
+      const parts = value.map(one);
+      if (parts.some((x) => x === undefined)) return undefined;
+      params[name] = parts.join(lang === "zh" ? "、" : ", ");
+    } else {
+      const text = one(value as string | number | Ref);
+      if (text === undefined) return undefined;
+      params[name] = text;
+    }
+  }
+  return lookup(bundles, lang, ref.k, params);
+}
+
+/**
+ * Logged lines keep their original Chinese text and carry the key they were
+ * made from. A line is shown translated only when that key still produces the
+ * stored Chinese; otherwise (older lines, changed wording) the stored text is shown.
+ */
+export function loggedText(
+  bundles: readonly Bundle[],
+  lang: Lang,
+  entry: { text: string; k?: string; p?: RefParams },
+): string {
+  if (lang === "zh" || !entry.k) return entry.text;
+  const ref = { k: entry.k, p: entry.p };
+  if (resolveRef(bundles, "zh", ref) !== entry.text) return entry.text;
+  return resolveRef(bundles, lang, ref) ?? entry.text;
+}
+
 export function isLang(value: unknown): value is Lang {
   return value === "en" || value === "zh";
 }
