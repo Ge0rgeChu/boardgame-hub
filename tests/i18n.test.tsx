@@ -37,6 +37,11 @@ import { sgsNames } from "../lib/sanguosha/names";
 import { logText, sgs, sgsError } from "../lib/sanguosha/messages";
 import { eventLines, eventText, shownText } from "../lib/sanguosha/view-text";
 import { createGame as createSgsGame } from "../lib/sanguosha/engine";
+import { sgsPrompts } from "../lib/sanguosha/prompts";
+import { GAME_MODES, modeLabel, modeText, teamLabel } from "../lib/sanguosha/mode-info";
+import { describePublicCue } from "../lib/sanguosha/presentation-playback";
+import { cardName } from "../lib/sanguosha/prompts";
+import type { PublicCardCue } from "../lib/sanguosha/presentation";
 import {
   summarize as summarizeSanguosha,
   traceSanguosha,
@@ -58,6 +63,7 @@ const BUNDLES: Record<string, Bundle> = {
   worldTutorial,
   sgsNames,
   sgs,
+  sgsPrompts,
 };
 const CJK = /[　-〿一-鿿＀-￯]/;
 const placeholders = (text: string) => new Set([...text.matchAll(/\{(\w+)\}/g)].map((m) => m[1]));
@@ -365,7 +371,7 @@ test("World Tour screens render the same Chinese as before the i18n work", () =>
 
 // The Sanguosha trace plays 16 seeded games across the five modes.
 let sgsTrace: SgsTrace | undefined;
-const sgsRun = () => (sgsTrace ??= traceSanguosha());
+const sgsRun = () => (sgsTrace ??= traceSanguosha(true));
 
 test("Sanguosha logs, prompts and rule errors keep their Chinese text", () => {
   assert.deepEqual(summarizeSanguosha(sgsRun()), fixture("sanguosha-zh-engine.json"));
@@ -482,4 +488,44 @@ test("Sanguosha API errors map to keys", () => {
     if (!reply.error) continue;
     assert.ok(sgsKeyFor(reply.error), `${name}: no key for ${reply.error}`);
   }
+});
+
+test("Sanguosha table prompts in English contain no Chinese", () => {
+  // The test seats are named with single Chinese characters standing alone;
+  // anything else is untranslated.
+  const seat = new RegExp(`(?<!${CJK.source})[甲乙丙丁戊己庚辛壬癸](?!${CJK.source})`, "g");
+  const english = sgsRun().english!;
+  assert.deepEqual(Object.keys(english).sort(), Object.keys(sgsRun().prompts).sort());
+  for (const [game, lines] of Object.entries(english)) {
+    assert.equal(lines.length, sgsRun().prompts[game].length, `${game}: prompt count differs`);
+    for (const line of new Set(lines)) {
+      const hit = line.replace(seat, "").match(new RegExp(`.{0,40}${CJK.source}.{0,40}`));
+      assert.equal(hit, null, `${game}: untranslated text near ${hit?.[0]}`);
+    }
+  }
+});
+
+test("Sanguosha mode and team labels in English contain no Chinese", () => {
+  for (const mode of GAME_MODES) {
+    const texts = [...Object.values(modeText(mode, "en")), modeLabel(mode, 4, "en")];
+    for (const team of [null, "warm", "cool"] as const)
+      for (const leader of [false, true]) texts.push(teamLabel(mode, team, leader, "en"));
+    for (const text of texts) assert.ok(!CJK.test(text), `${mode}: ${text}`);
+  }
+});
+
+test("Sanguosha card cues in English contain no Chinese", () => {
+  const name = (id: string) => ({ p0: "Ann", p1: "Bo", p2: "Cy" })[id] ?? id;
+  for (const kind of ["equip", "respond", "play"])
+    for (const card of ["peach", "nullification", "slash", "duel", "crossbow"])
+      for (const targets of [[], ["p1"], ["p1", "p2"]]) {
+        const cue = {
+          kind,
+          actor: "p0",
+          card: { name: card },
+          targets,
+        } as unknown as PublicCardCue;
+        const text = describePublicCue(cue, name, (id) => cardName(id, "en"), "en");
+        assert.ok(!CJK.test(text), text);
+      }
 });

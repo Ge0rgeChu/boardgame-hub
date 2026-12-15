@@ -4,6 +4,7 @@
 // fixed set of probe actions. Used to check that the Chinese text is unchanged
 // by the i18n work (tests/i18n/fixtures/sanguosha-zh-engine.json).
 import { createHash } from "node:crypto";
+import type { Lang } from "../../lib/i18n/core";
 import {
   applyAction,
   createGame,
@@ -41,6 +42,8 @@ export type SgsTrace = {
   prompts: Record<string, string[]>;
   /** Per game, in order: the error text of each probe, or "ok". */
   errors: Record<string, string[]>;
+  /** The same prompts in English, when asked for; summarize() leaves them out. */
+  english?: Record<string, string[]>;
 };
 
 const sha = (lines: string[]) =>
@@ -179,26 +182,26 @@ function probes(g: Game, actor: string, other: string, random: (n: number) => nu
 }
 
 /** What the table shows the acting seat and one waiting seat. */
-function prompts(g: Game, actor: string, other: string) {
+function prompts(g: Game, actor: string, other: string, lang: Lang = "zh") {
   const out: string[] = [];
   const show = (view: TableView, viewer: string) => {
     const me = view.players.find((p) => p.id === viewer)!;
     const own = [...(me.hand ?? []), ...Object.values(me.equipment).filter((c) => !!c)];
-    for (const [mode, label] of availableModes(view, viewer)) {
-      const r = request(view, viewer, mode);
+    for (const [mode, label] of availableModes(view, viewer, lang)) {
+      const r = request(view, viewer, mode, lang);
       out.push(
         `${viewer} ${mode} ${label}`,
         [r.kind, r.title, r.instruction, r.confirmLabel, r.passLabel ?? "-"].join(" | "),
       );
       for (const c of own) {
-        const s = cardState(view, viewer, mode, c!.id);
+        const s = cardState(view, viewer, mode, c!.id, [], [], lang);
         out.push(`${c!.id}: ${s.selectable ? "+" : "-"} ${s.reason}`);
       }
       const pick = own.find((c) => cardState(view, viewer, mode, c!.id).selectable);
-      const sel = selection(view, viewer, mode as Mode, pick ? [pick.id] : [], []);
+      const sel = selection(view, viewer, mode as Mode, pick ? [pick.id] : [], [], lang);
       out.push(`hint ${sel.valid} ${sel.hint ?? ""}`);
       for (const t of view.players) {
-        const s = selection(view, viewer, mode as Mode, pick ? [pick.id] : [], [t.id]);
+        const s = selection(view, viewer, mode as Mode, pick ? [pick.id] : [], [t.id], lang);
         out.push(`${t.id} ${s.targetReason(t.id) ?? "ok"}`);
       }
     }
@@ -208,8 +211,14 @@ function prompts(g: Game, actor: string, other: string) {
   return out;
 }
 
-export function traceSanguosha(): SgsTrace {
-  const trace: SgsTrace = { logs: {}, prompts: {}, errors: {} };
+/** With english set, the same prompts are also recorded in English (trace.english). */
+export function traceSanguosha(english = false): SgsTrace {
+  const trace: SgsTrace = {
+    logs: {},
+    prompts: {},
+    errors: {},
+    ...(english ? { english: {} } : {}),
+  };
   for (const [index, s] of SCENARIOS.entries())
     for (const seed of [163, 811]) {
       const name = `${s.mode}-${s.count}${s.dual ? "-dual" : ""}-${seed}`;
@@ -231,6 +240,7 @@ export function traceSanguosha(): SgsTrace {
       );
       const logs: SgsTrace["logs"][string] = [],
         shown: string[] = [],
+        shownEn: string[] = [],
         errors: string[] = [];
       let last = [...g.events];
       // Each line with the key the engine attached to it (refs line up with the end of the log).
@@ -259,7 +269,10 @@ export function traceSanguosha(): SgsTrace {
           bot.lastTurn = view.turn;
           bot.aidTried = false;
         }
-        if (step % 3 === 0) shown.push(...prompts(g, actor, other));
+        if (step % 3 === 0) {
+          shown.push(...prompts(g, actor, other));
+          if (english) shownEn.push(...prompts(g, actor, other, "en"));
+        }
         if (step % 9 === 0) errors.push(...probes(g, actor, other, random));
         const action = chooseAction(view, actor, bot);
         try {
@@ -276,6 +289,10 @@ export function traceSanguosha(): SgsTrace {
         take();
       }
       shown.push(...prompts(g, g.players[0].id, g.players[1].id));
+      if (trace.english) {
+        shownEn.push(...prompts(g, g.players[0].id, g.players[1].id, "en"));
+        trace.english[name] = shownEn;
+      }
       trace.logs[name] = logs;
       trace.prompts[name] = shown;
       trace.errors[name] = errors;
