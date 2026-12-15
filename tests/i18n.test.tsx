@@ -32,6 +32,7 @@ import { worldBook } from "../lib/world/book";
 import { worldTutorial } from "../lib/world/tutorial-text";
 import { summarize as summarizeWorld, traceWorld, type WorldTrace } from "./i18n/world-trace";
 import { renderSanguosha } from "./i18n/sanguosha-scenarios";
+import { sgsNames } from "../lib/sanguosha/names";
 import {
   summarize as summarizeSanguosha,
   traceSanguosha,
@@ -51,6 +52,7 @@ const BUNDLES: Record<string, Bundle> = {
   worldCards,
   worldBook,
   worldTutorial,
+  sgsNames,
 };
 const CJK = /[　-〿一-鿿＀-￯]/;
 const placeholders = (text: string) => new Set([...text.matchAll(/\{(\w+)\}/g)].map((m) => m[1]));
