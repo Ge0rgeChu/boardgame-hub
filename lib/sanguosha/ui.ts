@@ -190,6 +190,11 @@ export const sgsUi = bundle(
     "sgs.ui.center.lastDiscard": "最近弃牌",
     "sgs.ui.center.discardCount": "弃牌",
     "sgs.ui.center.cards": "{count} 张",
+    // Card animations
+    "sgs.ui.cue.latest": "最近公开动作",
+    "sgs.ui.cue.equip": "装备",
+    "sgs.ui.cue.respond": "响应",
+    "sgs.ui.cue.play": "出牌",
   },
   {
     // Preview page
@@ -386,6 +391,11 @@ export const sgsUi = bundle(
     "sgs.ui.center.lastDiscard": "Last discard",
     "sgs.ui.center.discardCount": "Discard pile",
     "sgs.ui.center.cards": { one: "{count} card", other: "{count} cards" },
+    // Card animations
+    "sgs.ui.cue.latest": "Latest public action",
+    "sgs.ui.cue.equip": "Equip",
+    "sgs.ui.cue.respond": "Respond",
+    "sgs.ui.cue.play": "Play",
   },
 );
 export type SgsUiKey = keyof typeof sgsUi.zh;

@@ -13,6 +13,8 @@ import {
   type PresentationSpeed,
 } from "@/lib/sanguosha/presentation-playback";
 import { CardFace } from "./table-presentation";
+import { useT } from "@/lib/i18n/react";
+import { sgsUi } from "@/lib/sanguosha/ui";
 
 export type { PresentationSpeed } from "@/lib/sanguosha/presentation-playback";
 
@@ -41,15 +43,17 @@ const cardName = (name: string) => cardById(name)?.name ?? name;
 /** Only the latest already-public action, including on first restore. It makes no outcome claim. */
 export function PresentationSummary({ room }: { room: RoomView | null }) {
   const cue = latestPublicCue(room?.game?.presentation);
+  const t = useT(sgsUi);
   if (!cue || !room?.game) return null;
-  const playerName = (id: string) => room.game?.players.find((p) => p.id === id)?.name ?? "玩家";
+  const playerName = (id: string) =>
+    room.game?.players.find((p) => p.id === id)?.name ?? t("sgs.ui.select.player");
   return (
     <p
       className="sg-last-event sg-presentation-summary"
       data-public-action-sequence={cue.sequence}
       role="status"
     >
-      <small>最近公开动作</small>
+      <small>{t("sgs.ui.cue.latest")}</small>
       <span>{describePublicCue(cue, playerName, cardName)}</span>
     </p>
   );
@@ -58,6 +62,7 @@ export function PresentationSummary({ room }: { room: RoomView | null }) {
 function Flight({ motion, done }: { motion: Motion; done: (sequence: number) => void }) {
   const ref = useRef<HTMLDivElement>(null);
   const [phase, setPhase] = useState("flight");
+  const t = useT(sgsUi);
   useLayoutEffect(() => {
     const element = ref.current;
     if (!element?.animate) {
@@ -102,8 +107,13 @@ function Flight({ motion, done }: { motion: Motion; done: (sequence: number) => 
       animation.cancel();
     };
   }, [motion, done]);
-  const label =
-    motion.cue.kind === "equip" ? "装备" : motion.cue.kind === "respond" ? "响应" : "出牌";
+  const label = t(
+    motion.cue.kind === "equip"
+      ? "sgs.ui.cue.equip"
+      : motion.cue.kind === "respond"
+        ? "sgs.ui.cue.respond"
+        : "sgs.ui.cue.play",
+  );
   return (
     <div
       ref={ref}
