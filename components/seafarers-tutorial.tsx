@@ -6,10 +6,14 @@ import type { GameView } from "@/lib/game";
 import { SEA_SCENARIOS, type SeaScenario } from "@/lib/seafarers-maps";
 import {
   SEA_LESSONS,
+  seaLessonInfo,
   seaLessonSaveKey,
   legacySeaLesson,
   type SeaLesson,
 } from "@/lib/seafarers-tutorial";
+import { useLang, useT } from "@/lib/i18n/react";
+import { isle } from "@/lib/isle/messages";
+import { isleTutorial } from "@/lib/isle/tutorial";
 import Tutorial from "./tutorial";
 
 const LAST_LESSON = "isle-sea-last-lesson-v1";
@@ -28,6 +32,10 @@ export default function SeafarersTutorial({
   const [last, setLast] = useState<SeaLesson | null>(null);
   const [completed, setCompleted] = useState<SeaLesson[]>([]);
   const heading = useRef<HTMLHeadingElement>(null);
+  const { lang } = useLang(),
+    t = useT(isleTutorial),
+    tIsle = useT(isle);
+  const scenarioName = (id: SeaScenario) => tIsle(`isle.scenario.${id}`);
   useEffect(() => {
     if (lesson) return;
     heading.current?.focus({ preventScroll: true });
@@ -67,7 +75,9 @@ export default function SeafarersTutorial({
         onLessonMenu={() => setLesson(null)}
         onComplete={lesson === "basics" ? () => setLesson(null) : () => onCreate(lesson)}
         completionLabel={
-          lesson === "basics" ? "选择一个场景" : `创建「${SEA_SCENARIOS[lesson].name}」房间`
+          lesson === "basics"
+            ? t("isle.tut.menu.chooseScenario")
+            : t("isle.tut.menu.createRoom", { name: scenarioName(lesson) })
         }
         onAudioState={onAudioState}
       />
@@ -76,57 +86,58 @@ export default function SeafarersTutorial({
   return (
     <section className="sea-lessons" aria-labelledby="sea-lessons-title">
       <button className="text-button" onClick={onExit}>
-        <ArrowLeft size={15} /> 返回卡坦岛
+        <ArrowLeft size={15} /> {t("isle.tut.menu.back")}
       </button>
       <header className="sea-lessons-heading">
         <span className="eyebrow">
-          <Compass size={17} /> 已会基础卡坦岛
+          <Compass size={17} /> {t("isle.tut.menu.eyebrow")}
         </span>
         <h1 id="sea-lessons-title" ref={heading} tabIndex={-1}>
-          这次，想去哪里？
+          {t("isle.tut.menu.title")}
         </h1>
-        <p>一局只玩一个场景。选你想玩的那一关，只学它多出来的规则。</p>
+        <p>{t("isle.tut.menu.lead")}</p>
         {last && (
           <button className="text-button sea-last-lesson" onClick={() => choose(last)}>
-            回到上次的「{SEA_LESSONS[last].title}」<ArrowRight size={15} />
+            {t("isle.tut.menu.last", { title: seaLessonInfo(last, lang).title })}
+            <ArrowRight size={15} />
           </button>
         )}
       </header>
       <aside className="sea-basics-entry">
         <Sailboat size={26} aria-hidden="true" />
         <div>
-          <h2>第一次出海？先认识船</h2>
-          <p>造船、移动旧船、金矿和海盗各练一次。已经会了，就直接选场景。</p>
+          <h2>{t("isle.tut.menu.basicsTitle")}</h2>
+          <p>{t("isle.tut.menu.basicsBody")}</p>
         </div>
         <button className="secondary compact" onClick={() => choose("basics")}>
-          航海入门
+          {t("isle.tut.menu.basicsButton")}
           <ArrowRight size={15} />
         </button>
       </aside>
-      <div className="sea-lesson-grid" aria-label="九个独立场景教程">
+      <div className="sea-lesson-grid" aria-label={t("isle.tut.menu.grid")}>
         {scenarios.map((id, i) => (
           <article className="sea-lesson-card" key={id}>
             <div className="sea-lesson-card-heading">
               <span className="sea-lesson-number">{String(i + 1).padStart(2, "0")}</span>
-              <h2>{SEA_SCENARIOS[id].name}</h2>
-              {completed.includes(id) && <Check size={17} aria-label="练习完成" />}
+              <h2>{scenarioName(id)}</h2>
+              {completed.includes(id) && (
+                <Check size={17} aria-label={t("isle.tut.menu.completed")} />
+              )}
             </div>
-            <p>{SEA_LESSONS[id].summary}</p>
-            <small>{SEA_LESSONS[id].winGoal}</small>
+            <p>{seaLessonInfo(id, lang).summary}</p>
+            <small>{seaLessonInfo(id, lang).winGoal}</small>
             <button
               className="text-button"
               onClick={() => choose(id)}
-              aria-label={`学习${SEA_SCENARIOS[id].name}`}
+              aria-label={t("isle.tut.menu.learnAria", { name: scenarioName(id) })}
             >
-              {completed.includes(id) ? "再练一次" : "学习这个场景"}
+              {completed.includes(id) ? t("isle.tut.menu.again") : t("isle.tut.menu.learn")}
               <ArrowRight size={15} />
             </button>
           </article>
         ))}
       </div>
-      <p className="sea-lessons-note">
-        按顺序体验会逐步遇到新玩法，也可以直接挑选。每个场景单独保存进度，学完会回到自己的开房选项。
-      </p>
+      <p className="sea-lessons-note">{t("isle.tut.menu.note")}</p>
     </section>
   );
 }
