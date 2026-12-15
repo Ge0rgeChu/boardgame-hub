@@ -1,4 +1,5 @@
 import { GENERALS } from "./catalog";
+import { sgsError } from "./messages";
 
 /** Only fully implemented classic generals may enter the core setup. */
 export const ENABLED_GENERALS = [
@@ -84,7 +85,8 @@ export const GENERAL_SEX: Record<GeneralId, "male" | "female"> = {
   caocao: "male",
 };
 export function coreGeneral(id: string) {
-  if (!(ENABLED_GENERALS as readonly string[]).includes(id)) throw new Error("该武将技能尚未接入");
+  if (!(ENABLED_GENERALS as readonly string[]).includes(id))
+    throw sgsError("sgs.err.generalUnavailable");
   return GENERALS.find((g) => g.id === id)!;
 }
 export function hasSkill(

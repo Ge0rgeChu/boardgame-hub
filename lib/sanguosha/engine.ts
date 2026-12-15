@@ -22,6 +22,20 @@ import {
   type RandomIndex,
   type Role,
 } from "./deck";
+import type { Ref, RefParams } from "../i18n/core";
+import {
+  cardRef,
+  generalRef,
+  loggedCard,
+  loggedRole,
+  loggedSuit,
+  modeSkillRef,
+  pushEvent,
+  sgsError,
+  sideRef,
+  skillRef,
+  type SgsKey,
+} from "./messages";
 
 export type Slot = "weapon" | "armor" | "offensive" | "defensive";
 export interface Player {
@@ -230,6 +244,8 @@ export interface Game {
   pending: Pending | null;
   winner: "lord" | "rebel" | "renegade" | "warm" | "cool" | "landlord" | "farmers" | null;
   events: string[];
+  /** Each event line's key, aligned from the end of `events`; missing in older saves. */
+  eventRefs?: (Ref | null)[];
   /** Bounded public presentation history; missing in older compatible v5 saves. */
   presentation?: PresentationState;
   receipts: { actor: string; id: string }[];
@@ -292,7 +308,7 @@ export function equipmentSlot(name: string): Slot | null {
 }
 const player = (g: Game, id: string) => {
   const p = g.players.find((p) => p.id === id);
-  if (!p) throw new Error("座位不存在");
+  if (!p) throw sgsError("sgs.err.noSeat");
   return p;
 };
 const modeOf = (g: Game): GameMode => g.mode ?? "identity";
@@ -300,18 +316,18 @@ const lordSkills = (g: Game) => modeOf(g) === "identity";
 const otherTeam = (team: Team): Team => (team === "warm" ? "cool" : "warm");
 const card = (g: Game, id: string): PlayingCard | VirtualCard => {
   const c = g.cards[id] ?? g.virtual[id];
-  if (!c) throw new Error("牌不存在");
+  if (!c) throw sgsError("sgs.err.noCard");
   if (g.convertedJudgments?.[id]) return { ...c, name: g.convertedJudgments[id] };
   return c;
 };
-const requireRule = (condition: unknown, message: string) => {
-  if (!condition) throw new Error(message);
+const requireRule = (condition: unknown, key: SgsKey) => {
+  if (!condition) throw sgsError(key);
 };
 const equipped = (g: Game, p: Player, slot: Slot) =>
   p.equipment[slot] ? card(g, p.equipment[slot]!).name : null;
-function note(g: Game, text: string) {
-  g.events.push(text);
-  if (g.events.length > 80) g.events.shift();
+/** Adds a line to the table log; see pushEvent. */
+function note(g: Game, k: SgsKey, p?: RefParams) {
+  pushEvent(g, k, p, 80);
 }
 function offerJizhi(g: Game, p: Player, name: string) {
   if (
@@ -382,30 +398,30 @@ function beginLordAid(g: Game, p: Player, targets: string[] = []) {
   const resume = g.pending;
   requireRule(
     Array.isArray(targets) && targets.every((t) => typeof t === "string"),
-    "激将目标格式无效",
+    "sgs.err.rouseFormat",
   );
   if (!resume) {
-    requireRule(canJijiang(g, p) && g.turn === p.id && g.phase === "play", "现在不能发动激将");
+    requireRule(canJijiang(g, p) && g.turn === p.id && g.phase === "play", "sgs.err.rouseNow");
     const target = otherTarget(g, p, targets, attackRange(g, p.id));
     requireAttackTarget(g, target.id);
-    requireRule(g.slashUsed === 0 || equipped(g, p, "weapon") === "crossbow", "本阶段已使用过杀");
+    requireRule(g.slashUsed === 0 || equipped(g, p, "weapon") === "crossbow", "sgs.err.strikeUsed");
     need = "slash";
     use = "play";
   } else {
-    requireRule(targets.length === 0 && resume.actor === p.id, "响应援助不能改变目标");
+    requireRule(targets.length === 0 && resume.actor === p.id, "sgs.err.aidKeepsTargets");
     requireRule(
       resume.kind === "respond" ||
         resume.kind === "collateral" ||
         (resume.kind === "weapon" && resume.weapon === "blade"),
-      "当前不能请求援助",
+      "sgs.err.aidNow",
     );
     if (!(resume.kind === "respond" || resume.kind === "collateral" || resume.kind === "weapon"))
       return;
-    requireRule(!resume.aidTried, "本次用牌需求已经请求过援助");
+    requireRule(!resume.aidTried, "sgs.err.aidTried");
     need = resume.kind === "respond" ? resume.need : "slash";
     requireRule(
       lordSkills(g) && p.role === "lord" && hasSkill(p, need === "slash" ? "jijiang" : "hujia"),
-      "没有对应主公技能",
+      "sgs.err.noLordAbility",
     );
     use = resume.kind === "respond" ? "response" : "forced";
     if (use === "forced") {
@@ -415,7 +431,7 @@ function beginLordAid(g: Game, p: Player, targets: string[] = []) {
       );
       requireRule(
         target.alive && target.id !== p.id && distance(g, p.id, target.id) <= attackRange(g, p.id),
-        "目标超出距离",
+        "sgs.err.outOfRange",
       );
       requireAttackTarget(g, target.id);
       targets = [target.id];
@@ -442,10 +458,11 @@ function beginLordAid(g: Game, p: Player, targets: string[] = []) {
     armorAttempted: false,
     resume,
   };
-  note(
-    g,
-    `${p.name}发动${need === "slash" ? "激将" : "护驾"}，依次请求同势力角色提供${need === "slash" ? "杀" : "闪"}。`,
-  );
+  note(g, "sgs.log.lordAid", {
+    name: p.name,
+    skill: skillRef(need === "slash" ? "jijiang" : "hujia"),
+    card: cardRef(need),
+  });
 }
 function completeLordAid(
   g: Game,
@@ -457,13 +474,10 @@ function completeLordAid(
     helper = player(g, aid.actor);
   g.pending = aid.resume;
   if (id === null) {
-    requireRule(aid.need === "jink" && aid.resume?.kind === "respond", "援助响应无效");
+    requireRule(aid.need === "jink" && aid.resume?.kind === "respond", "sgs.err.aidResponse");
     if (aid.resume?.kind === "respond") completeResponse(g, aid.resume);
   } else {
-    requireRule(
-      helper.hand.includes(id) && card(g, id).name === aid.need,
-      "提供的援助牌类型不正确",
-    );
+    requireRule(helper.hand.includes(id) && card(g, id).name === aid.need, "sgs.err.aidCardType");
     helper.hand.splice(helper.hand.indexOf(id), 1);
     lord.hand.push(id);
     if (aid.use === "play")
@@ -471,7 +485,7 @@ function completeLordAid(
     else if (aid.use === "forced") forcedSlash(g, lord, id, aid.targets[0], [], true);
     else respond(g, lord, id, [], random);
   }
-  note(g, `${helper.name}为${lord.name}提供${aid.need === "slash" ? "杀" : "闪"}。`);
+  note(g, "sgs.log.aidGiven", { helper: helper.name, lord: lord.name, card: cardRef(aid.need) });
 }
 function canTakeDamageCard(g: Game, id: string) {
   return (
@@ -488,7 +502,7 @@ export function distance(g: Game, from: string, to: string): number {
   if (from === to) return 0;
   const a = player(g, from),
     b = player(g, to);
-  requireRule(a.alive && b.alive, "已阵亡角色没有距离");
+  requireRule(a.alive && b.alive, "sgs.err.deadDistance");
   const living = g.players.filter((p) => p.alive),
     delta = Math.abs(living.indexOf(a) - living.indexOf(b));
   return Math.max(
@@ -506,7 +520,7 @@ function pull(g: Game, random: RandomIndex): string | null {
   if (!g.deck.length && g.discard.length) {
     g.deck = shuffled(g.discard, random);
     g.discard = [];
-    note(g, "弃牌堆重新洗入摸牌堆。");
+    note(g, "sgs.log.reshuffle");
   }
   return g.deck.shift() ?? null;
 }
@@ -516,10 +530,10 @@ function draw(g: Game, id: string, count: number, random: RandomIndex) {
     const c = pull(g, random);
     if (c) p.hand.push(c);
   }
-  note(g, `${p.name}摸牌。`);
+  note(g, "sgs.log.draw", { name: p.name });
 }
 function removeHand(g: Game, p: Player, id: string) {
-  requireRule(p.hand.includes(id), "只能使用自己的手牌");
+  requireRule(p.hand.includes(id), "sgs.err.ownHand");
   if (g.turn === p.id && g.phase === "play" && card(g, id).name === "slash") g.slashPlayed = true;
   p.hand.splice(p.hand.indexOf(id), 1);
   g.processing.push(id);
@@ -535,7 +549,7 @@ function finishCard(g: Game, id: string) {
 }
 function transferProcessing(g: Game, id: string) {
   const i = g.processing.indexOf(id);
-  requireRule(i >= 0, "结算区缺牌");
+  requireRule(i >= 0, "sgs.err.processingMissing");
   g.processing.splice(i, 1);
 }
 function discardZones(g: Game, p: Player) {
@@ -553,16 +567,15 @@ function endGame(g: Game, winner: Game["winner"]) {
   for (const id of [...g.processing]) finishCard(g, id);
   g.discard.push(...g.market);
   g.market = [];
-  note(
-    g,
-    `对局结束：${winner === "lord" ? "主公与忠臣" : winner === "rebel" ? "反贼" : winner === "renegade" ? "内奸" : winner === "landlord" ? "地主" : winner === "farmers" ? "农民" : winner === "warm" ? "暖色方" : "冷色方"}获胜。`,
-  );
+  note(g, "sgs.log.gameOver", { side: sideRef(winner) });
 }
 function death(g: Game, victim: string, source: string | null, random: RandomIndex) {
   const p = player(g, victim);
   p.alive = false;
   discardZones(g, p);
-  note(g, modeOf(g) === "identity" ? `${p.name}阵亡，身份为${p.role}。` : `${p.name}阵亡。`);
+  if (modeOf(g) === "identity")
+    note(g, "sgs.log.defeatedRole", { name: p.name, role: loggedRole(p.role) });
+  else note(g, "sgs.log.defeated", { name: p.name });
   const mode = modeOf(g),
     state = g.modeState;
   if (mode === "duel" && state) {
@@ -591,7 +604,7 @@ function death(g: Game, victim: string, source: string | null, random: RandomInd
       g.pending = null;
     }
     draw(g, p.id, 4, random);
-    note(g, `${p.name}换上${coreGeneral(replacement).name}，以完整体力和四张手牌继续。`);
+    note(g, "sgs.log.nextGeneral", { name: p.name, general: generalRef(replacement) });
     return;
   }
   const living = g.players.filter((p) => p.alive);
@@ -640,7 +653,7 @@ function death(g: Game, victim: string, source: string | null, random: RandomInd
         g.discard.push(...killer.hand, ...Object.values(killer.equipment));
         killer.hand = [];
         killer.equipment = {};
-        note(g, "主公误杀忠臣，弃置全部手牌和装备。");
+        note(g, "sgs.log.lordKilledLoyalist");
       }
     }
   }
@@ -665,7 +678,7 @@ function damage(
   )
     amount++;
   p.hp -= amount;
-  note(g, `${p.name}受到 ${amount} 点伤害，体力 ${p.hp}。`);
+  note(g, "sgs.log.damage", { name: p.name, amount, hp: p.hp });
   if (cause && hasSkill(p, "jianxiong") && canTakeDamageCard(g, cause))
     g.tasks.unshift({ kind: "jianxiong", player: p.id, card: cause });
   // One classic Ganglie opportunity per damage event, after any dying rescue.
@@ -690,7 +703,7 @@ function enterDying(g: Game, p: Player, source: string | null) {
 function heal(g: Game, p: Player, amount = 1) {
   const recovered = Math.min(p.maxHp - p.hp, amount);
   p.hp += recovered;
-  note(g, `${p.name}回复 ${recovered} 点体力。`);
+  note(g, "sgs.log.heal", { name: p.name, amount: recovered });
 }
 function nextLiving(g: Game, id: string) {
   return aliveOrder(g, id).find((x) => x !== id) ?? id;
@@ -738,7 +751,7 @@ function passLightning(g: Game, id: string, target: string) {
   if (recipient) {
     transferProcessing(g, id);
     player(g, recipient).judging.push(id);
-    note(g, "闪电传至下一位可接收的角色。");
+    note(g, "sgs.log.lightningPasses", { card: cardRef("lightning") });
   }
 }
 function continueJudgment(
@@ -804,7 +817,11 @@ function nextRetrial(g: Game, judgment: Judgment, random: RandomIndex) {
   }
   const who = player(g, judgment.who),
     result = g.cards[judgment.card];
-  note(g, `${who.name}判定结果：${result.suit} ${result.rank}。`);
+  note(g, "sgs.log.judgment", {
+    name: who.name,
+    suit: loggedSuit(result.suit),
+    rank: result.rank,
+  });
   if (who.alive && hasSkill(who, "tiandu")) g.pending = { kind: "tiandu", actor: who.id, judgment };
   else finishJudgment(g, judgment, false, random);
 }
@@ -823,7 +840,11 @@ function startJudgment(
   }
   g.processing.push(id);
   const result = g.cards[id];
-  note(g, `${player(g, who).name}翻开判定牌：${result.suit} ${result.rank}。`);
+  note(g, "sgs.log.judgmentRevealed", {
+    name: player(g, who).name,
+    suit: loggedSuit(result.suit),
+    rank: result.rank,
+  });
   nextRetrial(
     g,
     {
@@ -914,7 +935,10 @@ function applyEffect(g: Game, e: Effect, random: RandomIndex, canceled = false) 
         equipped(g, p, "armor") === "renwang_shield" &&
         isBlack(c)
       ) {
-        note(g, "仁王盾令黑色杀无效。");
+        note(g, "sgs.log.shieldBlocks", {
+          shield: cardRef("renwang_shield"),
+          slash: cardRef("slash"),
+        });
         return;
       }
       g.pending = {
@@ -972,7 +996,7 @@ function applyEffect(g: Game, e: Effect, random: RandomIndex, canceled = false) 
         const physical = g.virtual[c.id].subcards[0];
         requireRule(
           c.name === "indulgence" && g.virtual[c.id].subcards.length === 1,
-          "延时转换牌无效",
+          "sgs.err.delayedConvert",
         );
         p.judging.push(physical);
         (g.convertedJudgments ??= {})[physical] = "indulgence";
@@ -980,7 +1004,7 @@ function applyEffect(g: Game, e: Effect, random: RandomIndex, canceled = false) 
       } else p.judging.push(c.id);
       return;
     default:
-      throw new Error("该牌的效果尚未实现");
+      throw sgsError("sgs.err.notImplemented");
   }
 }
 function finishDiscardIfEmpty(g: Game, p: Player) {
@@ -1009,7 +1033,7 @@ function beginDiscard(g: Game, p: Player) {
 function drain(g: Game, random: RandomIndex) {
   let steps = 0;
   while (!g.pending && g.status === "active" && (g.tasks.length || !player(g, g.turn).alive)) {
-    if (++steps > 256) throw new Error("结算任务过多");
+    if (++steps > 256) throw sgsError("sgs.err.tooManyTasks");
     // Reflected damage can kill the current player. Finish queued effects first.
     if (!g.tasks.length) queueNextTurn(g, g.turn);
     const task = g.tasks.shift()!;
@@ -1088,14 +1112,14 @@ function drain(g: Game, random: RandomIndex) {
         if (zone) zone.splice(zone.indexOf(task.card), 1);
         else {
           const holder = g.players.find((p) => Object.values(p.equipment).includes(task.card));
-          requireRule(holder, "反间展示牌不在任何牌区");
+          requireRule(holder, "sgs.err.fanjianCardLost");
           const slot = Object.entries(holder!.equipment).find(
             ([, id]) => id === task.card,
           )![0] as Slot;
           delete holder!.equipment[slot];
         }
         target.hand.push(task.card);
-        note(g, `${target.name}获得反间展示的牌。`);
+        note(g, "sgs.log.fanjianTake", { name: target.name, skill: skillRef("fanjian") });
       }
       continue;
     }
@@ -1125,7 +1149,7 @@ function drain(g: Game, random: RandomIndex) {
       g.rendeGiven = 0;
       g.skillUses = [];
       g.skipPlay = false;
-      note(g, `${p.name}的回合开始。`);
+      note(g, "sgs.log.turnStart", { name: p.name });
       if (modeOf(g) === "landlord" && p.role === "lord") draw(g, p.id, 1, random);
       g.tasks.unshift({ kind: "turnPhases", player: p.id });
       if (hasSkill(p, "luoshen")) g.pending = { kind: "luoshen", actor: p.id };
@@ -1229,24 +1253,24 @@ export function createGame(
           p.name.length <= 16 &&
           (p.sex === undefined || ["male", "female", "none"].includes(p.sex)),
       ),
-    "座位或昵称无效",
+    "sgs.err.badSeats",
   );
   const selected = seats.flatMap((p) => (p.general === undefined ? [] : [p.general]));
-  requireRule(new Set(selected).size === selected.length, "武将不能重复");
+  requireRule(new Set(selected).size === selected.length, "sgs.err.duplicateGenerals");
   for (const id of selected) coreGeneral(id);
   // Only the trusted room initializer supplies a previously dealt seating/role
   // layout. Never accept this option from a client action.
   const mode = setup?.mode ?? "identity";
   requireRule(
     ["identity", "duel", "landlord", "two-v-two", "three-v-three"].includes(mode),
-    "未知游戏模式",
+    "sgs.err.unknownMode",
   );
-  requireRule(!setup?.deferStart || mode === "three-v-three", "只有三对三可先发牌再选择先行动阵营");
+  requireRule(!setup?.deferStart || mode === "three-v-three", "sgs.err.deferStart");
   if (mode !== "identity")
     requireRule(
       seats.length ===
         ({ duel: 2, landlord: 3, "two-v-two": 4, "three-v-three": 6 } as const)[mode],
-      "模式人数不符",
+      "sgs.err.modeCount",
     );
   const dual =
     setup?.dualRenegade ??
@@ -1260,7 +1284,7 @@ export function createGame(
         setup.roles.every((r) => ["lord", "loyalist", "rebel", "renegade"].includes(r)) &&
         (!expected ||
           JSON.stringify([...setup.roles].sort()) === JSON.stringify([...expected].sort()))),
-    "身份配比无效",
+    "sgs.err.roleMix",
   );
   const roles = setup ? [...setup.roles] : shuffled(expected!, random),
     roster = setup ? seats : shuffled(seats, random);
@@ -1273,18 +1297,18 @@ export function createGame(
         : roster[0].id);
   requireRule(
     roster.some((p) => p.id === first),
-    "先手座位无效",
+    "sgs.err.firstSeat",
   );
   if (mode === "identity")
-    requireRule(roles[roster.findIndex((p) => p.id === first)] === "lord", "身份局由主公先开始");
+    requireRule(roles[roster.findIndex((p) => p.id === first)] === "lord", "sgs.err.lordFirst");
   if (mode === "landlord")
     requireRule(
       roles.filter((r) => r === "lord").length === 1 &&
         roles.filter((r) => r === "rebel").length === 2 &&
         roles[roster.findIndex((p) => p.id === first)] === "lord",
-      "斗地主须一地主二农民且地主先手",
+      "sgs.err.landlordSetup",
     );
-  if (mode === "two-v-two") requireRule(first === roster[0].id, "二对二从一号位开始");
+  if (mode === "two-v-two") requireRule(first === roster[0].id, "sgs.err.twoVsTwoFirst");
   const teams: Record<string, Team> = setup?.teams
     ? { ...setup.teams }
     : Object.fromEntries(
@@ -1305,19 +1329,19 @@ export function createGame(
       Object.keys(teams).length === seats.length &&
         roster.every((p) => teams[p.id] === "warm" || teams[p.id] === "cool") &&
         warm === (mode === "duel" || mode === "landlord" ? 1 : seats.length / 2),
-      "阵营配比无效",
+      "sgs.err.teamMix",
     );
     if (mode === "landlord")
       requireRule(
         roster.every((p, i) => teams[p.id] === (roles[i] === "lord" ? "warm" : "cool")),
-        "斗地主阵营与身份不符",
+        "sgs.err.landlordTeams",
       );
     if (mode === "two-v-two")
       requireRule(
         teams[roster[0].id] === teams[roster[3].id] &&
           teams[roster[1].id] === teams[roster[2].id] &&
           teams[roster[0].id] !== teams[roster[1].id],
-        "二对二须一四同队、二三同队",
+        "sgs.err.twoVsTwoTeams",
       );
   }
   const leaders = setup?.leaders ? { ...setup.leaders } : undefined;
@@ -1329,14 +1353,14 @@ export function createGame(
         teams[leaders.warm] === "warm" &&
         teams[leaders.cool] === "cool" &&
         [leaders.warm, leaders.cool].includes(first),
-      "主帅或首行动者无效",
+      "sgs.err.leaders",
     );
   if (mode === "duel") {
     const reserves = roster.flatMap((p) => setup?.reserves?.[p.id] ?? []);
     requireRule(
       roster.every((p) => setup?.reserves?.[p.id]?.length === 2) &&
         new Set([...selected, ...reserves]).size === selected.length + reserves.length,
-      "单挑须有各两名不重复的有序替补武将",
+      "sgs.err.duelReserves",
     );
     reserves.forEach(coreGeneral);
   }
@@ -1440,11 +1464,11 @@ export function startPreparedGame(
       state.phase === "resolving" &&
       !state.pending &&
       state.tasks.length === 0,
-    "对局不是等待选择先手的三对三准备状态",
+    "sgs.err.notDeferred",
   );
   requireRule(
     [state.modeState?.leaders?.warm, state.modeState?.leaders?.cool].includes(first),
-    "首次必须由所选阵营主帅行动",
+    "sgs.err.commanderFirst",
   );
   const g = structuredClone(state);
   g.modeState!.prepared = false;
@@ -1456,17 +1480,17 @@ export function startPreparedGame(
   return g;
 }
 function otherTarget(g: Game, p: Player, targets: string[], maxDistance = Infinity) {
-  requireRule(targets.length === 1, "需要一名目标");
+  requireRule(targets.length === 1, "sgs.err.oneTarget");
   const t = player(g, targets[0]);
-  requireRule(t.alive && t.id !== p.id, "目标须为其他存活角色");
-  requireRule(distance(g, p.id, t.id) <= maxDistance, "目标超出距离");
+  requireRule(t.alive && t.id !== p.id, "sgs.err.otherLiving");
+  requireRule(distance(g, p.id, t.id) <= maxDistance, "sgs.err.outOfRange");
   return t;
 }
 function emptyKongcheng(p: Player) {
   return hasSkill(p, "kongcheng") && p.hand.length === 0;
 }
 function requireAttackTarget(g: Game, id: string) {
-  requireRule(!emptyKongcheng(player(g, id)), "空城角色不能成为杀或决斗的新目标");
+  requireRule(!emptyKongcheng(player(g, id)), "sgs.err.kongchengTarget");
 }
 function play(
   g: Game,
@@ -1475,29 +1499,29 @@ function play(
   random: RandomIndex,
   aidValidated = false,
 ) {
-  requireRule(!g.pending && g.phase === "play" && g.turn === p.id, "现在不是你的出牌时机");
-  requireRule(typeof a.card === "string" && p.hand.includes(a.card), "只能使用自己的手牌");
+  requireRule(!g.pending && g.phase === "play" && g.turn === p.id, "sgs.err.notYourPlay");
+  requireRule(typeof a.card === "string" && p.hand.includes(a.card), "sgs.err.ownHand");
   const c = card(g, a.card),
     targets = a.targets ?? [];
   requireRule(
     a.direction === undefined || a.direction === "clockwise" || a.direction === "counterclockwise",
-    "结算方向无效",
+    "sgs.err.direction",
   );
   requireRule(
     Array.isArray(targets) &&
       targets.every((t) => typeof t === "string") &&
       new Set(targets).size === targets.length,
-    "目标格式无效",
+    "sgs.err.targetFormat",
   );
   const slot = equipmentSlot(c.name);
   let effectTargets: string[] = [];
   let secondary: string | undefined;
   if (slot) {
-    requireRule(targets.length === 0, "装备不需要指定目标");
+    requireRule(targets.length === 0, "sgs.err.equipNoTarget");
   } else if (c.name === "slash") {
     const maximum =
       !aidValidated && equipped(g, p, "weapon") === "halberd" && lastHand(g, p, c.id) ? 3 : 1;
-    requireRule(targets.length >= 1 && targets.length <= maximum, "杀的目标数量无效");
+    requireRule(targets.length >= 1 && targets.length <= maximum, "sgs.err.strikeTargetCount");
     for (const target of targets) {
       otherTarget(g, p, [target], attackRange(g, p.id));
       if (!aidValidated) requireAttackTarget(g, target);
@@ -1506,23 +1530,23 @@ function play(
       g.slashUsed < (modeOf(g) === "landlord" && p.role === "lord" ? 2 : 1) ||
         equipped(g, p, "weapon") === "crossbow" ||
         hasSkill(p, "paoxiao"),
-      "本阶段已使用过杀",
+      "sgs.err.strikeUsed",
     );
     effectTargets = aliveOrder(g).filter((id) => targets.includes(id));
   } else if (c.name === "peach") {
-    requireRule(targets.length === 0 && p.hp < p.maxHp, "桃只能用于受伤的自己");
+    requireRule(targets.length === 0 && p.hp < p.maxHp, "sgs.err.peachSelf");
     effectTargets = [p.id];
   } else if (c.name === "ex_nihilo" || c.name === "lightning") {
-    requireRule(targets.length === 0, "该牌不需要指定目标");
+    requireRule(targets.length === 0, "sgs.err.noTargetNeeded");
     requireRule(
       c.name !== "lightning" || !p.judging.some((id) => card(g, id).name === "lightning"),
-      "判定区已有闪电",
+      "sgs.err.lightningThere",
     );
     effectTargets = [p.id];
   } else if (
     ["savage_assault", "archery_attack", "god_salvation", "amazing_grace"].includes(c.name)
   ) {
-    requireRule(targets.length === 0, "群体锦囊自动选择目标");
+    requireRule(targets.length === 0, "sgs.err.massTargets");
     const order = aliveOrder(g, p.id);
     const directional =
       modeOf(g) === "three-v-three" &&
@@ -1543,21 +1567,21 @@ function play(
     if (c.name === "duel") requireAttackTarget(g, t.id);
     requireRule(
       !(["snatch", "indulgence"].includes(c.name) && hasSkill(t, "qianxun")),
-      "谦逊角色不能成为顺手牵羊或乐不思蜀的目标",
+      "sgs.err.qianxunTarget",
     );
     if (c.name === "indulgence")
       requireRule(
         !t.judging.some((id) => card(g, id).name === "indulgence"),
-        "目标判定区已有乐不思蜀",
+        "sgs.err.contentmentThere",
       );
     if (c.name === "snatch" || c.name === "dismantlement")
       requireRule(
         t.hand.length + Object.keys(t.equipment).length + t.judging.length > 0,
-        "目标没有可选牌",
+        "sgs.err.targetNoCards",
       );
     effectTargets = [t.id];
   } else if (c.name === "collateral") {
-    requireRule(targets.length === 2, "借刀杀人需要两名目标");
+    requireRule(targets.length === 2, "sgs.err.collateralTargets");
     const holder = otherTarget(g, p, [targets[0]]),
       victim = player(g, targets[1]);
     requireRule(
@@ -1566,11 +1590,11 @@ function play(
         victim.id !== holder.id &&
         !emptyKongcheng(victim) &&
         distance(g, holder.id, victim.id) <= attackRange(g, holder.id),
-      "借刀目标无效",
+      "sgs.err.collateralTarget",
     );
     effectTargets = [holder.id];
     secondary = victim.id;
-  } else throw new Error("该牌只能在对应响应窗口使用");
+  } else throw sgsError("sgs.err.responseOnly");
   removeHand(g, p, c.id);
   recordPublicCard(
     g,
@@ -1579,7 +1603,7 @@ function play(
     slot ? [p.id] : [...effectTargets, ...(secondary ? [secondary] : [])],
     c,
   );
-  note(g, `${p.name}使用${c.name}。`);
+  note(g, "sgs.log.use", { name: p.name, card: loggedCard(c.name) });
   if (slot) {
     if (hasSkill(p, "lianying") && p.hand.length === 0) {
       g.tasks.push({ kind: "equip", player: p.id, card: c.id, slot });
@@ -1699,13 +1723,13 @@ function forcedSlash(
     Array.isArray(extras) &&
       extras.every((x) => typeof x === "string") &&
       new Set([target, ...extras]).size === extras.length + 1,
-    "附加目标无效",
+    "sgs.err.extraTargets",
   );
   // The Slash is still in hand here: last-hand status is checked before consumption.
   requireRule(
     extras.length === 0 ||
       (equipped(g, p, "weapon") === "halberd" && lastHand(g, p, id) && extras.length <= 2),
-    "不能增加杀的目标",
+    "sgs.err.noExtraTargets",
   );
   for (const t of [target, ...extras]) {
     otherTarget(g, p, [t], attackRange(g, p.id));
@@ -1727,13 +1751,13 @@ function forcedSlash(
   );
 }
 function spear(g: Game, p: Player, a: Extract<Action, { type: "spear" }>, random: RandomIndex) {
-  requireRule(equipped(g, p, "weapon") === "spear", "没有装备丈八蛇矛");
+  requireRule(equipped(g, p, "weapon") === "spear", "sgs.err.noSpear");
   requireRule(
     Array.isArray(a.cards) &&
       a.cards.length === 2 &&
       new Set(a.cards).size === 2 &&
       a.cards.every((id) => p.hand.includes(id)),
-    "丈八需要两张不同的手牌",
+    "sgs.err.spearCards",
   );
   const pending = g.pending;
   requireRule(
@@ -1741,11 +1765,11 @@ function spear(g: Game, p: Player, a: Extract<Action, { type: "spear" }>, random
       pending.kind === "collateral" ||
       (pending.kind === "respond" && pending.need === "slash") ||
       (pending.kind === "lordAid" && pending.need === "slash"),
-    "当前不能将手牌当杀",
+    "sgs.err.spearNow",
   );
   const parts = a.cards.map((id) => card(g, id));
   const id = `virtual-${g.revision}-${p.id}`;
-  requireRule(!g.virtual[id], "虚拟牌编号冲突");
+  requireRule(!g.virtual[id], "sgs.err.virtualId");
   g.virtual[id] = {
     id,
     name: "slash",
@@ -1765,13 +1789,13 @@ function convert(g: Game, p: Player, a: Extract<Action, { type: "convert" }>, ra
   requireRule(
     ["wusheng", "longdan", "qixi", "jijiu", "qingguo", "guose"].includes(a.skill) &&
       hasSkill(p, a.skill),
-    "不能发动该技能",
+    "sgs.err.abilityUnavailable",
   );
   const inHand = p.hand.includes(a.card);
   const slot = Object.entries(p.equipment).find(([, id]) => id === a.card)?.[0] as Slot | undefined;
-  requireRule(inHand || (!["longdan", "qingguo"].includes(a.skill) && slot), "技能用牌区域无效");
+  requireRule(inHand || (!["longdan", "qingguo"].includes(a.skill) && slot), "sgs.err.abilityZone");
   if (a.skill === "jijiu")
-    requireRule(g.turn !== p.id && g.pending?.kind === "rescue", "急救只能在回合外救援时使用");
+    requireRule(g.turn !== p.id && g.pending?.kind === "rescue", "sgs.err.jijiuWhen");
   const original = g.cards[a.card];
   requireRule(
     original &&
@@ -1782,7 +1806,7 @@ function convert(g: Game, p: Player, a: Extract<Action, { type: "convert" }>, ra
           : a.skill === "guose"
             ? original.suit === "diamond"
             : isRed(original)),
-    "技能转换牌不合法",
+    "sgs.err.convertCard",
   );
   const name =
     a.skill === "guose"
@@ -1797,7 +1821,7 @@ function convert(g: Game, p: Player, a: Extract<Action, { type: "convert" }>, ra
               ? "slash"
               : "jink";
   const id = `virtual-${g.revision}-${p.id}`;
-  requireRule(!g.virtual[id], "虚拟牌编号冲突");
+  requireRule(!g.virtual[id], "sgs.err.virtualId");
   g.virtual[id] = {
     id,
     name,
@@ -1823,15 +1847,15 @@ function activeSkill(
 ) {
   if (a.skill === "liuli") {
     const pending = g.pending;
-    requireRule(pending?.kind === "liuli" && hasSkill(p, "liuli"), "现在不能发动流离");
+    requireRule(pending?.kind === "liuli" && hasSkill(p, "liuli"), "sgs.err.liuliNow");
     if (pending?.kind !== "liuli") return;
     const target = player(g, a.target);
     requireRule(
       target.alive && target.id !== p.id && target.id !== pending.effect.source,
-      "流离目标无效",
+      "sgs.err.liuliTarget",
     );
     discardCost(g, p, a.cards, 1);
-    requireRule(distance(g, p.id, target.id) <= attackRange(g, p.id), "弃牌后流离目标超出攻击范围");
+    requireRule(distance(g, p.id, target.id) <= attackRange(g, p.id), "sgs.err.liuliRange");
     requireAttackTarget(g, target.id);
     g.pending = null;
     applyEffect(g, { ...pending.effect, target: target.id }, random);
@@ -1840,19 +1864,19 @@ function activeSkill(
   if (a.skill === "tuxi") {
     requireRule(
       g.pending?.kind === "drawSkill" && g.pending.skill === "tuxi" && hasSkill(p, "tuxi"),
-      "现在不能发动突袭",
+      "sgs.err.tuxiNow",
     );
     requireRule(
       Array.isArray(a.targets) &&
         a.targets.length >= 1 &&
         a.targets.length <= 2 &&
         new Set(a.targets).size === a.targets.length,
-      "突袭需要一至两名不同目标",
+      "sgs.err.tuxiTargets",
     );
     const targets = a.targets.map((id) => otherTarget(g, p, [id]));
     requireRule(
       targets.every((t) => t.hand.length > 0),
-      "突袭目标须有手牌",
+      "sgs.err.tuxiHand",
     );
     g.pending = null;
     for (const id of aliveOrder(g).filter((id) => a.targets.includes(id))) {
@@ -1860,23 +1884,23 @@ function activeSkill(
         index = random(target.hand.length);
       requireRule(
         Number.isInteger(index) && index >= 0 && index < target.hand.length,
-        "随机结果无效",
+        "sgs.err.random",
       );
       p.hand.push(target.hand.splice(index, 1)[0]);
     }
-    note(g, `${p.name}发动突袭，获得 ${targets.length} 张手牌。`);
+    note(g, "sgs.log.tuxi", { name: p.name, skill: skillRef("tuxi"), count: targets.length });
     return;
   }
-  requireRule(!g.pending && g.phase === "play" && g.turn === p.id, "现在不是你的出牌时机");
+  requireRule(!g.pending && g.phase === "play" && g.turn === p.id, "sgs.err.notYourPlay");
   if (a.skill === "rende") {
-    requireRule(hasSkill(p, "rende"), "不能发动仁德");
+    requireRule(hasSkill(p, "rende"), "sgs.err.rendeUnavailable");
     const target = otherTarget(g, p, [a.target]);
     requireRule(
       Array.isArray(a.cards) &&
         a.cards.length > 0 &&
         new Set(a.cards).size === a.cards.length &&
         a.cards.every((id) => p.hand.includes(id)),
-      "仁德只能交出自己的不同手牌",
+      "sgs.err.rendeCards",
     );
     const before = g.rendeGiven ?? 0;
     for (const id of a.cards) {
@@ -1884,18 +1908,23 @@ function activeSkill(
       target.hand.push(id);
     }
     g.rendeGiven = before + a.cards.length;
-    note(g, `${p.name}发动仁德，交给${target.name}${a.cards.length}张手牌。`);
+    note(g, "sgs.log.rende", {
+      name: p.name,
+      skill: skillRef("rende"),
+      target: target.name,
+      count: a.cards.length,
+    });
     if (before < 2 && g.rendeGiven >= 2) heal(g, p);
     return;
   }
   if (a.skill === "lijian") {
-    requireRule(hasSkill(p, "lijian") && !g.skillUses.includes("lijian"), "本阶段不能发动离间");
+    requireRule(hasSkill(p, "lijian") && !g.skillUses.includes("lijian"), "sgs.err.lijianPhase");
     requireRule(
       Array.isArray(a.targets) && a.targets.length === 2 && new Set(a.targets).size === 2,
-      "离间需要两名不同男性角色",
+      "sgs.err.lijianTargets",
     );
     const [user, target] = a.targets.map((id) => otherTarget(g, p, [id]));
-    requireRule(user.sex === "male" && target.sex === "male", "离间只能选择其他男性角色");
+    requireRule(user.sex === "male" && target.sex === "male", "sgs.err.lijianMale");
     requireAttackTarget(g, target.id);
     discardCost(g, p, a.cards, 1);
     g.skillUses.push("lijian");
@@ -1923,27 +1952,30 @@ function activeSkill(
       },
       { kind: "finish", card: id },
     );
-    note(g, `${p.name}发动离间，由${user.name}对${target.name}决斗。`);
+    note(g, "sgs.log.lijian", {
+      name: p.name,
+      skill: skillRef("lijian"),
+      user: user.name,
+      target: target.name,
+      duel: cardRef("duel"),
+    });
     return;
   }
   if (a.skill === "fanjian") {
     requireRule(
       hasSkill(p, "fanjian") && !g.skillUses.includes("fanjian") && p.hand.length > 0,
-      "现在不能发动反间",
+      "sgs.err.fanjianNow",
     );
     const target = otherTarget(g, p, [a.target]);
     g.skillUses.push("fanjian");
     g.pending = { kind: "fanjian", actor: target.id, source: p.id };
-    note(g, `${p.name}发动反间，请${target.name}选择花色。`);
+    note(g, "sgs.log.fanjian", { name: p.name, skill: skillRef("fanjian"), target: target.name });
     return;
   }
   if (a.skill === "jieyin") {
-    requireRule(hasSkill(p, "jieyin") && !g.skillUses.includes("jieyin"), "本阶段不能发动结姻");
+    requireRule(hasSkill(p, "jieyin") && !g.skillUses.includes("jieyin"), "sgs.err.jieyinPhase");
     const target = otherTarget(g, p, [a.target]);
-    requireRule(
-      target.sex === "male" && target.hp < target.maxHp,
-      "结姻目标须为受伤的其他男性角色",
-    );
+    requireRule(target.sex === "male" && target.hp < target.maxHp, "sgs.err.jieyinTarget");
     discardCost(g, p, a.cards, 2, true);
     g.skillUses.push("jieyin");
     heal(g, p);
@@ -1952,25 +1984,25 @@ function activeSkill(
   }
   requireRule(
     ["zhiheng", "qingnang", "kurou"].includes(a.skill) && hasSkill(p, a.skill),
-    "不能发动该技能",
+    "sgs.err.abilityUnavailable",
   );
   if (a.skill === "kurou") {
     // HP loss has no damage source or damage-trigger event. Rescue resolves before drawing.
     g.tasks.push({ kind: "kurouDraw", player: p.id });
     p.hp--;
-    note(g, `${p.name}发动苦肉，失去 1 点体力。`);
+    note(g, "sgs.log.kurou", { name: p.name, skill: skillRef("kurou") });
     enterDying(g, p, null);
     return;
   }
-  requireRule(!g.skillUses.includes(a.skill), "本阶段已发动该技能");
+  requireRule(!g.skillUses.includes(a.skill), "sgs.err.abilityUsed");
   if (a.skill === "zhiheng") {
-    requireRule(Array.isArray(a.cards) && a.cards.length > 0, "制衡至少弃一张牌");
+    requireRule(Array.isArray(a.cards) && a.cards.length > 0, "sgs.err.zhihengCards");
     discardCost(g, p, a.cards, a.cards.length);
     g.skillUses.push(a.skill);
     draw(g, p.id, a.cards.length, random);
   } else {
     const target = player(g, a.target);
-    requireRule(target.alive && target.hp < target.maxHp, "青囊目标须为受伤的存活角色");
+    requireRule(target.alive && target.hp < target.maxHp, "sgs.err.qingnangTarget");
     discardCost(g, p, a.cards, 1, true);
     g.skillUses.push(a.skill);
     heal(g, target);
@@ -1979,7 +2011,7 @@ function activeSkill(
 function invoke(g: Game, p: Player, random: RandomIndex) {
   const pending = g.pending;
   if (pending?.kind === "jianxiong") {
-    requireRule(canTakeDamageCard(g, pending.damageCard), "伤害牌已不在结算区");
+    requireRule(canTakeDamageCard(g, pending.damageCard), "sgs.err.damageCardGone");
     const virtual = g.virtual[pending.damageCard];
     if (virtual) {
       p.hand.push(...virtual.subcards);
@@ -1989,7 +2021,7 @@ function invoke(g: Game, p: Player, random: RandomIndex) {
       p.hand.push(pending.damageCard);
     }
     g.pending = null;
-    note(g, `${p.name}发动奸雄，获得造成伤害的牌。`);
+    note(g, "sgs.log.jianxiong", { name: p.name, skill: skillRef("jianxiong") });
     return;
   }
   if (pending?.kind === "guanxing") {
@@ -2011,7 +2043,10 @@ function invoke(g: Game, p: Player, random: RandomIndex) {
   }
   if (pending?.kind === "lossSkill") {
     draw(g, p.id, pending.skill === "lianying" ? 1 : 2, random);
-    note(g, `${p.name}发动${pending.skill === "lianying" ? "连营" : "枭姬"}。`);
+    note(g, "sgs.log.useSkill", {
+      name: p.name,
+      skill: skillRef(pending.skill === "lianying" ? "lianying" : "xiaoji"),
+    });
     finishLossChoice(g, pending);
     return;
   }
@@ -2019,7 +2054,7 @@ function invoke(g: Game, p: Player, random: RandomIndex) {
     draw(g, p.id, 1, random);
     if (pending.finishCard) finishCard(g, pending.finishCard);
     g.pending = pending.resume;
-    note(g, `${p.name}发动集智。`);
+    note(g, "sgs.log.useSkill", { name: p.name, skill: skillRef("jizhi") });
     return;
   }
   if (pending?.kind === "tiandu") {
@@ -2030,7 +2065,7 @@ function invoke(g: Game, p: Player, random: RandomIndex) {
     const source = player(g, pending.source);
     requireRule(
       source.alive && (source.hand.length || Object.keys(source.equipment).length),
-      "反馈来源没有可获得的牌",
+      "sgs.err.fankuiEmpty",
     );
     g.pending = {
       kind: "choose",
@@ -2049,7 +2084,7 @@ function invoke(g: Game, p: Player, random: RandomIndex) {
         p.hand.push(id);
       }
     }
-    note(g, `${p.name}发动遗计，私下查看新牌。`);
+    note(g, "sgs.log.yiji", { name: p.name, skill: skillRef("yiji") });
     if (cards.length)
       g.pending = {
         kind: "yijiGive",
@@ -2080,7 +2115,7 @@ function invoke(g: Game, p: Player, random: RandomIndex) {
   }
   if (pending?.kind === "keji") {
     g.pending = null;
-    note(g, `${p.name}发动克己，跳过弃牌。`);
+    note(g, "sgs.log.keji", { name: p.name, skill: skillRef("keji") });
     queueNextTurn(g, p.id);
     return;
   }
@@ -2088,16 +2123,16 @@ function invoke(g: Game, p: Player, random: RandomIndex) {
     g.pending = null;
     g.luoyi = true;
     draw(g, p.id, Math.max(0, (pending.drawCount ?? 2) - 1), random);
-    note(g, `${p.name}发动裸衣。`);
+    note(g, "sgs.log.useSkill", { name: p.name, skill: skillRef("luoyi") });
     return;
   }
   if (pending?.kind === "drawSkill" && pending.skill === "yingzi") {
     g.pending = null;
     draw(g, p.id, (pending.drawCount ?? 2) + 1, random);
-    note(g, `${p.name}发动英姿，额外摸一张牌。`);
+    note(g, "sgs.log.yingzi", { name: p.name, skill: skillRef("yingzi") });
     return;
   }
-  requireRule(pending?.kind === "weapon", "现在没有可发动的武器");
+  requireRule(pending?.kind === "weapon", "sgs.err.noWeaponNow");
   if (pending?.kind !== "weapon") return;
   if (pending.weapon === "double_sword") {
     const target = player(g, pending.target);
@@ -2113,7 +2148,7 @@ function invoke(g: Game, p: Player, random: RandomIndex) {
       draw(g, p.id, 1, random);
       applyEffect(g, pending.effect!, random);
     }
-    note(g, "发动雌雄双股剑。");
+    note(g, "sgs.log.weapon", { card: cardRef("double_sword") });
     return;
   }
   if (pending.weapon === "ice_sword") {
@@ -2123,10 +2158,10 @@ function invoke(g: Game, p: Player, random: RandomIndex) {
       target: pending.target,
       remaining: 2,
     };
-    note(g, "寒冰剑防止本次伤害，改为依次弃牌。");
+    note(g, "sgs.log.iceSwordPrevents", { card: cardRef("ice_sword") });
     return;
   }
-  throw new Error("此武器需要提交出牌或弃牌选择");
+  throw sgsError("sgs.err.weaponChoice");
 }
 function discardCost(
   g: Game,
@@ -2146,7 +2181,7 @@ function discardCost(
           id !== excluded &&
           (p.hand.includes(id) || (!handOnly && Object.values(p.equipment).includes(id))),
       ),
-    "弃牌费用无效",
+    "sgs.err.discardCost",
   );
   for (const id of ids) {
     const i = p.hand.indexOf(id);
@@ -2167,14 +2202,14 @@ function respond(
 ) {
   const pending = g.pending!;
   if (pending.kind === "lordAid") {
-    requireRule(Array.isArray(extras) && extras.length === 0, "援助者不能改变原目标");
+    requireRule(Array.isArray(extras) && extras.length === 0, "sgs.err.helperTargets");
     completeLordAid(g, pending, id, random);
     return;
   }
   if (pending.kind === "guicai") {
     requireRule(
       p.hand.includes(id) && !!g.cards[id] && Array.isArray(extras) && extras.length === 0,
-      "鬼才只能使用一张手牌改判",
+      "sgs.err.guicaiCard",
     );
     p.hand.splice(p.hand.indexOf(id), 1);
     transferProcessing(g, pending.judgment.card);
@@ -2182,12 +2217,12 @@ function respond(
     g.processing.push(id);
     pending.judgment.card = id;
     pending.judgment.index++;
-    note(g, `${p.name}发动鬼才，替换判定牌。`);
+    note(g, "sgs.log.guicai", { name: p.name, skill: skillRef("guicai") });
     nextRetrial(g, pending.judgment, random);
     return;
   }
 
-  requireRule(p.hand.includes(id), "只能使用自己的手牌");
+  requireRule(p.hand.includes(id), "sgs.err.ownHand");
   const c = card(g, id);
   const expected =
     pending.kind === "nullify"
@@ -2200,13 +2235,13 @@ function respond(
               (pending.kind === "weapon" && pending.weapon === "blade")
             ? "slash"
             : null;
-  requireRule(expected && c.name === expected, "响应牌类型不正确");
+  requireRule(expected && c.name === expected, "sgs.err.responseType");
   if (pending.kind === "collateral" || (pending.kind === "weapon" && pending.weapon === "blade")) {
     forcedSlash(g, p, id, pending.target, extras);
-    note(g, `${p.name}应要求使用杀。`);
+    note(g, "sgs.log.forcedStrike", { name: p.name, card: cardRef("slash") });
     return;
   }
-  requireRule(Array.isArray(extras) && extras.length === 0, "本次响应不能指定目标");
+  requireRule(Array.isArray(extras) && extras.length === 0, "sgs.err.responseTargets");
   removeHand(g, p, id);
   const targets =
     pending.kind === "respond"
@@ -2220,7 +2255,7 @@ function respond(
   const holdForLianying = hasSkill(p, "lianying") && p.hand.length === 0;
   // A triggering Nullification stays out of reshuffles until its Jizhi window ends.
   if (!(pending.kind === "nullify" && hasSkill(p, "jizhi")) && !holdForLianying) finishCard(g, id);
-  note(g, `${p.name}响应${c.name}。`);
+  note(g, "sgs.log.respond", { name: p.name, card: loggedCard(c.name) });
   if (pending.kind === "nullify") {
     pending.canceled = !pending.canceled;
     pending.order = aliveOrder(g);
@@ -2372,7 +2407,7 @@ function pass(g: Game, random: RandomIndex) {
     }
     return;
   }
-  throw new Error("此选择不能跳过");
+  throw sgsError("sgs.err.cantSkip");
 }
 function choose(g: Game, p: Player, a: Extract<Action, { type: "choose" }>, random: RandomIndex) {
   const pending = g.pending;
@@ -2380,7 +2415,7 @@ function choose(g: Game, p: Player, a: Extract<Action, { type: "choose" }>, rand
     pending?.kind === "choose" ||
       pending?.kind === "iceDiscard" ||
       (pending?.kind === "weapon" && pending.weapon === "kylin_bow"),
-    "当前不需要选牌",
+    "sgs.err.noPick",
   );
   if (pending?.kind !== "choose" && pending?.kind !== "iceDiscard" && pending?.kind !== "weapon")
     return;
@@ -2390,39 +2425,34 @@ function choose(g: Game, p: Player, a: Extract<Action, { type: "choose" }>, rand
       a.zone === "equipment" &&
         (a.card === t.equipment.offensive || a.card === t.equipment.defensive) &&
         typeof a.card === "string",
-      "麒麟弓只能弃置目标坐骑",
+      "sgs.err.kylinMount",
     );
   if (pending.kind === "iceDiscard")
-    requireRule(a.zone === "hand" || a.zone === "equipment", "寒冰剑不能弃判定区的牌");
+    requireRule(a.zone === "hand" || a.zone === "equipment", "sgs.err.iceSwordJudging");
   if (pending.kind === "choose" && pending.mode === "fankui")
-    requireRule(
-      t.alive && (a.zone === "hand" || a.zone === "equipment"),
-      "反馈只能获得来源的手牌或装备",
-    );
+    requireRule(t.alive && (a.zone === "hand" || a.zone === "equipment"), "sgs.err.fankuiZone");
   let selected: string;
   if (a.zone === "hand") {
-    requireRule(a.card === undefined && t.hand.length > 0, "暗手牌只允许随机选择");
+    requireRule(a.card === undefined && t.hand.length > 0, "sgs.err.hiddenRandom");
     const index = random(t.hand.length);
-    requireRule(
-      Number.isInteger(index) && index >= 0 && index < t.hand.length,
-      "Invalid random index",
-    );
+    if (!(Number.isInteger(index) && index >= 0 && index < t.hand.length))
+      throw new Error("Invalid random index");
     selected = t.hand.splice(index, 1)[0];
   } else if (a.zone === "equipment") {
     const entry = Object.entries(t.equipment).find(([, id]) => id === a.card);
-    requireRule(entry, "装备不存在");
+    requireRule(entry, "sgs.err.noEquipment");
     selected = entry![1];
     delete t.equipment[entry![0] as Slot];
   } else if (a.zone === "judging") {
-    requireRule(typeof a.card === "string" && t.judging.includes(a.card), "判定牌不存在");
+    requireRule(typeof a.card === "string" && t.judging.includes(a.card), "sgs.err.noJudgment");
     selected = a.card!;
     t.judging.splice(t.judging.indexOf(selected), 1);
     if (g.convertedJudgments) delete g.convertedJudgments[selected];
-  } else throw new Error("区域无效");
+  } else throw sgsError("sgs.err.zone");
   if (pending.kind === "weapon") {
     g.discard.push(selected);
     g.pending = null;
-    note(g, "麒麟弓弃置坐骑。");
+    note(g, "sgs.log.kylinMount", { card: cardRef("kylin_bow") });
     g.tasks.unshift({
       kind: "damage",
       target: t.id,
@@ -2436,7 +2466,7 @@ function choose(g: Game, p: Player, a: Extract<Action, { type: "choose" }>, rand
   if (pending.kind === "iceDiscard") {
     g.discard.push(selected);
     pending.remaining--;
-    note(g, "寒冰剑弃置一张牌。");
+    note(g, "sgs.log.iceSwordDiscards", { card: cardRef("ice_sword") });
     if (pending.remaining === 0 || t.hand.length + Object.keys(t.equipment).length === 0)
       g.pending = null;
     return;
@@ -2446,8 +2476,9 @@ function choose(g: Game, p: Player, a: Extract<Action, { type: "choose" }>, rand
   note(
     g,
     pending.mode === "snatch" || pending.mode === "fankui"
-      ? `${p.name}获得目标的一张牌。`
-      : `${p.name}弃置目标的一张牌。`,
+      ? "sgs.log.takeCard"
+      : "sgs.log.discardCard",
+    { name: p.name },
   );
   g.pending = null;
 }
@@ -2463,35 +2494,35 @@ export function applyAction(
     envelope &&
       typeof envelope.requestId === "string" &&
       /^[a-zA-Z0-9_-]{10,80}$/.test(envelope.requestId),
-    "请求编号无效",
+    "sgs.err.requestId",
   );
   requireRule(
     modeOf(state) === "identity" ? state.ruleset === RULESET : state.ruleset === MODE_RULESET,
-    "不支持的规则版本",
+    "sgs.err.ruleset",
   );
   player(state, actor);
   if (state.receipts.some((r) => r.actor === actor && r.id === envelope.requestId)) return state;
   requireRule(
     Number.isSafeInteger(envelope.revision) && envelope.revision === state.revision,
-    "房间状态已更新，请重试",
+    "sgs.err.stale",
   );
-  requireRule(state.status === "active", "对局已结束");
+  requireRule(state.status === "active", "sgs.err.finished");
   requireRule(
     action && typeof action === "object" && typeof action.type === "string",
-    "动作格式无效",
+    "sgs.err.actionFormat",
   );
   const g = structuredClone(state),
     p = player(g, actor);
   let responseFinish: string | undefined;
-  requireRule(p.alive, "已阵亡角色不能行动");
-  if (g.pending) requireRule(g.pending.actor === actor, "请等待当前响应者");
+  requireRule(p.alive, "sgs.err.deadActor");
+  if (g.pending) requireRule(g.pending.actor === actor, "sgs.err.waitResponder");
   if (action.type === "team-turn") {
     const pending = g.pending;
     requireRule(
       modeOf(g) === "three-v-three" &&
         pending?.kind === "teamTurn" &&
         pending.choices.includes(action.player),
-      "请选择本方未行动的角色",
+      "sgs.err.teamTurnPick",
     );
     if (pending?.kind === "teamTurn") {
       const state = g.modeState!,
@@ -2510,25 +2541,25 @@ export function applyAction(
         modeOf(g) === "landlord" &&
         p.role === "lord" &&
         p.judging.includes(action.card),
-      "飞扬只能移除自己的一张判定牌",
+      "sgs.err.feiyangCard",
     );
     discardCost(g, p, action.cards, 2);
     p.judging.splice(p.judging.indexOf(action.card), 1);
     g.discard.push(action.card);
     if (g.convertedJudgments) delete g.convertedJudgments[action.card];
     g.pending = null;
-    note(g, `${p.name}发动飞扬，弃两张牌移除一张判定牌。`);
+    note(g, "sgs.log.feiyang", { name: p.name, skill: modeSkillRef("feiyang") });
   } else if (action.type === "mode-choice") {
     requireRule(
       g.pending?.kind === "gongku" &&
         modeOf(g) === "landlord" &&
         ["heal", "draw"].includes(action.choice),
-      "当前没有共苦选择",
+      "sgs.err.gongkuNone",
     );
     g.pending = null;
     if (action.choice === "heal") heal(g, p, 1);
     else draw(g, p.id, 2, random);
-    note(g, `${p.name}发动共苦。`);
+    note(g, "sgs.log.useSkill", { name: p.name, skill: modeSkillRef("gongku") });
   } else if (action.type === "lord-aid") beginLordAid(g, p, action.targets);
   else if (action.type === "play") play(g, p, action, random);
   else if (action.type === "spear") responseFinish = spear(g, p, action, random);
@@ -2536,72 +2567,76 @@ export function applyAction(
   else if (action.type === "skill") activeSkill(g, p, action, random);
   else if (action.type === "arrange") {
     const pending = g.pending;
-    requireRule(pending?.kind === "guanxingArrange", "现在不能安排观星牌");
+    requireRule(pending?.kind === "guanxingArrange", "sgs.err.guanxingNow");
     if (pending?.kind === "guanxingArrange") {
-      requireRule(Array.isArray(action.top) && Array.isArray(action.bottom), "观星顺序格式无效");
+      requireRule(
+        Array.isArray(action.top) && Array.isArray(action.bottom),
+        "sgs.err.guanxingFormat",
+      );
       const ids = [...action.top, ...action.bottom];
       requireRule(
         ids.length === pending.cards.length &&
           new Set(ids).size === ids.length &&
           ids.every((id) => pending.cards.includes(id)),
-        "观星须将所有牌恰好安排一次",
+        "sgs.err.guanxingAll",
       );
       for (const id of ids) transferProcessing(g, id);
       g.deck = [...action.top, ...g.deck, ...action.bottom];
       g.pending = null;
-      note(g, `${p.name}完成观星。`);
+      note(g, "sgs.log.guanxingDone", { name: p.name, skill: skillRef("guanxing") });
     }
   } else if (action.type === "suit") {
     const pending = g.pending;
-    requireRule(pending?.kind === "fanjian", "现在不需要选择花色");
-    requireRule(["spade", "heart", "club", "diamond"].includes(action.suit), "花色无效");
+    requireRule(pending?.kind === "fanjian", "sgs.err.noSuitNow");
+    requireRule(["spade", "heart", "club", "diamond"].includes(action.suit), "sgs.err.suit");
     if (pending?.kind === "fanjian") {
       const source = player(g, pending.source);
-      requireRule(source.alive && source.hand.length > 0, "反间来源没有手牌");
+      requireRule(source.alive && source.hand.length > 0, "sgs.err.fanjianNoHand");
       const index = random(source.hand.length);
       requireRule(
         Number.isInteger(index) && index >= 0 && index < source.hand.length,
-        "随机结果无效",
+        "sgs.err.random",
       );
       const id = source.hand[index];
       // Original classic physical timing: reveal in source hand, damage/rescue, obtain.
       g.tasks.unshift({ kind: "fanjianGive", player: p.id, card: id });
       g.pending = null;
       const result = card(g, id);
-      note(
-        g,
-        `${p.name}选择 ${action.suit}，反间展示 ${result.suit} ${result.rank} ${result.name}。`,
-      );
+      note(g, "sgs.log.fanjianReveal", {
+        name: p.name,
+        suit: loggedSuit(action.suit),
+        skill: skillRef("fanjian"),
+        shownSuit: loggedSuit(result.suit),
+        rank: result.rank,
+        card: loggedCard(result.name),
+      });
       if (result.suit !== action.suit) damage(g, p.id, source.id, 1);
     }
   } else if (action.type === "give") {
     const pending = g.pending;
-    requireRule(pending?.kind === "yijiGive", "现在不能分配遗计牌");
+    requireRule(pending?.kind === "yijiGive", "sgs.err.yijiNow");
     if (pending?.kind === "yijiGive") {
       const target = player(g, action.target);
       requireRule(
         target.alive && pending.cards.includes(action.card) && p.hand.includes(action.card),
-        "只能将本次遗计的新牌交给存活角色",
+        "sgs.err.yijiGive",
       );
       p.hand.splice(p.hand.indexOf(action.card), 1);
       target.hand.push(action.card);
       pending.cards.splice(pending.cards.indexOf(action.card), 1);
-      note(g, `${p.name}将一张遗计牌交给${target.name}。`);
+      note(g, "sgs.log.yijiGive", { name: p.name, skill: skillRef("yiji"), target: target.name });
       if (!pending.cards.length) nextYiji(g, p.id, pending.remaining - 1);
     }
   } else if (action.type === "invoke") invoke(g, p, random);
   else if (action.type === "respond") {
-    requireRule(g.pending, "没有响应窗口");
+    requireRule(g.pending, "sgs.err.noResponse");
     responseFinish = respond(g, p, action.card, action.targets ?? [], random);
   } else if (action.type === "pass") {
-    requireRule(g.pending, "没有响应窗口");
+    requireRule(g.pending, "sgs.err.noResponse");
     pass(g, random);
   } else if (action.type === "choose") choose(g, p, action, random);
   else if (action.type === "take") {
-    requireRule(
-      g.pending?.kind === "grace" && g.market.includes(action.card),
-      "不能选择这张五谷牌",
-    );
+    requireRule(g.pending?.kind === "grace" && g.market.includes(action.card), "sgs.err.graceCard");
     g.market.splice(g.market.indexOf(action.card), 1);
     p.hand.push(action.card);
     g.pending = null;
@@ -2612,7 +2647,7 @@ export function applyAction(
         pending.need === "jink" &&
           !pending.armorAttempted &&
           equipped(g, p, "armor") === "eight_diagram",
-        "不能为护驾发动八卦阵",
+        "sgs.err.diagramForHujia",
       );
       pending.armorAttempted = true;
       startJudgment(g, p.id, "armor", { kind: "aidArmor", aid: pending }, random);
@@ -2623,7 +2658,7 @@ export function applyAction(
           !pending.ignoreArmor &&
           !pending.armorAttempted &&
           equipped(g, p, "armor") === "eight_diagram",
-        "不能发动八卦阵",
+        "sgs.err.diagram",
       );
       if (pending?.kind === "respond") {
         pending.armorAttempted = true;
@@ -2631,13 +2666,13 @@ export function applyAction(
       }
     }
   } else if (action.type === "end") {
-    requireRule(!g.pending && g.turn === actor && g.phase === "play", "现在不能结束出牌");
+    requireRule(!g.pending && g.turn === actor && g.phase === "play", "sgs.err.endPlayNow");
     beginDiscard(g, p);
   } else if (action.type === "discard") {
     const pending = g.pending;
     if (pending?.kind === "ganglieCost") {
       discardCost(g, p, action.cards, 2, true);
-      note(g, `${p.name}弃置两张手牌，免受刚烈伤害。`);
+      note(g, "sgs.log.ganglieCost", { name: p.name, skill: skillRef("ganglie") });
       g.pending = null;
     } else if (pending?.kind === "doubleSword") {
       discardCost(g, p, action.cards, 1, true);
@@ -2646,7 +2681,7 @@ export function applyAction(
     } else if (pending?.kind === "weapon" && pending.weapon === "axe") {
       discardCost(g, p, action.cards, 2, false, p.equipment.weapon);
       g.pending = null;
-      note(g, "贯石斧强制命中。");
+      note(g, "sgs.log.axeHits", { card: cardRef("axe") });
       g.tasks.unshift({
         kind: "damage",
         target: pending.target,
@@ -2656,13 +2691,16 @@ export function applyAction(
         cause: pending.card,
       });
     } else {
-      requireRule(!g.pending && g.turn === actor && g.phase === "discard", "现在不是弃牌阶段");
+      requireRule(
+        !g.pending && g.turn === actor && g.phase === "discard",
+        "sgs.err.notDiscardPhase",
+      );
       requireRule(
         Array.isArray(action.cards) &&
           new Set(action.cards).size === action.cards.length &&
           action.cards.length === Math.max(0, p.hand.length - p.hp) &&
           action.cards.every((id) => p.hand.includes(id)),
-        "必须弃至当前体力值张手牌",
+        "sgs.err.discardToLife",
       );
       for (const id of action.cards) {
         p.hand.splice(p.hand.indexOf(id), 1);
@@ -2670,7 +2708,7 @@ export function applyAction(
       }
       g.tasks.push({ kind: "endTurn", player: p.id });
     }
-  } else throw new Error("未知动作");
+  } else throw sgsError("sgs.err.unknownAction");
   offerLossSkills(
     g,
     state.players,
@@ -2868,6 +2906,7 @@ export function project(g: Game, viewer: string) {
       judging: p.judging.map((id) => card(g, id)),
     })),
     events: [...g.events],
+    ...(g.eventRefs ? { eventRefs: [...g.eventRefs] } : {}),
     presentation: projectPresentation(g.presentation),
   });
 }
@@ -2883,10 +2922,10 @@ export function assertConservation(g: Game) {
     ids.length === Object.keys(g.cards).length &&
       new Set(ids).size === ids.length &&
       ids.every((id) => Boolean(g.cards[id])),
-    "牌区守恒检查失败",
+    "sgs.err.conservation",
   );
   requireRule(
     Object.keys(g.virtual).every((id) => g.processing.includes(id)),
-    "虚拟牌未在结算区",
+    "sgs.err.virtualLost",
   );
 }
