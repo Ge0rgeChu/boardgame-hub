@@ -549,7 +549,7 @@ export const world = bundle(
       other: "{name} took {count} {deck} item cards.",
     },
     "world.log.deckEmpty": "That deck is empty for now. No new card this time.",
-    "world.log.played": "{name} played “{title}”. Waiting for responses.",
+    "world.log.played": '{name} played "{title}". Waiting for responses.',
     "world.log.cancelled": "{title} was cancelled.",
     "world.log.pickBill": "{name} drew a {bill} bill from {from}.",
     "world.log.walletSwap": "{name} and {to} swapped all their cash.",
