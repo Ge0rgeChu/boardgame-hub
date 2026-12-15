@@ -1,5 +1,6 @@
 import { rolesFor, type Role } from "./deck";
 import type { GeneralId } from "./skills";
+import { sgsError } from "./messages";
 
 export type GameMode = "identity" | "duel" | "landlord" | "two-v-two" | "three-v-three";
 /** Older engines must reject new mode saves instead of applying identity victory/turn rules. */
@@ -31,7 +32,7 @@ export interface ModeState {
 }
 export function identityRoles(count: number, dualRenegade = false): Role[] {
   if (!dualRenegade) return rolesFor(count);
-  if (count !== 6 && count !== 8) throw new Error("双内奸配置仅支持六人或八人身份局。");
+  if (count !== 6 && count !== 8) throw sgsError("sgs.err.dualRenegadeCount");
   return [
     "lord",
     ...Array<Role>(count === 6 ? 1 : 2).fill("loyalist"),

@@ -3,6 +3,7 @@
 // forced choice and ends the play phase, so a stalled seat cannot block the table.
 import { uniformIndex } from "../random";
 import { applyAction, type Action, type Game } from "./engine";
+import { sgsError } from "./messages";
 import type { RandomIndex } from "./deck";
 
 export const TURN_SECONDS = [0, 30, 60, 90] as const;
@@ -78,5 +79,5 @@ export function applyTimeout(g: Game, requestId: string, random: RandomIndex = u
       // Try the next, more specific default.
     }
   }
-  throw new Error("无法自动处理当前操作。");
+  throw sgsError("sgs.err.noAutoAction");
 }

@@ -233,6 +233,12 @@ export function traceSanguosha(): SgsTrace {
         shown: string[] = [],
         errors: string[] = [];
       let last = [...g.events];
+      // Each line with the key the engine attached to it (refs line up with the end of the log).
+      const line = (i: number) => {
+        const refs = g.eventRefs ?? [],
+          ref = refs[i - (g.events.length - refs.length)];
+        return { text: g.events[i], ...(ref ?? {}) };
+      };
       const take = () => {
         // Lines are only ever appended (and the oldest dropped past 80).
         let overlap = Math.min(last.length, g.events.length);
@@ -241,10 +247,10 @@ export function traceSanguosha(): SgsTrace {
           last.slice(-overlap).join("\n") !== g.events.slice(0, overlap).join("\n")
         )
           overlap--;
-        for (let i = overlap; i < g.events.length; i++) logs.push({ text: g.events[i] });
+        for (let i = overlap; i < g.events.length; i++) logs.push(line(i));
         last = [...g.events];
       };
-      for (const t of g.events) logs.push({ text: t });
+      g.events.forEach((_, i) => logs.push(line(i)));
       for (let step = 0; g.status === "active" && step < 6000; step++) {
         const actor = g.pending?.actor ?? g.turn,
           other = g.players.find((p) => p.id !== actor && p.alive)?.id ?? actor,

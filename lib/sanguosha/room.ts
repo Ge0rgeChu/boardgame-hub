@@ -5,6 +5,9 @@ import { applyAction, project, type Game, type Action, type Envelope } from "./e
 import { TURN_SECONDS, applyTimeout, waitMs } from "./timeout";
 import type { GameMode, Team } from "./modes";
 import { MODE_INFO, GAME_MODES } from "./mode-info";
+import { sgsError, type SgsKey } from "./messages";
+import type { CommonKey } from "../i18n/common";
+import type { Params } from "../i18n/core";
 import {
   startSelection,
   selectIdentity,
@@ -67,13 +70,13 @@ export type RoomAction =
   | { type: "leave" }
   | { type: "rematch" }
   | { type: "game"; action: Action };
-function check(ok: unknown, message: string): asserts ok {
-  if (!ok) throw new Error(message);
+function check(ok: unknown, key: SgsKey | CommonKey, params?: Params): asserts ok {
+  if (!ok) throw sgsError(key, params);
 }
 export function newSeat(key: string, name: string): Seat {
   check(
     typeof name === "string" && name.trim().length > 0 && name.trim().length <= 16,
-    "昵称请输入 1–16 个字。",
+    "api.nameLength",
   );
   return {
     id: crypto.randomUUID(),
@@ -91,28 +94,28 @@ export interface RoomSettings {
   dualRenegade?: boolean;
 }
 export function settingsFor(settings: RoomSettings = {}, current?: Room) {
-  check(settings.mode === undefined || GAME_MODES.includes(settings.mode), "玩法无效。");
+  check(settings.mode === undefined || GAME_MODES.includes(settings.mode), "sgs.room.mode");
   check(
     settings.playerCount === undefined || Number.isSafeInteger(settings.playerCount),
-    "玩法人数无效。",
+    "sgs.room.count",
   );
   const mode = settings.mode ?? current?.mode ?? "identity";
-  check(GAME_MODES.includes(mode), "玩法无效。");
+  check(GAME_MODES.includes(mode), "sgs.room.mode");
   const count =
     settings.playerCount ??
     (settings.mode && settings.mode !== (current?.mode ?? "identity")
       ? MODE_INFO[mode].players[0]
       : current?.playerCount) ??
     (mode === "identity" ? 5 : MODE_INFO[mode].players[0]);
-  check(Number.isSafeInteger(count) && MODE_INFO[mode].players.includes(count), "玩法人数无效。");
+  check(Number.isSafeInteger(count) && MODE_INFO[mode].players.includes(count), "sgs.room.count");
   check(
     settings.dualRenegade === undefined || typeof settings.dualRenegade === "boolean",
-    "内奸配置无效。",
+    "sgs.room.renegade",
   );
   const dual =
     settings.dualRenegade ??
     (mode === "identity" && [6, 8].includes(count) ? (current?.dualRenegade ?? false) : false);
-  check(!dual || (mode === "identity" && [6, 8].includes(count)), "仅六人、八人身份局可选双内奸。");
+  check(!dual || (mode === "identity" && [6, 8].includes(count)), "sgs.room.dualRenegade");
   return { mode, playerCount: count, dualRenegade: dual };
 }
 function assignTeams(r: Room) {
@@ -144,9 +147,9 @@ export function createRoom(code: string, host: Seat, settings?: RoomSettings): R
 }
 export function joinRoom(room: Room, seat: Seat): Room {
   if (room.players.some((p) => p.key === seat.key)) return room;
-  check(room.phase === "lobby", "对局已经开始，仅原玩家可恢复座位。");
-  check(room.players.length < roomCount(room), "房间已满。");
-  check(!room.players.some((p) => p.name === seat.name), "房间中已有这个昵称。");
+  check(room.phase === "lobby", "sgs.room.started");
+  check(room.players.length < roomCount(room), "api.full");
+  check(!room.players.some((p) => p.name === seat.name), "sgs.room.nameTaken");
   const next = structuredClone(room);
   next.players.push(seat);
   if (next.mode === "two-v-two" || next.mode === "three-v-three") {
@@ -174,24 +177,24 @@ export function applyRoom(
   random: RandomIndex = uniformIndex,
   now: number = Date.now(),
 ): Room {
-  check(envelope && /^[a-zA-Z0-9_-]{10,80}$/.test(envelope.requestId), "请求编号无效。");
+  check(envelope && /^[a-zA-Z0-9_-]{10,80}$/.test(envelope.requestId), "sgs.room.requestId");
   const seat = room.players.find((p) => p.id === actor);
-  check(seat, "请先加入房间。");
+  check(seat, "api.joinFirst");
   if (room.receipts.some((r) => r.actor === actor && r.id === envelope.requestId)) return room;
   check(
     Number.isSafeInteger(envelope.revision) && envelope.revision === room.revision,
-    "房间状态已更新，请重试。",
+    "sgs.room.stale",
   );
-  check(action && typeof action === "object", "动作格式无效。");
+  check(action && typeof action === "object", "sgs.room.actionFormat");
   const next = structuredClone(room),
     p = next.players.find((p) => p.id === actor)!;
   switch (action.type) {
     case "ready":
-      check(next.phase === "lobby" && typeof action.ready === "boolean", "现在不能准备。");
+      check(next.phase === "lobby" && typeof action.ready === "boolean", "sgs.room.readyNow");
       p.ready = action.ready;
       break;
     case "settings":
-      check(next.phase === "lobby" && actor === next.host, "只有等待中的房主可以设置。");
+      check(next.phase === "lobby" && actor === next.host, "sgs.room.settingsHost");
       check(
         (action.includeEx === undefined || typeof action.includeEx === "boolean") &&
           (action.turnSeconds === undefined ||
@@ -201,7 +204,7 @@ export function applyRoom(
             action.mode !== undefined ||
             action.playerCount !== undefined ||
             action.dualRenegade !== undefined),
-        "设置无效。",
+        "sgs.room.settings",
       );
       if (action.includeEx !== undefined) next.includeEx = action.includeEx;
       if (action.turnSeconds !== undefined) next.turnSeconds = action.turnSeconds;
@@ -211,7 +214,7 @@ export function applyRoom(
         action.dualRenegade !== undefined
       ) {
         const config = settingsFor(action, next);
-        check(config.playerCount >= next.players.length, "人数不能少于已经入座的人数。");
+        check(config.playerCount >= next.players.length, "sgs.room.countSeated");
         const reset =
           config.mode !== (next.mode ?? "identity") || config.playerCount !== roomCount(next);
         Object.assign(next, config);
@@ -224,9 +227,9 @@ export function applyRoom(
     case "team": {
       check(
         next.phase === "lobby" && (next.mode === "two-v-two" || next.mode === "three-v-three"),
-        "现在不能选择队伍。",
+        "sgs.room.teamNow",
       );
-      check(action.team === "warm" || action.team === "cool", "阵营无效。");
+      check(action.team === "warm" || action.team === "cool", "sgs.room.team");
       p.team = action.team;
       next.players.forEach((s) => (s.ready = false));
       break;
@@ -236,7 +239,7 @@ export function applyRoom(
         (next.phase === "selecting" || next.phase === "active") &&
           typeof next.deadline === "number" &&
           now >= next.deadline,
-        "还没有超时。",
+        "sgs.room.notTimedOut",
       );
       if (next.phase === "selecting") {
         if (next.modeSelection) {
@@ -253,29 +256,30 @@ export function applyRoom(
       break;
     }
     case "leave":
-      check(next.phase === "lobby", "对局中请返回首页，保留座位以便恢复。");
+      check(next.phase === "lobby", "sgs.room.leaveActive");
       next.players = next.players.filter((s) => s.id !== actor);
       if (actor === next.host) next.host = next.players[0]?.id ?? "";
       next.players.forEach((s) => (s.ready = false));
       break;
     case "start": {
-      check(next.phase === "lobby" && actor === next.host, "只有房主可以开始。");
+      check(next.phase === "lobby" && actor === next.host, "sgs.room.hostStarts");
       check(
         next.players.length === roomCount(next) && next.players.every((s) => s.ready),
-        `需要${roomCount(next)}人全部准备。`,
+        "sgs.room.needReady",
+        { count: roomCount(next) },
       );
       startSelection(next, random);
       break;
     }
     case "select": {
       if (next.modeSelection) {
-        check(next.phase === "selecting", "当前不在选将阶段。");
+        check(next.phase === "selecting", "sgs.room.notSelecting");
         applySelection(next, actor, action, random);
         break;
       }
       check(
         next.phase === "selecting" && !p.general && p.offers.includes(action.general),
-        "请选择自己的候选武将。",
+        "sgs.room.ownCandidate",
       );
       selectIdentity(next, p, action.general, random);
       break;
@@ -284,11 +288,11 @@ export function applyRoom(
     case "lineup":
     case "bid":
     case "first-team":
-      check(next.phase === "selecting" && next.modeSelection, "当前不在选将阶段。");
+      check(next.phase === "selecting" && next.modeSelection, "sgs.room.notSelecting");
       applySelection(next, actor, action, random);
       break;
     case "game":
-      check(next.phase === "active" && next.game, "对局尚未开始或已经结束。");
+      check(next.phase === "active" && next.game, "sgs.room.notActive");
       next.game = applyAction(
         next.game,
         actor,
@@ -299,7 +303,7 @@ export function applyRoom(
       if (next.game.status === "finished") next.phase = "finished";
       break;
     case "rematch":
-      check(next.phase === "finished" && actor === next.host, "仅房主可在结束后重开。");
+      check(next.phase === "finished" && actor === next.host, "sgs.room.rematchHost");
       next.phase = "lobby";
       next.game = null;
       delete next.modeSelection;
@@ -311,7 +315,7 @@ export function applyRoom(
       });
       break;
     default:
-      throw new Error("未知操作。");
+      throw sgsError("sgs.room.unknownAction");
   }
   next.revision++;
   next.receipts = [...next.receipts, { actor, id: envelope.requestId }].slice(-256);
@@ -321,7 +325,7 @@ export function applyRoom(
 }
 export function projectRoom(room: Room, viewer: string, now: number = Date.now()) {
   const me = room.players.find((p) => p.id === viewer);
-  check(me, "你已不在房间。");
+  check(me, "sgs.room.left");
   return structuredClone({
     kind: room.kind,
     code: room.code,

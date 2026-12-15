@@ -3,6 +3,9 @@ import { createGame, startPreparedGame } from "./engine";
 import { ENABLED_GENERALS, type GeneralId } from "./skills";
 import { identityRoles, type Team } from "./modes";
 import type { Room, RoomAction, Seat } from "./room";
+import { sgsError, type SgsKey } from "./messages";
+import type { CommonKey } from "../i18n/common";
+import type { Params } from "../i18n/core";
 
 export interface ModeSelection {
   kind: "duel" | "landlord" | "two-v-two" | "three-v-three";
@@ -18,8 +21,8 @@ export interface ModeSelection {
   chooser: string;
   comparison: { id: string; rank: number }[];
 }
-function check(ok: unknown, message: string): asserts ok {
-  if (!ok) throw new Error(message);
+function check(ok: unknown, key: SgsKey | CommonKey, params?: Params): asserts ok {
+  if (!ok) throw sgsError(key, params);
 }
 const modeOf = (r: Room) => r.mode ?? "identity";
 export function roomCount(r: Room) {
@@ -149,7 +152,7 @@ export function startSelection(r: Room, random: RandomIndex) {
   // Team choices are made in the lobby, never reassigned to a different side on start.
   const warm = r.players.filter((s) => s.team === "warm"),
     cool = r.players.filter((s) => s.team === "cool");
-  check(warm.length === capacity && cool.length === capacity, "请先分成相同人数的两队。");
+  check(warm.length === capacity && cool.length === capacity, "sgs.room.evenTeams");
   if (mode === "two-v-two") {
     const comparison = compare(
       r.players.map((s) => s.id),
@@ -199,14 +202,14 @@ export function applySelection(r: Room, actor: string, action: RoomAction, rando
   if (action.type === "draft") {
     check(
       m.kind === "duel" && m.stage === "draft" && m.draft[m.cursor] === actor,
-      "尚未轮到你选将。",
+      "sgs.room.notYourPick",
     );
     check(
       Number.isInteger(action.index) && action.index >= 0 && action.index < m.pool.length,
-      "候选位置无效。",
+      "sgs.room.candidate",
     );
     const id = m.pool[action.index];
-    check(!Object.values(m.picks).flat().includes(id), "这名武将已被选走。");
+    check(!Object.values(m.picks).flat().includes(id), "sgs.room.generalTaken");
     m.picks[actor].push(id);
     m.cursor++;
     if (m.cursor === m.draft.length) {
@@ -214,13 +217,13 @@ export function applySelection(r: Room, actor: string, action: RoomAction, rando
       r.players.forEach((s) => (s.offers = [...m.picks[s.id]]));
     }
   } else if (action.type === "lineup") {
-    check(m.stage === "lineup" && !m.lineups[actor], "现在不能提交出场顺序。");
+    check(m.stage === "lineup" && !m.lineups[actor], "sgs.room.lineupNow");
     check(
       Array.isArray(action.generals) &&
         action.generals.length === 3 &&
         new Set(action.generals).size === 3 &&
         action.generals.every((id) => seat.offers.includes(id)),
-      "请从自己的候选中选择三名不同武将。",
+      "sgs.room.lineupPick",
     );
     if (m.kind === "duel") {
       m.lineups[actor] = [...action.generals];
@@ -230,7 +233,7 @@ export function applySelection(r: Room, actor: string, action: RoomAction, rando
     } else {
       check(
         m.kind === "three-v-three" && Object.values(m.leaders).includes(actor),
-        "只有主帅可以部署。",
+        "sgs.room.commanderDeploys",
       );
       m.lineups[actor] = [...action.generals];
       const team = m.teams[actor],
@@ -250,12 +253,12 @@ export function applySelection(r: Room, actor: string, action: RoomAction, rando
   } else if (action.type === "bid") {
     check(
       m.kind === "landlord" && m.stage === "bid" && m.draft[m.cursor] === actor,
-      "尚未轮到你叫分。",
+      "sgs.room.notYourBid",
     );
     const high = Math.max(0, ...m.bids.map((b) => b.score));
     check(
       [0, 1, 2, 3].includes(action.score) && (action.score === 0 || action.score > high),
-      "叫分必须高于当前分数，或不叫。",
+      "sgs.room.bidHigher",
     );
     m.bids.push({ id: actor, score: action.score });
     m.cursor++;
@@ -263,16 +266,16 @@ export function applySelection(r: Room, actor: string, action: RoomAction, rando
   } else if (action.type === "first-team") {
     check(
       m.kind === "three-v-three" && m.stage === "first" && m.chooser === actor,
-      "由比点胜方主帅选择先行动阵营。",
+      "sgs.room.firstTeamChooser",
     );
-    check(action.team === "warm" || action.team === "cool", "阵营无效。");
-    check(r.game, "等待发初始手牌。");
+    check(action.team === "warm" || action.team === "cool", "sgs.room.team");
+    check(r.game, "sgs.room.waitDeal");
     r.game = startPreparedGame(r.game, m.leaders[action.team]!, random);
     r.phase = "active";
   } else if (action.type === "select") {
     check(
       m.stage === "choose" && !seat.general && seat.offers.includes(action.general),
-      "请选择自己的候选武将。",
+      "sgs.room.ownCandidate",
     );
     seat.general = action.general;
     seat.offers = [];
@@ -286,7 +289,7 @@ export function applySelection(r: Room, actor: string, action: RoomAction, rando
         random,
         m.kind === "landlord" ? r.players.find((s) => s.role === "lord")!.id : r.players[0].id,
       );
-  } else throw new Error("选将操作无效。");
+  } else throw sgsError("sgs.room.selectAction");
 }
 export function timeoutSelection(r: Room, random: RandomIndex) {
   const m = r.modeSelection!;
