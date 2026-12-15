@@ -393,6 +393,45 @@ export const isleUi = bundle(
     "isle.ui.discard.more": " · 还需选择 {count} 张",
     "isle.ui.discard.confirm": "确认弃牌 · {selected} / {target}",
 
+    // Development card panel
+    "isle.ui.dev.hidden": "隐藏分数 · 已计入你的总分",
+    "isle.ui.dev.newMain": "本阶段新购 · 下次主行动可用",
+    "isle.ui.dev.newExtra": "本阶段新购 · 下次额外行动可用",
+    "isle.ui.dev.newTurn": "本回合新购 · 下次你的回合可用",
+    "isle.ui.dev.waitTurn": "等待你的回合",
+    "isle.ui.dev.played": "本回合已使用过行动发展卡",
+    "isle.ui.dev.finishFirst": "请先完成当前操作",
+    "isle.ui.dev.ready": "现在可以使用",
+    "isle.ui.dev.private": "只有你能看见手中的卡面",
+    "isle.ui.dev.backToHand": "返回我的手牌",
+    "isle.ui.dev.viewAll": "查看全部卡牌",
+    "isle.ui.dev.catalogNote": "以下是卡牌说明。显示原始牌堆构成，不代表目前剩余数量。",
+    "isle.ui.dev.deck": "牌堆共 {count} 张",
+    "isle.ui.dev.back": "返回手牌",
+    "isle.ui.dev.prepare": "准备使用「{name}」",
+    "isle.ui.dev.warship1": "将连接主岛的普通船中，最靠近起点的一艘升级为战船。",
+    "isle.ui.dev.warship2": "不移动强盗或海盗，不累计最大骑士军队；此卡使用后移出。",
+    "isle.ui.dev.first": "第一张资源",
+    "isle.ui.dev.pick": "指定一种资源",
+    "isle.ui.dev.firstAria": "第一种资源",
+    "isle.ui.dev.second": "第二张资源",
+    "isle.ui.dev.secondAria": "第二种资源",
+    "isle.ui.dev.bank": "银行现有：{stock}",
+    "isle.ui.dev.bankShort": "银行的这种资源不够，请调整选择。",
+    "isle.ui.dev.warshipNote": "需要一艘连接主岛的普通船。战船用于舰队防御和要塞进攻。",
+    "isle.ui.dev.confirm": "确认使用",
+    "isle.ui.dev.none": "你还没有发展卡",
+    "isle.ui.dev.cost": "购买费用：1 羊毛 + 1 麦子 + 1 矿石。",
+    "isle.ui.dev.random": "你会随机获得一种发展卡。",
+    "isle.ui.dev.viewKinds": "查看{count}种发展卡",
+    "isle.ui.dev.use": "使用这张卡",
+    "isle.ui.dev.rulePirates":
+      "海盗群岛中，骑士用于升级战船。三人移除胜利点卡，四至六人将它们作为额外骑士；本场景无隐藏胜利点卡。",
+    "isle.ui.dev.rulePaired":
+      "主行动、额外行动各最多使用 1 张行动发展卡。新买的卡可以在下次自己的另一种行动中使用，同一阶段不能立即用。胜利点自动计分。",
+    "isle.ui.dev.ruleBase":
+      "每回合最多使用 1 张行动发展卡；掷骰前也能使用。新购买的行动卡须等下次轮到你。胜利点卡会自动计分。",
+
     // Turn clock
     "isle.ui.clock.title": "回合计时",
     "isle.ui.clock.turn": "每回合",
@@ -913,6 +952,51 @@ export const isleUi = bundle(
     "isle.ui.discard.ready": " · that's the right number, you can submit",
     "isle.ui.discard.more": " · choose {count} more",
     "isle.ui.discard.confirm": "Discard · {selected} / {target}",
+
+    "isle.ui.dev.hidden": "Hidden points · already in your total",
+    "isle.ui.dev.newMain": "Bought this turn · usable on your next main turn",
+    "isle.ui.dev.newExtra": "Bought this turn · usable on your next extra turn",
+    "isle.ui.dev.newTurn": "Bought this turn · usable on your next turn",
+    "isle.ui.dev.waitTurn": "Wait for your turn",
+    "isle.ui.dev.played": "You've already played an action card this turn",
+    "isle.ui.dev.finishFirst": "Finish the current step first",
+    "isle.ui.dev.ready": "Ready to play",
+    "isle.ui.dev.private": "Only you can see the cards in your hand",
+    "isle.ui.dev.backToHand": "Back to my hand",
+    "isle.ui.dev.viewAll": "See all cards",
+    "isle.ui.dev.catalogNote":
+      "These are the card rules. Counts show the full deck, not what's left.",
+    "isle.ui.dev.deck": "{count} in the deck",
+    "isle.ui.dev.back": "Back to hand",
+    "isle.ui.dev.prepare": "Play {name}",
+    "isle.ui.dev.warship1":
+      "Upgrades your ship nearest the start, among those connected to the main island, to a warship.",
+    "isle.ui.dev.warship2":
+      "Doesn't move the robber or the pirate and doesn't count toward Largest Army. The card is removed after use.",
+    "isle.ui.dev.first": "First resource",
+    "isle.ui.dev.pick": "Name a resource",
+    "isle.ui.dev.firstAria": "First resource",
+    "isle.ui.dev.second": "Second resource",
+    "isle.ui.dev.secondAria": "Second resource",
+    "isle.ui.dev.bank": "In the bank: {stock}",
+    "isle.ui.dev.bankShort": "The bank doesn't have enough of that resource. Change your choice.",
+    "isle.ui.dev.warshipNote":
+      "Needs a ship connected to the main island. Warships defend against the fleet and attack fortresses.",
+    "isle.ui.dev.confirm": "Play card",
+    "isle.ui.dev.none": "You don't have any development cards yet",
+    "isle.ui.dev.cost": "Cost: 1 Wool + 1 Grain + 1 Ore.",
+    "isle.ui.dev.random": "You get a random development card.",
+    "isle.ui.dev.viewKinds": {
+      one: "See the {count} card type",
+      other: "See the {count} card types",
+    },
+    "isle.ui.dev.use": "Play this card",
+    "isle.ui.dev.rulePirates":
+      "In the Pirate Islands, knights upgrade ships to warships. With 3 players the Victory Point cards are removed; with 4 to 6 they act as extra knights. There are no hidden Victory Point cards in this scenario.",
+    "isle.ui.dev.rulePaired":
+      "You can play at most 1 action card on your main turn and 1 on your extra turn. A card you just bought can be played on your next turn of the other kind, not in the same one. Victory points count automatically.",
+    "isle.ui.dev.ruleBase":
+      "You can play at most 1 action card per turn, even before rolling. An action card you just bought waits until your next turn. Victory Point cards count automatically.",
 
     "isle.ui.clock.title": "Turn timer",
     "isle.ui.clock.turn": "Per turn",

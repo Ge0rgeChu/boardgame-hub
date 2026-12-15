@@ -2,11 +2,12 @@
 import { nextWarship } from "@/lib/seafarers-pirates";
 import { useState } from "react";
 import { ArrowLeft, BookOpen, Check, LockKeyhole } from "lucide-react";
-import { DEVELOPMENT_CARDS, DEVELOPMENT_ORDER } from "@/lib/development-cards";
-import { RESOURCES, LABEL, blankHand, type Resource } from "@/lib/board";
+import { DEVELOPMENT_CARDS, DEVELOPMENT_ORDER, developmentCard } from "@/lib/development-cards";
+import { RESOURCES, blankHand, type Resource } from "@/lib/board";
 import { handCount, canAfford, type Action, type GameView } from "@/lib/game";
 import DevelopmentCard from "./development-card";
 import { ResourceSelect } from "./game-panels";
+import { useIsleText } from "./isle-text";
 
 export default function DevPanel({
   g,
@@ -19,6 +20,7 @@ export default function DevPanel({
   busy: boolean;
   onClose: () => void;
 }) {
+  const { t, lang, res } = useIsleText();
   const [chosen, setChosen] = useState<string | null>(null),
     [r1, setR1] = useState<Resource>("wood"),
     [r2, setR2] = useState<Resource>("grain"),
@@ -28,18 +30,20 @@ export default function DevPanel({
     canPlay = g.current === g.self && ["main", "roll"].includes(g.phase) && !g.devPlayed;
   const status = (card: (typeof cards)[number]) =>
     card.kind === "vp"
-      ? "隐藏分数 · 已计入你的总分"
+      ? t("isle.ui.dev.hidden")
       : card.bought >= g.turn
         ? g.paired
-          ? `本阶段新购 · 下次${g.paired.stage === 2 ? "主行动" : "额外行动"}可用`
-          : "本回合新购 · 下次你的回合可用"
+          ? g.paired.stage === 2
+            ? t("isle.ui.dev.newMain")
+            : t("isle.ui.dev.newExtra")
+          : t("isle.ui.dev.newTurn")
         : g.current !== g.self
-          ? "等待你的回合"
+          ? t("isle.ui.dev.waitTurn")
           : g.devPlayed
-            ? "本回合已使用过行动发展卡"
+            ? t("isle.ui.dev.played")
             : !["roll", "main"].includes(g.phase)
-              ? "请先完成当前操作"
-              : "现在可以使用";
+              ? t("isle.ui.dev.finishFirst")
+              : t("isle.ui.dev.ready");
   const resources = handCount(g.bank) === 0 ? [] : handCount(g.bank) === 1 ? [r1] : [r1, r2];
   const wanted = blankHand();
   for (const r of resources) wanted[r]++;
@@ -61,22 +65,33 @@ export default function DevPanel({
       <div className="dev-panel-heading">
         <span>
           <LockKeyhole size={14} />
-          只有你能看见手中的卡面
+          {t("isle.ui.dev.private")}
         </span>
         <button className="text-button" onClick={() => setCatalog((v) => !v)}>
-          {catalog ? "返回我的手牌" : "查看全部卡牌"}
+          {catalog ? t("isle.ui.dev.backToHand") : t("isle.ui.dev.viewAll")}
         </button>
       </div>
       {catalog ? (
         <>
-          <p className="small-note">以下是卡牌说明。显示原始牌堆构成，不代表目前剩余数量。</p>
+          <p className="small-note">{t("isle.ui.dev.catalogNote")}</p>
           <div className="development-grid">
             {DEVELOPMENT_ORDER.filter((kind) => !pirate || kind !== "vp").map((kind) => (
               <DevelopmentCard
                 pirate={pirate}
                 key={kind}
                 kind={kind}
-                status={`牌堆共 ${pirate && kind === "knight" ? (g.capacity > 4 ? 25 : g.players.length === 3 ? 14 : 19) : g.capacity > 4 ? { knight: 20, roads: 3, plenty: 3, monopoly: 3, vp: 5 }[kind] : DEVELOPMENT_CARDS[kind].count} 张`}
+                status={t("isle.ui.dev.deck", {
+                  count:
+                    pirate && kind === "knight"
+                      ? g.capacity > 4
+                        ? 25
+                        : g.players.length === 3
+                          ? 14
+                          : 19
+                      : g.capacity > 4
+                        ? { knight: 20, roads: 3, plenty: 3, monopoly: 3, vp: 5 }[kind]
+                        : DEVELOPMENT_CARDS[kind].count,
+                })}
                 compact
               />
             ))}
@@ -86,51 +101,62 @@ export default function DevPanel({
         <div className="dev-selected">
           <button className="text-button" onClick={() => setChosen(null)}>
             <ArrowLeft size={15} />
-            返回手牌
+            {t("isle.ui.dev.back")}
           </button>
           <div className="dev-choice-layout">
             <DevelopmentCard pirate={pirate} kind={selected.kind} status={status(selected)} />
             <div className="dev-choice-content">
-              <h3>准备使用「{DEVELOPMENT_CARDS[selected.kind].name}」</h3>
+              <h3>
+                {t("isle.ui.dev.prepare", { name: developmentCard(selected.kind, lang).name })}
+              </h3>
               <ol>
                 {(pirate && selected.kind === "knight"
-                  ? [
-                      "将连接主岛的普通船中，最靠近起点的一艘升级为战船。",
-                      "不移动强盗或海盗，不累计最大骑士军队；此卡使用后移出。",
-                    ]
-                  : DEVELOPMENT_CARDS[selected.kind].steps
+                  ? [t("isle.ui.dev.warship1"), t("isle.ui.dev.warship2")]
+                  : developmentCard(selected.kind, lang).steps
                 ).map((s) => (
                   <li key={s}>{s}</li>
                 ))}
               </ol>
               {["monopoly", "plenty"].includes(selected.kind) && (
                 <div className="dev-choices">
-                  <label>{selected.kind === "plenty" ? "第一张资源" : "指定一种资源"}</label>
+                  <label>
+                    {selected.kind === "plenty" ? t("isle.ui.dev.first") : t("isle.ui.dev.pick")}
+                  </label>
                   {(selected.kind !== "plenty" || resources.length > 0) && (
-                    <ResourceSelect value={r1} onChange={setR1} label="第一种资源" />
+                    <ResourceSelect
+                      value={r1}
+                      onChange={setR1}
+                      label={t("isle.ui.dev.firstAria")}
+                    />
                   )}
                   {selected.kind === "plenty" && resources.length > 1 && (
                     <>
-                      <label>第二张资源</label>
-                      <ResourceSelect value={r2} onChange={setR2} label="第二种资源" />
+                      <label>{t("isle.ui.dev.second")}</label>
+                      <ResourceSelect
+                        value={r2}
+                        onChange={setR2}
+                        label={t("isle.ui.dev.secondAria")}
+                      />
                     </>
                   )}
                   {selected.kind === "plenty" && (
                     <p className="bank-availability">
-                      银行现有：{RESOURCES.map((r) => `${LABEL[r]} ${g.bank[r]}`).join(" · ")}
+                      {t("isle.ui.dev.bank", {
+                        stock: RESOURCES.map((r) => `${res(r)} ${g.bank[r]}`).join(" · "),
+                      })}
                     </p>
                   )}
                   {!available && (
                     <p className="form-error" role="status">
-                      银行的这种资源不够，请调整选择。
+                      {t("isle.ui.dev.bankShort")}
                     </p>
                   )}
                 </div>
               )}
               <p className="card-caution">
                 {pirate && selected.kind === "knight"
-                  ? "需要一艘连接主岛的普通船。战船用于舰队防御和要塞进攻。"
-                  : DEVELOPMENT_CARDS[selected.kind].note}
+                  ? t("isle.ui.dev.warshipNote")
+                  : developmentCard(selected.kind, lang).note}
               </p>
               <button
                 className="primary"
@@ -142,7 +168,7 @@ export default function DevPanel({
                     onClose();
                 }}
               >
-                确认使用
+                {t("isle.ui.dev.confirm")}
                 <Check size={18} />
               </button>
             </div>
@@ -155,14 +181,14 @@ export default function DevPanel({
               <div className="card-back" />
               <div>
                 <BookOpen size={25} />
-                <h3>你还没有发展卡</h3>
+                <h3>{t("isle.ui.dev.none")}</h3>
                 <p>
-                  购买费用：1 羊毛 + 1 麦子 + 1 矿石。
+                  {t("isle.ui.dev.cost")}
                   <br />
-                  你会随机获得一种发展卡。
+                  {t("isle.ui.dev.random")}
                 </p>
                 <button className="text-button" onClick={() => setCatalog(true)}>
-                  查看{pirate ? 4 : 5}种发展卡
+                  {t("isle.ui.dev.viewKinds", { count: pirate ? 4 : 5 })}
                 </button>
               </div>
             </div>
@@ -181,7 +207,7 @@ export default function DevPanel({
                       disabled={busy || !canPlay || card.bought >= g.turn}
                       onClick={() => choose(card)}
                     >
-                      使用这张卡
+                      {t("isle.ui.dev.use")}
                     </button>
                   )}
                 </DevelopmentCard>
@@ -194,10 +220,10 @@ export default function DevPanel({
         <BookOpen size={17} />
         <p>
           {pirate
-            ? "海盗群岛中，骑士用于升级战船。三人移除胜利点卡，四至六人将它们作为额外骑士；本场景无隐藏胜利点卡。"
+            ? t("isle.ui.dev.rulePirates")
             : g.paired
-              ? "主行动、额外行动各最多使用 1 张行动发展卡。新买的卡可以在下次自己的另一种行动中使用，同一阶段不能立即用。胜利点自动计分。"
-              : "每回合最多使用 1 张行动发展卡；掷骰前也能使用。新购买的行动卡须等下次轮到你。胜利点卡会自动计分。"}
+              ? t("isle.ui.dev.rulePaired")
+              : t("isle.ui.dev.ruleBase")}
         </p>
       </div>
     </div>

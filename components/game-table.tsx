@@ -927,7 +927,7 @@ export default function GameTable({
                       : k === "city"
                         ? legalCities(g, g.self).length
                         : g.deckCount;
-              const missing = missingCost(k, me.hand!);
+              const missing = missingCost(k, me.hand!, lang);
               const reason = !remaining
                 ? t("isle.ui.reason.soldOut")
                 : missing
