@@ -185,7 +185,10 @@ export function DiceTheater({
 export function useTableMotion(g: GameView) {
   const text = useIsleText(),
     textNow = useRef(text);
-  textNow.current = text;
+  // Declared before the motion effect below, so notices use the current language.
+  useEffect(() => {
+    textNow.current = text;
+  });
   const { t, res } = text;
   const tableCode = useRef(g.code);
   const seen = useRef(new Set((g.events ?? []).map((e) => e.id)));

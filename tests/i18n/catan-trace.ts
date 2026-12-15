@@ -46,7 +46,7 @@ export function summarize(t: CatanTrace) {
 }
 
 function lobby(n: number, random: () => number, scenario?: SeaScenario) {
-  let g = createGame("TRACE234", createPlayer("0", "A"), n, random);
+  const g = createGame("TRACE234", createPlayer("0", "A"), n, random);
   for (let i = 1; i < n; i++) {
     const p = createPlayer(String(i), String.fromCharCode(65 + i), i);
     p.ready = true;
