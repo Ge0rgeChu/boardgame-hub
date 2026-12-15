@@ -1,12 +1,12 @@
 # English glossary / 英文术语表
 
-The English terms the site uses, so every screen, log and tutorial says the same thing. Interface text lives in the dictionaries (`lib/i18n/common.ts`, `lib/avalon/messages.ts`, the `hall` dictionary in `components/game-hall.tsx`); this file only fixes the terms.
+The English terms the site uses, so every screen, log and tutorial says the same thing. Interface text lives in the dictionaries (`lib/i18n/common.ts`, `lib/avalon/messages.ts`, the `hall` dictionary in `components/game-hall.tsx`, and for Catan `lib/isle/messages.ts`, `ui.ts`, `book.ts` and `tutorial.ts`); this file only fixes the terms.
 
 - **Official** means the term matches the publisher's English rules. For World Tour, our own game, it means the standard Monopoly rules wording, or English already printed on our board.
 - **Site** means our own wording that is already live on the site.
 - **Proposed** means new wording that needs review before it goes into the interface.
 - Spelling is American English (harbor, color, neighborhood).
-- Catan, World Tour and Sanguosha terms are not in the interface yet. Check Catan terms against the current English rulebook before using them.
+- Catan terms are in the interface. World Tour and Sanguosha terms are not in the interface yet.
 - **Sanguosha base edition: _Legends of the Three Kingdoms_ (LTK, English edition 2012, licensed by ZIKO Games).** Chosen over YOKA's _War of the Three Kingdoms_ (WTK, 2018) because its card names say what the card does (Dismantle, Snatch, Contentment rather than Burning Bridges, Stealing Sheep, Acedia), it is the edition most English players know, and it is the only one with a complete, consistent rulebook text. Sanguosha terms follow LTK only, with three deliberate exceptions noted below: skill names (new translations), general names (standard pinyin) and modes LTK doesn't have.
 
 ## Site and games
@@ -67,7 +67,7 @@ Source: The Resistance: Avalon rules, Indie Boards & Cards.
 | 查看我的身份 | View my role | Site | |
 | 离开棋桌 | Leave table | Site | |
 
-## Catan (for phase 1b)
+## Catan
 
 Sources: CATAN base game, CATAN: Seafarers and the 5-6 Player Extension rules, catan.com.
 
@@ -87,6 +87,8 @@ Sources: CATAN base game, CATAN: Seafarers and the 5-6 Player Extension rules, c
 | 强盗 | Robber | Official | |
 | 海盗 | Pirate | Official | Seafarers |
 | 港口 | Harbor | Official | "3:1 harbor", "2:1 brick harbor" |
+| 通用港口 | Generic harbor | Official | 3:1 |
+| 特殊港口 | Special harbor | Official | 2:1, one resource |
 | 银行 | Bank | Official | |
 | 玩家交易 | Domestic trade | Official | Interface may say "Trade with players" |
 | 银行 / 港口交易 | Maritime trade | Official | Interface may say "Trade with the bank" |
@@ -104,9 +106,13 @@ Sources: CATAN base game, CATAN: Seafarers and the 5-6 Player Extension rules, c
 | 最长航线 / 最长路线 | Longest Trade Route | Official | Seafarers (roads and ships) |
 | 最大骑士军队 | Largest Army | Official | |
 | 配对回合 | Paired players | Official | 5-6 Player Extension |
+| 主行动 / 额外行动 | main turn / extra turn | Site | Paired players; matches the log text |
+| 额外行动者 | Paired player | Official | The player who takes the extra turn |
+| 进步卡 | Progress card | Official | Card badge for Road Building, Year of Plenty, Monopoly |
+| 行动卡 / 行动发展卡 | action card | Site | Any development card except Victory Point |
 | 特殊建造 | Special building phase | Official | Older 5-6 player rule |
 | 新海岸 | Heading for New Shores | Official | Seafarers scenario |
-| 群岛 | The Four Islands | Proposed | Seafarers scenario; confirm the mapping in 1b |
+| 群岛 | The Four Islands | Proposed | Seafarers scenario; our map is our own layout, so the name may not match the official scenario |
 | 迷雾群岛 | The Fog Islands | Official | Seafarers scenario |
 | 穿越沙漠 | Through the Desert | Official | Seafarers scenario |
 | 遗忘的部族 | The Forgotten Tribe | Official | Seafarers scenario |
@@ -114,6 +120,21 @@ Sources: CATAN base game, CATAN: Seafarers and the 5-6 Player Extension rules, c
 | 海盗群岛 | The Pirate Islands | Official | Seafarers scenario |
 | 卡坦奇迹 | The Wonders of Catan | Official | Seafarers scenario |
 | 新世界 | The New World | Official | Seafarers scenario |
+| 金矿 (地块) 自选资源 | chosen resources | Site | What a Gold Field pays out |
+| 外海 | off the board | Site | Where a pirate starts or is sent |
+| 布 / 布匹 | cloth | Official | Cloth for Catan |
+| 战船 | warship | Official | The Pirate Islands |
+| 要塞 | fortress | Official | The Pirate Islands |
+| 登陆点 | landing spot | Site | The Pirate Islands |
+| 部族奖励 | tribe reward | Site | The Forgotten Tribe |
+| 长城 | Great Wall | Proposed | Wonder |
+| 大桥 | Great Bridge | Proposed | Wonder |
+| 大剧院 | Grand Theater | Proposed | Wonder |
+| 城堡 | Castle | Proposed | Wonder |
+| 纪念碑 | Monument | Proposed | Wonder |
+| 灯塔 | Lighthouse | Proposed | Wonder |
+| 大图书馆 | Great Library | Proposed | Wonder |
+| 你 / 海风 / 松林 / 星野 / 麦浪 / 潮汐 | You / Breeze / Pine / Star / Wheat / Tide | Site | Tutorial practice players |
 
 ## World Tour (for phase 2)
 
