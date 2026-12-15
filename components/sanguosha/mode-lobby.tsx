@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import type { RoomAction, RoomSettings, RoomView } from "@/lib/sanguosha/room";
 import type { GameMode } from "@/lib/sanguosha/modes";
 import type { GeneralId } from "@/lib/sanguosha/skills";
-import { GAME_MODES, MODE_INFO, teamLabel } from "@/lib/sanguosha/mode-info";
+import { GAME_MODES, MODE_INFO, modeText, teamLabel } from "@/lib/sanguosha/mode-info";
 import { GENERALS } from "@/lib/sanguosha/catalog";
 import { CardFace } from "./table-presentation";
 import { useLang, useT } from "@/lib/i18n/react";
@@ -20,6 +20,7 @@ export function ModeSettings({
   disabled?: boolean;
 }) {
   const t = useT(sgsUi);
+  const { lang } = useLang();
   return (
     <div className="sg-mode-settings">
       <label>
@@ -39,7 +40,7 @@ export function ModeSettings({
         >
           {GAME_MODES.map((mode) => (
             <option key={mode} value={mode}>
-              {MODE_INFO[mode].name}
+              {modeText(mode, lang).name}
             </option>
           ))}
         </select>
@@ -76,7 +77,7 @@ export function ModeSettings({
         </label>
       )}
       <p className="sg-muted">
-        {MODE_INFO[value.mode].edition} · {MODE_INFO[value.mode].summary}
+        {modeText(value.mode, lang).edition} · {modeText(value.mode, lang).summary}
       </p>
     </div>
   );
@@ -130,10 +131,10 @@ export function ModeSelection({
                       : "sgs.ui.select.title.wait",
         )}
       </h1>
-      <p>{MODE_INFO[room.mode].summary}</p>
+      <p>{modeText(room.mode, lang).summary}</p>
       {room.mode !== "identity" && (
         <p className="sg-muted">
-          {t("sgs.ui.select.classicNote", { edition: MODE_INFO[room.mode].edition })}
+          {t("sgs.ui.select.classicNote", { edition: modeText(room.mode, lang).edition })}
         </p>
       )}
       {s?.comparison.length ? (
@@ -318,7 +319,7 @@ export function ModeSelection({
             })}
             {p.general ? ` · ${n.general(p.general)}` : ""}
             {s?.teams[p.id]
-              ? ` · ${teamLabel(room.mode, s.teams[p.id], Object.values(s.leaders).includes(p.id))}`
+              ? ` · ${teamLabel(room.mode, s.teams[p.id], Object.values(s.leaders).includes(p.id), lang)}`
               : ""}
           </li>
         ))}

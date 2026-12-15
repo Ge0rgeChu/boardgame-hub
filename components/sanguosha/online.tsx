@@ -12,7 +12,7 @@ import { GENERALS, ROLES, cardById } from "@/lib/sanguosha/catalog";
 import { ENABLED_GENERALS, hasSkill } from "@/lib/sanguosha/skills";
 import type { RoomView, RoomAction } from "@/lib/sanguosha/room";
 import type { RoomSettings } from "@/lib/sanguosha/room";
-import { MODE_INFO, modeLabel, teamLabel } from "@/lib/sanguosha/mode-info";
+import { modeLabel, modeText, teamLabel } from "@/lib/sanguosha/mode-info";
 import { startRoomPolling } from "@/lib/room-poll";
 import { ModeSettings, ModeSelection } from "./mode-lobby";
 import { RoomTimer } from "./room-timer";
@@ -377,9 +377,9 @@ export default function Sanguosha() {
       : myAction;
   const playerName = (id?: string) =>
     room?.players.find((p) => p.id === id)?.name ?? t("sgs.ui.select.player");
-  const controls = g && room ? selection(g, room.you, mode, cards, targets) : null;
+  const controls = g && room ? selection(g, room.you, mode, cards, targets, lang) : null;
   const own = me ? [...(me.hand ?? []), ...Object.values(me.equipment)] : [];
-  const demand = g && room ? interactionRequest(g, room.you, mode) : null;
+  const demand = g && room ? interactionRequest(g, room.you, mode, lang) : null;
   const poolCards = p?.kind === "yijiGive" || p?.kind === "guanxingArrange" ? (p.cards ?? []) : [];
   const handStates = useMemo<Map<string, CardState>>(() => {
     if (!g || !room) return new Map<string, CardState>();
@@ -387,7 +387,7 @@ export default function Sanguosha() {
     return new Map(
       [...(own?.hand ?? []), ...Object.values(own?.equipment ?? {})].map((c) => [
         c.id,
-        cardState(g, room.you, mode, c.id, cards, targets),
+        cardState(g, room.you, mode, c.id, cards, targets, lang),
       ]),
     );
   }, [g, room, mode, cards, targets]);
@@ -410,7 +410,7 @@ export default function Sanguosha() {
   const inspectedState = inspectId ? handStates.get(inspectId) : undefined;
   const toggleCard = (id: string) => {
     if (!g || !room || busy || offline || !myAction) return;
-    const state = cardState(g, room.you, mode, id, cards, targets);
+    const state = cardState(g, room.you, mode, id, cards, targets, lang);
     setInspectId(id);
     setInspectReason(state.reason);
     if (!cards.includes(id) && !state.selectable) return;
@@ -419,7 +419,7 @@ export default function Sanguosha() {
     // Keep existing targets only while the new card/materials still allow them.
     const kept: string[] = [];
     for (const target of targets) {
-      const nextControl = selection(g, room.you, mode, next, kept);
+      const nextControl = selection(g, room.you, mode, next, kept, lang);
       if (kept.length < nextControl.maxTargets && nextControl.targetAllowed(target))
         kept.push(target);
       else if (targetSteps) break;
@@ -436,7 +436,7 @@ export default function Sanguosha() {
   }
   function chooseAlternative(nextMode: Mode, id: string) {
     if (!g || !room || busy || offline || !myAction) return;
-    if (!cardState(g, room.you, nextMode, id).selectable) return;
+    if (!cardState(g, room.you, nextMode, id, [], [], lang).selectable) return;
     setMode(nextMode);
     setCards(nextCards(g, room.you, nextMode, [], id));
     setTargets([]);
@@ -549,7 +549,7 @@ export default function Sanguosha() {
       ? g?.players.find((s) => s.id === p.target)
       : null;
   const canPass = !!p && !!demand?.passLabel;
-  const usableModes = g && room ? availableModes(g, room.you) : [];
+  const usableModes = g && room ? availableModes(g, room.you, lang) : [];
   const handRequest =
     !!demand && ["play", "respond", "discard", "give", "target"].includes(demand.kind);
   const selectedCardName = own.find((c) => c.id === cards[0])?.name;
@@ -602,6 +602,7 @@ export default function Sanguosha() {
           room.mode,
           myTeam,
           Object.values(room.selection?.leaders ?? {}).includes(room.you),
+          lang,
         )
       : roleName(role);
   if (!initialized)
@@ -628,6 +629,7 @@ export default function Sanguosha() {
                 room.mode,
                 room.selection?.teams[s.id] ?? null,
                 Object.values(room.selection?.leaders ?? {}).includes(s.id),
+                lang,
               )
             : undefined
         }
@@ -680,7 +682,7 @@ export default function Sanguosha() {
                     g.winner === "lord"
                       ? t("sgs.ui.winner.lordSide")
                       : g.winner === "warm" || g.winner === "cool"
-                        ? teamLabel(room.mode, g.winner)
+                        ? teamLabel(room.mode, g.winner, false, lang)
                         : g.winner === "landlord"
                           ? t("sgs.ui.winner.landlord")
                           : g.winner === "farmers"
@@ -1158,7 +1160,9 @@ export default function Sanguosha() {
         <button className="game-brand" onClick={home} aria-label={t("sgs.ui.homeAria")}>
           <Swords size={27} />
           <strong>{t("sgs.ui.title")}</strong>
-          <span>{room ? modeLabel(room.mode, room.playerCount) : t("sgs.ui.classicModes")}</span>
+          <span>
+            {room ? modeLabel(room.mode, room.playerCount, lang) : t("sgs.ui.classicModes")}
+          </span>
         </button>
         <div className="game-actions">
           <button onClick={() => setHelp(true)}>
@@ -1258,7 +1262,7 @@ export default function Sanguosha() {
             <strong>{t("sgs.ui.room.title", { code: room.code })}</strong>
             <span>
               {t("sgs.ui.room.players", { count: room.players.length, total: room.playerCount })} ·{" "}
-              {MODE_INFO[room.mode].name} ·{" "}
+              {modeText(room.mode, lang).name} ·{" "}
               {room.mode === "three-v-three"
                 ? t("sgs.ui.room.noLightning")
                 : room.includeEx
@@ -1297,7 +1301,7 @@ export default function Sanguosha() {
                   : t("sgs.ui.room.randomSeats")}
               </p>
               <p>
-                {MODE_INFO[room.mode].edition} · {MODE_INFO[room.mode].summary}
+                {modeText(room.mode, lang).edition} · {modeText(room.mode, lang).summary}
               </p>
               <p className="sg-muted">
                 {room.turnSeconds
@@ -1314,7 +1318,7 @@ export default function Sanguosha() {
                     <span>
                       {s.id === room.host ? t("sgs.ui.room.host") : ""}
                       {s.ready ? t("sgs.ui.room.ready") : t("sgs.ui.room.notReady")}
-                      {s.team ? ` · ${teamLabel(room.mode, s.team)}` : ""}
+                      {s.team ? ` · ${teamLabel(room.mode, s.team, false, lang)}` : ""}
                     </span>
                   </li>
                 ))}
@@ -1530,7 +1534,10 @@ export default function Sanguosha() {
                         {inspectedCard ? (
                           <>
                             <strong>{cardName(inspectedCard.name)}</strong>
-                            <span>{inspectReason || cardById(inspectedCard.name)?.summary}</span>
+                            <span>
+                              {inspectReason ||
+                                (cardById(inspectedCard.name) && n.cardText(inspectedCard.name))}
+                            </span>
                             <button onClick={() => setCardDetails(true)}>
                               {t("sgs.ui.table.viewCard")}
                             </button>
@@ -1571,7 +1578,10 @@ export default function Sanguosha() {
                                 : "false"
                             }
                             data-alternative={!!handStates.get(c.id)?.alternatives?.length}
-                            title={handStates.get(c.id)?.reason || cardById(c.name)?.summary}
+                            title={
+                              handStates.get(c.id)?.reason ||
+                              (cardById(c.name) && n.cardText(c.name))
+                            }
                             onFocus={() => {
                               setInspectId(c.id);
                               setInspectReason(handStates.get(c.id)?.reason || "");
@@ -1689,7 +1699,7 @@ export default function Sanguosha() {
               {room?.mode === "identity"
                 ? ROLES.some((r) => r.id === role) && n.goal(role!)
                 : room
-                  ? MODE_INFO[room.mode].summary
+                  ? modeText(room.mode, lang).summary
                   : ""}
             </p>
           </div>
@@ -1772,7 +1782,7 @@ export default function Sanguosha() {
           <DialogHeader>
             <DialogTitle>
               {t("sgs.ui.help.title", {
-                mode: room ? MODE_INFO[room.mode].name : MODE_INFO[newSettings.mode].name,
+                mode: room ? modeText(room.mode, lang).name : modeText(newSettings.mode, lang).name,
               })}
             </DialogTitle>
             <DialogDescription>
@@ -1781,8 +1791,8 @@ export default function Sanguosha() {
             </DialogDescription>
           </DialogHeader>
           <p>
-            {MODE_INFO[room?.mode ?? newSettings.mode].edition} ·{" "}
-            {MODE_INFO[room?.mode ?? newSettings.mode].summary}
+            {modeText(room?.mode ?? newSettings.mode, lang).edition} ·{" "}
+            {modeText(room?.mode ?? newSettings.mode, lang).summary}
           </p>
           {(room?.mode ?? newSettings.mode) === "identity" ? (
             <p>{t("sgs.ui.help.identity")}</p>

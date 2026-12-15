@@ -2,7 +2,7 @@
 import { GENERALS, ROLES, cardById } from "@/lib/sanguosha/catalog";
 import type { RoomView } from "@/lib/sanguosha/room";
 import type { CardState } from "@/lib/sanguosha/interaction";
-import { MODE_INFO } from "@/lib/sanguosha/mode-info";
+import { modeText } from "@/lib/sanguosha/mode-info";
 import { useLang, useT } from "@/lib/i18n/react";
 import { eventLines } from "@/lib/sanguosha/view-text";
 import { sgsUi } from "@/lib/sanguosha/ui";
@@ -251,7 +251,7 @@ export function TableCenter({
     <section className="sg-table-stage" aria-label={t("sgs.ui.center.aria")}>
       <div className="sg-table-heading">
         <span>
-          {MODE_INFO[game.mode ?? "identity"].name}
+          {modeText(game.mode ?? "identity", lang).name}
           {game.players.length > 5 ? t("sgs.ui.center.scroll") : ""}
         </span>
         <strong>{game.status === "finished" ? t("sgs.ui.center.gameOver") : actorName}</strong>

@@ -490,6 +490,29 @@ test("Sanguosha API errors map to keys", () => {
   }
 });
 
+test("Sanguosha screens in English contain no Chinese text", () => {
+  const screens = renderSanguosha((n) => <LangProvider initial="en">{n}</LangProvider>, "en");
+  // The toggle offers "中文" on purpose, and the test seats are named with single
+  // Chinese characters standing alone; anything else is untranslated. Labels,
+  // tooltips and alt text count too.
+  const seat = new RegExp(`(?<!${CJK.source})[甲乙丙丁戊己庚辛壬癸](?!${CJK.source})`, "g");
+  for (const [name, html] of Object.entries(screens)) {
+    const text = html
+      .replace(TOGGLE, "")
+      .replace(
+        /<[^>]+>/g,
+        (tag) =>
+          " " +
+          [...tag.matchAll(/(?:aria-label|title|alt|placeholder)="([^"]*)"/g)]
+            .map((m) => m[1])
+            .join(" ") +
+          " ",
+      );
+    const hit = text.replace(seat, "").match(new RegExp(`.{0,40}${CJK.source}.{0,40}`));
+    assert.equal(hit, null, `${name}: untranslated text near ${hit?.[0]}`);
+  }
+});
+
 test("Sanguosha table prompts in English contain no Chinese", () => {
   // The test seats are named with single Chinese characters standing alone;
   // anything else is untranslated.

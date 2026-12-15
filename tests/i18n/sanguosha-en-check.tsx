@@ -20,7 +20,7 @@ const CJK = /[\u3000-\u303f\u4e00-\u9fff\uff00-\uffef]+/g;
 const SEAT =
   /(?<![\u3000-\u303f\u4e00-\u9fff\uff00-\uffef])[甲乙丙丁戊己庚辛壬癸](?![\u3000-\u303f\u4e00-\u9fff\uff00-\uffef])/g;
 const TOGGLE = /<div class="lang-toggle"[^>]*>(?:<button[^>]*>[^<]*<\/button>)*<\/div>/g;
-const screens = renderSanguosha((n) => <LangProvider initial="en">{n}</LangProvider>);
+const screens = renderSanguosha((n) => <LangProvider initial="en">{n}</LangProvider>, "en");
 const found = new Map<string, string[]>();
 let hits = 0;
 for (const [name, html] of Object.entries(screens)) {

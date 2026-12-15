@@ -13,7 +13,8 @@ import {
   type PresentationSpeed,
 } from "@/lib/sanguosha/presentation-playback";
 import { CardFace } from "./table-presentation";
-import { useT } from "@/lib/i18n/react";
+import { useLang, useT } from "@/lib/i18n/react";
+import { useNames } from "./use-names";
 import { sgsUi } from "@/lib/sanguosha/ui";
 
 export type { PresentationSpeed } from "@/lib/sanguosha/presentation-playback";
@@ -43,7 +44,9 @@ const cardName = (name: string) => cardById(name)?.name ?? name;
 /** Only the latest already-public action, including on first restore. It makes no outcome claim. */
 export function PresentationSummary({ room }: { room: RoomView | null }) {
   const cue = latestPublicCue(room?.game?.presentation);
-  const t = useT(sgsUi);
+  const t = useT(sgsUi),
+    n = useNames(),
+    { lang } = useLang();
   if (!cue || !room?.game) return null;
   const playerName = (id: string) =>
     room.game?.players.find((p) => p.id === id)?.name ?? t("sgs.ui.select.player");
@@ -54,7 +57,7 @@ export function PresentationSummary({ room }: { room: RoomView | null }) {
       role="status"
     >
       <small>{t("sgs.ui.cue.latest")}</small>
-      <span>{describePublicCue(cue, playerName, cardName)}</span>
+      <span>{describePublicCue(cue, playerName, n.card, lang)}</span>
     </p>
   );
 }

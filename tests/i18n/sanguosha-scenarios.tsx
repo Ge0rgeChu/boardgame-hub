@@ -65,7 +65,12 @@ function table(settings: RoomSettings, count: number) {
   return room;
 }
 
-export function renderSanguosha(wrap: Wrap = (n) => n): Record<string, string> {
+export function renderSanguosha(
+  wrap: Wrap = (n) => n,
+  lang: "zh" | "en" = "zh",
+): Record<string, string> {
+  // Messages the scenarios put straight into the page state, in the language being rendered.
+  const say = (zh: string, en: string) => (lang === "zh" ? zh : en);
   uuid = 0;
   requestNo = 0;
   const g = globalThis as unknown as { __i18n?: Overrides };
@@ -85,7 +90,7 @@ export function renderSanguosha(wrap: Wrap = (n) => n): Record<string, string> {
   render("home/empty", <Sanguosha />);
   render("home/filled", <Sanguosha />, { sgsName: "甲", sgsCode: "SABCDEFGH" });
   render("home/saved", <Sanguosha />, { sgsName: "甲", sgsSaved: "SABCDEFGH" });
-  render("home/error", <Sanguosha />, { sgsError: "房间不存在。" });
+  render("home/error", <Sanguosha />, { sgsError: say("房间不存在。", "Room not found.") });
   render("home/help", <Sanguosha />, { sgsHelp: true });
 
   const settingsList: [string, RoomSettings, number][] = [
@@ -114,8 +119,8 @@ export function renderSanguosha(wrap: Wrap = (n) => n): Record<string, string> {
     });
     render(`${name}/lobby-notice`, <Sanguosha />, {
       sgsRoom: view(room, host),
-      sgsNotice: "已复制邀请链接。",
-      sgsError: "还有玩家未准备。",
+      sgsNotice: say("已复制邀请链接。", "Invite link copied."),
+      sgsError: say("还有玩家未准备。", "Some players aren't ready yet."),
     });
     for (const s of room.players)
       if (!s.ready) room = act(room, s.id, { type: "ready", ready: true }, random);
@@ -177,7 +182,7 @@ export function renderSanguosha(wrap: Wrap = (n) => n): Record<string, string> {
           render(`${k}-offline`, <Sanguosha />, {
             sgsRoom: v,
             sgsOffline: true,
-            sgsError: "连接失败。",
+            sgsError: say("连接失败。", "Connection failed."),
           });
         }
         if (game.pending?.kind === "fanjian")
