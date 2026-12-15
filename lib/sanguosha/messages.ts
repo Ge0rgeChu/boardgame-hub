@@ -534,7 +534,7 @@ export const sideRef = (winner: string | null): Ref => ({
   k: `sgs.side.${winner && SIDES.includes(winner) ? winner : "cool"}`,
 });
 /**
- * Cards, roles and suits the log has always written by id ("甲使用slash。");
+ * Cards, roles and suits the log has always written by id ("{name}使用slash。");
  * the table swaps in the Chinese names when it shows them. The id rides along
  * as `p.id`, which the name text never uses, so the stored line can be rebuilt.
  */
