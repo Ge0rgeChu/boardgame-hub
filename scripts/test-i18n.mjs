@@ -64,6 +64,74 @@ const PATCHES = {
   "components/tutorial.tsx": [
     [null, "\nexport { taskFor as __taskFor, friendSays as __friendSays };\n"],
   ],
+  "components/world/app.tsx": [
+    [
+      "const [g, setG] = useState<View | null>(null),",
+      `const [g, setG] = useState<View | null>(${O("worldView", "null")}),`,
+    ],
+    [
+      '[modal, setModal] = useState(""),',
+      `[modal, setModal] = useState(${O("worldModal", '""')}),`,
+    ],
+    [
+      "[loading, setLoading] = useState(true);",
+      `[loading, setLoading] = useState(${O("worldLoading", "true")});`,
+    ],
+  ],
+  "components/world/table.tsx": [
+    [
+      "[trade, setTrade] = useState(false),",
+      `[trade, setTrade] = useState(${O("worldTrade", "false")}),`,
+    ],
+  ],
+  "components/world/jail-table.tsx": [
+    [
+      "[card, setCard] = useState<string | null>(null),",
+      `[card, setCard] = useState<string | null>(${O("worldCard", "null")}),`,
+    ],
+    [
+      "[trade, setTrade] = useState(false),",
+      `[trade, setTrade] = useState(${O("worldTrade", "false")}),`,
+    ],
+  ],
+  // Manual tabs are picked by position, so the patch survives renaming the tab values.
+  "components/world/manual.tsx": [
+    [
+      'const [tab, setTab] = useState("规则"),',
+      `const [tab, setTab] = useState(["规则", "全部事件卡", "地产图鉴"][${O("manualTab", "0")}]),`,
+    ],
+  ],
+  "components/world/balanced-manual.tsx": [
+    [
+      'const [tab, setTab] = useState("规则"),',
+      `const [tab, setTab] = useState(["规则", "机会与命运", "普通道具", "地产图鉴"][${O("manualTab", "0")}]),`,
+    ],
+    [
+      '[deck, setDeck] = useState("all");',
+      `[deck, setDeck] = useState(${O("manualDeck", '"all"')});`,
+    ],
+  ],
+  "components/world/jail-manual.tsx": [
+    [
+      'const [tab, setTab] = useState("规则"),',
+      `const [tab, setTab] = useState(["规则", "全部道具牌", "地产图鉴"][${O("manualTab", "0")}]),`,
+    ],
+    [
+      '[deck, setDeck] = useState("all");',
+      `[deck, setDeck] = useState(${O("manualDeck", '"all"')});`,
+    ],
+  ],
+  "components/world/tutorial.tsx": [
+    [
+      "[index, setIndex] = useState(0),",
+      `[index, setIndex] = useState(${O("tutorialIndex", "0")}),`,
+    ],
+    [
+      "[g, setG] = useState(all[0].game),",
+      `[g, setG] = useState(${O("tutorialGame", "all[0].game")}),`,
+    ],
+    ["[at, setAt] = useState(0),", `[at, setAt] = useState(${O("tutorialAt", "0")}),`],
+  ],
 };
 const statePatches = {
   name: "state-patches",

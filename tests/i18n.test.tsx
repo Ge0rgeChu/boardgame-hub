@@ -24,6 +24,8 @@ import { renderAvalon } from "./i18n/avalon-scenarios";
 import { collectAvalonErrors } from "./i18n/avalon-errors";
 import { renderCatan } from "./i18n/catan-scenarios";
 import { summarize, traceCatan, type CatanTrace } from "./i18n/catan-trace";
+import { renderWorld } from "./i18n/world-scenarios";
+import { summarize as summarizeWorld, traceWorld, type WorldTrace } from "./i18n/world-trace";
 
 const BUNDLES: Record<string, Bundle> = {
   common,
@@ -230,6 +232,35 @@ test("Catan screens render the same Chinese as before the i18n work", () => {
       const screens = renderCatan(wrap);
       assert.deepEqual(Object.keys(screens).sort(), Object.keys(before).sort());
       // The language toggle is new on Catan's header; it shows only inside a language provider.
+      const changed = Object.keys(before).filter(
+        (k) => digest(screens[k].replace(TOGGLE, "")) !== before[k],
+      );
+      assert.deepEqual(changed, [], `${label}: Chinese output changed`);
+    }
+  } finally {
+    Date.now = realNow;
+  }
+});
+
+// The World Tour trace plays 24 seeded games across the three rule versions.
+let worldTrace: WorldTrace | undefined;
+const world = () => (worldTrace ??= traceWorld());
+
+test("World Tour rules, logs and events keep their Chinese text", () => {
+  assert.deepEqual(summarizeWorld(world()), fixture("world-zh-engine.json"));
+});
+
+test("World Tour screens render the same Chinese as before the i18n work", () => {
+  const realNow = Date.now;
+  Date.now = () => 1_700_000_000_000;
+  try {
+    const before = fixture("world-zh.json");
+    for (const [label, wrap] of [
+      ["no provider", (n: React.ReactNode) => <>{n}</>],
+      ["zh provider", (n: React.ReactNode) => <LangProvider initial="zh">{n}</LangProvider>],
+    ] as const) {
+      const screens = renderWorld(wrap);
+      assert.deepEqual(Object.keys(screens).sort(), Object.keys(before).sort());
       const changed = Object.keys(before).filter(
         (k) => digest(screens[k].replace(TOGGLE, "")) !== before[k],
       );
