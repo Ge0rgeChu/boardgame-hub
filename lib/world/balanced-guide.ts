@@ -39,9 +39,9 @@ function base(lang: Lang) {
   g.players.forEach((p) => (p.ready = true));
   g = apply(g, g.players[0].id, { type: "start" }, diceRng([6, 2, 1]));
   // The lessons play seat 0 and call seats 1 and 2 the two friends, but the start
-  // shuffle seats demo-1 first. Chinese keeps the names exactly as before; other
-  // languages name the seats in order, so "you" is the seat the learner plays.
-  if (lang !== "zh") g.players.forEach((p, i) => (p.name = practiceName(lang, i)));
+  // shuffle seats demo-1 first, so name the seats in order: "you" is the seat the
+  // learner plays.
+  g.players.forEach((p, i) => (p.name = practiceName(lang, i)));
   g.current = 0;
   g.j!.starter = 0;
   g.events = [];
