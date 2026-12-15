@@ -38,7 +38,9 @@ export function CardFace({
         }{" "}
         {["", "A", "2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K"][card.rank] ?? ""}
       </span>
-      <span className="sg-card-name">{n.card(card.name)}</span>
+      <span className="sg-card-name" data-long={n.card(card.name).length > 12 || undefined}>
+        {n.card(card.name)}
+      </span>
     </span>
   );
 }
@@ -271,7 +273,7 @@ export function TableCenter({
           aria-label={t("sgs.ui.center.deckAria", { count: game.deckCount })}
         >
           <span className="sg-card-back" aria-hidden="true">
-            <span>{t("sgs.ui.title")}</span>
+            <span data-latin={lang !== "zh" || undefined}>{t("sgs.ui.title")}</span>
           </span>
           <small>
             {t("sgs.ui.center.deck")} <b>{game.deckCount}</b>

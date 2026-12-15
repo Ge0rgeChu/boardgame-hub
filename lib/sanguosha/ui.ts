@@ -622,7 +622,7 @@ export const sgsUi = bundle(
     "sgs.ui.select.heroHp": "{name} · {hp} life",
     "sgs.ui.select.position": "No. {n} · click to remove",
     "sgs.ui.select.addToOrder": "Add to order",
-    "sgs.ui.select.previewBeforeBid": "Choices to view before bidding",
+    "sgs.ui.select.previewBeforeBid": "Look before you bid",
     "sgs.ui.select.choose": "Choose {name}",
     "sgs.ui.select.confirmOrder": "Confirm the order",
     "sgs.ui.select.resetOrder": "Start over",
@@ -855,8 +855,8 @@ export const sgsUi = bundle(
     "sgs.ui.room.homeKeepSeat": "Home (keep my seat)",
     "sgs.ui.room.waitFriends": "Waiting for friends",
     "sgs.ui.room.allReady": "Starts when all {count} players are ready.",
-    "sgs.ui.room.pickTeams": "Pick teams first; seats within a team are random at the start.",
-    "sgs.ui.room.randomSeats": "Seats are random at the start.",
+    "sgs.ui.room.pickTeams": " Pick teams first; seats within a team are random at the start.",
+    "sgs.ui.room.randomSeats": " Seats are random at the start.",
     "sgs.ui.room.timed":
       "{count}s to respond, doubled in the Play Phase. When time runs out, the first general on offer is chosen, optional responses are passed, or the Play Phase ends and extra cards are discarded.",
     "sgs.ui.room.untimed":
@@ -931,7 +931,7 @@ export const sgsUi = bundle(
     "sgs.ui.help.title": "25 classic generals · {mode}",
     "sgs.ui.help.deck3v3": "Standard cards without Lightning: 103, or 106 with EX.",
     "sgs.ui.help.deck": "Classic standard deck of 104, or 108 with EX.",
-    "sgs.ui.help.generals": "Includes {count} classic generals.",
+    "sgs.ui.help.generals": " Includes {count} classic generals.",
     "sgs.ui.help.identity":
       "The Lord and Loyalists defeat the Rebels and Spies; the Rebels defeat the Lord; a Spy must be the last one standing. Two Spies play for themselves and can't win together.",
     "sgs.ui.help.duel":

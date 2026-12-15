@@ -805,3 +805,13 @@
     transition: none !important;
   }
 }
+
+.sg-playing .sg-card-back > span[data-latin] {
+  padding: 3px 1px;
+  font-size: 8px;
+  letter-spacing: 0;
+}
+.sg-playing .sg-hand-fan .sg-card-name[data-long] {
+  font-size: 12px;
+  line-height: 1.15;
+}

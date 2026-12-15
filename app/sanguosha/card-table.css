@@ -861,3 +861,14 @@
 .sg-card-table .sg-hp {
   border-radius: 4px;
 }
+
+/* English: the title on the card back runs sideways, and long card names shrink to fit. */
+.sg-card-back > span[data-latin] {
+  text-orientation: mixed;
+  letter-spacing: 0.04em;
+  font-size: 14px;
+}
+.sg-card-name[data-long] {
+  font-size: 12px;
+  line-height: 1.15;
+}
