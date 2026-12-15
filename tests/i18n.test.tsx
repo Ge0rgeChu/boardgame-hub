@@ -33,6 +33,8 @@ import { worldTutorial } from "../lib/world/tutorial-text";
 import { summarize as summarizeWorld, traceWorld, type WorldTrace } from "./i18n/world-trace";
 import { renderSanguosha } from "./i18n/sanguosha-scenarios";
 import { sgsNames } from "../lib/sanguosha/names";
+import { sgsPrompts } from "../lib/sanguosha/prompts";
+import { GAME_MODES, modeLabel, modeText, teamLabel } from "../lib/sanguosha/mode-info";
 import {
   summarize as summarizeSanguosha,
   traceSanguosha,
@@ -53,6 +55,7 @@ const BUNDLES: Record<string, Bundle> = {
   worldBook,
   worldTutorial,
   sgsNames,
+  sgsPrompts,
 };
 const CJK = /[　-〿一-鿿＀-￯]/;
 const placeholders = (text: string) => new Set([...text.matchAll(/\{(\w+)\}/g)].map((m) => m[1]));
@@ -384,5 +387,14 @@ test("Sanguosha screens render the same Chinese as before the i18n work", () => 
     }
   } finally {
     Date.now = realNow;
+  }
+});
+
+test("Sanguosha mode and team labels in English contain no Chinese", () => {
+  for (const mode of GAME_MODES) {
+    const texts = [...Object.values(modeText(mode, "en")), modeLabel(mode, 4, "en")];
+    for (const team of [null, "warm", "cool"] as const)
+      for (const leader of [false, true]) texts.push(teamLabel(mode, team, leader, "en"));
+    for (const text of texts) assert.ok(!CJK.test(text), `${mode}: ${text}`);
   }
 });
