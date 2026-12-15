@@ -26,7 +26,8 @@ import { useLayoutEffect, useRef } from "react";
 
 /**
  * English space names can hold a word wider than its cell (Copenhagen,
- * Montmartre). Shrink just those names until their longest word fits.
+ * Montmartre), or wrap onto so many lines that the caption below is pushed
+ * out (Jail / Just Visiting). Shrink just those names until they fit.
  * Chinese names always fit, so they are left alone.
  */
 function fitNames(board: HTMLElement) {
@@ -36,9 +37,15 @@ function fitNames(board: HTMLElement) {
     name.style.width = "min-content";
     const need = name.getBoundingClientRect().width;
     name.style.removeProperty("width");
+    let size = parseFloat(getComputedStyle(name).fontSize);
     if (room > 0 && need > room) {
-      const size = parseFloat(getComputedStyle(name).fontSize);
-      name.style.fontSize = `${Math.floor((size * room * 100) / need) / 100}px`;
+      size = Math.floor((size * room * 100) / need) / 100;
+      name.style.fontSize = `${size}px`;
+    }
+    const cell = name.parentElement!;
+    for (let i = 0; i < 8 && cell.scrollHeight > cell.clientHeight + 1; i++) {
+      size = Math.floor(size * 90) / 100;
+      name.style.fontSize = `${size}px`;
     }
   });
 }
