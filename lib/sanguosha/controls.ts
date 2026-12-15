@@ -1,4 +1,6 @@
 import type { project } from "./engine";
+import type { Lang, Params } from "../i18n/core";
+import { cardName, promptText, skillName, type SgsPromptKey } from "./prompts";
 import { hasSkill } from "./skills";
 export type TableView = ReturnType<typeof project>;
 export type Mode =
@@ -46,9 +48,12 @@ export function selection(
   mode: Mode,
   ids: string[],
   targets: string[],
+  lang: Lang = "zh",
 ) {
   const me = g.players.find((p) => p.id === viewer)!,
-    pending = g.pending;
+    pending = g.pending,
+    t = (key: SgsPromptKey, params?: Params) => promptText(lang, key, params),
+    skill = (id: string) => ({ skill: skillName(id, lang) });
   const own = [...(me.hand ?? []), ...Object.values(me.equipment)],
     cards = ids.map((id) => own.find((c) => c.id === id)).filter((c) => !!c);
   const turn = g.status === "active" && (pending ? pending.actor === viewer : g.turn === viewer);
@@ -149,87 +154,104 @@ export function selection(
   )
     max = 2;
   function targetReason(id: string): string | null {
-    if (!turn) return "当前由其他玩家操作。";
-    if (!max) return "这项操作无需指定目标。";
-    const t = g.players.find((p) => p.id === id);
-    if (!t?.alive) return "该角色不存在或已阵亡。";
+    if (!turn) return t("sgs.prompt.target.notYourTurn");
+    if (!max) return t("sgs.prompt.target.none");
+    const target = g.players.find((p) => p.id === id);
+    if (!target?.alive) return t("sgs.prompt.target.gone");
     if (mode === "rende") {
-      if (pending || g.phase !== "play" || !hasSkill(me, "rende")) return "当前不能发动仁德。";
-      return id !== viewer ? null : "仁德必须交给其他角色。";
+      if (pending || g.phase !== "play" || !hasSkill(me, "rende"))
+        return t("sgs.prompt.target.cantUse", skill("rende"));
+      return id !== viewer ? null : t("sgs.prompt.target.giveOther", skill("rende"));
     }
     if (mode === "liuli") {
-      if (pending?.kind !== "liuli" || !hasSkill(me, "liuli")) return "当前不能发动流离。";
-      if (id === viewer) return "流离不能转给自己。";
-      if (id === pending.source) return "流离不能转给出杀者。";
-      if (emptyKongcheng(t)) return "空城：没有手牌，不能成为杀的目标。";
+      if (pending?.kind !== "liuli" || !hasSkill(me, "liuli"))
+        return t("sgs.prompt.target.cantUse", skill("liuli"));
+      if (id === viewer) return t("sgs.prompt.target.notSelf", skill("liuli"));
+      if (id === pending.source) return t("sgs.prompt.target.notSource", skill("liuli"));
+      if (emptyKongcheng(target)) return t("sgs.prompt.target.emptySlash", skill("kongcheng"));
       const attackRange = range[equipment.weapon?.name ?? ""] ?? 1;
       return dist(viewer, id) <= attackRange
         ? null
-        : `弃牌后距离${dist(viewer, id)}，超出攻击范围${attackRange}。`;
+        : t("sgs.prompt.target.liuliRange", { distance: dist(viewer, id), range: attackRange });
     }
     if (mode === "lijian") {
-      if (pending || g.phase !== "play" || !hasSkill(me, "lijian")) return "当前不能发动离间。";
-      if (g.skillUses.includes("lijian")) return "本阶段已发动过离间。";
-      if (id === viewer) return "离间必须选择其他角色。";
-      if (t.sex !== "male") return "离间只能选择男性角色。";
+      if (pending || g.phase !== "play" || !hasSkill(me, "lijian"))
+        return t("sgs.prompt.target.cantUse", skill("lijian"));
+      if (g.skillUses.includes("lijian"))
+        return t("sgs.prompt.target.usedThisPhase", skill("lijian"));
+      if (id === viewer) return t("sgs.prompt.target.other", skill("lijian"));
+      if (target.sex !== "male") return t("sgs.prompt.target.male", skill("lijian"));
       if (targets.length === 0) return null;
-      if (id === targets[0]) return "必须选择另一名决斗角色。";
-      return emptyKongcheng(t) ? "空城：不能作为离间的决斗目标。" : null;
+      if (id === targets[0]) return t("sgs.prompt.target.anotherDuelist");
+      return emptyKongcheng(target)
+        ? t("sgs.prompt.target.emptyDuel", {
+            skill: skillName("kongcheng", lang),
+            source: skillName("lijian", lang),
+          })
+        : null;
     }
     if (pending?.kind === "yijiGive") return null;
     if (tuxi) {
-      if (id === viewer) return "突袭必须选择其他角色。";
-      return t.handCount > 0 ? null : "该角色没有手牌，不能成为突袭目标。";
+      if (id === viewer) return t("sgs.prompt.target.other", skill("tuxi"));
+      return target.handCount > 0 ? null : t("sgs.prompt.target.noHand", skill("tuxi"));
     }
     if (mode === "jieyin") {
-      if (pending || g.phase !== "play" || !hasSkill(me, "jieyin")) return "当前不能发动结姻。";
-      if (g.skillUses.includes("jieyin")) return "本阶段已发动过结姻。";
-      if (me.handCount < 2) return "结姻需要两张手牌。";
-      if (id === viewer) return "结姻必须选择另一名角色。";
-      if (t.sex !== "male") return "结姻只能选择男性角色。";
-      return t.hp < t.maxHp ? null : "该角色体力已满，结姻需要受伤男性。";
+      if (pending || g.phase !== "play" || !hasSkill(me, "jieyin"))
+        return t("sgs.prompt.target.cantUse", skill("jieyin"));
+      if (g.skillUses.includes("jieyin"))
+        return t("sgs.prompt.target.usedThisPhase", skill("jieyin"));
+      if (me.handCount < 2) return t("sgs.prompt.target.twoCards", skill("jieyin"));
+      if (id === viewer) return t("sgs.prompt.target.another", skill("jieyin"));
+      if (target.sex !== "male") return t("sgs.prompt.target.male", skill("jieyin"));
+      return target.hp < target.maxHp ? null : t("sgs.prompt.target.jieyinFull", skill("jieyin"));
     }
-    if (mode === "qingnang") return t.hp < t.maxHp ? null : "青囊需要选择已受伤的角色。";
+    if (mode === "qingnang")
+      return target.hp < target.maxHp ? null : t("sgs.prompt.target.wounded", skill("qingnang"));
     if (mode === "fanjian") {
-      if (pending || g.phase !== "play" || !hasSkill(me, "fanjian")) return "当前不能发动反间。";
-      if (g.skillUses.includes("fanjian")) return "本阶段已发动过反间。";
-      if (!(me.handCount > 0)) return "没有手牌，不能发动反间。";
-      return id !== viewer ? null : "反间必须选择其他角色。";
+      if (pending || g.phase !== "play" || !hasSkill(me, "fanjian"))
+        return t("sgs.prompt.target.cantUse", skill("fanjian"));
+      if (g.skillUses.includes("fanjian"))
+        return t("sgs.prompt.target.usedThisPhase", skill("fanjian"));
+      if (!(me.handCount > 0)) return t("sgs.prompt.target.noHandSelf", skill("fanjian"));
+      return id !== viewer ? null : t("sgs.prompt.target.other", skill("fanjian"));
     }
     if (name === "collateral" && !pending) {
       if (targets.length === 0) {
-        if (id === viewer) return "借刀先选择其他持武器角色。";
-        return t.equipment.weapon ? null : "该角色没有装备武器。";
+        if (id === viewer) return t("sgs.prompt.target.holderFirst");
+        return target.equipment.weapon ? null : t("sgs.prompt.target.noWeapon");
       }
       const holder = g.players.find((p) => p.id === targets[0])!;
-      if (id === holder.id) return "杀的目标不能是持刀者自己。";
-      if (emptyKongcheng(t)) return "空城：没有手牌，不能成为杀的目标。";
+      if (id === holder.id) return t("sgs.prompt.target.notHolder");
+      if (emptyKongcheng(target)) return t("sgs.prompt.target.emptySlash", skill("kongcheng"));
       const attackRange = range[holder.equipment.weapon?.name ?? ""] ?? 1;
       return dist(holder.id, id) <= attackRange
         ? null
-        : `与持刀者距离${dist(holder.id, id)}，超出其攻击范围${attackRange}。`;
+        : t("sgs.prompt.target.holderRange", {
+            distance: dist(holder.id, id),
+            range: attackRange,
+          });
     }
-    if (id === viewer) return "这张牌不能指定自己。";
-    if (["slash", "duel"].includes(name ?? "") && emptyKongcheng(t))
-      return "空城：没有手牌，不能成为杀或决斗的新目标。";
-    if (["snatch", "indulgence"].includes(name ?? "") && hasSkill(t, "qianxun"))
-      return "谦逊：不能成为顺手牵羊或乐不思蜀的目标。";
+    if (id === viewer) return t("sgs.prompt.target.notYourself");
+    if (["slash", "duel"].includes(name ?? "") && emptyKongcheng(target))
+      return t("sgs.prompt.target.emptyNew", skill("kongcheng"));
+    if (["snatch", "indulgence"].includes(name ?? "") && hasSkill(target, "qianxun"))
+      return t("sgs.prompt.target.modest", skill("qianxun"));
     if (name === "slash") {
-      if (id === pending?.target) return "必选的出杀目标已经固定，不需要再次选择。";
+      if (id === pending?.target) return t("sgs.prompt.target.fixed");
       const attackRange = range[equipment.weapon?.name ?? ""] ?? 1;
       return dist(viewer, id) <= attackRange
         ? null
-        : `距离${dist(viewer, id)}，超出攻击范围${attackRange}。`;
+        : t("sgs.prompt.target.range", { distance: dist(viewer, id), range: attackRange });
     }
     if (name === "snatch" && !hasSkill(me, "qicai") && dist(viewer, id) > 1)
-      return `距离${dist(viewer, id)}，顺手牵羊要求距离1。`;
+      return t("sgs.prompt.target.snatch", { distance: dist(viewer, id) });
     if (
       ["snatch", "dismantlement"].includes(name ?? "") &&
-      t.handCount + Object.keys(t.equipment).length + t.judging.length === 0
+      target.handCount + Object.keys(target.equipment).length + target.judging.length === 0
     )
-      return "该角色的手牌、装备和判定区都没有可选的牌。";
-    if (name === "indulgence" && t.judging.some((c) => c.name === "indulgence"))
-      return "该角色的判定区已有乐不思蜀。";
+      return t("sgs.prompt.target.nothing");
+    if (name === "indulgence" && target.judging.some((c) => c.name === "indulgence"))
+      return t("sgs.prompt.target.contented");
     return null;
   }
   function targetAllowed(id: string) {
@@ -427,39 +449,45 @@ export function selection(
     maxTargets: max,
     hint:
       pending?.kind === "feiyang"
-        ? "选择两张不同的手牌或装备作为费用，再选择自己判定区的一张牌移除；也可放弃。"
+        ? t("sgs.prompt.hint.feiyang")
         : pending?.kind === "lordAid"
-          ? `代主公提供${pending.need === "slash" ? "杀" : "闪"}。目标已固定，不需要重新选择；可放弃。`
+          ? t("sgs.prompt.hint.lordAid", {
+              card: cardName(pending.need === "slash" ? "slash" : "jink", lang),
+            })
           : mode === "rende"
-            ? "选择任意数量的手牌和一名其他角色；本回合累计给出至少两张时回复 1 点体力。"
+            ? t("sgs.prompt.hint.rende")
             : mode === "jijiang"
-              ? "选择主公攻击范围内的一名合法目标，请其他蜀势力角色提供杀。"
+              ? t("sgs.prompt.hint.jijiang")
               : mode === "liuli"
-                ? "选择一张手牌或装备，再选一名你弃牌后的攻击范围内角色；不能选出杀者、自己或空城角色。"
+                ? t("sgs.prompt.hint.liuli")
                 : mode === "lijian"
-                  ? "选择一张手牌或装备，再依次选决斗发起者和目标（目标先出杀）。两人须为其他男性，空城只能选作发起者。"
+                  ? t("sgs.prompt.hint.lijian")
                   : pending?.kind === "guicai"
-                    ? "选择一张手牌替换当前判定牌，或放弃鬼才。不能用装备区的牌。"
+                    ? t("sgs.prompt.hint.guicai", skill("guicai"))
                     : pending?.kind === "yijiGive"
-                      ? "从本次遗计牌中选一张，再选一名存活角色（可选自己），逐张分配。"
+                      ? t("sgs.prompt.hint.yijiGive", skill("yiji"))
                       : mode === "jieyin"
-                        ? "选择两张不同手牌和一名其他受伤男性。双方各回复 1 点体力；你可以未受伤。"
+                        ? t("sgs.prompt.hint.jieyin")
                         : mode === "fanjian"
-                          ? "选择一名其他角色。随机抽出一张手牌，猜错先受到 1 点伤害；结算后存活才获得该牌。"
+                          ? t("sgs.prompt.hint.fanjian")
                           : pending?.kind === "ganglieCost"
-                            ? "选择两张不同的手牌弃置（不能用装备），或选择受到 1 点伤害。"
+                            ? t("sgs.prompt.hint.ganglieCost")
                             : tuxi
-                              ? "选择一至两名有手牌的其他角色。"
+                              ? t("sgs.prompt.hint.tuxi")
                               : g.phase === "discard" && !pending
-                                ? `请选择 ${Math.max(0, me.handCount - me.hp)} 张手牌弃置。`
+                                ? t("sgs.prompt.hint.discard", {
+                                    count: Math.max(0, me.handCount - me.hp),
+                                  })
                                 : max
-                                  ? `选择 ${min === max ? min : `${min}–${max}`} 名目标；可选目标已启用。`
+                                  ? min === max
+                                    ? t("sgs.prompt.hint.targets", { count: min })
+                                    : t("sgs.prompt.hint.targetRange", { min, max })
                                   : !ids.length
                                     ? materials
-                                      ? "先选择可用的手牌或装备作为材料。"
-                                      : "先选择一张可用手牌；需要目标时，再点选角色。"
+                                      ? t("sgs.prompt.hint.materials")
+                                      : t("sgs.prompt.hint.pick")
                                     : !valid
-                                      ? "所选牌不符合当前操作，请更换手牌或使用适用的技能。"
-                                      : "这项操作不需要指定目标，可以确认。",
+                                      ? t("sgs.prompt.hint.invalid")
+                                      : t("sgs.prompt.hint.noTarget"),
   };
 }

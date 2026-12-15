@@ -1,0 +1,254 @@
+{
+  "get/bad-code": {
+    "status": 400,
+    "error": "请输入 S 开头的 9 位房间码。",
+    "code": null,
+    "log": null
+  },
+  "get/no-cookie": {
+    "status": 401,
+    "error": "请先加入房间。",
+    "code": null,
+    "log": null
+  },
+  "post/too-large": {
+    "status": 413,
+    "error": "请求过大。",
+    "code": null,
+    "log": null
+  },
+  "post/bad-json": {
+    "status": 400,
+    "error": "请求格式无效。",
+    "code": null,
+    "log": null
+  },
+  "post/not-object": {
+    "status": 400,
+    "error": "请求格式无效。",
+    "code": null,
+    "log": null
+  },
+  "post/no-token": {
+    "status": 401,
+    "error": "请先加入房间。",
+    "code": null,
+    "log": null
+  },
+  "create/name": {
+    "status": 400,
+    "error": "昵称请输入 1–16 个字。",
+    "code": null,
+    "log": null
+  },
+  "create/mode": {
+    "status": 400,
+    "error": "玩法无效。",
+    "code": null,
+    "log": null
+  },
+  "create/count": {
+    "status": 400,
+    "error": "玩法人数无效。",
+    "code": null,
+    "log": null
+  },
+  "create/dual": {
+    "status": 400,
+    "error": "仅六人、八人身份局可选双内奸。",
+    "code": null,
+    "log": null
+  },
+  "create/ok": {
+    "status": 200,
+    "error": null,
+    "code": null,
+    "log": null
+  },
+  "get/not-joined": {
+    "status": 401,
+    "error": "请先加入房间。",
+    "code": null,
+    "log": null
+  },
+  "join/bad-code": {
+    "status": 400,
+    "error": "请输入 S 开头的 9 位房间码。",
+    "code": null,
+    "log": null
+  },
+  "join/missing": {
+    "status": 404,
+    "error": "房间不存在。",
+    "code": null,
+    "log": null
+  },
+  "get/missing": {
+    "status": 404,
+    "error": "房间不存在。",
+    "code": null,
+    "log": null
+  },
+  "join/name": {
+    "status": 400,
+    "error": "昵称请输入 1–16 个字。",
+    "code": null,
+    "log": null
+  },
+  "join/ok": {
+    "status": 200,
+    "error": null,
+    "code": null,
+    "log": null
+  },
+  "action/not-joined": {
+    "status": 401,
+    "error": "请先加入房间。",
+    "code": null,
+    "log": null
+  },
+  "join/full": {
+    "status": 400,
+    "error": "房间已满。",
+    "code": null,
+    "log": null
+  },
+  "op/unknown": {
+    "status": 400,
+    "error": "未知操作。",
+    "code": null,
+    "log": null
+  },
+  "action/request-id": {
+    "status": 400,
+    "error": "请求编号无效。",
+    "code": null,
+    "log": null
+  },
+  "action/stale": {
+    "status": 409,
+    "error": "棋桌已更新，请重新确认操作。",
+    "code": null,
+    "log": null
+  },
+  "action/start-unready": {
+    "status": 400,
+    "error": "需要3人全部准备。",
+    "code": null,
+    "log": null
+  },
+  "action/settings-guest": {
+    "status": 400,
+    "error": "只有等待中的房主可以设置。",
+    "code": null,
+    "log": null
+  },
+  "action/settings-bad": {
+    "status": 400,
+    "error": "设置无效。",
+    "code": null,
+    "log": null
+  },
+  "action/unknown": {
+    "status": 400,
+    "error": "未知操作。",
+    "code": null,
+    "log": null
+  },
+  "action/game-in-lobby": {
+    "status": 400,
+    "error": "对局尚未开始或已经结束。",
+    "code": null,
+    "log": null
+  },
+  "action/select-in-lobby": {
+    "status": 400,
+    "error": "请选择自己的候选武将。",
+    "code": null,
+    "log": null
+  },
+  "action/team": {
+    "status": 400,
+    "error": "现在不能选择队伍。",
+    "code": null,
+    "log": null
+  },
+  "action/timeout-lobby": {
+    "status": 400,
+    "error": "还没有超时。",
+    "code": null,
+    "log": null
+  },
+  "action/rematch-lobby": {
+    "status": 400,
+    "error": "仅房主可在结束后重开。",
+    "code": null,
+    "log": null
+  },
+  "action/settings": {
+    "status": 200,
+    "error": null,
+    "code": null,
+    "log": null
+  },
+  "action/start": {
+    "status": 200,
+    "error": null,
+    "code": null,
+    "log": null
+  },
+  "join/started": {
+    "status": 400,
+    "error": "对局已经开始，仅原玩家可恢复座位。",
+    "code": null,
+    "log": null
+  },
+  "action/timeout-early": {
+    "status": 400,
+    "error": "还没有超时。",
+    "code": null,
+    "log": null
+  },
+  "action/leave-started": {
+    "status": 400,
+    "error": "对局中请返回首页，保留座位以便恢复。",
+    "code": null,
+    "log": null
+  },
+  "action/draft": {
+    "status": 400,
+    "error": "尚未轮到你选将。",
+    "code": null,
+    "log": null
+  },
+  "action/lineup": {
+    "status": 400,
+    "error": "现在不能提交出场顺序。",
+    "code": null,
+    "log": null
+  },
+  "action/first-team": {
+    "status": 400,
+    "error": "由比点胜方主帅选择先行动阵营。",
+    "code": null,
+    "log": null
+  },
+  "action/select-early": {
+    "status": 400,
+    "error": "请选择自己的候选武将。",
+    "code": null,
+    "log": null
+  },
+  "action/bid-out-of-turn": {
+    "status": 400,
+    "error": "尚未轮到你叫分。",
+    "code": null,
+    "log": null
+  },
+  "post/origin": {
+    "status": 403,
+    "error": "请求来源无效。",
+    "code": null,
+    "log": null
+  }
+}

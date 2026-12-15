@@ -3,6 +3,7 @@ import { spawnSync } from "node:child_process";
 import { access, mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { zhCookie } from "./browser-zh-cookie.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const origin = new URL(process.env.ISLE_TEST_ORIGIN || "http://localhost:4335");
@@ -42,7 +43,7 @@ try {
   opened = true;
   const source = (await readFile(join(root, "tests/browser/room-sync.js"), "utf8")).trim().replace(/;$/, "");
   const stage = join(runtime, "stage.js");
-  await writeFile(stage, `async page => (${source})(page, ${JSON.stringify({ base: origin.origin, runId, baseline: process.env.HUB_SYNC_BASELINE === "1" })})\n`);
+  await writeFile(stage, `async page => {${zhCookie(origin.origin)}\n  return (${source})(page, ${JSON.stringify({ base: origin.origin, runId, baseline: process.env.HUB_SYNC_BASELINE === "1" })});\n}\n`);
   const checks = cli(["run-code", "--filename", stage], true);
   await writeFile(join(evidence, "result.json"), JSON.stringify(checks, null, 2));
   console.log(JSON.stringify({ checks, evidence }, null, 2));

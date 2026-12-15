@@ -1,4 +1,5 @@
 import { uniformIndex } from "../random";
+import { sgsError } from "./messages";
 
 export type Suit = "spade" | "heart" | "club" | "diamond";
 export interface PlayingCard {
@@ -97,7 +98,7 @@ export const ROLE_COUNTS: Record<number, readonly [number, number, number, numbe
 };
 export function rolesFor(count: number): Role[] {
   const counts = ROLE_COUNTS[count];
-  if (!counts) throw new Error("身份局支持 4–10 人");
+  if (!counts) throw sgsError("sgs.err.identityCount");
   return (["lord", "loyalist", "rebel", "renegade"] as const).flatMap((role, index) =>
     Array<Role>(counts[index]).fill(role),
   );

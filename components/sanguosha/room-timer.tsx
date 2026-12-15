@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useState, type RefObject } from "react";
+import { useT } from "@/lib/i18n/react";
+import { sgsUi } from "@/lib/sanguosha/ui";
 
 /** A ticking clock should not rerender the hands, seats or public-card effects. */
 export function RoomTimer({
@@ -25,6 +27,7 @@ export function RoomTimer({
   onTimeout: () => void;
 }) {
   const [now, setNow] = useState(() => Date.now());
+  const t = useT(sgsUi);
 
   useEffect(() => {
     if (deadline === null) return;
@@ -50,9 +53,9 @@ export function RoomTimer({
     <span
       className={`sg-timer${remaining <= 10 ? " urgent" : ""}`}
       role="timer"
-      aria-label={`剩余 ${remaining} 秒`}
+      aria-label={t("sgs.ui.timer.aria", { count: remaining })}
     >
-      {label} · {remaining} 秒
+      {t("sgs.ui.timer.label", { label, count: remaining })}
     </span>
   );
 }

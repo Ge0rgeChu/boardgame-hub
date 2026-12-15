@@ -805,3 +805,43 @@
     transition: none !important;
   }
 }
+
+.sg-playing .sg-card-back > span[data-latin] {
+  padding: 3px 1px;
+  font-size: 8px;
+  letter-spacing: 0;
+}
+.sg-playing .sg-hand-fan .sg-card-name[data-long] {
+  font-size: 12px;
+  line-height: 1.15;
+}
+
+/* English: faction seals hold a short word instead of one character, and names use a smaller size. */
+:lang(en) .sg-card-table .sg-faction-seal {
+  width: auto;
+  min-width: 25px;
+  height: 18px;
+  padding: 0 4px;
+  font-size: 11px;
+  letter-spacing: 0.02em;
+}
+:lang(en) .sg-card-table .sg-hero-name {
+  right: 4px;
+  font-size: 15px;
+  line-height: 1.1;
+  letter-spacing: 0;
+}
+:lang(en) .sg-playing .sg-opponents .sg-hero-name {
+  font-size: 14px;
+}
+/* A name with a long word, such as Sun Shangxiang, gets a smaller size instead of breaking mid-word. */
+:lang(en) .sg-card-table .sg-hero-name[data-long],
+:lang(en) .sg-playing .sg-opponents .sg-hero-name[data-long] {
+  font-size: 12px;
+}
+:lang(en) .sg-playing .sg-opponents .sg-faction-seal {
+  min-width: 0;
+  height: 15px;
+  padding: 0 3px;
+  font-size: 9px;
+}

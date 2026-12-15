@@ -105,7 +105,7 @@ export const hall = bundle(
 );
 // Shown only in English, on games that have not been translated yet.
 const CHINESE_ONLY = "Currently in Chinese only";
-const TRANSLATED = new Set<string>(["avalon", "isle", "world"]);
+const TRANSLATED = new Set<string>(["avalon", "isle", "world", "sanguosha"]);
 
 const GAMES = ["avalon", "world", "isle"] as const;
 type Game = (typeof GAMES)[number];

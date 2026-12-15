@@ -4,6 +4,7 @@ import { mkdir, readFile, writeFile, access } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
+import { zhCookie } from "./browser-zh-cookie.mjs";
 
 // CLI-first browser gate. This deliberately does not introduce @playwright/test.
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -84,7 +85,10 @@ async function stage(name, config) {
   const source = await readFile(join(root, "tests", "browser", `${name}.js`), "utf8");
   const expression = source.trim().replace(/;$/, "");
   const path = join(runtime, `${name}.js`);
-  await writeFile(path, `async page => (${expression})(page, ${JSON.stringify(config)})\n`);
+  await writeFile(
+    path,
+    `async page => {${zhCookie(base)}\n  return (${expression})(page, ${JSON.stringify(config)});\n}\n`,
+  );
   return cli(["run-code", "--filename", path], { result: true });
 }
 

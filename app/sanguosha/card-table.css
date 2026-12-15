@@ -524,14 +524,18 @@
     0 0 0 2px #9b4939,
     0 9px 15px #3d2d1e35;
 }
+/* Sits on the bottom edge of the art, just above the card name, so the name stays readable. */
 .sg-hand-fan .sg-picked {
-  top: auto;
-  bottom: 0;
-  right: 0;
-  left: 0;
+  top: calc(3px + (var(--sg-play-card-width, 110px) - 8px) * 190 / 136 - 15px);
+  bottom: auto;
+  right: 3px;
+  left: 3px;
+  height: 15px;
+  z-index: 2;
   font-size: 10px;
+  line-height: 15px;
   text-align: center;
-  padding: 1px 4px;
+  padding: 0 4px;
 }
 .sg-personal-mat .sg-selected-copy {
   margin: 0 8px;
@@ -860,4 +864,15 @@
 }
 .sg-card-table .sg-hp {
   border-radius: 4px;
+}
+
+/* English: the title on the card back runs sideways, and long card names shrink to fit. */
+.sg-card-back > span[data-latin] {
+  text-orientation: mixed;
+  letter-spacing: 0.04em;
+  font-size: 14px;
+}
+.sg-card-name[data-long] {
+  font-size: 12px;
+  line-height: 1.15;
 }

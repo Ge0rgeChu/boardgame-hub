@@ -3,9 +3,12 @@ import { useEffect, useState } from "react";
 import type { RoomAction, RoomSettings, RoomView } from "@/lib/sanguosha/room";
 import type { GameMode } from "@/lib/sanguosha/modes";
 import type { GeneralId } from "@/lib/sanguosha/skills";
-import { GAME_MODES, MODE_INFO, teamLabel } from "@/lib/sanguosha/mode-info";
+import { GAME_MODES, MODE_INFO, modeText, teamLabel } from "@/lib/sanguosha/mode-info";
 import { GENERALS } from "@/lib/sanguosha/catalog";
 import { CardFace } from "./table-presentation";
+import { useLang, useT } from "@/lib/i18n/react";
+import { sgsUi } from "@/lib/sanguosha/ui";
+import { useNames } from "./use-names";
 
 export function ModeSettings({
   value,
@@ -16,12 +19,14 @@ export function ModeSettings({
   onChange: (s: RoomSettings) => void;
   disabled?: boolean;
 }) {
+  const t = useT(sgsUi);
+  const { lang } = useLang();
   return (
     <div className="sg-mode-settings">
       <label>
-        玩法
+        {t("sgs.ui.mode.setting")}
         <select
-          aria-label="玩法"
+          aria-label={t("sgs.ui.mode.setting")}
           disabled={disabled}
           value={value.mode}
           onChange={(e) => {
@@ -35,23 +40,23 @@ export function ModeSettings({
         >
           {GAME_MODES.map((mode) => (
             <option key={mode} value={mode}>
-              {MODE_INFO[mode].name}
+              {modeText(mode, lang).name}
             </option>
           ))}
         </select>
       </label>
       {value.mode === "identity" && (
         <label>
-          人数
+          {t("sgs.ui.mode.players")}
           <select
-            aria-label="人数"
+            aria-label={t("sgs.ui.mode.players")}
             disabled={disabled}
             value={value.playerCount}
             onChange={(e) => onChange({ playerCount: Number(e.target.value), dualRenegade: false })}
           >
             {MODE_INFO.identity.players.map((n) => (
               <option key={n} value={n}>
-                {n}人
+                {t("sgs.ui.mode.playerCount", { count: n })}
               </option>
             ))}
           </select>
@@ -59,20 +64,20 @@ export function ModeSettings({
       )}
       {value.mode === "identity" && [6, 8].includes(value.playerCount) && (
         <label>
-          内奸配置
+          {t("sgs.ui.mode.spies")}
           <select
-            aria-label="内奸配置"
+            aria-label={t("sgs.ui.mode.spies")}
             value={value.dualRenegade ? "double" : "single"}
             disabled={disabled}
             onChange={(e) => onChange({ dualRenegade: e.target.value === "double" })}
           >
-            <option value="single">单内奸</option>
-            <option value="double">双内奸（彼此独立）</option>
+            <option value="single">{t("sgs.ui.mode.singleSpy")}</option>
+            <option value="double">{t("sgs.ui.mode.doubleSpy")}</option>
           </select>
         </label>
       )}
       <p className="sg-muted">
-        {MODE_INFO[value.mode].edition} · {MODE_INFO[value.mode].summary}
+        {modeText(value.mode, lang).edition} · {modeText(value.mode, lang).summary}
       </p>
     </div>
   );
@@ -89,11 +94,15 @@ export function ModeSelection({
   descriptions: Record<string, string>;
 }) {
   const [order, setOrder] = useState<GeneralId[]>([]);
+  const t = useT(sgsUi),
+    n = useNames(),
+    { lang } = useLang();
   const offersKey = room.offers.join(",");
   useEffect(() => setOrder([]), [room.code, offersKey]);
   const s = room.selection,
     me = room.players.find((p) => p.id === room.you)!;
-  const label = (id: string) => room.players.find((p) => p.id === id)?.name ?? "玩家";
+  const label = (id: string) =>
+    room.players.find((p) => p.id === id)?.name ?? t("sgs.ui.select.player");
   const hero = (id: GeneralId) => GENERALS.find((g) => g.id === id)!;
   const assembling = s?.stage === "lineup";
   const choose = (id: GeneralId) => {
@@ -104,36 +113,38 @@ export function ModeSelection({
   return (
     <section className="sg-paper sg-mode-selection">
       <h1>
-        {s?.stage === "draft"
-          ? "轮流选将"
-          : s?.stage === "bid"
-            ? "叫分争地主"
-            : s?.stage === "first"
-              ? "选择先行动方"
-              : assembling
-                ? room.mode === "duel"
-                  ? "秘密安排三将出场顺序"
-                  : "主帅部署三将"
-                : room.offers.length
-                  ? "选择你的武将"
-                  : me.selected
-                    ? "已选定，等待其他玩家"
-                    : "等待选将"}
+        {t(
+          s?.stage === "draft"
+            ? "sgs.ui.select.title.draft"
+            : s?.stage === "bid"
+              ? "sgs.ui.select.title.bid"
+              : s?.stage === "first"
+                ? "sgs.ui.select.title.first"
+                : assembling
+                  ? room.mode === "duel"
+                    ? "sgs.ui.select.title.lineupDuel"
+                    : "sgs.ui.select.title.lineupLeader"
+                  : room.offers.length
+                    ? "sgs.ui.select.title.choose"
+                    : me.selected
+                      ? "sgs.ui.select.title.waitOthers"
+                      : "sgs.ui.select.title.wait",
+        )}
       </h1>
-      <p>{MODE_INFO[room.mode].summary}</p>
+      <p>{modeText(room.mode, lang).summary}</p>
       {room.mode !== "identity" && (
         <p className="sg-muted">
-          {MODE_INFO[room.mode].edition}
-          。沿用经典25将技能，不启用主公技。阵营公开，手牌及对方未公开的候选、出场顺序仍保密。
+          {t("sgs.ui.select.classicNote", { edition: modeText(room.mode, lang).edition })}
         </p>
       )}
       {s?.comparison.length ? (
         <details>
-          <summary>翻牌比点结果</summary>
+          <summary>{t("sgs.ui.select.comparison")}</summary>
           <p>
             {s.comparison.map((x, i) => (
               <span key={i}>
-                {label(x.id)}：{x.rank}　
+                {i > 0 && lang !== "zh" ? " · " : ""}
+                {t("sgs.ui.select.comparisonEntry", { name: label(x.id), rank: x.rank })}
               </span>
             ))}
           </p>
@@ -141,16 +152,13 @@ export function ModeSelection({
       ) : null}
       {s?.actor && (
         <p role="status">
-          当前等待：{label(s.actor)}
-          {s.actor === room.you ? "（你）" : ""}
+          {t("sgs.ui.select.waitingOn", { name: label(s.actor) })}
+          {s.actor === room.you ? t("sgs.ui.select.you") : ""}
         </p>
       )}
       {s?.stage === "draft" && (
         <>
-          <p>
-            前六张明置、后四张暗置；点击一个位置，暗将选中后仅自己翻看。每次只提交一张，按
-            1、2、2、2、2、1 的轮次取满各五将。
-          </p>
+          <p>{t("sgs.ui.select.draftHelp")}</p>
           <div className="sg-generals sg-draft-pool">
             {s.pool.map((entry) => (
               <button
@@ -159,16 +167,25 @@ export function ModeSelection({
                 onClick={() => act({ type: "draft", index: entry.index })}
               >
                 {entry.general ? (
-                  <img src={hero(entry.general).image} alt={hero(entry.general).name} />
+                  <img src={hero(entry.general).image} alt={n.general(entry.general)} />
                 ) : (
-                  <span className="sg-unknown-general" aria-label="暗置武将">
+                  <span
+                    className="sg-unknown-general"
+                    aria-label={t("sgs.ui.select.hiddenGeneral")}
+                  >
                     ?
                   </span>
                 )}
                 <strong>
-                  {entry.general ? hero(entry.general).name : `暗将 ${entry.index - 5}`}
+                  {entry.general
+                    ? n.general(entry.general)
+                    : t("sgs.ui.select.hiddenN", { n: entry.index - 5 })}
                 </strong>
-                <span>{entry.owner ? `${label(entry.owner)}已选` : "选择这个位置"}</span>
+                <span>
+                  {entry.owner
+                    ? t("sgs.ui.select.takenBy", { name: label(entry.owner) })
+                    : t("sgs.ui.select.pickSpot")}
+                </span>
               </button>
             ))}
           </div>
@@ -176,14 +193,18 @@ export function ModeSelection({
       )}
       {s?.stage === "bid" && (
         <>
-          <p>
-            先看自己的三张候选，再按顺序叫 1／2／3 分或不叫。必须高于之前的叫分，3
-            分立即成为地主并追加两张候选；全员不叫则重新发候选。
-          </p>
+          <p>{t("sgs.ui.select.bidHelp")}</p>
           <p>
             {s.bids
-              .map((b) => `${label(b.id)}：${b.score ? b.score + "分" : "不叫"}`)
-              .join(" · ") || "尚未有人叫分"}
+              .map((b) =>
+                t("sgs.ui.select.bidEntry", {
+                  name: label(b.id),
+                  bid: b.score
+                    ? t("sgs.ui.select.points", { count: b.score })
+                    : t("sgs.ui.select.noBid"),
+                }),
+              )
+              .join(" · ") || t("sgs.ui.select.noBidsYet")}
           </p>
           <div className="sg-buttons">
             {[0, 1, 2, 3].map((score) => (
@@ -196,7 +217,7 @@ export function ModeSelection({
                 }
                 onClick={() => act({ type: "bid", score })}
               >
-                {score ? `叫${score}分` : "不叫"}
+                {score ? t("sgs.ui.select.bid", { count: score }) : t("sgs.ui.select.noBid")}
               </button>
             ))}
           </div>
@@ -206,14 +227,14 @@ export function ModeSelection({
         <div className="sg-buttons">
           {(["warm", "cool"] as const).map((team) => (
             <button key={team} disabled={busy} onClick={() => act({ type: "first-team", team })}>
-              {team === "warm" ? "暖色方" : "冷色方"}先行动
+              {t(team === "warm" ? "sgs.ui.select.warmFirst" : "sgs.ui.select.coolFirst")}
             </button>
           ))}
         </div>
       )}
       {s?.stage === "first" && room.game && (
-        <section aria-label="选择先手前的初始手牌">
-          <h2>你的初始手牌</h2>
+        <section aria-label={t("sgs.ui.select.startHandAria")}>
+          <h2>{t("sgs.ui.select.startHand")}</h2>
           <div className="sg-hand">
             {room.game.players
               .find((p) => p.id === room.you)
@@ -230,14 +251,20 @@ export function ModeSelection({
           {assembling && (
             <>
               <p>
-                {room.mode === "duel"
-                  ? "依次点选第1、2、3名出场武将；对手不会看到未出场的顺序。"
-                  : "依次点选：主帅、己方较小座号前锋、己方较大座号前锋。只有主帅提交，双方全部部署后统一亮将。"}
+                {t(
+                  room.mode === "duel"
+                    ? "sgs.ui.select.lineupDuelHelp"
+                    : "sgs.ui.select.lineupLeaderHelp",
+                )}
               </p>
               <p role="status">
                 {order.length
-                  ? order.map((id, i) => `${i + 1}. ${hero(id).name}`).join(" → ")
-                  : "尚未安排"}
+                  ? order
+                      .map((id, i) =>
+                        t("sgs.ui.select.orderEntry", { n: i + 1, name: n.general(id) }),
+                      )
+                      .join(" → ")
+                  : t("sgs.ui.select.noOrder")}
               </p>
             </>
           )}
@@ -249,19 +276,19 @@ export function ModeSelection({
                 aria-pressed={assembling ? order.includes(id) : undefined}
                 onClick={() => choose(id)}
               >
-                <img src={hero(id).image} alt={hero(id).name} />
+                <img src={hero(id).image} alt={n.general(id)} />
                 <strong>
-                  {hero(id).name} · {hero(id).hp}体力
+                  {t("sgs.ui.select.heroHp", { name: n.general(id), hp: hero(id).hp })}
                 </strong>
-                <span>{descriptions[id] ?? hero(id).skills.join(" · ")}</span>
+                <span>{descriptions[id] ?? n.skills(id).join(" · ")}</span>
                 <b>
                   {assembling
                     ? order.includes(id)
-                      ? `第${order.indexOf(id) + 1}位 · 点击取消`
-                      : "加入顺序"
+                      ? t("sgs.ui.select.position", { n: order.indexOf(id) + 1 })
+                      : t("sgs.ui.select.addToOrder")
                     : s?.stage === "bid"
-                      ? "叫分前查看候选"
-                      : `选择${hero(id).name}`}
+                      ? t("sgs.ui.select.previewBeforeBid")
+                      : t("sgs.ui.select.choose", { name: n.general(id) })}
                 </b>
               </button>
             ))}
@@ -273,10 +300,10 @@ export function ModeSelection({
                 disabled={busy || order.length !== 3}
                 onClick={() => act({ type: "lineup", generals: order })}
               >
-                确认三将顺序
+                {t("sgs.ui.select.confirmOrder")}
               </button>
               <button disabled={busy || !order.length} onClick={() => setOrder([])}>
-                重新安排
+                {t("sgs.ui.select.resetOrder")}
               </button>
             </div>
           )}
@@ -285,11 +312,14 @@ export function ModeSelection({
       <ul>
         {room.players.map((p) => (
           <li key={p.id}>
-            {p.name}
-            {p.id === room.you ? "（你）" : ""}：{p.selected ? "已就绪" : "准备中"}
-            {p.general ? ` · ${hero(p.general).name}` : ""}
+            {t("sgs.ui.select.playerLine", {
+              name: p.name,
+              you: p.id === room.you ? t("sgs.ui.select.you") : "",
+              state: t(p.selected ? "sgs.ui.select.ready" : "sgs.ui.select.preparing"),
+            })}
+            {p.general ? ` · ${n.general(p.general)}` : ""}
             {s?.teams[p.id]
-              ? ` · ${teamLabel(room.mode, s.teams[p.id], Object.values(s.leaders).includes(p.id))}`
+              ? ` · ${teamLabel(room.mode, s.teams[p.id], Object.values(s.leaders).includes(p.id), lang)}`
               : ""}
           </li>
         ))}

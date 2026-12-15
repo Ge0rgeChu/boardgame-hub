@@ -20,22 +20,39 @@ import {
   type General,
 } from "@/lib/sanguosha/catalog";
 import { createPreview, previewReducer, expectedCard, canConfirm } from "@/lib/sanguosha/preview";
+import { useLang, useT } from "@/lib/i18n/react";
+import { sgsUi, type SgsUiKey } from "@/lib/sanguosha/ui";
+import { useNames } from "./use-names";
+import { CardArtLabel, RoleArtLabel } from "./art-labels";
+import { LanguageToggle } from "../language-toggle";
+
+// The walkthrough log is stored as Chinese text; show each known line in the current language.
+const LOG_KEYS: Record<string, SgsUiKey> = Object.fromEntries(
+  (["start", "attack", "respond", "heal"] as const).map((k) => [
+    sgsUi.zh[`sgs.ui.preview.log.${k}`],
+    `sgs.ui.preview.log.${k}` as SgsUiKey,
+  ]),
+);
 
 function CardArt({ card }: { card: CardDefinition }) {
+  const t = useT(sgsUi),
+    n = useNames();
   return (
     <svg
       className="sgs-card-art"
       viewBox={`${card.column * 136} ${card.row * 191} 136 190`}
       role="img"
-      aria-label={`${card.name}原版牌面`}
+      aria-label={t("sgs.ui.preview.cardArt", { name: n.card(card.id) })}
     >
       <image href="/sanguosha/cards.webp" width="2046" height="2015" />
+      <CardArtLabel x={card.column * 136} y={card.row * 191} name={n.card(card.id)} />
     </svg>
   );
 }
 function Health({ hp, max }: { hp: number; max: number }) {
+  const t = useT(sgsUi);
   return (
-    <span className="sgs-health" aria-label={`体力 ${hp} / ${max}`}>
+    <span className="sgs-health" aria-label={t("sgs.ui.health", { hp, max })}>
       <span aria-hidden="true">
         {Array.from({ length: max }, (_, i) => (
           <i key={i} className={i < hp ? "" : "empty"} />
@@ -55,43 +72,58 @@ export default function Preview() {
   const [kind, setKind] = useState("全部");
   const [detail, setDetail] = useState<General | CardDefinition | null>(null);
   const current = expectedCard(state);
-  const prompts = {
-    attack: "选中「杀」，再点右邻，确认出牌。",
-    respond: "右邻对你使用了杀。选中「闪」，确认响应。",
-    heal: "回到你的出牌阶段。选中「桃」，回复一点体力。",
-    complete: "操作体验完成。可以重新练习，或翻阅武将与牌面。",
-  };
+  const { lang } = useLang(),
+    t = useT(sgsUi),
+    n = useNames();
+  // Search matches the Chinese text and, in English, the English names too.
+  const q = query.trim(),
+    found = (...texts: string[]) =>
+      texts.some((x) =>
+        (lang === "zh" ? x : x.toLowerCase()).includes(lang === "zh" ? q : q.toLowerCase()),
+      );
   const generalList = GENERALS.filter(
     (g) =>
       (faction === "全部" || g.faction === faction) &&
-      (g.name + g.skills.join("")).includes(query.trim()),
+      found(
+        g.name + g.skills.join(""),
+        ...(lang === "zh" ? [] : [n.general(g.id), ...n.skills(g.id)]),
+      ),
   );
   const cardList = CARDS.filter(
-    (c) => (kind === "全部" || c.kind === kind) && (c.name + c.summary).includes(query.trim()),
+    (c) =>
+      (kind === "全部" || c.kind === kind) &&
+      found(c.name + c.summary, ...(lang === "zh" ? [] : [n.card(c.id), n.cardText(c.id)])),
   );
+  const cardName = (id: string) => n.card(id);
+  const seatLabel = (i: number) =>
+    i === 3 ? t("sgs.ui.preview.neighbor") : t("sgs.ui.preview.demoSeat", { n: i + 1 });
   return (
     <main className="sgs-shell">
       <header className="sgs-top">
         <a href="/">
           <ArrowLeft size={16} />
-          棋牌室
+          {t("sgs.ui.preview.hall")}
         </a>
-        <span>桌上风云 · 壹</span>
-        <b>开发预览</b>
+        <span>{t("sgs.ui.preview.tagline")}</span>
+        <b>{t("sgs.ui.preview.devPreview")}</b>
+        <LanguageToggle />
       </header>
       <section className="sgs-heading">
         <div>
-          <p className="sgs-eyebrow">{EDITION}</p>
+          <p className="sgs-eyebrow">{lang === "zh" ? EDITION : n.edition}</p>
           <h1>
-            三国杀<span>身份之争，尽在方寸。</span>
+            {t("sgs.ui.title")}
+            <span>{t("sgs.ui.preview.slogan")}</span>
           </h1>
         </div>
         <p>
-          原版武将与牌面 · 本地操作演示
+          {t("sgs.ui.preview.subtitle")}
           <br />
           <small>
-            <a href="/sanguosha">进入联机版（2–10人 · {ENABLED_GENERALS.length} 将）</a> ·
-            此页仍是独立演示
+            <a href="/sanguosha">
+              {t("sgs.ui.preview.onlineLink", { count: ENABLED_GENERALS.length })}
+            </a>{" "}
+            · {t("sgs.ui.preview.standalone")}
           </small>
         </p>
       </section>
@@ -104,23 +136,23 @@ export default function Preview() {
         className="sgs-tabs"
       >
         <TabsList className="sgs-tab-list">
-          <TabsTrigger value="table">牌桌预览</TabsTrigger>
-          <TabsTrigger value="generals">武将廿五</TabsTrigger>
-          <TabsTrigger value="cards">牌面图鉴</TabsTrigger>
-          <TabsTrigger value="roles">身份</TabsTrigger>
+          <TabsTrigger value="table">{t("sgs.ui.preview.tab.table")}</TabsTrigger>
+          <TabsTrigger value="generals">{t("sgs.ui.preview.tab.generals")}</TabsTrigger>
+          <TabsTrigger value="cards">{t("sgs.ui.preview.tab.cards")}</TabsTrigger>
+          <TabsTrigger value="roles">{t("sgs.ui.preview.tab.roles")}</TabsTrigger>
         </TabsList>
         <TabsContent value="table">
           <div className="sgs-table-heading">
             <p>
-              <b>五人桌 · 操作样板</b>
-              <span>席位为演示摆设，邻座响应为固定脚本。</span>
+              <b>{t("sgs.ui.preview.tableTitle")}</b>
+              <span>{t("sgs.ui.preview.tableNote")}</span>
             </p>
             <button className="sgs-text-button" onClick={() => dispatch({ type: "reset" })}>
               <RotateCcw size={16} />
-              重新练习
+              {t("sgs.ui.preview.reset")}
             </button>
           </div>
-          <section className="sgs-table" aria-label="本地练习牌桌">
+          <section className="sgs-table" aria-label={t("sgs.ui.preview.tableAria")}>
             <div className="sgs-opponents">
               {[15, 7, 24, 1].map((index, i) => {
                 const g = GENERALS[index];
@@ -128,7 +160,14 @@ export default function Preview() {
                   <button
                     key={g.id}
                     className={`sgs-seat ${state.target === "neighbor" && i === 3 ? "selected" : ""}`}
-                    aria-label={`${i === 3 ? "右邻" : "演示席 " + (i + 1)} ${g.name}${i === 3 ? "，选择出牌目标" : "，查看武将"}`}
+                    aria-label={
+                      lang === "zh"
+                        ? `${i === 3 ? "右邻" : "演示席 " + (i + 1)} ${g.name}${i === 3 ? "，选择出牌目标" : "，查看武将"}`
+                        : t(i === 3 ? "sgs.ui.preview.seatTarget" : "sgs.ui.preview.seatView", {
+                            seat: seatLabel(i),
+                            name: n.general(g.id),
+                          })
+                    }
                     aria-pressed={i === 3 ? state.target === "neighbor" : undefined}
                     onClick={() =>
                       i === 3 && state.phase === "attack" && state.selected
@@ -136,12 +175,12 @@ export default function Preview() {
                         : setDetail(g)
                     }
                   >
-                    <img src={g.image} alt={g.name} width={574} height={761} />
+                    <img src={g.image} alt={n.general(g.id)} width={574} height={761} />
                     <div>
-                      <small>{i === 3 ? "右邻 · 距离 1" : `演示席 ${i + 1}`}</small>
-                      <strong>{g.name}</strong>
+                      <small>{i === 3 ? t("sgs.ui.preview.neighborDistance") : seatLabel(i)}</small>
+                      <strong>{n.general(g.id)}</strong>
                       <Health hp={g.hp} max={g.hp} />
-                      <span className="sgs-hidden">身份未公开</span>
+                      <span className="sgs-hidden">{t("sgs.ui.roleHidden")}</span>
                     </div>
                   </button>
                 );
@@ -149,52 +188,46 @@ export default function Preview() {
             </div>
             <div className="sgs-table-center">
               <span className="sgs-seal" aria-hidden="true">
-                三<br />国
+                {t("sgs.ui.preview.sealTop")}
+                <br />
+                {t("sgs.ui.preview.sealBottom")}
               </span>
               <div>
                 <p className="sgs-eyebrow">
                   {state.phase === "respond"
-                    ? "响应窗口"
+                    ? t("sgs.ui.preview.phase.respond")
                     : state.phase === "complete"
-                      ? "练习完成"
-                      : "你的出牌阶段"}
+                      ? t("sgs.ui.preview.phase.complete")
+                      : t("sgs.ui.preview.phase.play")}
                 </p>
-                <h2>
-                  {state.phase === "attack"
-                    ? "先出一张杀。"
-                    : state.phase === "respond"
-                      ? "以闪化解。"
-                      : state.phase === "heal"
-                        ? "用桃回复。"
-                        : "方寸之间，进退有序。"}
-                </h2>
+                <h2>{t(`sgs.ui.preview.headline.${state.phase}`)}</h2>
                 <p role="status" aria-live="polite">
-                  {prompts[state.phase]}
+                  {t(`sgs.ui.preview.prompt.${state.phase}`)}
                 </p>
               </div>
               <div className="sgs-discard">
-                <small>你的已用牌 · {state.discarded.length}</small>
+                <small>{t("sgs.ui.preview.usedCards", { count: state.discarded.length })}</small>
                 {state.discarded.length > 0 ? (
                   <CardArt card={cardById(state.discarded.at(-1)!)} />
                 ) : (
                   <span>
-                    此处放置
+                    {t("sgs.ui.preview.usedPlaceholder1")}
                     <br />
-                    已使用的牌
+                    {t("sgs.ui.preview.usedPlaceholder2")}
                   </span>
                 )}
               </div>
             </div>
             <div className="sgs-player">
               <div className="sgs-player-info">
-                <span className="sgs-player-stamp">你</span>
+                <span className="sgs-player-stamp">{t("sgs.ui.preview.you")}</span>
                 <div>
-                  <strong>练习席</strong>
-                  <small>不启用武将技能</small>
+                  <strong>{t("sgs.ui.preview.practiceSeat")}</strong>
+                  <small>{t("sgs.ui.preview.noAbilities")}</small>
                   <Health hp={state.hp} max={4} />
                 </div>
               </div>
-              <div className="sgs-hand" aria-label="你的手牌">
+              <div className="sgs-hand" aria-label={t("sgs.ui.preview.handAria")}>
                 {state.hand.map((id) => (
                   <button
                     key={id}
@@ -202,21 +235,21 @@ export default function Preview() {
                     aria-pressed={state.selected === id}
                     disabled={id !== current}
                     onClick={() => dispatch({ type: "card", card: id })}
-                    aria-label={`选择${cardById(id).name}`}
+                    aria-label={t("sgs.ui.preview.selectCard", { name: cardName(id) })}
                   >
                     <CardArt card={cardById(id)} />
                     <span>
-                      {cardById(id).name}
-                      {state.selected === id ? " · 已选" : ""}
+                      {cardName(id)}
+                      {state.selected === id ? t("sgs.ui.preview.selected") : ""}
                     </span>
                   </button>
                 ))}
                 {state.phase === "complete" && (
                   <p>
-                    三张练习牌已使用完毕。
+                    {t("sgs.ui.preview.allUsed")}
                     <br />
                     <button className="sgs-text-button" onClick={() => setTab("cards")}>
-                      查看完整牌面图鉴
+                      {t("sgs.ui.preview.openGallery")}
                     </button>
                   </p>
                 )}
@@ -226,14 +259,15 @@ export default function Preview() {
           <div className="sgs-action-bar">
             <p>
               {state.selected
-                ? `已选 ${cardById(state.selected).name}${state.target ? " · 目标：右邻" : ""}`
+                ? t("sgs.ui.preview.selectedCard", { name: cardName(state.selected) }) +
+                  (state.target ? t("sgs.ui.preview.targetNeighbor") : "")
                 : state.phase === "complete"
-                  ? "练习已完成"
-                  : "点击手牌开始操作"}
+                  ? t("sgs.ui.preview.done")
+                  : t("sgs.ui.preview.start")}
               <small>
                 {state.phase === "attack"
-                  ? "先选牌，再选目标；确认之前不会消耗手牌。"
-                  : "按提示完成本地演示。"}
+                  ? t("sgs.ui.preview.tipAttack")
+                  : t("sgs.ui.preview.tipFollow")}
               </small>
             </p>
             <div>
@@ -243,22 +277,24 @@ export default function Preview() {
                 onClick={() => dispatch({ type: "cancel" })}
               >
                 <X size={16} />
-                取消
+                {t("sgs.ui.cancel")}
               </button>
               <button
                 className="sgs-primary"
                 disabled={!canConfirm(state)}
                 onClick={() => dispatch({ type: "confirm" })}
               >
-                {state.phase === "respond" ? "确认响应" : "确认出牌"}
+                {state.phase === "respond"
+                  ? t("sgs.ui.preview.confirmRespond")
+                  : t("sgs.ui.preview.confirmPlay")}
               </button>
             </div>
           </div>
           <details className="sgs-log">
-            <summary>本次操作记录 · {state.log.length} 条</summary>
+            <summary>{t("sgs.ui.preview.logSummary", { count: state.log.length })}</summary>
             <ol>
               {state.log.map((line, i) => (
-                <li key={i}>{line}</li>
+                <li key={i}>{LOG_KEYS[line] ? t(LOG_KEYS[line]) : line}</li>
               ))}
             </ol>
           </details>
@@ -266,87 +302,91 @@ export default function Preview() {
         <TabsContent value="generals">
           <div className="sgs-catalog-heading">
             <div>
-              <h2>二十五位，四方英雄。</h2>
-              <p>经典标准武将名单与技能名。原版数字插画，非实体整卡扫描。</p>
+              <h2>{t("sgs.ui.preview.generalsTitle")}</h2>
+              <p>{t("sgs.ui.preview.generalsNote")}</p>
             </div>
             <label className="sgs-search">
               <Search size={18} />
               <input
-                aria-label="搜索武将或技能"
-                placeholder="搜索武将、技能"
+                aria-label={t("sgs.ui.preview.searchGenerals")}
+                placeholder={t("sgs.ui.preview.searchGeneralsShort")}
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
               />
             </label>
           </div>
-          <div className="sgs-filters" aria-label="筛选势力">
+          <div className="sgs-filters" aria-label={t("sgs.ui.preview.filterFaction")}>
             {["全部", "蜀", "魏", "吴", "群"].map((f) => (
               <button key={f} aria-pressed={faction === f} onClick={() => setFaction(f)}>
-                {f}
+                {f === "全部" ? t("sgs.ui.preview.all") : n.faction(f)}
               </button>
             ))}
-            <small>{generalList.length} 位</small>
+            <small>{t("sgs.ui.preview.generalCount", { count: generalList.length })}</small>
           </div>
           <div className="sgs-generals">
             {generalList.map((g) => (
               <button className="sgs-general" key={g.id} onClick={() => setDetail(g)}>
                 <div>
-                  <img src={g.image} alt={g.name} width={574} height={761} loading="lazy" />
-                  <span>{g.faction}</span>
+                  <img
+                    src={g.image}
+                    alt={n.general(g.id)}
+                    width={574}
+                    height={761}
+                    loading="lazy"
+                  />
+                  <span>{n.faction(g.faction)}</span>
                 </div>
-                <h3>{g.name}</h3>
-                <p>{g.skills.join(" · ")}</p>
+                <h3>{n.general(g.id)}</h3>
+                <p>{n.skills(g.id).join(" · ")}</p>
                 <Health hp={g.hp} max={g.hp} />
               </button>
             ))}
           </div>
-          {!generalList.length && (
-            <p className="sgs-empty">没有找到对应武将，试试其他名字或势力。</p>
-          )}
+          {!generalList.length && <p className="sgs-empty">{t("sgs.ui.preview.noGenerals")}</p>}
         </TabsContent>
         <TabsContent value="cards">
           <div className="sgs-catalog-heading">
             <div>
-              <h2>一牌一策。</h2>
-              <p>30 种标准牌＋2 种 EX 装备；此处按牌名浏览，不代表完整牌堆配比。</p>
+              <h2>{t("sgs.ui.preview.cardsTitle")}</h2>
+              <p>{t("sgs.ui.preview.cardsNote")}</p>
             </div>
             <label className="sgs-search">
               <Search size={18} />
               <input
-                aria-label="搜索牌名或用途"
-                placeholder="搜索牌名、用途"
+                aria-label={t("sgs.ui.preview.searchCards")}
+                placeholder={t("sgs.ui.preview.searchCardsShort")}
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
               />
             </label>
           </div>
-          <div className="sgs-filters" aria-label="筛选牌类">
+          <div className="sgs-filters" aria-label={t("sgs.ui.preview.filterKind")}>
             {["全部", "基本牌", "锦囊牌", "装备牌"].map((k) => (
               <button key={k} aria-pressed={kind === k} onClick={() => setKind(k)}>
-                {k}
+                {k === "全部" ? t("sgs.ui.preview.all") : n.kind(k)}
               </button>
             ))}
-            <small>{cardList.length} 种</small>
+            <small>{t("sgs.ui.preview.cardCount", { count: cardList.length })}</small>
           </div>
           <div className="sgs-cards">
             {cardList.map((c) => (
               <button className="sgs-catalog-card" key={c.id} onClick={() => setDetail(c)}>
                 <CardArt card={c} />
-                <h3>{c.name}</h3>
+                <h3>{n.card(c.id)}</h3>
                 <small>
-                  {c.kind}
+                  {n.kind(c.kind)}
                   {c.ex ? " · EX" : ""}
                 </small>
               </button>
             ))}
           </div>
-          {!cardList.length && <p className="sgs-empty">没有找到对应牌面，试试其他牌名或类型。</p>}
+          {!cardList.length && <p className="sgs-empty">{t("sgs.ui.preview.noCards")}</p>}
         </TabsContent>
         <TabsContent value="roles">
           <div className="sgs-catalog-heading">
             <div>
-              <h2>明主公，藏身份。</h2>
-              <p>经典身份局的四种身份。正式开局只公开主公，其余身份仅本人可见。</p>
+              <h2>{t("sgs.ui.preview.rolesTitle")}</h2>
+              <p>{t("sgs.ui.preview.rolesNote")}</p>
             </div>
           </div>
           <div className="sgs-roles">
@@ -355,24 +395,22 @@ export default function Preview() {
                 <svg
                   viewBox={`${role.x} 0 133 195`}
                   role="img"
-                  aria-label={`${role.name}原版身份牌`}
+                  aria-label={t("sgs.ui.preview.roleArt", { name: n.role(role.id) })}
                 >
                   <image href="/sanguosha/roles.webp" width="891" height="329" />
+                  <RoleArtLabel x={role.x} name={n.role(role.id)} />
                 </svg>
-                <h3>{role.name}</h3>
-                <p>{role.goal}</p>
+                <h3>{n.role(role.id)}</h3>
+                <p>{n.goal(role.id)}</p>
               </article>
             ))}
           </div>
-          <p className="sgs-note">
-            五人配置：1 主公、1 忠臣、2 反贼、1
-            内奸。体力以清晰的标记显示；尚未找到完整实体体力卡扫描。
-          </p>
+          <p className="sgs-note">{t("sgs.ui.preview.rolesFive")}</p>
         </TabsContent>
       </Tabs>
       <footer className="sgs-footer">
         <BookOpen size={16} />
-        <span>本地开发预览 · 非官方改编 · 美术来自原版数字资源</span>
+        <span>{t("sgs.ui.preview.footer")}</span>
       </footer>
       <Dialog
         open={Boolean(detail)}
@@ -382,33 +420,33 @@ export default function Preview() {
       >
         <DialogContent className="sgs-detail">
           <DialogHeader>
-            <DialogTitle>{detail?.name}</DialogTitle>
+            <DialogTitle>
+              {detail && ("faction" in detail ? n.general(detail.id) : n.card(detail.id))}
+            </DialogTitle>
             <DialogDescription>
               {detail &&
                 ("faction" in detail
-                  ? `${detail.faction}势力 · 经典标准武将`
-                  : `${detail.kind}${detail.ex ? " · EX" : ""}`)}
+                  ? t("sgs.ui.preview.factionGeneral", { faction: n.faction(detail.faction) })
+                  : `${n.kind(detail.kind)}${detail.ex ? " · EX" : ""}`)}
             </DialogDescription>
           </DialogHeader>
           {detail &&
             ("faction" in detail ? (
               <div className="sgs-general-detail">
-                <img src={detail.image} alt={detail.name} width={574} height={761} />
+                <img src={detail.image} alt={n.general(detail.id)} width={574} height={761} />
                 <div>
                   <Health hp={detail.hp} max={detail.hp} />
-                  <h3>经典技能</h3>
-                  <p>{detail.skills.join(" · ")}</p>
-                  <small>当前提供名单与原画预览；完整技能说明及结算会随规则引擎一并接入。</small>
+                  <h3>{t("sgs.ui.preview.classicAbilities")}</h3>
+                  <p>{n.skills(detail.id).join(" · ")}</p>
+                  <small>{t("sgs.ui.preview.generalNote")}</small>
                 </div>
               </div>
             ) : (
               <div className="sgs-card-detail">
                 <CardArt card={detail} />
                 <div>
-                  <p>{detail.summary}</p>
-                  <small>
-                    规则速览为改写摘要，完整结算以之后的规则实现与测试为准。牌面保留原始分辨率，放大不会补出新细节。
-                  </small>
+                  <p>{n.cardText(detail.id)}</p>
+                  <small>{t("sgs.ui.preview.cardNote")}</small>
                 </div>
               </div>
             ))}

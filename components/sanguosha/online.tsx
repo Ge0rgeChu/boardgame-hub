@@ -8,11 +8,11 @@ import {
   DialogTitle,
   DialogDescription,
 } from "@/components/ui/dialog";
-import { GENERALS, ROLES, CARDS, cardById } from "@/lib/sanguosha/catalog";
+import { GENERALS, ROLES, cardById } from "@/lib/sanguosha/catalog";
 import { ENABLED_GENERALS, hasSkill } from "@/lib/sanguosha/skills";
 import type { RoomView, RoomAction } from "@/lib/sanguosha/room";
 import type { RoomSettings } from "@/lib/sanguosha/room";
-import { MODE_INFO, modeLabel, teamLabel } from "@/lib/sanguosha/mode-info";
+import { modeLabel, modeText, teamLabel } from "@/lib/sanguosha/mode-info";
 import { startRoomPolling } from "@/lib/room-poll";
 import { ModeSettings, ModeSelection } from "./mode-lobby";
 import { RoomTimer } from "./room-timer";
@@ -32,115 +32,137 @@ import {
   PresentationSummary,
   type PresentationSpeed,
 } from "./presentation-layer";
+import { useErrorText, useLang, useT } from "@/lib/i18n/react";
+import { SGS_BUNDLES } from "@/lib/sanguosha/messages";
+import { eventLines } from "@/lib/sanguosha/view-text";
+import { LanguageToggle } from "../language-toggle";
+import { sgsUi, type SgsUiKey } from "@/lib/sanguosha/ui";
+import { useNames } from "./use-names";
+import { RoleArtLabel } from "./art-labels";
 
 type View = NonNullable<RoomView["game"]>;
-const roleName = (id: string | null) => ROLES.find((r) => r.id === id)?.name ?? "身份未公开";
 const general = (id: string | null) => GENERALS.find((g) => g.id === id);
-const cardName = (id: string) => cardById(id)?.name ?? id;
-const skillText: Record<string, string> = {
-  guanyu: "武圣：红色手牌或装备当杀。装备转杀后重新计算距离。",
-  zhangfei: "咆哮：出牌阶段使用杀不限次数，仍需满足距离。",
-  zhaoyun: "龙胆：手牌中的杀和闪可互相转换。",
-  lvbu: "无双：目标需依次打出两张闪；决斗对手每轮需打出两张杀。",
-  sunquan:
-    "制衡：每回合一次，弃任意数量手牌/装备，摸等量牌。救援：作为主公濒死时，其他吴将的桃回复两点。",
-  ganning: "奇袭：黑色手牌或装备当过河拆桥。",
-  huanggai: "苦肉：失去一点体力，再摸两张牌。濒死先求桃，存活后才摸牌。",
-  huatuo:
-    "青囊：每回合一次，弃一张手牌，为自己或他人回复一点体力。急救：回合外，红色手牌或装备当桃救援。",
-  lvmeng: "克己：本人出牌阶段没有使用或打出杀，可跳过弃牌。",
-  zhangliao: "突袭：可替代摸两张牌，从一至两名其他角色各随机拿一张手牌。",
-  xuchu: "裸衣：可少摸一张牌，本回合出牌阶段自己造成的杀/决斗伤害加一。",
-  machao:
-    "马术：计算与其他角色的距离减一。铁骑：对杀的目标可判定，红色则该目标不能出闪；不忽略仁王盾。",
-  xiahoudun:
-    "刚烈：每次受伤后可判定，非红桃时伤害来源选择弃两张手牌或受到一点伤害。濒死先完成救援。",
-  liubei:
-    "仁德：将任意数量手牌交给其他角色；本回合累计至少两张时回复一点体力，限一次。激将：主公可请其他蜀势力角色提供杀。",
-  caocao: "奸雄：受伤后可获得造成此次伤害的牌。护驾：主公需要闪时，可请其他魏势力角色提供。",
-  daqiao:
-    "国色：方块手牌或装备当乐不思蜀。流离：成为杀的目标时，可弃一张牌，转给弃牌后攻击范围内的其他角色，不能转给出杀者。",
-  diaochan:
-    "离间：每回合一次，弃一张牌，使另外两名男性决斗，不能无懈。闭月：回合结束时可摸一张牌。",
-  zhugeliang:
-    "观星：回合开始可看牌堆顶至多五张牌，按任意顺序放回顶部或底部。空城：没有手牌时，不能成为杀或决斗的新目标。",
-  luxun: "谦逊：不能成为顺手牵羊或乐不思蜀的目标。连营：每次失去最后一张手牌后，可立即摸一张。",
-  sunshangxiang:
-    "结姻：每回合一次，弃两张手牌，与另一名受伤男性各回复一点体力。枭姬：每失去一张装备区的牌，可摸两张。",
-  simayi: "反馈：受伤后可获得伤害来源的一张手牌或装备。鬼才：判定生效前，可用一张手牌替换判定牌。",
-  guojia: "天妒：判定生效后可获得判定牌。遗计：每受到一点伤害，可摸两张牌并分配给任意存活角色。",
-  zhenji: "倾国：黑色手牌当闪。洛神：回合开始可连续判定，获得黑色牌；红色或主动放弃时停止。",
-  huangyueying: "集智：使用非延时锦囊时，可摸一张牌。奇才：使用锦囊不受距离限制。",
-  zhouyu:
-    "英姿：摸牌阶段可多摸一张。反间：每回合一次，令其他角色猜花色并随机抽出你的一张手牌；猜错先受到一点伤害，结算后存活才获得该牌。",
-};
-function promptText(g: View, name: (id?: string) => string) {
+type UiT = ReturnType<typeof useT<SgsUiKey>>;
+type Names = ReturnType<typeof useNames>;
+function promptText(g: View, name: (id?: string) => string, t: UiT, n: Names) {
   const p = g.pending;
   if (!p)
     return g.phase === "discard"
-      ? `弃牌至当前体力值（${name(g.turn)}）`
-      : `${name(g.turn)}的出牌阶段`;
+      ? t("sgs.ui.prompt.discard", { name: name(g.turn) })
+      : t("sgs.ui.prompt.play", { name: name(g.turn) });
+  const actor = name(p.actor);
   switch (p.kind) {
     case "lordAid":
-      return `${name(p.actor)}：是否为${name(p.lord)}提供${p.need === "slash" ? "杀" : "闪"}？目标由主公固定，可放弃`;
+      return t("sgs.ui.prompt.lordAid", {
+        actor,
+        lord: name(p.lord),
+        card: n.card(p.need === "slash" ? "slash" : "jink"),
+      });
     case "jianxiong":
-      return `${name(p.actor)}：是否发动奸雄，获得造成此次伤害的牌？`;
+      return t("sgs.ui.prompt.jianxiong", { actor });
     case "liuli":
-      return `${name(p.actor)}：可弃一张牌发动流离，转移${name(p.source ?? undefined)}的杀，或放弃`;
+      return t("sgs.ui.prompt.liuli", { actor, source: name(p.source ?? undefined) });
     case "guanxing":
-      return `${name(p.actor)}：是否发动观星，调整牌堆顶和底？`;
+      return t("sgs.ui.prompt.guanxing", { actor });
     case "guanxingArrange":
-      return `${name(p.actor)}：排列观星牌（共 ${p.cardCount ?? 0} 张），牌名仅自己可见`;
+      return t("sgs.ui.prompt.guanxingArrange", { actor, count: p.cardCount ?? 0 });
     case "biyue":
-      return `${name(p.actor)}：是否发动闭月，摸一张牌？`;
+      return t("sgs.ui.prompt.biyue", { actor });
     case "lossSkill":
-      return `${name(p.actor)}：是否发动${p.skill === "lianying" ? "连营，摸一张牌" : "枭姬，摸两张牌"}？`;
+      return t(p.skill === "lianying" ? "sgs.ui.prompt.lianying" : "sgs.ui.prompt.xiaoji", {
+        actor,
+      });
     case "guicai":
-      return `${name(p.actor)}：可用一张手牌替换${name(p.target)}的判定牌，或放弃鬼才`;
+      return t("sgs.ui.prompt.guicai", { actor, target: name(p.target) });
     case "tiandu":
-      return `${name(p.actor)}：是否发动天妒，获得判定牌？`;
+      return t("sgs.ui.prompt.tiandu", { actor });
     case "fankui":
-      return `${name(p.actor)}：是否发动反馈，获得${name(p.source ?? undefined)}的一张手牌或装备？`;
+      return t("sgs.ui.prompt.fankui", { actor, source: name(p.source ?? undefined) });
     case "yiji":
-      return `${name(p.actor)}：是否发动遗计，摸两张牌并分配？`;
+      return t("sgs.ui.prompt.yiji", { actor });
     case "yijiGive":
-      return `${name(p.actor)}：分配本次遗计牌（剩余 ${p.cardCount ?? 0} 张），可以交给自己`;
+      return t("sgs.ui.prompt.yijiGive", { actor, count: p.cardCount ?? 0 });
     case "luoshen":
-      return `${name(p.actor)}：是否发动洛神？黑色判定牌归你，之后可继续`;
+      return t("sgs.ui.prompt.luoshen", { actor });
     case "jizhi":
-      return `${name(p.actor)}：是否发动集智，摸一张牌？`;
+      return t("sgs.ui.prompt.jizhi", { actor });
     case "fanjian":
-      return `${name(p.actor)}：请猜测反间牌的花色；猜错会受到 1 点伤害`;
+      return t("sgs.ui.prompt.fanjian", { actor });
     case "ganglie":
-      return `${name(p.actor)}：是否发动刚烈？非红桃则由伤害来源弃两张手牌或受一点伤害`;
+      return t("sgs.ui.prompt.ganglie", { actor });
     case "ganglieCost":
-      return `${name(p.actor)}：弃两张手牌，或受到${name(p.source ?? undefined)}的刚烈伤害`;
+      return t("sgs.ui.prompt.ganglieCost", { actor, source: name(p.source ?? undefined) });
     case "tieji":
-      return `${name(p.actor)}：是否对${name(p.target)}发动铁骑？判红则该目标不能出闪`;
+      return t("sgs.ui.prompt.tieji", { actor, target: name(p.target) });
     case "respond":
-      return `${name(p.actor)}：请出${p.need === "jink" ? "闪" : "杀"}${p.remaining && p.remaining > 1 ? `，还需 ${p.remaining} 张` : ""}，或放弃响应`;
+      return t("sgs.ui.prompt.respond", {
+        actor,
+        card: n.card(p.need === "jink" ? "jink" : "slash"),
+        more:
+          p.remaining && p.remaining > 1
+            ? t("sgs.ui.prompt.respondMore", { count: p.remaining })
+            : "",
+      });
     case "nullify":
-      return `${name(p.actor)}：是否对${name(p.target)}的${p.card ? cardName(p.card.name) : "锦囊"}使用无懈可击？${p.canceled ? "当前效果已被抵消，可反无懈。" : ""}`;
+      return t("sgs.ui.prompt.nullify", {
+        actor,
+        target: name(p.target),
+        card: p.card ? n.card(p.card.name) : t("sgs.ui.prompt.scroll"),
+        canceled: p.canceled ? t("sgs.ui.prompt.canceled") : "",
+      });
     case "rescue":
-      return `${name(p.victim)}濒死。${name(p.actor)}可出桃救援，或放弃`;
+      return t("sgs.ui.prompt.rescue", { victim: name(p.victim), actor });
     case "drawSkill":
-      return `${name(p.actor)}：是否发动${p.skill === "tuxi" ? "突袭，选择一至两名有手牌的对手" : p.skill === "yingzi" ? "英姿，多摸一张牌" : "裸衣，少摸一张，本回合杀/决斗伤害加一"}？`;
+      return t(
+        p.skill === "tuxi"
+          ? "sgs.ui.prompt.tuxi"
+          : p.skill === "yingzi"
+            ? "sgs.ui.prompt.yingzi"
+            : "sgs.ui.prompt.luoyi",
+        { actor },
+      );
     case "keji":
-      return `${name(p.actor)}：是否发动克己，跳过弃牌？`;
+      return t("sgs.ui.prompt.keji", { actor });
     case "choose":
     case "iceDiscard":
-      return `${name(p.actor)}：选择${name(p.target)}的牌区${p.kind === "iceDiscard" ? `，还需弃 ${p.remaining} 张` : ""}`;
+      return t("sgs.ui.prompt.choose", {
+        actor,
+        target: name(p.target),
+        more:
+          p.kind === "iceDiscard" ? t("sgs.ui.prompt.iceMore", { count: p.remaining ?? 0 }) : "",
+      });
     case "grace":
-      return `${name(p.actor)}：从五谷丰登中选一张牌`;
+      return t("sgs.ui.prompt.grace", { actor });
     case "collateral":
-      return `${name(p.actor)}：对${name(p.target)}出杀，或放弃并交出武器。方天可另选附加目标。`;
+      return t("sgs.ui.prompt.collateral", { actor, target: name(p.target) });
     case "doubleSword":
-      return `${name(p.actor)}：弃一张手牌，或让${name(p.source ?? undefined)}摸一张牌`;
+      return t("sgs.ui.prompt.doubleSword", { actor, source: name(p.source ?? undefined) });
     case "weapon":
-      return `${name(p.actor)}：${p.weapon ? cardName(p.weapon) : "武器"}${p.weapon === "axe" ? "，选两张手牌或其他装备强制命中" : p.weapon === "blade" ? "，可继续出杀" : p.weapon === "kylin_bow" ? "，选择目标的坐骑弃置" : ""}，或放弃`;
+      return t("sgs.ui.prompt.weapon", {
+        actor,
+        weapon: p.weapon ? n.card(p.weapon) : t("sgs.ui.prompt.weaponGeneric"),
+        extra:
+          p.weapon === "axe"
+            ? t("sgs.ui.prompt.axe")
+            : p.weapon === "blade"
+              ? t("sgs.ui.prompt.blade")
+              : p.weapon === "kylin_bow"
+                ? t("sgs.ui.prompt.kylin")
+                : "",
+      });
   }
 }
 export default function Sanguosha() {
+  const t = useT(sgsUi),
+    n = useNames(),
+    { lang } = useLang(),
+    errorText = useErrorText(SGS_BUNDLES);
+  const roleName = (id: string | null) =>
+    ROLES.some((r) => r.id === id) ? n.role(id!) : t("sgs.ui.roleHidden");
+  const cardName = n.card;
+  const skillText: Record<string, string> = Object.fromEntries(
+    GENERALS.map((g) => [g.id, n.skillText(g.id)]),
+  );
   const [teamDetails, setTeamDetails] = useState(false);
   const [newSettings, setNewSettings] = useState<Required<RoomSettings>>({
     mode: "identity",
@@ -253,7 +275,7 @@ export default function Sanguosha() {
                 return true;
               } else {
                 setOffline(true);
-                setError(body.error ?? "连接失败。");
+                setError(errorText(body, t("sgs.ui.error.connection")));
               }
             }
           }
@@ -267,7 +289,7 @@ export default function Sanguosha() {
       canceled = true;
       stop();
     };
-  }, [room?.code, accept]);
+  }, [room?.code, accept, t, errorText]);
   function home() {
     epoch.current++;
     current.current = null;
@@ -299,7 +321,7 @@ export default function Sanguosha() {
         };
       if (epoch.current !== version) return;
       if (data.room) accept(data.room);
-      if (!res.ok) throw new Error(data.error || "操作未完成。");
+      if (!res.ok) throw new Error(errorText(data, t("sgs.ui.error.incomplete")));
       if (data.left) {
         localStorage.removeItem("sgs-room");
         setSaved("");
@@ -310,12 +332,12 @@ export default function Sanguosha() {
       if (epoch.current === version && !silent)
         setError(
           e instanceof Error && e.name === "TimeoutError"
-            ? "操作响应超时，结果可能已提交。请等待棋桌同步，再确认结果。"
+            ? t("sgs.ui.error.timeout")
             : e instanceof TypeError
-              ? "连接中断，结果可能已提交。恢复连接后，请先确认棋桌状态。"
+              ? t("sgs.ui.error.dropped")
               : e instanceof Error
                 ? e.message
-                : "连接失败，请恢复棋桌后确认。",
+                : t("sgs.ui.error.restore"),
         );
     } finally {
       pending.current = false;
@@ -354,10 +376,11 @@ export default function Sanguosha() {
         ? room.selection.actor === room.you
         : room.offers.length > 0 && !seat?.selected
       : myAction;
-  const playerName = (id?: string) => room?.players.find((p) => p.id === id)?.name ?? "玩家";
-  const controls = g && room ? selection(g, room.you, mode, cards, targets) : null;
+  const playerName = (id?: string) =>
+    room?.players.find((p) => p.id === id)?.name ?? t("sgs.ui.select.player");
+  const controls = g && room ? selection(g, room.you, mode, cards, targets, lang) : null;
   const own = me ? [...(me.hand ?? []), ...Object.values(me.equipment)] : [];
-  const demand = g && room ? interactionRequest(g, room.you, mode) : null;
+  const demand = g && room ? interactionRequest(g, room.you, mode, lang) : null;
   const poolCards = p?.kind === "yijiGive" || p?.kind === "guanxingArrange" ? (p.cards ?? []) : [];
   const handStates = useMemo<Map<string, CardState>>(() => {
     if (!g || !room) return new Map<string, CardState>();
@@ -365,7 +388,7 @@ export default function Sanguosha() {
     return new Map(
       [...(own?.hand ?? []), ...Object.values(own?.equipment ?? {})].map((c) => [
         c.id,
-        cardState(g, room.you, mode, c.id, cards, targets),
+        cardState(g, room.you, mode, c.id, cards, targets, lang),
       ]),
     );
   }, [g, room, mode, cards, targets]);
@@ -388,7 +411,7 @@ export default function Sanguosha() {
   const inspectedState = inspectId ? handStates.get(inspectId) : undefined;
   const toggleCard = (id: string) => {
     if (!g || !room || busy || offline || !myAction) return;
-    const state = cardState(g, room.you, mode, id, cards, targets);
+    const state = cardState(g, room.you, mode, id, cards, targets, lang);
     setInspectId(id);
     setInspectReason(state.reason);
     if (!cards.includes(id) && !state.selectable) return;
@@ -397,7 +420,7 @@ export default function Sanguosha() {
     // Keep existing targets only while the new card/materials still allow them.
     const kept: string[] = [];
     for (const target of targets) {
-      const nextControl = selection(g, room.you, mode, next, kept);
+      const nextControl = selection(g, room.you, mode, next, kept, lang);
       if (kept.length < nextControl.maxTargets && nextControl.targetAllowed(target))
         kept.push(target);
       else if (targetSteps) break;
@@ -414,7 +437,7 @@ export default function Sanguosha() {
   }
   function chooseAlternative(nextMode: Mode, id: string) {
     if (!g || !room || busy || offline || !myAction) return;
-    if (!cardState(g, room.you, nextMode, id).selectable) return;
+    if (!cardState(g, room.you, nextMode, id, [], [], lang).selectable) return;
     setMode(nextMode);
     setCards(nextCards(g, room.you, nextMode, [], id));
     setTargets([]);
@@ -464,7 +487,7 @@ export default function Sanguosha() {
         !zoneChoice.card ||
         !me?.judging.some((c) => c.id === zoneChoice.card)
       ) {
-        setError("还需选择自己判定区的一张牌。");
+        setError(t("sgs.ui.error.feiyangJudging"));
         return;
       }
       action = { type: "feiyang", cards, card: zoneChoice.card };
@@ -487,7 +510,7 @@ export default function Sanguosha() {
     else if (mode === "spear") action = { type: "spear", cards, targets };
     else if (["wusheng", "longdan", "qixi", "jijiu", "qingguo", "guose"].includes(mode)) {
       if (cards.length !== 1) {
-        setError("请选一张转换材料。");
+        setError(t("sgs.ui.error.oneMaterial"));
         return;
       }
       action = {
@@ -505,7 +528,7 @@ export default function Sanguosha() {
       action = { type: "discard", cards };
     else {
       if (cards.length !== 1) {
-        setError("请选择一张牌。");
+        setError(t("sgs.ui.error.oneCard"));
         return;
       }
       action = { type: p ? "respond" : "play", card: cards[0], targets };
@@ -527,27 +550,29 @@ export default function Sanguosha() {
       ? g?.players.find((s) => s.id === p.target)
       : null;
   const canPass = !!p && !!demand?.passLabel;
-  const usableModes = g && room ? availableModes(g, room.you) : [];
+  const usableModes = g && room ? availableModes(g, room.you, lang) : [];
   const handRequest =
     !!demand && ["play", "respond", "discard", "give", "target"].includes(demand.kind);
   const selectedCardName = own.find((c) => c.id === cards[0])?.name;
   const targetSteps =
-    demand?.orderedTargets ?? (selectedCardName === "collateral" ? ["持武器者", "杀的目标"] : null);
-  const virtualCard = (
+    demand?.orderedTargets ??
+    (selectedCardName === "collateral" ? [t("sgs.ui.step.holder"), t("sgs.ui.step.victim")] : null);
+  const virtualCardId = (
     {
-      wusheng: "杀",
-      longdan: selectedCardName === "slash" ? "闪" : "杀",
-      qingguo: "闪",
-      qixi: "过河拆桥",
-      jijiu: "桃",
-      guose: "乐不思蜀",
-      spear: "杀",
+      wusheng: "slash",
+      longdan: selectedCardName === "slash" ? "jink" : "slash",
+      qingguo: "jink",
+      qixi: "dismantlement",
+      jijiu: "peach",
+      guose: "indulgence",
+      spear: "slash",
     } as Partial<Record<Mode, string>>
   )[mode];
+  const virtualCard = virtualCardId && cardName(virtualCardId);
   const confirmText =
     mode === "normal" && demand?.kind === "play" && selectedCardName
-      ? `使用${cardName(selectedCardName)}`
-      : demand?.confirmLabel || "确认操作";
+      ? t("sgs.ui.useCard", { name: cardName(selectedCardName) })
+      : demand?.confirmLabel || t("sgs.ui.confirm");
   const guanxingCards = p?.kind === "guanxingArrange" ? p.cards : null;
   const orderedIds = [...topOrder, ...bottomOrder];
   const arrangementReady =
@@ -569,7 +594,7 @@ export default function Sanguosha() {
         const c = guanxingCards?.find((c) => c.id === id);
         return `${i + 1}. ${cardName(c?.name ?? id)} ${c?.suit ?? ""} ${c?.rank ?? ""}`;
       })
-      .join("；") || "无";
+      .join(t("sgs.ui.orderSep")) || t("sgs.ui.none");
   const role = me?.role ?? seat?.role ?? null;
   const myTeam = room?.selection?.teams[room.you] ?? null;
   const ownModeLabel =
@@ -578,12 +603,13 @@ export default function Sanguosha() {
           room.mode,
           myTeam,
           Object.values(room.selection?.leaders ?? {}).includes(room.you),
+          lang,
         )
       : roleName(role);
   if (!initialized)
     return (
       <main className="sgs-shell sg-online">
-        <p role="status">正在打开三国杀…</p>
+        <p role="status">{t("sgs.ui.opening")}</p>
       </main>
     );
   function renderPlayer(s: View["players"][number]) {
@@ -604,6 +630,7 @@ export default function Sanguosha() {
                 room.mode,
                 room.selection?.teams[s.id] ?? null,
                 Object.values(room.selection?.leaders ?? {}).includes(s.id),
+                lang,
               )
             : undefined
         }
@@ -622,7 +649,9 @@ export default function Sanguosha() {
         cardStates={handStates}
         onInspect={() => setPlayerDetails(s.id)}
         targetHint={
-          myAction ? controls?.targetReason(s.id) || "可以选择此角色" : "查看公开武将信息"
+          myAction
+            ? controls?.targetReason(s.id) || t("sgs.ui.targetHint")
+            : t("sgs.ui.viewGeneral")
         }
         onTarget={() => {
           setTargets((v) =>
@@ -643,32 +672,45 @@ export default function Sanguosha() {
       <section
         className="sg-action sg-paper sg-request-dock"
         data-kind={demand?.kind}
-        aria-label="行动区"
+        aria-label={t("sgs.ui.actionAria")}
         tabIndex={-1}
       >
         <div className="sg-request-heading">
           <h2 aria-live="polite">
             {g.status === "finished"
-              ? `对局结束 · ${g.winner === "lord" ? "主公与忠臣" : g.winner === "warm" || g.winner === "cool" ? teamLabel(room.mode, g.winner) : g.winner === "landlord" ? "地主" : g.winner === "farmers" ? "农民" : roleName(g.winner)}获胜`
-              : demand?.title || promptText(g, playerName)}
+              ? t("sgs.ui.gameOverWinner", {
+                  winner:
+                    g.winner === "lord"
+                      ? t("sgs.ui.winner.lordSide")
+                      : g.winner === "warm" || g.winner === "cool"
+                        ? teamLabel(room.mode, g.winner, false, lang)
+                        : g.winner === "landlord"
+                          ? t("sgs.ui.winner.landlord")
+                          : g.winner === "farmers"
+                            ? t("sgs.ui.winner.farmers")
+                            : g.winner === "rebel" || g.winner === "renegade"
+                              ? t(`sgs.ui.winner.${g.winner}`)
+                              : roleName(g.winner),
+                })
+              : demand?.title || promptText(g, playerName, t, n)}
           </h2>
           <p>
-            {offline ? "连接恢复前暂不可操作" : busy ? "正在等待服务端确认" : demand?.instruction}
+            {offline ? t("sgs.ui.offlineWait") : busy ? t("sgs.ui.busyWait") : demand?.instruction}
           </p>
         </div>
         {g.status === "finished" ? (
           room.host === room.you ? (
             <button disabled={busy} onClick={() => act({ type: "rematch" })}>
-              再来一局（重新准备）
+              {t("sgs.ui.rematch")}
             </button>
           ) : (
-            <p>等待房主重开。</p>
+            <p>{t("sgs.ui.waitHost")}</p>
           )
         ) : myAction ? (
           <>
             {p?.kind === "teamTurn" && (
-              <div className="sg-buttons" aria-label="主帅选择行动角色">
-                <p>选择本轮尚未行动的一名角色。选前锋时，两名前锋按你选定的先后连续行动。</p>
+              <div className="sg-buttons" aria-label={t("sgs.ui.teamTurnAria")}>
+                <p>{t("sgs.ui.teamTurnHelp")}</p>
                 {p.choices?.map((id) => (
                   <button
                     key={id}
@@ -685,29 +727,29 @@ export default function Sanguosha() {
                   disabled={busy || offline || !p.choices?.includes(targets[0])}
                   onClick={() => perform({ type: "team-turn", player: targets[0] })}
                 >
-                  确认行动角色
+                  {t("sgs.ui.teamTurnConfirm")}
                 </button>
               </div>
             )}
             {p?.kind === "gongku" && (
-              <div className="sg-buttons" aria-label="共苦选择">
+              <div className="sg-buttons" aria-label={t("sgs.ui.gongkuAria")}>
                 <button
                   disabled={busy || offline || me.hp >= me.maxHp}
                   onClick={() => perform({ type: "mode-choice", choice: "heal" })}
                 >
-                  共苦 · 回复1点体力
+                  {t("sgs.ui.gongkuHeal")}
                 </button>
                 <button
                   disabled={busy || offline}
                   onClick={() => perform({ type: "mode-choice", choice: "draw" })}
                 >
-                  共苦 · 摸2张牌
+                  {t("sgs.ui.gongkuDraw")}
                 </button>
               </div>
             )}
             {p?.kind === "feiyang" && (
-              <div className="sg-mode-options" aria-label="飞扬判定牌">
-                <p>选两张手牌／装备支付费用，再选一张自己的判定牌；确认后一起弃置。</p>
+              <div className="sg-mode-options" aria-label={t("sgs.ui.feiyangAria")}>
+                <p>{t("sgs.ui.feiyangHelp")}</p>
                 {me.judging.map((c) => (
                   <button
                     key={c.id}
@@ -715,7 +757,7 @@ export default function Sanguosha() {
                     aria-pressed={zoneChoice?.card === c.id}
                     onClick={() => setZoneChoice({ zone: "judging", card: c.id })}
                   >
-                    弃置{cardName(c.name)}
+                    {t("sgs.ui.discardCard", { name: cardName(c.name) })}
                   </button>
                 ))}
               </div>
@@ -727,22 +769,22 @@ export default function Sanguosha() {
                 selectedCardName ?? "",
               ) && (
                 <label className="sg-direction">
-                  群体锦囊结算方向
+                  {t("sgs.ui.aoeDirection")}
                   <select
-                    aria-label="群体牌结算方向"
+                    aria-label={t("sgs.ui.aoeDirectionAria")}
                     disabled={busy || offline}
                     value={aoeDirection}
                     onChange={(e) => setAoeDirection(e.target.value as typeof aoeDirection)}
                   >
-                    <option value="clockwise">顺时针（座号递增）</option>
-                    <option value="counterclockwise">逆时针（座号递减）</option>
+                    <option value="clockwise">{t("sgs.ui.clockwise")}</option>
+                    <option value="counterclockwise">{t("sgs.ui.counterclockwise")}</option>
                   </select>
                 </label>
               )}
             {handRequest && (
               <div className="sg-request-tools">
                 {usableModes.length > 1 && (
-                  <div className="sg-mode-options" aria-label="出牌与技能方式">
+                  <div className="sg-mode-options" aria-label={t("sgs.ui.modesAria")}>
                     {usableModes.map(([m, label]) => (
                       <button
                         key={m}
@@ -759,8 +801,10 @@ export default function Sanguosha() {
                   <p className="sg-selection-summary" role="status">
                     {demand?.selection === "multiple" && (
                       <strong>
-                        已选 {cards.length}
-                        {demand.requiredCards > 1 ? `/${demand.requiredCards}` : ""} 张 ·{" "}
+                        {t("sgs.ui.selectedCount", {
+                          count: cards.length,
+                          required: demand.requiredCards > 1 ? `/${demand.requiredCards}` : "",
+                        })}
                       </strong>
                     )}
                     {cards.length
@@ -772,12 +816,13 @@ export default function Sanguosha() {
                                 id,
                             ),
                           )
-                          .join("、")
-                      : "请选择材料"}
+                          .join(t("sgs.ui.listSep"))
+                      : t("sgs.ui.chooseMaterials")}
                     {cards.length > 0 && virtualCard && (
                       <strong>
                         {" "}
-                        · {usableModes.find(([m]) => m === mode)?.[1]}：视为{virtualCard}
+                        · {usableModes.find(([m]) => m === mode)?.[1]}
+                        {t("sgs.ui.asVirtual", { card: virtualCard })}
                       </strong>
                     )}
                     {targetSteps ? (
@@ -785,9 +830,12 @@ export default function Sanguosha() {
                         {" "}
                         ·{" "}
                         {targetSteps
-                          .map(
-                            (step, i) =>
-                              `${i + 1}. ${step}：${targets[i] ? playerName(targets[i]) : "待选"}`,
+                          .map((step, i) =>
+                            t("sgs.ui.stepEntry", {
+                              n: i + 1,
+                              step,
+                              name: targets[i] ? playerName(targets[i]) : t("sgs.ui.toChoose"),
+                            }),
                           )
                           .join(" → ")}
                       </span>
@@ -801,13 +849,13 @@ export default function Sanguosha() {
             )}
             <div className="sg-request-choices">
               {p?.kind === "fanjian" && (
-                <div className="sg-buttons" aria-label="反间猜花色">
+                <div className="sg-buttons" aria-label={t("sgs.ui.suitAria")}>
                   {(
                     [
-                      ["spade", "黑桃 ♠"],
-                      ["club", "梅花 ♣"],
-                      ["heart", "红桃 ♥"],
-                      ["diamond", "方块 ♦"],
+                      ["spade", t("sgs.ui.suit.spade")],
+                      ["club", t("sgs.ui.suit.club")],
+                      ["heart", t("sgs.ui.suit.heart")],
+                      ["diamond", t("sgs.ui.suit.diamond")],
                     ] as const
                   ).map(([suit, label]) => (
                     <button
@@ -829,7 +877,7 @@ export default function Sanguosha() {
                       aria-pressed={zoneChoice?.zone === "hand"}
                       onClick={() => setZoneChoice({ zone: "hand" })}
                     >
-                      随机手牌（{chooseTarget.handCount} 张）
+                      {t("sgs.ui.randomHand", { count: chooseTarget.handCount })}
                     </button>
                   )}
                   {Object.entries(chooseTarget.equipment)
@@ -843,7 +891,7 @@ export default function Sanguosha() {
                         aria-pressed={zoneChoice?.card === c.id}
                         onClick={() => setZoneChoice({ zone: "equipment", card: c.id })}
                       >
-                        装备 · {cardName(c.name)}
+                        {t("sgs.ui.equipCard", { name: cardName(c.name) })}
                       </button>
                     ))}
                   {p?.kind === "choose" &&
@@ -855,45 +903,45 @@ export default function Sanguosha() {
                         aria-pressed={zoneChoice?.card === c.id}
                         onClick={() => setZoneChoice({ zone: "judging", card: c.id })}
                       >
-                        判定 · {cardName(c.name)}
+                        {t("sgs.ui.judgingCard", { name: cardName(c.name) })}
                       </button>
                     ))}
                 </div>
               )}
               {p?.kind === "guanxingArrange" && (
-                <section aria-label="观星排列">
-                  <p>逐张放到牌堆顶或底；顺序按点击先后排列。可取消后重新选择。</p>
-                  <p>牌堆顶（第一张是下次摸牌）：{orderText(topOrder)}</p>
-                  <p>牌堆底（第一张在这组牌最上方）：{orderText(bottomOrder)}</p>
+                <section aria-label={t("sgs.ui.guanxingAria")}>
+                  <p>{t("sgs.ui.guanxingHelp")}</p>
+                  <p>{t("sgs.ui.guanxingTop", { order: orderText(topOrder) })}</p>
+                  <p>{t("sgs.ui.guanxingBottom", { order: orderText(bottomOrder) })}</p>
                   <div className="sg-hand">
                     {(guanxingCards ?? []).map((c) => (
                       <div key={c.id} className="sg-arrange-card">
                         <Art card={c} />
                         <p>
                           {topOrder.includes(c.id)
-                            ? `顶部第 ${topOrder.indexOf(c.id) + 1} 张`
+                            ? t("sgs.ui.topN", { n: topOrder.indexOf(c.id) + 1 })
                             : bottomOrder.includes(c.id)
-                              ? `底部第 ${bottomOrder.indexOf(c.id) + 1} 张`
-                              : "未分配"}
+                              ? t("sgs.ui.bottomN", { n: bottomOrder.indexOf(c.id) + 1 })
+                              : t("sgs.ui.unassigned")}
                         </p>
                         <div className="sg-arrange-actions">
                           <button
                             disabled={busy || offline}
                             onClick={() => arrangeCard(c.id, "top")}
                           >
-                            放到顶部
+                            {t("sgs.ui.toTop")}
                           </button>
                           <button
                             disabled={busy || offline}
                             onClick={() => arrangeCard(c.id, "bottom")}
                           >
-                            放到底部
+                            {t("sgs.ui.toBottom")}
                           </button>
                           <button
                             disabled={busy || offline || !orderedIds.includes(c.id)}
                             onClick={() => arrangeCard(c.id, null)}
                           >
-                            取消分配
+                            {t("sgs.ui.unassign")}
                           </button>
                         </div>
                       </div>
@@ -902,17 +950,23 @@ export default function Sanguosha() {
                 </section>
               )}
               {p?.kind === "yijiGive" && (
-                <div className="sg-hand" aria-label="本次遗计牌">
+                <div className="sg-hand" aria-label={t("sgs.ui.yijiAria")}>
                   {(p.cards ?? []).map((c) => (
                     <button
                       key={c.id}
                       disabled={busy || offline}
-                      aria-label={`分配${cardName(c.name)} ${c.suit} ${c.rank}`}
+                      aria-label={t("sgs.ui.giveCard", {
+                        name: cardName(c.name),
+                        suit: c.suit,
+                        rank: c.rank,
+                      })}
                       aria-pressed={cards.includes(c.id)}
                       onClick={() => toggleCard(c.id)}
                     >
                       <Art card={c} />
-                      {cards.includes(c.id) && <span className="sg-picked">已选</span>}
+                      {cards.includes(c.id) && (
+                        <span className="sg-picked">{t("sgs.ui.picked")}</span>
+                      )}
                     </button>
                   ))}
                 </div>
@@ -923,7 +977,7 @@ export default function Sanguosha() {
                     <button
                       key={c.id}
                       disabled={busy || offline}
-                      aria-label={`获得${cardName(c.name)}`}
+                      aria-label={t("sgs.ui.takeCardAria", { name: cardName(c.name) })}
                       aria-pressed={cards.includes(c.id)}
                       onClick={() => setCards(cards.includes(c.id) ? [] : [c.id])}
                     >
@@ -946,7 +1000,7 @@ export default function Sanguosha() {
                   }
                   onClick={submit}
                 >
-                  {busy ? "正在提交…" : confirmText}
+                  {busy ? t("sgs.ui.submitting") : confirmText}
                 </button>
               )}
               {demand?.kind === "choose" && !!chooseTarget && (
@@ -957,8 +1011,21 @@ export default function Sanguosha() {
                   onClick={() => zoneChoice && perform({ type: "choose", ...zoneChoice })}
                 >
                   {zoneChoice
-                    ? `确认选择${zoneChoice.zone === "hand" ? "随机手牌" : cardName((chooseTarget?.equipment && Object.values(chooseTarget.equipment).find((c) => c.id === zoneChoice.card)?.name) || chooseTarget?.judging.find((c) => c.id === zoneChoice.card)?.name || "牌")}`
-                    : "请先选择一张牌"}
+                    ? t("sgs.ui.confirmChoice", {
+                        name:
+                          zoneChoice.zone === "hand"
+                            ? t("sgs.ui.randomHandCard")
+                            : cardName(
+                                (chooseTarget?.equipment &&
+                                  Object.values(chooseTarget.equipment).find(
+                                    (c) => c.id === zoneChoice.card,
+                                  )?.name) ||
+                                  chooseTarget?.judging.find((c) => c.id === zoneChoice.card)
+                                    ?.name ||
+                                  t("sgs.ui.card"),
+                              ),
+                      })
+                    : t("sgs.ui.pickFirst")}
                 </button>
               )}
               {demand?.kind === "market" && (
@@ -969,8 +1036,12 @@ export default function Sanguosha() {
                   onClick={() => cards[0] && perform({ type: "take", card: cards[0] })}
                 >
                   {cards[0]
-                    ? `拿取${cardName(g.market.find((c) => c.id === cards[0])?.name ?? "牌")}`
-                    : "请先选取一张牌"}
+                    ? t("sgs.ui.takeCard", {
+                        name: cardName(
+                          g.market.find((c) => c.id === cards[0])?.name ?? t("sgs.ui.card"),
+                        ),
+                      })
+                    : t("sgs.ui.takeFirst")}
                 </button>
               )}
               {p?.kind === "fanjian" && (
@@ -980,7 +1051,7 @@ export default function Sanguosha() {
                   disabled={busy || offline || !suitChoice}
                   onClick={() => suitChoice && perform({ type: "suit", suit: suitChoice })}
                 >
-                  确认猜测花色
+                  {t("sgs.ui.confirmSuit")}
                 </button>
               )}
               {p?.kind === "guanxingArrange" && (
@@ -990,7 +1061,7 @@ export default function Sanguosha() {
                   disabled={busy || offline || !arrangementReady}
                   onClick={() => perform({ type: "arrange", top: topOrder, bottom: bottomOrder })}
                 >
-                  确认观星顺序
+                  {t("sgs.ui.confirmGuanxing")}
                 </button>
               )}
               {(cards.length > 0 ||
@@ -1000,13 +1071,13 @@ export default function Sanguosha() {
                 suitChoice) &&
                 demand?.kind !== "arrange" && (
                   <button onClick={clearSelection} disabled={busy}>
-                    取消选择
+                    {t("sgs.ui.clearSelection")}
                   </button>
                 )}
 
               {canPass && (
                 <button disabled={busy || offline} onClick={() => perform({ type: "pass" })}>
-                  {demand?.passLabel || "放弃本次响应"}
+                  {demand?.passLabel || t("sgs.ui.passResponse")}
                 </button>
               )}
               {(p?.kind === "jianxiong" ||
@@ -1030,38 +1101,16 @@ export default function Sanguosha() {
                   className="sg-primary"
                   data-confirm-action
                 >
-                  发动
-                  {p.kind === "jianxiong"
-                    ? "奸雄"
-                    : p.kind === "guanxing"
-                      ? "观星"
-                      : p.kind === "biyue"
-                        ? "闭月"
-                        : p.kind === "lossSkill"
-                          ? p.skill === "lianying"
-                            ? "连营"
-                            : "枭姬"
-                          : p.kind === "tiandu"
-                            ? "天妒"
-                            : p.kind === "fankui"
-                              ? "反馈"
-                              : p.kind === "yiji"
-                                ? "遗计"
-                                : p.kind === "luoshen"
-                                  ? "洛神"
-                                  : p.kind === "jizhi"
-                                    ? "集智"
-                                    : p.kind === "ganglie"
-                                      ? "刚烈"
-                                      : p.kind === "tieji"
-                                        ? "铁骑"
-                                        : p.kind === "keji"
-                                          ? "克己"
-                                          : p.kind === "drawSkill"
-                                            ? p.skill === "yingzi"
-                                              ? "英姿"
-                                              : "裸衣"
-                                            : cardName(p.weapon!)}
+                  {t("sgs.ui.invoke", {
+                    name:
+                      p.kind === "lossSkill"
+                        ? n.skill(p.skill === "lianying" ? "lianying" : "xiaoji")
+                        : p.kind === "drawSkill"
+                          ? n.skill(p.skill === "yingzi" ? "yingzi" : "luoyi")
+                          : p.kind === "weapon"
+                            ? cardName(p.weapon!)
+                            : n.skill(p.kind),
+                  })}
                 </button>
               )}
               {room.mode === "identity" &&
@@ -1073,25 +1122,25 @@ export default function Sanguosha() {
                       p?.kind === "collateral" ||
                       (p?.kind === "weapon" && p.weapon === "blade")))) && (
                   <button disabled={busy || offline} onClick={() => perform({ type: "lord-aid" })}>
-                    {hasSkill(me, "jijiang") ? "发动激将，请蜀将出杀" : "发动护驾，请魏将出闪"}
+                    {hasSkill(me, "jijiang") ? t("sgs.ui.rouse") : t("sgs.ui.guard")}
                   </button>
                 )}
               {p?.armorAllowed && (
                 <button disabled={busy || offline} onClick={() => perform({ type: "armor" })}>
-                  发动八卦阵
+                  {t("sgs.ui.eightDiagram")}
                 </button>
               )}
               {!p && g.phase === "play" && (
                 <>
                   <button disabled={busy || offline} onClick={() => perform({ type: "end" })}>
-                    结束出牌
+                    {t("sgs.ui.endPlay")}
                   </button>
                   {hasSkill(me, "kurou") && (
                     <button
                       disabled={busy || offline}
                       onClick={() => perform({ type: "skill", skill: "kurou" })}
                     >
-                      苦肉 · 失去 1 体力摸 2 张
+                      {t("sgs.ui.kurou")}
                     </button>
                   )}
                 </>
@@ -1099,7 +1148,7 @@ export default function Sanguosha() {
             </div>
           </>
         ) : (
-          <p>{me.alive ? "请等待当前玩家操作。" : "你已阵亡，可继续查看公开战况。"}</p>
+          <p>{me.alive ? t("sgs.ui.waitOthers") : t("sgs.ui.youDied")}</p>
         )}
       </section>
     ) : null;
@@ -1109,44 +1158,46 @@ export default function Sanguosha() {
       className={`sgs-shell sg-online${g && me && room?.phase !== "selecting" ? " sg-at-table sg-playing" : ""}`}
     >
       <header className="sgs-top game-header">
-        <button className="game-brand" onClick={home} aria-label="返回三国杀首页">
+        <button className="game-brand" onClick={home} aria-label={t("sgs.ui.homeAria")}>
           <Swords size={27} />
-          <strong>三国杀</strong>
-          <span>{room ? modeLabel(room.mode, room.playerCount) : "经典多种玩法"}</span>
+          <strong>{t("sgs.ui.title")}</strong>
+          <span>
+            {room ? modeLabel(room.mode, room.playerCount, lang) : t("sgs.ui.classicModes")}
+          </span>
         </button>
         <div className="game-actions">
           <button onClick={() => setHelp(true)}>
             <BookOpen size={17} />
-            <span>规则速查</span>
+            <span>{t("sgs.ui.rulesShort")}</span>
           </button>
           <a href="/">
             <ArrowLeft size={16} />
-            <span>桌游大厅</span>
+            <span>{t("sgs.ui.hall")}</span>
           </a>
+          <LanguageToggle />
         </div>
       </header>
       <div className="sg-feedback" aria-live="polite">
         {error && <p role="alert">{error}</p>}
         {notice && <p>{notice}</p>}
-        {offline && <p role="status">连接中断，正在重连；请等待同步后继续。</p>}
+        {offline && <p role="status">{t("sgs.ui.reconnecting")}</p>}
       </div>
       {!room ? (
         <>
           <section className="sg-entry">
             <div className="sg-entry-copy">
-              <p className="sgs-eyebrow">经典卡牌 · 2–10 人</p>
-              <h1>三国杀</h1>
+              <p className="sgs-eyebrow">{t("sgs.ui.home.eyebrow")}</p>
+              <h1>{t("sgs.ui.title")}</h1>
               <p className="sg-intro">
-                身份局、三将对决、斗地主与团队配合。经典 {ENABLED_GENERALS.length}{" "}
-                将，和朋友凭房间码同桌出牌；每种玩法单独选将、行动和结算。
+                {t("sgs.ui.home.intro", { count: ENABLED_GENERALS.length })}
               </p>
               <label className="sg-field">
-                你的昵称
+                {t("sgs.ui.home.nickname")}
                 <input
                   value={name}
                   maxLength={16}
                   onChange={(e) => setName(e.target.value)}
-                  placeholder="朋友们怎么称呼你"
+                  placeholder={t("sgs.ui.home.nicknamePlaceholder")}
                 />
               </label>
               <ModeSettings
@@ -1160,21 +1211,21 @@ export default function Sanguosha() {
                 onClick={() => void send({ operation: "create", name, ...newSettings })}
               >
                 <Users size={18} />
-                创建{newSettings.playerCount}人房间
+                {t("sgs.ui.home.create", { count: newSettings.playerCount })}
               </button>
               <div className="sg-join">
                 <input
-                  aria-label="房间码"
+                  aria-label={t("sgs.ui.home.code")}
                   value={code}
                   maxLength={12}
                   onChange={(e) => setCode(e.target.value.toUpperCase())}
-                  placeholder="S 开头的 9 位房间码"
+                  placeholder={t("sgs.ui.home.codePlaceholder")}
                 />
                 <button
                   disabled={busy || !code || !name.trim()}
                   onClick={() => void send({ operation: "join", code, name })}
                 >
-                  加入房间
+                  {t("sgs.ui.home.join")}
                 </button>
               </div>
               {saved && (
@@ -1183,18 +1234,17 @@ export default function Sanguosha() {
                   disabled={busy}
                   onClick={() => void send({ operation: "join", code: saved, name })}
                 >
-                  回到上次棋桌 · {saved}
+                  {t("sgs.ui.home.resume", { code: saved })}
                 </button>
               )}
               <a className="sg-learn" href="/sanguosha-preview">
                 <BookOpen size={20} />
                 <span>
-                  武将与牌面图鉴<small>{ENABLED_GENERALS.length} 名武将的技能与全部牌面</small>
+                  {t("sgs.ui.home.gallery")}
+                  <small>{t("sgs.ui.home.galleryNote", { count: ENABLED_GENERALS.length })}</small>
                 </span>
               </a>
-              <p className="sg-muted">
-                无需注册；同一浏览器保留座位。房主可设置回应时限，超时自动跳过。
-              </p>
+              <p className="sg-muted">{t("sgs.ui.home.note")}</p>
             </div>
             <div className="sg-entry-portraits" aria-hidden="true">
               {["guanyu", "sunquan", "lvbu"].map((id) => (
@@ -1203,22 +1253,23 @@ export default function Sanguosha() {
             </div>
           </section>
           <footer className="game-footer">
-            <span>创建房间后，把邀请链接发给朋友。</span>
-            <span>非官方桌游改编 · 使用原版数字素材</span>
+            <span>{t("sgs.ui.home.invite")}</span>
+            <span>{t("sgs.ui.home.unofficial")}</span>
           </footer>
         </>
       ) : (
         <>
           <div className="sg-roombar">
-            <strong>房间 {room.code}</strong>
+            <strong>{t("sgs.ui.room.title", { code: room.code })}</strong>
             <span>
-              {room.players.length} / {room.playerCount} 人 · {MODE_INFO[room.mode].name} ·{" "}
+              {t("sgs.ui.room.players", { count: room.players.length, total: room.playerCount })} ·{" "}
+              {modeText(room.mode, lang).name} ·{" "}
               {room.mode === "three-v-three"
-                ? "不含闪电"
+                ? t("sgs.ui.room.noLightning")
                 : room.includeEx
-                  ? "108 张（含 EX）"
-                  : "104 张"}
-              {room.turnSeconds ? ` · 限时 ${room.turnSeconds} 秒` : ""}
+                  ? t("sgs.ui.room.withEx")
+                  : t("sgs.ui.room.standard")}
+              {room.turnSeconds ? t("sgs.ui.room.timeLimit", { count: room.turnSeconds }) : ""}
             </span>
             <button
               onClick={async () => {
@@ -1226,49 +1277,49 @@ export default function Sanguosha() {
                   const u = new URL("/sanguosha", location.href);
                   u.searchParams.set("room", room.code);
                   await navigator.clipboard.writeText(u.href);
-                  setNotice("邀请链接已复制。");
+                  setNotice(t("sgs.ui.room.copied"));
                 } catch {
-                  setNotice(`邀请朋友打开 /sanguosha?room=${room.code}`);
+                  setNotice(t("sgs.ui.room.inviteManual", { code: room.code }));
                 }
               }}
             >
-              复制邀请
+              {t("sgs.ui.room.copy")}
             </button>
             <button
               disabled={busy}
               onClick={() => (room.phase === "lobby" ? setLeave(true) : home())}
             >
-              {room.phase === "lobby" ? "退出房间" : "返回首页（保留座位）"}
+              {room.phase === "lobby" ? t("sgs.ui.room.leave") : t("sgs.ui.room.homeKeepSeat")}
             </button>
           </div>
           {room.phase === "lobby" ? (
             <section className="sg-paper">
-              <h1>等朋友入座</h1>
+              <h1>{t("sgs.ui.room.waitFriends")}</h1>
               <p>
-                {room.playerCount}人全部准备后开始。
+                {t("sgs.ui.room.allReady", { count: room.playerCount })}
                 {room.mode === "two-v-two" || room.mode === "three-v-three"
-                  ? "先选好队伍，开始时在队内随机座次。"
-                  : "开始时随机座次。"}
+                  ? t("sgs.ui.room.pickTeams")
+                  : t("sgs.ui.room.randomSeats")}
               </p>
               <p>
-                {MODE_INFO[room.mode].edition} · {MODE_INFO[room.mode].summary}
+                {modeText(room.mode, lang).edition} · {modeText(room.mode, lang).summary}
               </p>
               <p className="sg-muted">
                 {room.turnSeconds
-                  ? `回应时限 ${room.turnSeconds} 秒，出牌阶段加倍。超时会自动选择第一名候选武将、放弃可选响应，或结束出牌并弃掉多余手牌。`
-                  : "不限时：有人离开时，棋桌会一直等待。房主可以设置回应时限。"}
+                  ? t("sgs.ui.room.timed", { count: room.turnSeconds })
+                  : t("sgs.ui.room.untimed")}
               </p>
               <ol className="sg-lobby">
                 {room.players.map((s) => (
                   <li key={s.id}>
                     <strong>
                       {s.name}
-                      {s.id === room.you ? "（你）" : ""}
+                      {s.id === room.you ? t("sgs.ui.select.you") : ""}
                     </strong>
                     <span>
-                      {s.id === room.host ? "房主 · " : ""}
-                      {s.ready ? "已准备" : "等待准备"}
-                      {s.team ? ` · ${teamLabel(room.mode, s.team)}` : ""}
+                      {s.id === room.host ? t("sgs.ui.room.host") : ""}
+                      {s.ready ? t("sgs.ui.room.ready") : t("sgs.ui.room.notReady")}
+                      {s.team ? ` · ${teamLabel(room.mode, s.team, false, lang)}` : ""}
                     </span>
                   </li>
                 ))}
@@ -1276,7 +1327,7 @@ export default function Sanguosha() {
               <div className="sg-buttons">
                 {(room.mode === "two-v-two" || room.mode === "three-v-three") && (
                   <label>
-                    我的队伍
+                    {t("sgs.ui.room.myTeam")}
                     <select
                       value={seat?.team ?? "warm"}
                       disabled={busy}
@@ -1284,13 +1335,13 @@ export default function Sanguosha() {
                         act({ type: "team", team: e.target.value as "warm" | "cool" })
                       }
                     >
-                      <option value="warm">暖色方</option>
-                      <option value="cool">冷色方</option>
+                      <option value="warm">{t("sgs.ui.room.warm")}</option>
+                      <option value="cool">{t("sgs.ui.room.cool")}</option>
                     </select>
                   </label>
                 )}
                 <button disabled={busy} onClick={() => act({ type: "ready", ready: !seat?.ready })}>
-                  {seat?.ready ? "取消准备" : "准备"}
+                  {seat?.ready ? t("sgs.ui.room.unready") : t("sgs.ui.room.readyUp")}
                 </button>
                 {room.host === room.you && (
                   <>
@@ -1304,7 +1355,7 @@ export default function Sanguosha() {
                       onChange={(s) => act({ type: "settings", ...s })}
                     />
                     <label>
-                      回应时限
+                      {t("sgs.ui.room.timeLimitLabel")}
                       <select
                         value={room.turnSeconds}
                         disabled={busy}
@@ -1312,10 +1363,12 @@ export default function Sanguosha() {
                           act({ type: "settings", turnSeconds: Number(e.target.value) })
                         }
                       >
-                        <option value={0}>不限时</option>
-                        <option value={30}>30 秒</option>
-                        <option value={60}>60 秒</option>
-                        <option value={90}>90 秒</option>
+                        <option value={0}>{t("sgs.ui.room.noLimit")}</option>
+                        {[30, 60, 90].map((sec) => (
+                          <option key={sec} value={sec}>
+                            {t("sgs.ui.room.seconds", { count: sec })}
+                          </option>
+                        ))}
                       </select>
                     </label>
                     <label>
@@ -1325,7 +1378,7 @@ export default function Sanguosha() {
                         disabled={busy}
                         onChange={(e) => act({ type: "settings", includeEx: e.target.checked })}
                       />
-                      加入 4 张 EX（修改后全员重新准备）
+                      {t("sgs.ui.room.ex")}
                     </label>
                     <button
                       className="sg-primary"
@@ -1336,7 +1389,7 @@ export default function Sanguosha() {
                       }
                       onClick={() => act({ type: "start" })}
                     >
-                      开始选将
+                      {t("sgs.ui.room.start")}
                     </button>
                   </>
                 )}
@@ -1346,9 +1399,9 @@ export default function Sanguosha() {
             <>
               <div className="sg-statusbar">
                 <label className="sg-motion-setting">
-                  动画
+                  {t("sgs.ui.table.motion")}
                   <select
-                    aria-label="动画速度"
+                    aria-label={t("sgs.ui.table.motionAria")}
                     value={motionSpeed}
                     onChange={(event) => {
                       const value = event.target.value as PresentationSpeed;
@@ -1356,34 +1409,42 @@ export default function Sanguosha() {
                       localStorage.setItem("sgs-motion", value);
                     }}
                   >
-                    <option value="normal">默认</option>
-                    <option value="fast">快速</option>
-                    <option value="off">关闭</option>
+                    <option value="normal">{t("sgs.ui.table.motionNormal")}</option>
+                    <option value="fast">{t("sgs.ui.table.motionFast")}</option>
+                    <option value="off">{t("sgs.ui.table.motionOff")}</option>
                   </select>
                 </label>
                 <button onClick={() => setShowIdentity((v) => !v)}>
-                  {showIdentity ? "收起身份" : "查看我的身份"}
+                  {showIdentity ? t("sgs.ui.table.hideRole") : t("sgs.ui.table.showRole")}
                 </button>
 
                 {room.mode === "identity" ? (
                   <span>
-                    主公：
+                    {t("sgs.ui.table.lord")}
                     {playerName(room.players.find((s) => s.role === "lord")?.id)}
                   </span>
                 ) : (
                   <span>{ownModeLabel}</span>
                 )}
                 {room.mode === "two-v-two" && g?.teamHand && (
-                  <button onClick={() => setTeamDetails(true)}>查看队友手牌</button>
+                  <button onClick={() => setTeamDetails(true)}>
+                    {t("sgs.ui.table.teamHands")}
+                  </button>
                 )}
                 {room.mode === "duel" && g?.modeState && (
                   <span>
-                    后备武将：
+                    {t("sgs.ui.table.reserves")}
                     {Object.entries(g.modeState.remaining ?? {})
-                      .map(([id, n]) => `${playerName(id)} ${n}名`)
+                      .map(([id, count]) =>
+                        t("sgs.ui.table.reserveCount", { name: playerName(id), count }),
+                      )
                       .join(" · ")}
                     {g.modeState.reserves?.[room.you]?.length
-                      ? ` · 我的后备：${g.modeState.reserves[room.you].map((id) => general(id)?.name).join(" → ")}`
+                      ? t("sgs.ui.table.myReserves", {
+                          names: g.modeState.reserves[room.you]
+                            .map((id) => n.generalOr(id))
+                            .join(" → "),
+                        })
                       : ""}
                   </span>
                 )}
@@ -1395,10 +1456,10 @@ export default function Sanguosha() {
                   waitingOnMe={waitingOnMe}
                   label={
                     waitingOnMe
-                      ? "你的剩余时间"
+                      ? t("sgs.ui.table.yourTime")
                       : room.phase === "selecting"
-                        ? "等待选将"
-                        : `等待${playerName(p?.actor ?? g?.turn)}`
+                        ? t("sgs.ui.table.waitingSelect")
+                        : t("sgs.ui.table.waitingFor", { name: playerName(p?.actor ?? g?.turn) })
                   }
                   busy={busy}
                   timeoutHistoryRef={timedOut}
@@ -1437,10 +1498,10 @@ export default function Sanguosha() {
                     speed={motionSpeed}
                     connected={!offline}
                   />
-                  <section className="sg-opponents" aria-label="座次与角色">
+                  <section className="sg-opponents" aria-label={t("sgs.ui.table.seatsAria")}>
                     {g.players.filter((s) => s.id !== room.you).map(renderPlayer)}
                   </section>
-                  <p className="sg-seat-scroll-hint">左右滑动查看其余座位 →</p>
+                  <p className="sg-seat-scroll-hint">{t("sgs.ui.table.scrollHint")}</p>
                   <TableCenter
                     game={g}
                     actorName={playerName(p?.actor ?? g.turn)}
@@ -1456,27 +1517,35 @@ export default function Sanguosha() {
                       setCardDetails(true);
                     }}
                   />
-                  <section className="sg-personal-mat" aria-label="你的牌区">
+                  <section className="sg-personal-mat" aria-label={t("sgs.ui.table.matAria")}>
                     {renderPlayer(me)}
-                    <section className="sg-hand-panel" aria-label="你的手牌操作区" tabIndex={-1}>
+                    <section
+                      className="sg-hand-panel"
+                      aria-label={t("sgs.ui.table.handAria")}
+                      tabIndex={-1}
+                    >
                       <div className="sg-hand-heading">
                         <h2>
-                          你的手牌 <span>{me.handCount} 张</span>
+                          {t("sgs.ui.table.hand")}{" "}
+                          <span>{t("sgs.ui.table.handCount", { count: me.handCount })}</span>
                         </h2>
-                        <small>点选手牌 · 可左右滑动</small>
+                        <small>{t("sgs.ui.table.handTip")}</small>
                       </div>
                       <div className="sg-card-readout" role="status">
                         {inspectedCard ? (
                           <>
                             <strong>{cardName(inspectedCard.name)}</strong>
-                            <span>{inspectReason || cardById(inspectedCard.name)?.summary}</span>
-                            <button onClick={() => setCardDetails(true)}>查看牌面</button>
+                            <span>
+                              {inspectReason ||
+                                (cardById(inspectedCard.name) && n.cardText(inspectedCard.name))}
+                            </span>
+                            <button onClick={() => setCardDetails(true)}>
+                              {t("sgs.ui.table.viewCard")}
+                            </button>
                           </>
                         ) : (
                           <span>
-                            {myAction
-                              ? "亮起的牌可以选择；灰牌可查看原因。"
-                              : "等待时也可以查看自己的牌。"}
+                            {myAction ? t("sgs.ui.table.litCards") : t("sgs.ui.table.waitView")}
                           </span>
                         )}
                         {inspectedCard &&
@@ -1485,12 +1554,14 @@ export default function Sanguosha() {
                               key={alt.mode}
                               onClick={() => chooseAlternative(alt.mode, inspectedCard.id)}
                             >
-                              用{alt.label}选择
+                              {t("sgs.ui.table.useAs", { name: alt.label })}
                             </button>
                           ))}
                       </div>
                       <div className="sg-hand sg-hand-fan">
-                        {me.handCount === 0 && <span className="sg-empty-hand">暂无手牌</span>}
+                        {me.handCount === 0 && (
+                          <span className="sg-empty-hand">{t("sgs.ui.table.noHand")}</span>
+                        )}
                         {me.hand?.map((c, index) => (
                           <button
                             key={c.id}
@@ -1508,7 +1579,10 @@ export default function Sanguosha() {
                                 : "false"
                             }
                             data-alternative={!!handStates.get(c.id)?.alternatives?.length}
-                            title={handStates.get(c.id)?.reason || cardById(c.name)?.summary}
+                            title={
+                              handStates.get(c.id)?.reason ||
+                              (cardById(c.name) && n.cardText(c.name))
+                            }
                             onFocus={() => {
                               setInspectId(c.id);
                               setInspectReason(handStates.get(c.id)?.reason || "");
@@ -1517,7 +1591,12 @@ export default function Sanguosha() {
                               setInspectId(c.id);
                               setInspectReason(handStates.get(c.id)?.reason || "");
                             }}
-                            aria-label={`${cardName(c.name)} ${c.suit} ${c.rank}，${handStates.get(c.id)?.reason || "查看此牌"}`}
+                            aria-label={t("sgs.ui.table.cardAria", {
+                              name: cardName(c.name),
+                              suit: c.suit,
+                              rank: c.rank,
+                              reason: handStates.get(c.id)?.reason || t("sgs.ui.table.viewThis"),
+                            })}
                             aria-pressed={cards.includes(c.id)}
                             onClick={() => {
                               if (myAction && demand?.cardZone !== "pool") toggleCard(c.id);
@@ -1525,8 +1604,8 @@ export default function Sanguosha() {
                                 setInspectId(c.id);
                                 setInspectReason(
                                   myAction
-                                    ? "请从当前候选牌中选择，手牌在此仅供查看。"
-                                    : "等待其他玩家操作，仍可查看此牌。",
+                                    ? t("sgs.ui.table.poolOnly")
+                                    : t("sgs.ui.table.waitOthersView"),
                                 );
                               }
                             }}
@@ -1537,12 +1616,14 @@ export default function Sanguosha() {
                             }}
                           >
                             <Art card={c} />
-                            {cards.includes(c.id) && <span className="sg-picked">已选</span>}
+                            {cards.includes(c.id) && (
+                              <span className="sg-picked">{t("sgs.ui.picked")}</span>
+                            )}
                             {!cards.includes(c.id) && !handStates.get(c.id)?.selectable && (
                               <span className="sg-card-state">
                                 {handStates.get(c.id)?.alternatives?.length
-                                  ? "可用于技能"
-                                  : "暂不可用"}
+                                  ? t("sgs.ui.table.forSkill")
+                                  : t("sgs.ui.table.unavailable")}
                               </span>
                             )}
                           </button>
@@ -1553,21 +1634,19 @@ export default function Sanguosha() {
                   {actionPanel}
                   <details className="sg-paper sg-table-history">
                     <summary>
-                      牌桌记录 · 牌堆 {g.deckCount} 张 / 弃牌 {g.discard.length} 张
+                      {t("sgs.ui.table.log", { deck: g.deckCount, discard: g.discard.length })}
                     </summary>
                     <ol>
-                      {g.events.slice(-20).map((e, i) => (
-                        <li key={i}>
-                          {CARDS.reduce(
-                            (t, c) => t.replaceAll(c.id, c.name),
-                            ROLES.reduce((t, r) => t.replaceAll(r.id, r.name), e),
-                          )}
-                        </li>
-                      ))}
+                      {eventLines(g, lang)
+                        .slice(-20)
+                        .map((e, i) => (
+                          <li key={i}>{e}</li>
+                        ))}
                     </ol>
                     <p>
-                      结算中：
-                      {g.processing.map((c) => cardName(c.name)).join("、") || "无"}
+                      {t("sgs.ui.table.resolving")}
+                      {g.processing.map((c) => cardName(c.name)).join(t("sgs.ui.listSep")) ||
+                        t("sgs.ui.none")}
                     </p>
                   </details>
                 </div>
@@ -1582,16 +1661,12 @@ export default function Sanguosha() {
       >
         <DialogContent className="sg-team-hand">
           <DialogHeader>
-            <DialogTitle>队友手牌</DialogTitle>
-            <DialogDescription>
-              此2v2模式允许队内看牌；对手与其他模式不能查看。只能由持有者本人出牌。
-            </DialogDescription>
+            <DialogTitle>{t("sgs.ui.dialog.teamHands")}</DialogTitle>
+            <DialogDescription>{t("sgs.ui.dialog.teamHandsNote")}</DialogDescription>
           </DialogHeader>
           {Object.entries(g?.teamHand ?? {}).map(([id, hand]) => (
             <section key={id}>
-              <h2>
-                {playerName(id)} · {hand.length}张
-              </h2>
+              <h2>{t("sgs.ui.dialog.handCount", { name: playerName(id), count: hand.length })}</h2>
               <div className="sg-hand">
                 {hand.map((card) => (
                   <span key={card.id}>
@@ -1606,26 +1681,27 @@ export default function Sanguosha() {
       <Dialog open={showIdentity} onOpenChange={setShowIdentity}>
         <DialogContent className="sg-identity-inspector">
           <DialogHeader>
-            <DialogTitle>我的身份</DialogTitle>
-            <DialogDescription>仅自己查看；切换页面会自动收起。</DialogDescription>
+            <DialogTitle>{t("sgs.ui.dialog.myRole")}</DialogTitle>
+            <DialogDescription>{t("sgs.ui.dialog.myRoleNote")}</DialogDescription>
           </DialogHeader>
           <div className="sg-role">
             {room?.mode === "identity" && (
               <svg
                 viewBox={`${ROLES.find((r) => r.id === role)?.x ?? 0} 0 133 195`}
                 role="img"
-                aria-label={`${roleName(role)}身份牌`}
+                aria-label={t("sgs.ui.dialog.roleCard", { name: roleName(role) })}
               >
                 <image href="/sanguosha/roles.webp" width="891" height="329" />
+                <RoleArtLabel x={ROLES.find((r) => r.id === role)?.x ?? 0} name={roleName(role)} />
               </svg>
             )}
             <p>
-              <strong>你是{ownModeLabel}</strong>
+              <strong>{t("sgs.ui.dialog.youAre", { role: ownModeLabel })}</strong>
               <br />
               {room?.mode === "identity"
-                ? ROLES.find((r) => r.id === role)?.goal
+                ? ROLES.some((r) => r.id === role) && n.goal(role!)
                 : room
-                  ? MODE_INFO[room.mode].summary
+                  ? modeText(room.mode, lang).summary
                   : ""}
             </p>
           </div>
@@ -1634,15 +1710,17 @@ export default function Sanguosha() {
       <Dialog open={cardDetails && !!inspectedCard} onOpenChange={setCardDetails}>
         <DialogContent className="sg-card-inspector">
           <DialogHeader>
-            <DialogTitle>{inspectedCard ? cardName(inspectedCard.name) : "牌面"}</DialogTitle>
-            <DialogDescription>牌面与使用说明；查看不会出牌。</DialogDescription>
+            <DialogTitle>
+              {inspectedCard ? cardName(inspectedCard.name) : t("sgs.ui.dialog.card")}
+            </DialogTitle>
+            <DialogDescription>{t("sgs.ui.dialog.cardNote")}</DialogDescription>
           </DialogHeader>
           {inspectedCard && (
             <>
               <div className="sg-inspector-art">
                 <Art card={inspectedCard} />
               </div>
-              <p>{cardById(inspectedCard.name)?.summary}</p>
+              <p>{cardById(inspectedCard.name) && n.cardText(inspectedCard.name)}</p>
               <p>{inspectReason}</p>
             </>
           )}
@@ -1652,10 +1730,12 @@ export default function Sanguosha() {
         <DialogContent className="sg-hero-inspector">
           <DialogHeader>
             <DialogTitle>
-              {general(g?.players.find((s) => s.id === playerDetails)?.general ?? null)?.name ??
-                "武将"}
+              {(() => {
+                const id = g?.players.find((s) => s.id === playerDetails)?.general ?? null;
+                return general(id) ? n.general(id!) : t("sgs.ui.seat.general");
+              })()}
             </DialogTitle>
-            <DialogDescription>公开武将信息；不显示未公开身份或他人手牌。</DialogDescription>
+            <DialogDescription>{t("sgs.ui.dialog.generalNote")}</DialogDescription>
           </DialogHeader>
           {g &&
             (() => {
@@ -1664,25 +1744,36 @@ export default function Sanguosha() {
               const hero = general(player.general);
               return (
                 <>
-                  {hero && <img src={hero.image} alt={hero.name} />}
+                  {hero && <img src={hero.image} alt={n.general(hero.id)} />}
                   <p>
-                    {player.name} · 体力 {player.hp}/{player.maxHp} · 手牌 {player.handCount} 张
+                    {t("sgs.ui.dialog.playerLine", {
+                      name: player.name,
+                      hp: player.hp,
+                      maxHp: player.maxHp,
+                      hand: player.handCount,
+                    })}
                   </p>
                   <p>{skillText[player.general!]}</p>
                   {myAction && (controls?.maxTargets ?? 0) > 0 && (
                     <p>
                       {targets.includes(player.id)
-                        ? `已选为目标 ${targets.indexOf(player.id) + 1}`
-                        : controls?.targetReason(player.id) || "可以选择此角色作为目标。"}
+                        ? t("sgs.ui.dialog.targetN", { n: targets.indexOf(player.id) + 1 })
+                        : controls?.targetReason(player.id) || t("sgs.ui.dialog.canTarget")}
                     </p>
                   )}
                   <p>
-                    装备：
+                    {t("sgs.ui.dialog.equipment")}
                     {Object.values(player.equipment)
                       .map((c) => cardName(c.name))
-                      .join("、") || "无"}
+                      .join(t("sgs.ui.listSep")) || t("sgs.ui.none")}
                   </p>
-                  <p>判定：{player.judging.map((c) => cardName(c.name)).join("、") || "无"}</p>
+                  <p>
+                    {t("sgs.ui.dialog.judging", {
+                      cards:
+                        player.judging.map((c) => cardName(c.name)).join(t("sgs.ui.listSep")) ||
+                        t("sgs.ui.none"),
+                    })}
+                  </p>
                 </>
               );
             })()}
@@ -1692,64 +1783,52 @@ export default function Sanguosha() {
         <DialogContent className="sg-help">
           <DialogHeader>
             <DialogTitle>
-              经典 25 将 · {room ? MODE_INFO[room.mode].name : MODE_INFO[newSettings.mode].name}
+              {t("sgs.ui.help.title", {
+                mode: room ? modeText(room.mode, lang).name : modeText(newSettings.mode, lang).name,
+              })}
             </DialogTitle>
             <DialogDescription>
-              {room?.mode === "three-v-three"
-                ? "标准牌去除闪电：103张，可选EX后106张。"
-                : "经典标准104张，可选EX后108张。"}
-              包含 {ENABLED_GENERALS.length} 名经典武将。
+              {room?.mode === "three-v-three" ? t("sgs.ui.help.deck3v3") : t("sgs.ui.help.deck")}
+              {t("sgs.ui.help.generals", { count: ENABLED_GENERALS.length })}
             </DialogDescription>
           </DialogHeader>
           <p>
-            {MODE_INFO[room?.mode ?? newSettings.mode].edition} ·{" "}
-            {MODE_INFO[room?.mode ?? newSettings.mode].summary}
+            {modeText(room?.mode ?? newSettings.mode, lang).edition} ·{" "}
+            {modeText(room?.mode ?? newSettings.mode, lang).summary}
           </p>
           {(room?.mode ?? newSettings.mode) === "identity" ? (
-            <p>
-              主公和忠臣消灭反贼及内奸；反贼令主公阵亡；内奸须成为最后生还者。双内奸各自为战，不能共同获胜。
-            </p>
+            <p>{t("sgs.ui.help.identity")}</p>
           ) : (
             <p>
               {(room?.mode ?? newSettings.mode) === "duel"
-                ? "三名武将按秘密预定顺序依次登场。前两将阵亡清空区域，新将以完整体力及四张牌继续；第三将阵亡才败。自己的回合阵亡则结束该回合。"
+                ? t("sgs.ui.help.duel")
                 : (room?.mode ?? newSettings.mode) === "landlord"
-                  ? "地主须击败两名农民；农民令地主阵亡即共同获胜。地主体力上限加一，准备阶段摸一，出牌阶段可出两杀。飞扬：判定前弃两张手牌或装备，移除一张自己的判定牌；共苦：农民队友阵亡后，可回血一或摸二。"
+                  ? t("sgs.ui.help.landlord")
                   : (room?.mode ?? newSettings.mode) === "three-v-three"
-                    ? "击败敌方主帅即获胜。主帅加一体力；两队交替行动，主帅选择本人一回合，或两名前锋按顺序各一回合。本轮每人只行动一次；击杀任何前锋摸三，包括友军。首动为被选阵营主帅。"
-                    : "1、4号对2、3号，依1→2→3→4轮转，敌方两人全灭才获胜。1号首次摸牌减一，4号起手五张；可看队友手牌，队友阵亡摸一。无其他击杀奖惩。"}
+                    ? t("sgs.ui.help.threeVThree")
+                    : t("sgs.ui.help.twoVTwo")}
             </p>
           )}
-          <p>
-            每个回合依次判定、摸牌、出牌、弃牌；斗地主地主准备阶段额外摸一，3v3回合归属由行动单元决定。通常每出牌阶段一杀，斗地主地主为两杀；默认攻击距离一，坐骑和武器影响距离。结束出牌后手牌弃至当前体力值。
-          </p>
-          <p>
-            所有响应逐人进行：没有需要的牌也请点放弃。无懈可击可反制；濒死时可连续用桃救到正体力。断线不会自动放弃，请恢复原房间。
-          </p>
-          <p>点自己的手牌或装备、点目标，再确认。借刀按顺序选择持刀者与被杀者。取消选择不出牌。</p>
-          <p>
-            所有席位均由真人操作。团队模式不启用主公技；3v3由主帅选行动角色并可选择群体牌结算方向。没有机器人、跨设备恢复、观战或中途替补。
-          </p>
-          <p>
-            1v1使用2011三将规则；团队和斗地主的版本以玩法说明为准。沿用经典25将牌池，不包含后续扩展将。
-          </p>
+          <p>{t("sgs.ui.help.turns")}</p>
+          <p>{t("sgs.ui.help.responses")}</p>
+          <p>{t("sgs.ui.help.controls")}</p>
+          <p>{t("sgs.ui.help.seats")}</p>
+          <p>{t("sgs.ui.help.editions")}</p>
           <a href="/sanguosha-preview" target="_blank" rel="noreferrer">
-            查看 32 种牌面与图鉴（独立演示）
+            {t("sgs.ui.help.gallery")}
           </a>
         </DialogContent>
       </Dialog>
       <Dialog open={leave} onOpenChange={setLeave}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>退出等待房间？</DialogTitle>
-            <DialogDescription>
-              释放你的座位，其他玩家需要重新准备。对局开始后返回首页会保留座位。
-            </DialogDescription>
+            <DialogTitle>{t("sgs.ui.leave.title")}</DialogTitle>
+            <DialogDescription>{t("sgs.ui.leave.note")}</DialogDescription>
           </DialogHeader>
           <button disabled={busy} onClick={() => act({ type: "leave" })}>
-            确认退出
+            {t("sgs.ui.leave.confirm")}
           </button>
-          <button onClick={() => setLeave(false)}>留下</button>
+          <button onClick={() => setLeave(false)}>{t("sgs.ui.leave.stay")}</button>
         </DialogContent>
       </Dialog>
     </main>

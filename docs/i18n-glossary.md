@@ -1,12 +1,12 @@
 # English glossary / 英文术语表
 
-The English terms the site uses, so every screen, log and tutorial says the same thing. Interface text lives in the dictionaries (`lib/i18n/common.ts`, `lib/avalon/messages.ts`, the `hall` dictionary in `components/game-hall.tsx`, for Catan `lib/isle/messages.ts`, `ui.ts`, `book.ts` and `tutorial.ts`, and for World Tour `lib/world/messages.ts`, `card-text.ts`, `ui.ts`, `book.ts` and `tutorial-text.ts`); this file only fixes the terms.
+The English terms the site uses, so every screen, log and tutorial says the same thing. Interface text lives in the dictionaries (`lib/i18n/common.ts`, `lib/avalon/messages.ts`, the `hall` dictionary in `components/game-hall.tsx`, for Catan `lib/isle/messages.ts`, `ui.ts`, `book.ts` and `tutorial.ts`, for World Tour `lib/world/messages.ts`, `card-text.ts`, `ui.ts`, `book.ts` and `tutorial-text.ts`, and for Sanguosha `lib/sanguosha/names.ts`, `messages.ts`, `prompts.ts` and `ui.ts`); this file only fixes the terms.
 
 - **Official** means the term matches the publisher's English rules. For World Tour, our own game, it means the standard Monopoly rules wording, or English already printed on our board.
 - **Site** means our own wording that is already live on the site.
 - **Proposed** means new wording that needs review before it goes into the interface.
 - Spelling is American English (harbor, color, neighborhood).
-- Catan and World Tour terms are in the interface. Sanguosha terms are not in the interface yet. World Tour terms still marked Proposed are in use while they wait for review.
+- Catan, World Tour and Sanguosha terms are in the interface. Terms still marked Proposed are in use while they wait for review.
 - **Sanguosha base edition: _Legends of the Three Kingdoms_ (LTK, English edition 2012, licensed by ZIKO Games).** Chosen over YOKA's _War of the Three Kingdoms_ (WTK, 2018) because its card names say what the card does (Dismantle, Snatch, Contentment rather than Burning Bridges, Stealing Sheep, Acedia), it is the edition most English players know, and it is the only one with a complete, consistent rulebook text. Sanguosha terms follow LTK only, with four deliberate exceptions noted below: the four roles, the Lord Ability and Negation (WTK names, product decisions), skill names (new translations), general names (standard pinyin) and modes LTK doesn't have.
 
 ## Site and games
@@ -254,7 +254,7 @@ Our own Monopoly-style game. Money stays as plain numbers, as on the board. Chan
 | 印刷租金 / 印刷地价 | printed rent / printed price | Proposed | The amounts on the deed |
 | 你 / 小岚 / 阿澈 | You / Mist / Brook | Proposed | Tutorial practice players |
 
-## Sanguosha (for phase 3)
+## Sanguosha
 
 Base edition: _Legends of the Three Kingdoms_ (LTK), see the note at the top. **Official** here means the LTK name, taken from a transcript of the LTK rulebook; no printed card or rulebook scan was available to check. Exceptions: the four roles, 主公技 and 无懈可击 use the WTK names (Lord, Loyalist, Rebel, Spy, Lord Ability, Negation), chosen because they read more plainly to new players; skills are new translations of the Chinese (the LTK skill names often drift from the meaning), generals use standard pinyin (the LTK rulebook spells them inconsistently, for example Diao Chen and Diao Chan), and modes LTK doesn't have get new names.
 
@@ -420,3 +420,17 @@ Base edition: _Legends of the Three Kingdoms_ (LTK), see the note at the top. **
 | 三人斗地主 | Landlord (Dou Dizhu) | Proposed | Not in LTK |
 | 2v2 同袍 | Two vs Two: Comrades | Proposed | Not in LTK |
 | 3v3 统帅 | Three vs Three: Commanders | Proposed | LTK Three vs Three |
+
+### Mode terms
+
+| 中文 | English | Status | Notes |
+| --- | --- | --- | --- |
+| 地主 / 农民 | Landlord / Farmers | Proposed | Landlord mode sides |
+| 飞扬 | Soar | Proposed | Landlord ability |
+| 跋扈 | Overbearing | Proposed | Landlord ability |
+| 共苦 | Shared Hardship | Proposed | Farmer ability when a teammate falls |
+| 主帅 / 前锋 | Commander / Vanguard | Proposed | Three vs Three roles |
+| 暖色方 / 冷色方 | Warm team / Cool team | Proposed | Team modes |
+| 先选方 / 后选方 | First picker / Second picker | Proposed | One vs One sides |
+| 阵营待定 | Team not set | Proposed | |
+| 直接用牌 | Normal play | Proposed | Card mode toggle, as opposed to using a card through an ability |

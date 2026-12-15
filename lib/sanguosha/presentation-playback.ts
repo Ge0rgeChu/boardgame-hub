@@ -1,4 +1,6 @@
+import type { Lang, Params } from "../i18n/core";
 import type { PresentationState, PublicCardCue } from "./presentation";
+import { promptText, type SgsPromptKey } from "./prompts";
 
 export type PresentationSpeed = "normal" | "fast" | "off";
 export const MAX_PRESENTATION_BATCH = 3;
@@ -89,18 +91,25 @@ export function describePublicCue(
   cue: PublicCardCue,
   playerName: (id: string) => string,
   cardName: (name: string) => string,
+  lang: Lang = "zh",
 ) {
+  const t = (key: SgsPromptKey, params?: Params) => promptText(lang, key, params);
   const actor = playerName(cue.actor);
   const card = cardName(cue.card.name);
-  if (cue.kind === "equip") return `${actor}装备${card}`;
-  const targets = cue.targets.map(playerName).join("、");
+  if (cue.kind === "equip") return t("sgs.cue.equip", { actor, card });
+  const targets = cue.targets.map(playerName).join(lang === "zh" ? "、" : ", ");
   if (cue.kind === "respond") {
-    if (cue.card.name === "peach") return `${actor}用${card}救援${targets || "濒死角色"}`;
+    if (cue.card.name === "peach")
+      return t("sgs.cue.peach", { actor, card, targets: targets || t("sgs.cue.nearDeath") });
     if (cue.card.name === "nullification")
-      return `${actor}使用${card}${targets ? `，针对${targets}的锦囊` : ""}`;
-    return `${actor}打出${card}${targets ? `，回应${targets}` : ""}`;
+      return targets
+        ? t("sgs.cue.nullify", { actor, card, targets })
+        : t("sgs.cue.use", { actor, card });
+    return targets
+      ? t("sgs.cue.respond", { actor, card, targets })
+      : t("sgs.cue.play", { actor, card });
   }
-  return `${actor}使用${card}${targets ? ` → ${targets}` : ""}`;
+  return targets ? t("sgs.cue.useOn", { actor, card, targets }) : t("sgs.cue.use", { actor, card });
 }
 
 /** Initial experiment values, not rules timing; no caller may wait on these to submit. */
