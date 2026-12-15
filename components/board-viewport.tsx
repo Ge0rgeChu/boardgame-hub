@@ -1,6 +1,7 @@
 "use client";
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { Scan, ZoomIn, ZoomOut } from "lucide-react";
+import { useIsleText } from "./isle-text";
 
 export default function BoardViewport({
   expanded,
@@ -38,15 +39,16 @@ export default function BoardViewport({
     el.scrollLeft = center.current.x * el.scrollWidth - el.clientWidth / 2;
     el.scrollTop = center.current.y * el.scrollHeight - el.clientHeight / 2;
   }, [scale, size.width, size.height]);
-  const overflowing = width * scale > size.width + 2 || height * scale > size.height + 2;
+  const overflowing = width * scale > size.width + 2 || height * scale > size.height + 2,
+    { t } = useIsleText();
   return (
-    <section className="board-frame" aria-label="棋盘视图">
+    <section className="board-frame" aria-label={t("isle.ui.view.aria")}>
       <div className="board-canvas">
         <div
           className="game-board-viewport"
           ref={viewport}
           tabIndex={0}
-          aria-label="棋盘滚动区域，可用方向键或触摸滑动"
+          aria-label={t("isle.ui.view.scroll")}
           onScroll={(e) => {
             const el = e.currentTarget;
             center.current = {
@@ -73,7 +75,7 @@ export default function BoardViewport({
               setView("readable");
             }}
           >
-            清晰视图
+            {t("isle.ui.view.readable")}
           </button>
           <button
             aria-pressed={view === "fit"}
@@ -83,20 +85,22 @@ export default function BoardViewport({
             }}
           >
             <Scan size={16} />
-            看全岛
+            {t("isle.ui.view.fit")}
           </button>
         </div>
         <div className="board-view-zoom">
           <button
-            aria-label="缩小棋盘"
+            aria-label={t("isle.ui.view.zoomOut")}
             disabled={scale <= fit + 0.01}
             onClick={() => setView(Math.max(fit, scale - 0.15))}
           >
             <ZoomOut size={18} />
           </button>
-          <output aria-label="棋盘缩放比例">{Math.round((scale / readable) * 100)}%</output>
+          <output aria-label={t("isle.ui.view.zoom")}>
+            {Math.round((scale / readable) * 100)}%
+          </output>
           <button
-            aria-label="放大棋盘"
+            aria-label={t("isle.ui.view.zoomIn")}
             disabled={scale >= 2}
             onClick={() => setView(Math.min(2, scale + 0.15))}
           >
@@ -105,9 +109,7 @@ export default function BoardViewport({
         </div>
       </div>
       <p className="board-pan-hint">
-        {overflowing
-          ? "滑动或滚动棋盘查看四周 · 看全岛可查看完整布局"
-          : "完整岛屿已显示 · 可放大查看数字与落子位置"}
+        {overflowing ? t("isle.ui.view.panHint") : t("isle.ui.view.fitHint")}
       </p>
     </section>
   );

@@ -393,6 +393,17 @@ export const isleUi = bundle(
     "isle.ui.discard.more": " · 还需选择 {count} 张",
     "isle.ui.discard.confirm": "确认弃牌 · {selected} / {target}",
 
+    // Board viewport
+    "isle.ui.view.aria": "棋盘视图",
+    "isle.ui.view.scroll": "棋盘滚动区域，可用方向键或触摸滑动",
+    "isle.ui.view.readable": "清晰视图",
+    "isle.ui.view.fit": "看全岛",
+    "isle.ui.view.zoomOut": "缩小棋盘",
+    "isle.ui.view.zoom": "棋盘缩放比例",
+    "isle.ui.view.zoomIn": "放大棋盘",
+    "isle.ui.view.panHint": "滑动或滚动棋盘查看四周 · 看全岛可查看完整布局",
+    "isle.ui.view.fitHint": "完整岛屿已显示 · 可放大查看数字与落子位置",
+
     // Board
     "isle.ui.board.guideTarget": "本步教学目标，按回车确认。",
     "isle.ui.board.aria": "岛屿棋盘，可建造的位置会高亮显示",
@@ -1014,6 +1025,16 @@ export const isleUi = bundle(
     "isle.ui.discard.ready": " · that's the right number, you can submit",
     "isle.ui.discard.more": " · choose {count} more",
     "isle.ui.discard.confirm": "Discard · {selected} / {target}",
+
+    "isle.ui.view.aria": "Board view",
+    "isle.ui.view.scroll": "Board scroll area. Use the arrow keys or swipe",
+    "isle.ui.view.readable": "Close-up",
+    "isle.ui.view.fit": "Whole island",
+    "isle.ui.view.zoomOut": "Zoom out",
+    "isle.ui.view.zoom": "Board zoom",
+    "isle.ui.view.zoomIn": "Zoom in",
+    "isle.ui.view.panHint": "Swipe or scroll to look around · Whole island shows the full map",
+    "isle.ui.view.fitHint": "Whole island shown · zoom in to read numbers and build spots",
 
     "isle.ui.board.guideTarget": "This step's tutorial target. Press Enter to confirm.",
     "isle.ui.board.aria": "Island board. Places you can build are highlighted",
