@@ -828,12 +828,16 @@
 :lang(en) .sg-card-table .sg-hero-name {
   right: 4px;
   font-size: 15px;
-  overflow-wrap: anywhere;
   line-height: 1.1;
   letter-spacing: 0;
 }
 :lang(en) .sg-playing .sg-opponents .sg-hero-name {
   font-size: 14px;
+}
+/* A name with a long word, such as Sun Shangxiang, gets a smaller size instead of breaking mid-word. */
+:lang(en) .sg-card-table .sg-hero-name[data-long],
+:lang(en) .sg-playing .sg-opponents .sg-hero-name[data-long] {
+  font-size: 12px;
 }
 :lang(en) .sg-playing .sg-opponents .sg-faction-seal {
   min-width: 0;

@@ -85,6 +85,7 @@ export function PlayerCard({
   identityLabel?: string;
 }) {
   const hero = GENERALS.find((g) => g.id === player.general);
+  const { lang } = useLang();
   const t = useT(sgsUi),
     n = useNames();
   const heroName = hero && n.general(hero.id),
@@ -129,7 +130,12 @@ export function PlayerCard({
           <span className="sg-faction-seal" aria-hidden="true">
             {hero && n.faction(hero.faction)}
           </span>
-          <span className="sg-hero-name">{heroName}</span>
+          <span
+            className="sg-hero-name"
+            data-long={(lang !== "zh" && heroName && /\S{8}/.test(heroName)) || undefined}
+          >
+            {heroName}
+          </span>
           {!self && player.handCount > 0 && (
             <span className="sg-concealed-hand" aria-hidden="true">
               {Array.from({ length: Math.min(player.handCount, 4) }, (_, i) => (
