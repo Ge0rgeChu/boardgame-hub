@@ -7,6 +7,7 @@ The English terms the site uses, so every screen, log and tutorial says the same
 - **Proposed** means new wording that needs review before it goes into the interface.
 - Spelling is American English (harbor, color, neighborhood).
 - Catan, World Tour and Sanguosha terms are not in the interface yet. Check Catan terms against the current English rulebook before using them.
+- **Sanguosha base edition: _Legends of the Three Kingdoms_ (LTK, English edition 2012, licensed by ZIKO Games).** Chosen over YOKA's _War of the Three Kingdoms_ (WTK, 2018) because its card names say what the card does (Dismantle, Snatch, Contentment rather than Burning Bridges, Stealing Sheep, Acedia), it is the edition most English players know, and it is the only one with a complete, consistent rulebook text. Sanguosha terms follow LTK only, with three deliberate exceptions noted below: skill names (new translations), general names (standard pinyin) and modes LTK doesn't have.
 
 ## Site and games
 
@@ -215,102 +216,100 @@ Our own Monopoly-style game. Money stays as plain numbers, as on the board. Chan
 
 ## Sanguosha (for phase 3)
 
-There is no single English edition to follow. The 2012 *Legends of the Three Kingdoms* (LTK, licensed by ZIKO Games) and the publisher YOKA's own *War of the Three Kingdoms* (WTK, from 2018) use different names for almost everything, and we could not check a printed rulebook or card of either; the names below come from rulebook transcripts and fan lists. So every Sanguosha term is **Proposed**. The notes give the LTK and WTK names for comparison. Where the editions agree, or one name is clearly clearer, that name is proposed; skill names are new translations of the Chinese, because the LTK skill names are often loose (for example LTK swaps the two healing skills of Hua Tuo).
+Base edition: _Legends of the Three Kingdoms_ (LTK), see the note at the top. **Official** here means the LTK name, taken from a transcript of the LTK rulebook; no printed card or rulebook scan was available to check. Exceptions: skills are new translations of the Chinese (the LTK skill names often drift from the meaning), generals use standard pinyin (the LTK rulebook spells them inconsistently, for example Diao Chen and Diao Chan), and modes LTK doesn't have get new names.
 
-Generals use standard pinyin with a space between surname and given name, and ü in Lü.
-
-### Identities and factions
+### Roles and factions
 
 | 中文 | English | Status | Notes |
 | --- | --- | --- | --- |
-| 主公 | Lord | Proposed | LTK Monarch / WTK Lord |
-| 忠臣 | Loyalist | Proposed | LTK Minister / WTK Loyalist |
-| 反贼 | Rebel | Proposed | Both |
-| 内奸 | Spy | Proposed | LTK Turn-coat / WTK Spy |
-| 魏 | Wei | Proposed | Both |
-| 蜀 | Shu | Proposed | Both |
-| 吴 | Wu | Proposed | Both |
-| 群 | Qun | Proposed | Both; some texts say Neutral |
+| 主公 | Monarch | Official | LTK; WTK says Lord |
+| 忠臣 | Minister | Official | LTK; WTK says Loyalist |
+| 反贼 | Rebel | Official | LTK |
+| 内奸 | Turncoat | Official | LTK writes Turn-coat; WTK says Spy |
+| 魏 | Wei | Official | LTK |
+| 蜀 | Shu | Official | LTK |
+| 吴 | Wu | Official | LTK |
+| 群 | Qun | Official | LTK core rules |
 
 ### Card types
 
 | 中文 | English | Status | Notes |
 | --- | --- | --- | --- |
-| 基本牌 | basic card | Proposed | LTK Basic Card |
-| 锦囊牌 | scroll card | Proposed | LTK Scroll Card |
-| 延时锦囊 | delayed scroll | Proposed | LTK Delayed Scroll Card |
-| 装备牌 | equipment card | Proposed | LTK lists Weapon / Armor / Mount |
-| 武器 / 防具 | weapon / armor | Proposed | LTK |
-| +1马 / -1马 | +1 mount / -1 mount | Proposed | LTK |
+| 基本牌 | Basic Card | Official | LTK |
+| 锦囊牌 | Scroll Card | Official | LTK |
+| 延时锦囊 | Delayed Scroll Card | Official | LTK |
+| 装备牌 | Equipment Card | Official | LTK has Weapon, Armor and Mount cards in the Equipment Field |
+| 武器 / 防具 | Weapon / Armor | Official | LTK |
+| +1马 / -1马 | +1 Mount / -1 Mount | Official | LTK |
 
 ### Cards
 
 | 中文 | English | Status | Notes |
 | --- | --- | --- | --- |
-| 杀 | Strike | Proposed | LTK Strike / WTK Attack or Strike |
-| 闪 | Dodge | Proposed | Both |
-| 桃 | Peach | Proposed | Both |
-| 决斗 | Duel | Proposed | Both |
-| 过河拆桥 | Dismantle | Proposed | LTK Dismantle / WTK Burning Bridges |
-| 顺手牵羊 | Snatch | Proposed | LTK Snatch / WTK Stealing Sheep |
-| 无中生有 | Something for Nothing | Proposed | LTK / WTK Something out of Nothing |
-| 南蛮入侵 | Barbarian Invasion | Proposed | Both |
-| 万箭齐发 | Arrow Barrage | Proposed | LTK Arrow Barrage / WTK Raining Arrows |
-| 桃园结义 | Peach Garden | Proposed | LTK Peach Garden / WTK Brotherhood |
-| 五谷丰登 | Bountiful Harvest | Proposed | LTK / WTK Bumper Harvest |
-| 借刀杀人 | Borrowed Sword | Proposed | Both |
-| 无懈可击 | Ward | Proposed | LTK Ward / WTK Negation or Ward |
-| 乐不思蜀 | Contentment | Proposed | LTK Contentment / WTK Acedia |
-| 闪电 | Lightning | Proposed | Both |
-| 诸葛连弩 | Zhuge Crossbow | Proposed | Early LTK Chu Ko Nu; later LTK and WTK Zhuge Crossbow |
-| 雌雄双股剑 | Yin-Yang Swords | Proposed | Both |
-| 青釭剑 | Qinggang Sword | Proposed | Early LTK Black Pommel; later LTK Qinggang Sword |
-| 青龙偃月刀 | Green Dragon Crescent Blade | Proposed | LTK |
-| 丈八蛇矛 | Serpent Spear | Proposed | LTK Eighteen-span Viper Spear / WTK Serpent Spear |
-| 贯石斧 | Rock Cleaving Axe | Proposed | LTK Stone Piercing Axe / WTK Rock Cleaving Axe |
-| 方天画戟 | Heavenly Double Halberd | Proposed | LTK |
-| 麒麟弓 | Qilin Bow | Proposed | LTK Qilin Bow / WTK Kirin Bow |
-| 寒冰剑 | Frost Blade | Proposed | LTK Frost Sword / WTK Frost Blade |
-| 八卦阵 | Eight Trigrams | Proposed | LTK Eight Diagram Formation / WTK Eight Trigrams Formation |
-| 仁王盾 | Renwang Shield | Proposed | LTK Sage King Shield / WTK Nio or Renwang Shield |
-| 赤兔 | Red Hare | Proposed | -1 mount |
-| 大宛 | Dayuan | Proposed | -1 mount |
-| 紫骍 | Zixing | Proposed | -1 mount |
-| 的卢 | Dilu | Proposed | +1 mount |
-| 绝影 | Shadowrunner | Proposed | +1 mount |
-| 爪黄飞电 | Zhuahuang Feidian | Proposed | +1 mount |
+| 杀 | Strike | Official | LTK |
+| 闪 | Dodge | Official | LTK |
+| 桃 | Peach | Official | LTK |
+| 决斗 | Duel | Official | LTK |
+| 过河拆桥 | Dismantle | Official | LTK |
+| 顺手牵羊 | Snatch | Official | LTK |
+| 无中生有 | Something for Nothing | Official | LTK |
+| 南蛮入侵 | Barbarian Invasion | Official | LTK |
+| 万箭齐发 | Arrow Barrage | Official | LTK |
+| 桃园结义 | Peach Garden | Official | LTK |
+| 五谷丰登 | Bountiful Harvest | Official | LTK |
+| 借刀杀人 | Borrowed Sword | Official | LTK |
+| 无懈可击 | Ward | Official | LTK |
+| 乐不思蜀 | Contentment | Official | LTK |
+| 闪电 | Lightning | Official | LTK |
+| 诸葛连弩 | Zhuge Crossbow | Official | Later LTK printings; the 2012 rulebook says Chu Ko Nu |
+| 雌雄双股剑 | Yin-Yang Swords | Official | LTK |
+| 青釭剑 | Black Pommel | Official | LTK |
+| 青龙偃月刀 | Green Dragon Crescent Blade | Official | LTK |
+| 丈八蛇矛 | Eighteen-Span Viper Spear | Official | LTK |
+| 贯石斧 | Stone Piercing Axe | Official | LTK |
+| 方天画戟 | Heavenly Double Halberd | Official | LTK |
+| 麒麟弓 | Qilin Bow | Official | LTK |
+| 寒冰剑 | Frost Sword | Official | LTK |
+| 八卦阵 | Eight Diagram Formation | Official | LTK |
+| 仁王盾 | Sage King Shield | Official | LTK |
+| 赤兔 | Red Hare | Proposed | -1 Mount; LTK fan card list |
+| 大宛 | Da Yuan | Proposed | -1 Mount; LTK fan card list |
+| 紫骍 | Zi Xing | Proposed | -1 Mount; LTK fan card list |
+| 的卢 | Di Lu | Proposed | +1 Mount; LTK fan card list |
+| 绝影 | Shadow Runner | Proposed | +1 Mount; LTK fan card list |
+| 爪黄飞电 | Storm Runner | Proposed | +1 Mount; LTK fan card list |
 
 ### Generals
 
 | 中文 | English | Status | Notes |
 | --- | --- | --- | --- |
-| 刘备 | Liu Bei | Proposed | |
-| 关羽 | Guan Yu | Proposed | |
-| 张飞 | Zhang Fei | Proposed | |
-| 诸葛亮 | Zhuge Liang | Proposed | |
-| 赵云 | Zhao Yun | Proposed | |
-| 马超 | Ma Chao | Proposed | |
-| 黄月英 | Huang Yueying | Proposed | |
-| 孙权 | Sun Quan | Proposed | |
-| 甘宁 | Gan Ning | Proposed | |
-| 吕蒙 | Lü Meng | Proposed | |
-| 黄盖 | Huang Gai | Proposed | |
-| 周瑜 | Zhou Yu | Proposed | |
-| 大乔 | Da Qiao | Proposed | |
-| 陆逊 | Lu Xun | Proposed | |
-| 孙尚香 | Sun Shangxiang | Proposed | |
-| 曹操 | Cao Cao | Proposed | |
-| 司马懿 | Sima Yi | Proposed | |
-| 夏侯惇 | Xiahou Dun | Proposed | |
-| 张辽 | Zhang Liao | Proposed | |
-| 许褚 | Xu Chu | Proposed | |
-| 郭嘉 | Guo Jia | Proposed | |
-| 甄姬 | Zhen Ji | Proposed | |
-| 华佗 | Hua Tuo | Proposed | |
-| 吕布 | Lü Bu | Proposed | |
-| 貂蝉 | Diaochan | Proposed | |
+| 刘备 | Liu Bei | Proposed |  |
+| 关羽 | Guan Yu | Proposed |  |
+| 张飞 | Zhang Fei | Proposed |  |
+| 诸葛亮 | Zhuge Liang | Proposed |  |
+| 赵云 | Zhao Yun | Proposed |  |
+| 马超 | Ma Chao | Proposed |  |
+| 黄月英 | Huang Yueying | Proposed |  |
+| 孙权 | Sun Quan | Proposed |  |
+| 甘宁 | Gan Ning | Proposed |  |
+| 吕蒙 | Lü Meng | Proposed |  |
+| 黄盖 | Huang Gai | Proposed |  |
+| 周瑜 | Zhou Yu | Proposed |  |
+| 大乔 | Da Qiao | Proposed |  |
+| 陆逊 | Lu Xun | Proposed |  |
+| 孙尚香 | Sun Shangxiang | Proposed |  |
+| 曹操 | Cao Cao | Proposed |  |
+| 司马懿 | Sima Yi | Proposed |  |
+| 夏侯惇 | Xiahou Dun | Proposed |  |
+| 张辽 | Zhang Liao | Proposed |  |
+| 许褚 | Xu Chu | Proposed |  |
+| 郭嘉 | Guo Jia | Proposed |  |
+| 甄姬 | Zhen Ji | Proposed |  |
+| 华佗 | Hua Tuo | Proposed |  |
+| 吕布 | Lü Bu | Proposed |  |
+| 貂蝉 | Diaochan | Proposed |  |
 
-### Skills
+### Abilities (skills)
 
 | 中文 | English | Status | Notes |
 | --- | --- | --- | --- |
@@ -349,7 +348,7 @@ Generals use standard pinyin with a space between surname and given name, and ü
 | 遗计 | Last Plan | Proposed | LTK Legacy |
 | 倾国 | Captivating | Proposed | LTK Gorgeous |
 | 洛神 | Goddess of the Luo | Proposed | LTK Siren |
-| 急救 | First Aid | Proposed | LTK Triage (LTK swaps the two healing names) |
+| 急救 | First Aid | Proposed | LTK Triage; LTK swaps the two healing names |
 | 青囊 | Green Satchel | Proposed | LTK First Aid |
 | 无双 | Peerless | Proposed | LTK Unrivaled |
 | 离间 | Sow Strife | Proposed | LTK Mischief |
@@ -359,24 +358,25 @@ Generals use standard pinyin with a space between surname and given name, and ü
 
 | 中文 | English | Status | Notes |
 | --- | --- | --- | --- |
-| 体力 | health | Proposed | LTK life / WTK HP |
-| 体力上限 | max health | Proposed | WTK Max HP |
-| 手牌 | hand | Proposed | LTK hand cards |
-| 判定 | judgment | Proposed | Both |
-| 准备 / 判定 / 摸牌 / 出牌 / 弃牌 / 结束阶段 | start / judgment / draw / play / discard / end phase | Proposed | Both |
-| 濒死 | dying | Proposed | LTK Near Death / WTK Dying |
-| 主公技 | lord skill | Proposed | LTK Monarch Ability |
-| 锁定技 | locked skill | Proposed | LTK Passive Ability / WTK Enforced or Passive Skill |
-| 限定技 | limited skill | Proposed | WTK Limited Skill |
-| 距离 | distance | Proposed | Both |
-| 攻击范围 | attack range | Proposed | Both |
+| 技能 | ability | Official | LTK says ability, not skill |
+| 体力 | life | Official | LTK life points |
+| 体力上限 | max life | Official | LTK 3v3 rules |
+| 手牌 | hand | Official | LTK hand cards |
+| 判定 | judgment | Official | LTK |
+| 准备 / 判定 / 摸牌 / 出牌 / 弃牌 / 结束阶段 | Start / Judgment / Draw / Play / Discard / End Phase | Official | LTK |
+| 濒死 | near death | Official | LTK |
+| 主公技 | Monarch Ability | Official | LTK |
+| 锁定技 | Passive Ability | Official | LTK |
+| 限定技 | One-off Ability | Proposed | Not in the LTK rulebook; LTK-based player text |
+| 距离 | distance | Official | LTK |
+| 攻击范围 | attack range | Official | LTK |
 
 ### Modes
 
 | 中文 | English | Status | Notes |
 | --- | --- | --- | --- |
-| 经典身份局 | Identity mode | Proposed | LTK calls it the standard game |
-| 1v1 三将对决 | 1v1 Three Generals | Proposed | LTK One vs One |
-| 三人斗地主 | Landlord (Dou Dizhu) | Proposed | No English edition found |
-| 2v2 同袍 | 2v2 Comrades | Proposed | No English edition found |
-| 3v3 统帅 | 3v3 Commanders | Proposed | LTK Three vs Three Team |
+| 经典身份局 | Identity mode | Proposed | LTK just calls it the standard game |
+| 1v1 三将对决 | One vs One: Three Generals | Proposed | LTK One vs One |
+| 三人斗地主 | Landlord (Dou Dizhu) | Proposed | Not in LTK |
+| 2v2 同袍 | Two vs Two: Comrades | Proposed | Not in LTK |
+| 3v3 统帅 | Three vs Three: Commanders | Proposed | LTK Three vs Three |
