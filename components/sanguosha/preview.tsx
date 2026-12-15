@@ -1,6 +1,6 @@
 "use client";
 import { useReducer, useState } from "react";
-import { ENABLED_GENERALS, GENERAL_SKILLS, type GeneralId } from "@/lib/sanguosha/skills";
+import { ENABLED_GENERALS } from "@/lib/sanguosha/skills";
 import { ArrowLeft, BookOpen, RotateCcw, Search, X } from "lucide-react";
 import {
   Dialog,
@@ -22,24 +22,8 @@ import {
 import { createPreview, previewReducer, expectedCard, canConfirm } from "@/lib/sanguosha/preview";
 import { useLang, useT } from "@/lib/i18n/react";
 import { sgsUi, type SgsUiKey } from "@/lib/sanguosha/ui";
-import { sgsNames, factionKey, kindKey, type SgsNameKey } from "@/lib/sanguosha/names";
+import { useNames } from "./use-names";
 
-/** Names and labels for the catalog in the current language. */
-function useNames() {
-  const tn = useT(sgsNames);
-  return {
-    general: (g: General) => tn(`sgs.general.${g.id}` as SgsNameKey),
-    card: (c: CardDefinition) => tn(`sgs.card.${c.id}` as SgsNameKey),
-    cardText: (c: CardDefinition) => tn(`sgs.cardText.${c.id}` as SgsNameKey),
-    skills: (g: General) =>
-      g.skills.map((_, i) => tn(`sgs.skill.${GENERAL_SKILLS[g.id as GeneralId][i]}` as SgsNameKey)),
-    faction: (f: string) => tn(factionKey(f)),
-    kind: (k: string) => tn(kindKey(k)),
-    role: (id: string) => tn(`sgs.role.${id}` as SgsNameKey),
-    goal: (id: string) => tn(`sgs.roleGoal.${id}` as SgsNameKey),
-    edition: tn("sgs.edition"),
-  };
-}
 // The walkthrough log is stored as Chinese text; show each known line in the current language.
 const LOG_KEYS: Record<string, SgsUiKey> = Object.fromEntries(
   (["start", "attack", "respond", "heal"] as const).map((k) => [
@@ -56,7 +40,7 @@ function CardArt({ card }: { card: CardDefinition }) {
       className="sgs-card-art"
       viewBox={`${card.column * 136} ${card.row * 191} 136 190`}
       role="img"
-      aria-label={t("sgs.ui.preview.cardArt", { name: n.card(card) })}
+      aria-label={t("sgs.ui.preview.cardArt", { name: n.card(card.id) })}
     >
       <image href="/sanguosha/cards.webp" width="2046" height="2015" />
     </svg>
@@ -97,14 +81,17 @@ export default function Preview() {
   const generalList = GENERALS.filter(
     (g) =>
       (faction === "全部" || g.faction === faction) &&
-      found(g.name + g.skills.join(""), ...(lang === "zh" ? [] : [n.general(g), ...n.skills(g)])),
+      found(
+        g.name + g.skills.join(""),
+        ...(lang === "zh" ? [] : [n.general(g.id), ...n.skills(g.id)]),
+      ),
   );
   const cardList = CARDS.filter(
     (c) =>
       (kind === "全部" || c.kind === kind) &&
-      found(c.name + c.summary, ...(lang === "zh" ? [] : [n.card(c), n.cardText(c)])),
+      found(c.name + c.summary, ...(lang === "zh" ? [] : [n.card(c.id), n.cardText(c.id)])),
   );
-  const cardName = (id: string) => n.card(cardById(id));
+  const cardName = (id: string) => n.card(id);
   const seatLabel = (i: number) =>
     i === 3 ? t("sgs.ui.preview.neighbor") : t("sgs.ui.preview.demoSeat", { n: i + 1 });
   return (
@@ -174,7 +161,7 @@ export default function Preview() {
                         ? `${i === 3 ? "右邻" : "演示席 " + (i + 1)} ${g.name}${i === 3 ? "，选择出牌目标" : "，查看武将"}`
                         : t(i === 3 ? "sgs.ui.preview.seatTarget" : "sgs.ui.preview.seatView", {
                             seat: seatLabel(i),
-                            name: n.general(g),
+                            name: n.general(g.id),
                           })
                     }
                     aria-pressed={i === 3 ? state.target === "neighbor" : undefined}
@@ -184,10 +171,10 @@ export default function Preview() {
                         : setDetail(g)
                     }
                   >
-                    <img src={g.image} alt={n.general(g)} width={574} height={761} />
+                    <img src={g.image} alt={n.general(g.id)} width={574} height={761} />
                     <div>
                       <small>{i === 3 ? t("sgs.ui.preview.neighborDistance") : seatLabel(i)}</small>
-                      <strong>{n.general(g)}</strong>
+                      <strong>{n.general(g.id)}</strong>
                       <Health hp={g.hp} max={g.hp} />
                       <span className="sgs-hidden">{t("sgs.ui.roleHidden")}</span>
                     </div>
@@ -336,11 +323,17 @@ export default function Preview() {
             {generalList.map((g) => (
               <button className="sgs-general" key={g.id} onClick={() => setDetail(g)}>
                 <div>
-                  <img src={g.image} alt={n.general(g)} width={574} height={761} loading="lazy" />
+                  <img
+                    src={g.image}
+                    alt={n.general(g.id)}
+                    width={574}
+                    height={761}
+                    loading="lazy"
+                  />
                   <span>{n.faction(g.faction)}</span>
                 </div>
-                <h3>{n.general(g)}</h3>
-                <p>{n.skills(g).join(" · ")}</p>
+                <h3>{n.general(g.id)}</h3>
+                <p>{n.skills(g.id).join(" · ")}</p>
                 <Health hp={g.hp} max={g.hp} />
               </button>
             ))}
@@ -375,7 +368,7 @@ export default function Preview() {
             {cardList.map((c) => (
               <button className="sgs-catalog-card" key={c.id} onClick={() => setDetail(c)}>
                 <CardArt card={c} />
-                <h3>{n.card(c)}</h3>
+                <h3>{n.card(c.id)}</h3>
                 <small>
                   {n.kind(c.kind)}
                   {c.ex ? " · EX" : ""}
@@ -423,7 +416,7 @@ export default function Preview() {
         <DialogContent className="sgs-detail">
           <DialogHeader>
             <DialogTitle>
-              {detail && ("faction" in detail ? n.general(detail) : n.card(detail))}
+              {detail && ("faction" in detail ? n.general(detail.id) : n.card(detail.id))}
             </DialogTitle>
             <DialogDescription>
               {detail &&
@@ -435,11 +428,11 @@ export default function Preview() {
           {detail &&
             ("faction" in detail ? (
               <div className="sgs-general-detail">
-                <img src={detail.image} alt={n.general(detail)} width={574} height={761} />
+                <img src={detail.image} alt={n.general(detail.id)} width={574} height={761} />
                 <div>
                   <Health hp={detail.hp} max={detail.hp} />
                   <h3>{t("sgs.ui.preview.classicAbilities")}</h3>
-                  <p>{n.skills(detail).join(" · ")}</p>
+                  <p>{n.skills(detail.id).join(" · ")}</p>
                   <small>{t("sgs.ui.preview.generalNote")}</small>
                 </div>
               </div>
@@ -447,7 +440,7 @@ export default function Preview() {
               <div className="sgs-card-detail">
                 <CardArt card={detail} />
                 <div>
-                  <p>{n.cardText(detail)}</p>
+                  <p>{n.cardText(detail.id)}</p>
                   <small>{t("sgs.ui.preview.cardNote")}</small>
                 </div>
               </div>
