@@ -9,6 +9,9 @@ import {
   settingsFor,
   type Room,
 } from "@/lib/sanguosha/room";
+import { sgs, type SgsKey } from "@/lib/sanguosha/messages";
+import { common, type CommonKey } from "@/lib/i18n/common";
+import { MessageError, lookup } from "@/lib/i18n/core";
 
 export const dynamic = "force-dynamic";
 const codePattern = /^S[A-HJ-NP-Z2-9]{8}$/;
@@ -33,6 +36,16 @@ function json(value: unknown, status = 200, cookie?: string) {
     },
   });
 }
+// Errors keep the Chinese `error` text older pages show, plus a `code` that newer pages translate.
+function fail(key: CommonKey | SgsKey, status: number, extra?: Record<string, unknown>) {
+  return json({ error: lookup([sgs, common], "zh", key), code: key, ...extra }, status);
+}
+/** A rule error from the room or engine: its Chinese text, key and params. */
+function rejected(e: unknown, fallback: CommonKey | SgsKey) {
+  if (e instanceof MessageError)
+    return json({ error: e.message, code: e.key, ...(e.params ? { params: e.params } : {}) }, 400);
+  return e instanceof Error ? json({ error: e.message }, 400) : fail(fallback, 400);
+}
 type Row = { state: string; revision: number };
 function decode(row: Row) {
   const room = JSON.parse(row.state) as Room;
@@ -48,18 +61,18 @@ export async function GET(req: Request) {
   try {
     const url = new URL(req.url),
       code = normalize(url.searchParams.get("code"));
-    if (!codePattern.test(code)) return json({ error: "请输入 S 开头的 9 位房间码。" }, 400);
+    if (!codePattern.test(code)) return fail("sgs.api.code", 400);
     const token = cookieToken(req);
-    if (!token) return json({ error: "请先加入房间。" }, 401);
+    if (!token) return fail("api.joinFirst", 401);
     const key = await keyOf(token),
       row = await database()
         .prepare("SELECT state, revision FROM rooms WHERE code = ?")
         .bind(code)
         .first<Row>();
-    if (!row) return json({ error: "房间不存在。" }, 404);
+    if (!row) return fail("sgs.api.notFound", 404);
     const room = decode(row),
       p = room.players.find((p) => p.key === key);
-    if (!p) return json({ error: "请先加入房间。" }, 401);
+    if (!p) return fail("api.joinFirst", 401);
     if (url.searchParams.get("since") === String(room.revision))
       return new Response(null, {
         status: 204,
@@ -67,7 +80,7 @@ export async function GET(req: Request) {
       });
     return json({ room: projectRoom(room, p.id) });
   } catch {
-    return json({ error: "暂时无法连接，棋桌保存在服务器。" }, 503);
+    return fail("sgs.api.unavailable", 503);
   }
 }
 export async function POST(req: Request) {
@@ -77,24 +90,22 @@ export async function POST(req: Request) {
       (origin && origin !== new URL(req.url).origin) ||
       req.headers.get("sec-fetch-site") === "cross-site"
     )
-      return json({ error: "请求来源无效。" }, 403);
+      return fail("api.badOrigin", 403);
     if (!req.headers.get("content-type")?.includes("application/json"))
-      return json({ error: "请求格式无效。" }, 415);
+      return fail("api.badFormat", 415);
     const raw = await req.text();
-    if (raw.length > 5000) return json({ error: "请求过大。" }, 413);
+    if (raw.length > 5000) return fail("api.tooLarge", 413);
     let body;
     try {
       body = JSON.parse(raw);
     } catch {
-      return json({ error: "请求格式无效。" }, 400);
+      return fail("api.badFormat", 400);
     }
-    if (!body || typeof body !== "object" || Array.isArray(body))
-      return json({ error: "请求格式无效。" }, 400);
+    if (!body || typeof body !== "object" || Array.isArray(body)) return fail("api.badFormat", 400);
     let token = cookieToken(req),
       cookie: string | undefined;
     if (!token) {
-      if (!["create", "join"].includes(body.operation))
-        return json({ error: "请先加入房间。" }, 401);
+      if (!["create", "join"].includes(body.operation)) return fail("api.joinFirst", 401);
       token = Array.from(crypto.getRandomValues(new Uint8Array(32)), (b) =>
         b.toString(16).padStart(2, "0"),
       ).join("");
@@ -112,14 +123,13 @@ export async function POST(req: Request) {
           dualRenegade: body.dualRenegade,
         });
       } catch (e) {
-        return json({ error: e instanceof Error ? e.message : "创建设置无效。" }, 400);
+        return rejected(e, "sgs.api.badSettings");
       }
       const count = await db
         .prepare("SELECT COUNT(*) AS n FROM rooms WHERE creator = ? AND updated_at > ?")
         .bind(key, Date.now() - 86400000)
         .first<{ n: number }>();
-      if (count && count.n >= 20)
-        return json({ error: "今天创建的房间较多，请回到已有房间。" }, 429);
+      if (count && count.n >= 20) return fail("sgs.api.tooManyRooms", 429);
       const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
       for (let i = 0; i < 4; i++) {
         const code =
@@ -133,16 +143,16 @@ export async function POST(req: Request) {
           .run();
         if (result.meta.changes) return json({ room: projectRoom(room, host.id) }, 200, cookie);
       }
-      return json({ error: "创建失败，请重试。" }, 503);
+      return fail("sgs.api.createFailed", 503);
     }
     const code = normalize(body.code);
-    if (!codePattern.test(code)) return json({ error: "请输入 S 开头的 9 位房间码。" }, 400);
+    if (!codePattern.test(code)) return fail("sgs.api.code", 400);
     for (let attempt = 0; attempt < 12; attempt++) {
       const row = await db
         .prepare("SELECT state, revision FROM rooms WHERE code = ?")
         .bind(code)
         .first<Row>();
-      if (!row) return json({ error: "房间不存在。" }, 404);
+      if (!row) return fail("sgs.api.notFound", 404);
       const room = decode(row);
       let p = room.players.find((p) => p.key === key),
         next: Room;
@@ -152,31 +162,25 @@ export async function POST(req: Request) {
           p = newSeat(key, body.name);
           next = joinRoom(room, p);
         } catch (e) {
-          return json({ error: e instanceof Error ? e.message : "无法加入。" }, 400);
+          return rejected(e, "sgs.api.joinFailed");
         }
       } else if (body.operation === "action") {
-        if (!p) return json({ error: "请先加入房间。" }, 401);
+        if (!p) return fail("api.joinFirst", 401);
         if (typeof body.requestId !== "string" || !/^[a-zA-Z0-9_-]{10,80}$/.test(body.requestId))
-          return json({ error: "请求编号无效。" }, 400);
+          return fail("sgs.room.requestId", 400);
         if (room.receipts.some((r) => r.actor === p!.id && r.id === body.requestId))
           return json({ room: projectRoom(room, p.id) }, 200, cookie);
         if (body.revision !== room.revision)
-          return json(
-            {
-              error: "棋桌已更新，请重新确认操作。",
-              room: projectRoom(room, p.id),
-            },
-            409,
-          );
+          return fail("sgs.api.stale", 409, { room: projectRoom(room, p.id) });
         try {
           next = applyRoom(room, p.id, body.action, {
             revision: body.revision,
             requestId: body.requestId,
           });
         } catch (e) {
-          return json({ error: e instanceof Error ? e.message : "操作无效。" }, 400);
+          return rejected(e, "api.invalidAction");
         }
-      } else return json({ error: "未知操作。" }, 400);
+      } else return fail("sgs.room.unknownAction", 400);
       const result = await db
         .prepare(
           "UPDATE rooms SET state = ?, revision = ?, updated_at = ? WHERE code = ? AND revision = ?",
@@ -192,8 +196,8 @@ export async function POST(req: Request) {
           cookie,
         );
     }
-    return json({ error: "多人同时操作，请同步后重试。" }, 409);
+    return fail("sgs.api.busy", 409);
   } catch {
-    return json({ error: "暂时无法连接，棋桌保存在服务器。" }, 503);
+    return fail("sgs.api.unavailable", 503);
   }
 }
