@@ -1,0 +1,142 @@
+{
+ "get/bad-code": {
+  "status": 400,
+  "error": "请输入 8 位房间码。",
+  "code": null
+ },
+ "get/no-cookie": {
+  "status": 401,
+  "error": "先用昵称加入这个房间。",
+  "code": null
+ },
+ "post/too-large": {
+  "status": 413,
+  "error": "请求过大。",
+  "code": null
+ },
+ "post/bad-json": {
+  "status": 400,
+  "error": "请求格式无效。",
+  "code": null
+ },
+ "post/not-object": {
+  "status": 400,
+  "error": "请求格式无效。",
+  "code": null
+ },
+ "post/no-token": {
+  "status": 401,
+  "error": "请重新加入房间。",
+  "code": null
+ },
+ "create/name": {
+  "status": 400,
+  "error": "昵称请输入 1–16 个字。",
+  "code": null
+ },
+ "create/capacity": {
+  "status": 400,
+  "error": "请选择 3–6 人房间。",
+  "code": null
+ },
+ "create/scenario": {
+  "status": 400,
+  "error": "航海家场景无效。",
+  "code": null
+ },
+ "create/clock": {
+  "status": 400,
+  "error": "计时设置无效：回合 30–900 秒或不限时，特殊操作 30–180 秒。",
+  "code": null
+ },
+ "get/not-joined": {
+  "status": 401,
+  "error": "先用昵称加入这个房间。",
+  "code": null
+ },
+ "join/bad-code": {
+  "status": 400,
+  "error": "请输入 8 位房间码。",
+  "code": null
+ },
+ "join/missing": {
+  "status": 404,
+  "error": "没有找到这个房间，请检查房间码。",
+  "code": null
+ },
+ "get/missing": {
+  "status": 404,
+  "error": "没有找到这个房间，请检查房间码。",
+  "code": null
+ },
+ "join/name": {
+  "status": 400,
+  "error": "昵称请输入 1–16 个字。",
+  "code": null
+ },
+ "join/duplicate": {
+  "status": 400,
+  "error": "房间里已有这个昵称，请换一个。",
+  "code": null
+ },
+ "action/not-joined": {
+  "status": 401,
+  "error": "请重新加入房间。",
+  "code": null
+ },
+ "join/full": {
+  "status": 409,
+  "error": "房间已满。",
+  "code": null
+ },
+ "op/unknown": {
+  "status": 400,
+  "error": "操作类型无效。",
+  "code": null
+ },
+ "action/request-id": {
+  "status": 400,
+  "error": "操作编号无效。",
+  "code": null
+ },
+ "action/stale": {
+  "status": 409,
+  "error": "棋桌刚有新变化，请根据最新棋盘再操作。",
+  "code": null
+ },
+ "action/engine-start": {
+  "status": 400,
+  "error": "还有朋友没有准备好。",
+  "code": null
+ },
+ "action/engine-host": {
+  "status": 400,
+  "error": "等待房主开始游戏。",
+  "code": null
+ },
+ "action/engine-unknown": {
+  "status": 400,
+  "error": "等待房主开始游戏。",
+  "code": null
+ },
+ "action/chat": {
+  "status": 200,
+  "error": null,
+  "code": null
+ },
+ "action/chat-fast": {
+  "status": 429,
+  "error": "消息发送太快，请稍等。",
+  "code": null
+ },
+ "join/started": {
+  "status": 409,
+  "error": "这局已开始，只有原来的玩家可以重连。",
+  "code": null
+ },
+ "post/origin": {
+  "status": 403,
+  "error": "请求来源无效。",
+  "code": null
+ }
+}

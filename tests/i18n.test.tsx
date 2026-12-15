@@ -9,6 +9,8 @@ import { avalon } from "../lib/avalon/messages";
 import { hall } from "../components/game-hall";
 import { renderAvalon } from "./i18n/avalon-scenarios";
 import { collectAvalonErrors } from "./i18n/avalon-errors";
+import { renderCatan } from "./i18n/catan-scenarios";
+import { summarize, traceCatan } from "./i18n/catan-trace";
 
 const BUNDLES: Record<string, Bundle> = { common, avalon, hall };
 const CJK = /[　-〿一-鿿＀-￯]/;
@@ -118,4 +120,27 @@ test("API error codes resolve in both languages", () => {
     assert.ok(key, `${name}: no key for ${reply.error}`);
   }
   assert.ok(new MessageError("k", undefined, "文本") instanceof Error);
+});
+
+test("Catan rules, logs and timeouts keep their Chinese text", () => {
+  assert.deepEqual(summarize(traceCatan()), fixture("catan-zh-engine.json"));
+});
+
+test("Catan screens render the same Chinese as before the i18n work", () => {
+  const realNow = Date.now;
+  Date.now = () => 1_700_000_000_000;
+  try {
+    const before = fixture("catan-zh.json");
+    for (const [label, wrap] of [
+      ["no provider", (n: React.ReactNode) => <>{n}</>],
+      ["zh provider", (n: React.ReactNode) => <LangProvider initial="zh">{n}</LangProvider>],
+    ] as const) {
+      const screens = renderCatan(wrap);
+      assert.deepEqual(Object.keys(screens).sort(), Object.keys(before).sort());
+      const changed = Object.keys(before).filter((k) => digest(screens[k]) !== before[k]);
+      assert.deepEqual(changed, [], `${label}: Chinese output changed`);
+    }
+  } finally {
+    Date.now = realNow;
+  }
 });
