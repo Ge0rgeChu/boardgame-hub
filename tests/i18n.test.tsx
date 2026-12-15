@@ -27,6 +27,7 @@ import { summarize, traceCatan, type CatanTrace } from "./i18n/catan-trace";
 import { renderWorld } from "./i18n/world-scenarios";
 import { world, WORLD_BUNDLES } from "../lib/world/messages";
 import { worldCards } from "../lib/world/card-text";
+import { worldUi } from "../lib/world/ui";
 import { summarize as summarizeWorld, traceWorld, type WorldTrace } from "./i18n/world-trace";
 
 const BUNDLES: Record<string, Bundle> = {
@@ -38,6 +39,7 @@ const BUNDLES: Record<string, Bundle> = {
   isleBook,
   isleTutorial,
   world,
+  worldUi,
   worldCards,
 };
 const CJK = /[　-〿一-鿿＀-￯]/;

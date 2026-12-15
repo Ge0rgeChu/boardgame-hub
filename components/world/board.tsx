@@ -19,6 +19,9 @@ import {
 import { SPACES, GROUPS, PLAYER_COLORS, coordinate, money } from "@/lib/world/data";
 import type { View } from "@/lib/world/game";
 import { DicePair } from "../table-motion";
+import { useLang, useT } from "@/lib/i18n/react";
+import { worldCards, type WorldCardKey } from "@/lib/world/card-text";
+import { worldUi } from "@/lib/world/ui";
 export const TokenIcon = ({ token, size = 32 }: { token: number; size?: number }) => {
   const index = Number.isInteger(token) && token >= 0 && token < 6 ? token : 0;
   return (
@@ -102,64 +105,69 @@ export default function WorldBoard({
 }: Props) {
   const legacy = g.j?.version === 1,
     balanced = g.j?.version === 2;
-  const spaces = SPACES.map((s) =>
+  const { lang } = useLang(),
+    t = useT(worldUi),
+    tc = useT(worldCards),
+    jailSpace = (name: string) => tc(`world.jailSpace.${name}` as WorldCardKey);
+  const spaces = SPACES.map((s) => ({
+    ...s,
+    name: tc(`world.space.${s.id}` as WorldCardKey),
+  })).map((s) =>
     balanced
       ? {
           ...s,
           name:
             s.kind === "chance"
-              ? "机会"
+              ? jailSpace("chance")
               : s.kind === "chest"
-                ? "命运"
+                ? jailSpace("chest")
                 : s.id === 10
-                  ? "监狱 / 探访"
+                  ? jailSpace("jail")
                   : s.id === 30
-                    ? "前往监狱"
+                    ? jailSpace("goJail")
                     : s.name,
         }
       : !legacy
         ? s
         : [4, 38].includes(s.id)
-          ? { ...s, name: "前往监狱", kind: "go-jail" as const }
+          ? { ...s, name: jailSpace("goJail"), kind: "go-jail" as const }
           : s.id === 10
-            ? { ...s, name: "监狱 / 探访" }
+            ? { ...s, name: jailSpace("jail") }
             : s.id === 30
-              ? { ...s, name: "入狱·超级牢" }
+              ? { ...s, name: t("world.ui.board.superJail") }
               : s.kind === "chance"
-                ? { ...s, name: "逃脱骰" }
+                ? { ...s, name: jailSpace("escape") }
                 : s.kind === "chest"
-                  ? { ...s, name: "抢劫骰" }
+                  ? { ...s, name: jailSpace("heist") }
                   : s,
   );
   return (
-    <div className="world-board paper-board" aria-label="世界巡游，四十格纸质棋盘">
+    <div className="world-board paper-board" aria-label={t("world.ui.board.aria")}>
       <div className="world-board-center paper-center">
         <i className="paper-fold horizontal" aria-hidden="true" />
         <i className="paper-fold vertical" aria-hidden="true" />
         <div className="paper-board-title">
-          <span>棋牌室 · 地产交易游戏</span>
-          <h2>世界巡游</h2>
-          <b>WORLD TOUR</b>
+          <span>{t("world.ui.board.kicker")}</span>
+          <h2>{t("world.ui.board.title")}</h2>
+          {lang === "zh" && <b>WORLD TOUR</b>}
         </div>
         {(["chance", "chest"] as const).map((deck) => {
           const active = drawReady && g.draw === deck,
             title = balanced
-              ? deck === "chance"
-                ? "机会"
-                : "命运"
+              ? jailSpace(deck)
               : legacy
-                ? deck === "chance"
-                  ? "逃脱骰"
-                  : "抢劫骰"
-                : deck === "chance"
-                  ? "旅行奇遇"
-                  : "城市来信";
+                ? jailSpace(deck === "chance" ? "escape" : "heist")
+                : tc(deck === "chance" ? "world.space.7" : "world.space.2");
           return (
             <button
               key={deck}
               className={`paper-deck ${deck} ${active ? "ready" : ""} ${active && guideDraw ? "guide-emphasis" : ""}`}
               onClick={() => (active ? onDraw() : onSelect(deck === "chance" ? 7 : 2))}
-              aria-label={active ? `${legacy ? "投掷" : "翻开"}${title}` : `查看${title}规则`}
+              aria-label={
+                active
+                  ? t(legacy ? "world.ui.board.rollDie" : "world.ui.board.drawDeck", { title })
+                  : t("world.ui.board.deckRules", { title })
+              }
             >
               <span className="paper-deck-face">
                 {legacy ? (
@@ -174,14 +182,21 @@ export default function WorldBoard({
                   <Mail />
                 )}
                 <strong>{title}</strong>
-                <small>{active ? (legacy ? "点击掷骰" : "点击翻开") : "点击查看规则"}</small>
+                <small>
+                  {active
+                    ? t(legacy ? "world.ui.board.clickRoll" : "world.ui.board.clickDraw")
+                    : t("world.ui.board.clickRules")}
+                </small>
               </span>
               <span className="paper-deck-caption">
                 {legacy
                   ? deck === "chance"
-                    ? "½ 抽牌 · ½ 入狱"
-                    : "⅔ 得现金 · ⅓ 入狱"
-                  : `${g.deckCounts[deck]} 张 · ${active ? "轮到你抽牌" : "牌堆"}`}
+                    ? t("world.ui.board.escapeOdds")
+                    : t("world.ui.board.heistOdds")
+                  : t("world.ui.board.deckCount", {
+                      count: g.deckCounts[deck],
+                      state: t(active ? "world.ui.board.yourDraw" : "world.ui.board.pile"),
+                    })}
               </span>
             </button>
           );
@@ -190,21 +205,21 @@ export default function WorldBoard({
           <DicePair values={dice} rolling={rolling} />
           <span>
             {rolling
-              ? "骰子正在落定…"
+              ? t("world.ui.board.rolling")
               : dice.length
                 ? `${dice[0]} + ${dice[1]} = ${dice[0] + dice[1]}`
-                : "等待掷骰"}
+                : t("world.ui.board.waitRoll")}
           </span>
         </div>
         <div className="paper-board-imprint">
-          <b>经过启程广场</b>
-          <strong>领取 $200</strong>
+          <b>{t("world.ui.board.passGo")}</b>
+          <strong>{t("world.ui.board.collect")}</strong>
           <span>
             {balanced
-              ? "踩地建设 · 机会与命运"
+              ? t("world.ui.board.imprintBalanced")
               : legacy
-                ? "踩地建设 · 同色整组租金 ×2"
-                : "2–6 位玩家 · 最后未破产者获胜"}
+                ? t("world.ui.board.imprintLegacy")
+                : t("world.ui.board.imprintClassic")}
           </span>
         </div>
       </div>
@@ -231,7 +246,7 @@ export default function WorldBoard({
               } as React.CSSProperties
             }
             onClick={() => onSelect(s.id)}
-            aria-label={`${s.name}${s.price ? `，售价 ${s.price}` : ""}${owner !== null && owner !== undefined ? `，属于${g.players[owner].name}` : ""}`}
+            aria-label={`${s.name}${s.price ? t("world.ui.board.tilePrice", { price: s.price }) : ""}${owner !== null && owner !== undefined ? t("world.ui.board.tileOwner", { name: g.players[owner].name }) : ""}`}
           >
             <span className="paper-cell-print">
               <i className="world-district-stripe" />
@@ -248,30 +263,30 @@ export default function WorldBoard({
                 {s.price
                   ? `$${money(s.price)}`
                   : s.kind === "start"
-                    ? "领取 $200"
+                    ? t("world.ui.board.collect")
                     : s.kind === "tax"
-                      ? `缴纳 $${s.amount}`
+                      ? t("world.ui.board.pay", { amount: s.amount ?? 0 })
                       : s.kind === "jail"
                         ? legacy
-                          ? "路过抽 1 牌"
-                          : "探访 / 监狱"
+                          ? t("world.ui.board.visitDraw")
+                          : t("world.ui.board.visiting")
                         : s.kind === "parking"
-                          ? "免费休息"
+                          ? t("world.ui.board.rest")
                           : s.kind === "go-jail"
                             ? legacy && s.id === 30
-                              ? "落点入普通监狱"
-                              : "直接入狱"
+                              ? t("world.ui.board.toRegularJail")
+                              : t("world.ui.board.toJail")
                             : s.kind === "chance"
                               ? legacy
-                                ? "抽牌或入狱"
+                                ? t("world.ui.board.cardOrJail")
                                 : balanced
-                                  ? "翻开机会"
-                                  : "旅行奇遇"
+                                  ? t("world.ui.board.drawChance")
+                                  : tc("world.space.7")
                               : legacy
-                                ? "奖金或入狱"
+                                ? t("world.ui.board.cashOrJail")
                                 : balanced
-                                  ? "翻开命运"
-                                  : "城市来信"}
+                                  ? t("world.ui.board.drawFate")
+                                  : tc("world.space.2")}
               </small>
               {d && d.level > 0 && (
                 <span className="world-buildings">
@@ -282,7 +297,9 @@ export default function WorldBoard({
                   )}
                 </span>
               )}
-              {d?.mortgaged && <span className="world-mortgage-mark">抵押</span>}
+              {d?.mortgaged && (
+                <span className="world-mortgage-mark">{t("world.ui.board.mortgaged")}</span>
+              )}
               <span className="world-owner-dot" />
             </span>
           </button>
