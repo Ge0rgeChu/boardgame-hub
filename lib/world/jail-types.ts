@@ -1,4 +1,5 @@
 import type { Action, Phase } from "./classic";
+import type { Ref } from "../i18n/core";
 
 export type Prison = {
   kind: "normal" | "super";
@@ -35,7 +36,14 @@ export type Task =
   | { kind: "land"; player: number; train?: boolean; special?: "rail" | "utility" }
   | { kind: "move"; player: number; steps: number }
   | { kind: "itinerary"; player: number }
-  | { kind: "debt"; player: number; to: number | null; amount: number; reason: string };
+  | {
+      kind: "debt";
+      player: number;
+      to: number | null;
+      amount: number;
+      reason: string;
+      reasonRef?: Ref;
+    };
 export type Frame = { actor: number; card: string; action: Action; cancelled?: boolean };
 export type JailState = {
   version: 1 | 2;
@@ -62,5 +70,7 @@ export type JailState = {
   finalRound: number | null;
   winners: number[];
   finishReason: string | null;
+  /** The key `finishReason` was made from. */
+  finishRef?: Ref;
   eventDie: { kind: "escape" | "heist"; face: number; label: string } | null;
 };

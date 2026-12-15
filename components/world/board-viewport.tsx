@@ -1,6 +1,8 @@
 "use client";
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { Focus, Scan, ZoomIn, ZoomOut } from "lucide-react";
+import { useT } from "@/lib/i18n/react";
+import { worldUi } from "@/lib/world/ui";
 
 export default function WorldBoardViewport({
   children,
@@ -11,6 +13,7 @@ export default function WorldBoardViewport({
   position: number;
   moving: number | null;
 }) {
+  const t = useT(worldUi);
   const viewport = useRef<HTMLDivElement>(null),
     center = useRef({ x: 0.9, y: 0.9 });
   const [available, setAvailable] = useState(0),
@@ -82,14 +85,14 @@ export default function WorldBoardViewport({
   });
   return (
     <div className="world-board-view">
-      <div className="world-view-controls" aria-label="棋盘视图控制">
+      <div className="world-view-controls" aria-label={t("world.ui.view.controls")}>
         <div>
           <button aria-pressed={view === "readable"} onClick={() => setView("readable")}>
-            清晰棋盘
+            {t("world.ui.view.readable")}
           </button>
           <button aria-pressed={view === "fit"} onClick={() => setView("fit")}>
             <Scan size={16} />
-            看全图
+            {t("world.ui.view.fit")}
           </button>
           <button
             onClick={() =>
@@ -100,20 +103,20 @@ export default function WorldBoardViewport({
             }
           >
             <Focus size={16} />
-            我的棋子
+            {t("world.ui.view.mine")}
           </button>
         </div>
         <div>
           <button
-            aria-label="缩小棋盘"
+            aria-label={t("world.ui.view.zoomOut")}
             disabled={width <= fit}
             onClick={() => setView(Math.max(fit, width - 160))}
           >
             <ZoomOut size={18} />
           </button>
-          <output aria-label="棋盘缩放比例">{Math.round((width / 960) * 100)}%</output>
+          <output aria-label={t("world.ui.view.zoom")}>{Math.round((width / 960) * 100)}%</output>
           <button
-            aria-label="放大棋盘"
+            aria-label={t("world.ui.view.zoomIn")}
             disabled={width >= 1600}
             onClick={() => setView(Math.min(1600, width + 160))}
           >
@@ -125,7 +128,7 @@ export default function WorldBoardViewport({
         ref={viewport}
         className={`world-readable-scroll ${view === "fit" ? "fit" : ""}`}
         tabIndex={0}
-        aria-label="棋盘滚动区域，可用方向键或触摸滑动"
+        aria-label={t("world.ui.view.scroll")}
         onScroll={(e) => {
           const el = e.currentTarget;
           center.current = {
@@ -139,9 +142,7 @@ export default function WorldBoardViewport({
         </div>
       </div>
       <p className="world-view-hint">
-        {view === "fit"
-          ? "完整布局 · 切换清晰棋盘可放大地名与价格"
-          : "滑动棋盘查看四周 · 棋子移动时自动跟随 · 点地产查看地契"}
+        {view === "fit" ? t("world.ui.view.fitHint") : t("world.ui.view.readableHint")}
       </p>
     </div>
   );

@@ -4,7 +4,7 @@ import { BookOpen, Dices, Users } from "lucide-react";
 import { PrintArt } from "./print-art";
 import { LanguageToggle } from "./language-toggle";
 import { bundle } from "@/lib/i18n/core";
-import { LangScope, useLang, useT } from "@/lib/i18n/react";
+import { useLang, useT } from "@/lib/i18n/react";
 
 // Each game is loaded only when it is opened, so the hall does not ship every table.
 const loaders = {
@@ -105,7 +105,7 @@ export const hall = bundle(
 );
 // Shown only in English, on games that have not been translated yet.
 const CHINESE_ONLY = "Currently in Chinese only";
-const TRANSLATED = new Set<string>(["avalon", "isle"]);
+const TRANSLATED = new Set<string>(["avalon", "isle", "world"]);
 
 const GAMES = ["avalon", "world", "isle"] as const;
 type Game = (typeof GAMES)[number];
@@ -151,9 +151,7 @@ export default function GameHall() {
         {selected === "avalon" ? (
           <Avalon onExit={() => choose(null)} />
         ) : selected === "world" ? (
-          <LangScope lang="zh">
-            <WorldApp onExit={() => choose(null)} />
-          </LangScope>
+          <WorldApp onExit={() => choose(null)} />
         ) : (
           <Isle onExit={() => choose(null)} />
         )}

@@ -1,129 +1,95 @@
 "use client";
 import { useState } from "react";
-import { JAIL_CARDS, timingLabel } from "@/lib/world/jail-cards";
-import { SPACES, GROUPS } from "@/lib/world/data";
+import { JAIL_CARDS, timingLabel, type JailCard } from "@/lib/world/jail-cards";
+import { SPACES, GROUPS, type Space } from "@/lib/world/data";
+import { worldBook, type WorldBookKey } from "@/lib/world/book";
+import { cardTextKeys, worldCards, type WorldCardKey } from "@/lib/world/card-text";
+import { useLang, useT } from "@/lib/i18n/react";
 import { CardFace } from "./jail-table";
-const CHAPTERS = [
-  [
-    "准备与胜负",
-    "2–6 人。每人现金 1500、两张可立即使用的普通道具，没有初始地产。共 32 张普通牌、12 张超级牌，合计 31 种效果。银行有 32 栋房、12 座酒店。各掷一骰争先，同最高点者重掷，然后按座次轮流。",
-    "两种结局先到先算：首位玩家确认破产；或全部 28 块地产首次同时有主后，结束触发当轮，再完成十个完整的全桌轮次。之后即使有地产回到银行，倒数也不会重置。",
-    "所有未破产者比较资产分：现金 + 未抵押地价 + 抵押地价的一半 + 建筑原价 − 未付出狱费。酒店按五次建造费计，免费建筑也计价值；普通监狱扣 100、超级监狱扣 300。并列先比现金，再比未抵押地价总额，仍同分则共同获胜。",
-  ],
-  [
-    "一个正常回合",
-    "先处理监狱选择；然后可使用已可用的主动牌、交易或管理资产。掷两颗骰移动，也可用一张移动牌替代本回合首次掷骰。依落点处理买地、租金、事件骰或建设。之后仍可用牌与管理资产，准备好后结束。",
-    "双骰同点可在落点处理完后再次掷骰；连续第三次双骰直接进普通监狱，不执行第三次移动。加掷属于同一正常回合，新牌仍要等下个正常回合才能用，也不能用移动牌代替加掷。",
-    "正向经过或准确停在启程广场领取 200，只算一次。被送进监狱的瞬移不领。中央公园无费用、无奖励，银行不积累停车奖金。",
-  ],
-  [
-    "购买和拍卖",
-    "踩到无主地产可按地契印刷价购买。拒绝或现金不足，就交给银行公开拍卖。所有玩家，包括拒买的人，都可竞价。最低出价 1，此后至少加 1，不能超过现金。",
-    "最高出价者等其他人退出；剩自己时成交。退出本次后不能再次加入。全员退出而无人出价，地产留在银行。拍卖没有自动倒计时，需要玩家作出操作。",
-    "原价买地、拍卖成交、付费收购卡都会给其他人购买响应机会；“顺走地契”可取走刚买的地。无偿获赠和交换不算购买。新购地产本次不产生普通建设机会。",
-  ],
-  [
-    "踩地建设与卡牌例外",
-    "普通建设必须真实落在当时已属于自己的彩色地产上。每次落点最多付费升一级：空地→一房→两房→三房→四房→酒店。可放弃，但机会不能存起来。铁路、公共事业和抵押地不能建房。",
-    "不需要集齐同色，也不要求均匀。经过自己的地、停在原位、刚买下、刚拍下、落点之后交易得到，都不能普通建设。用移动牌真实到达自己的地，可以获得一次机会。",
-    "每级支付该组建筑成本 50 / 100 / 150 / 200。四房升酒店归还四栋房、取一座酒店。库存不足不能建造。建筑库存按照服务器收到有效操作的顺序分配，没有建筑短缺拍卖。",
-    "建设许可：免费在自己一块未抵押彩色地产增加一或两栋房，最多到四房，不能跨成酒店。酒店特许：在任意自己未抵押彩色地产直接免费放酒店，可从空地开始，原有房屋归还。两张都是允许远程建设的明确例外；受库存限制。可以先普通升级，再用建设牌。",
-  ],
-  [
-    "租金与整组加成",
-    "单块彩色地产按当前等级的印刷租金收取。拥有同一颜色全部地产时，该组所有等级租金 ×2。抵押地自己为零；其他未抵押同色地仍享整组倍率。",
-    "临时涨租可以将尚未翻倍的租金 ×2，但不与整组叠成 ×4。已有整组加成时无法浪费此牌。星港中心酒店印刷租金 2000，完整组时 4000，不会变 8000。",
-    "反向收租按最终有效金额由地主向租客付款，只反转一次、不再次翻倍。房东请离场免除本笔租金并送地主进超级监狱。响应结束后，系统按最终结果转账。",
-    "铁路购买价 200；持有 1 / 2 / 3 / 4 座时每座租金 25 / 50 / 100 / 200。公共事业购买价 150；一家收移动骰点总和 ×4，两家 ×10。移动卡没有有效数字骰时，系统另掷两骰只用于租金。",
-  ],
-  [
-    "卖房、抵押、债务",
-    "每层建筑按原建造费的一半售回，不要求均匀。酒店降回四房，银行必须有四栋；否则可售回该地产全部建筑，收五次建造费的一半。",
-    "抵押前只须售回这块地自己的建筑，不要求清空同色其他地。抵押得地价一半。赎回付本金 + 本金的 10% 利息，不足一元向上取整。",
-    "现金不足会停在筹款阶段。欠款者可售房、抵押、自愿交易；在自己的回合，也可使用合法收款牌。不允许贷款或负现金买地。现金足够后点击支付。仍有足够可变现资产时不能宣告破产。",
-    "无力偿付时，确认破产先结清手头可付现金，然后全桌结算；破产者不参加冠军排名。本模式不进行后续继承与破产地产拍卖。",
-  ],
-  [
-    "玩家交易和产权转移",
-    "可组合交换现金、地产、已可用的普通或超级牌。双方确认时重新核对所有权、金额、卡牌与接收抵押费用，核对无误后一起完成交换。建筑随地产保留。失去整组立即失去租金倍率。",
-    "对手手牌保密。持牌者可把自己愿意给出的牌加入报价；希望得到某张牌时，可通过聊天协商，由持牌者发起该报价。接收的牌须等接收者下一个正常回合才能使用。",
-    "接收抵押地可付本金和利息立即赎回，或仅付利息保留抵押；以后再赎回另计一次利息。付费强制收购必须先有足够现金支付价格与最低接收费用。免费夺地造成的利息也须按正常债务支付。",
-    "调包地契、双份换约、低价收购、一元收购不能拆完整同色组。拿走产权、趁虚而入允许拆组；整组买断明确以 500 买走一整组。以地换地交还银行的地产须无建筑、未抵押。",
-  ],
-  [
-    "普通监狱与超级监狱",
-    "原税格 4、38 和入狱格 30 都送你进普通监狱（10 号格）。超级监狱放在 30 号角，只有卡牌可以送入。从超级监狱出狱后从 30 正常出发，这次不触发该格的入狱效果。",
-    "进入监狱立即拿一张相应牌。之后两次自己的回合可选择留狱，各再领一张；第三次必须出狱，不再抽牌。普通出狱费 100 给银行；超级出狱费 300 给送你进去的玩家。本版不通过双骰出狱。",
-    "超级出狱也可以交出本次关押拿到的全部超级牌。必须全部仍在手里，且此前一张也未使用、转让或被偷。即使牌之后又回到手上，也不能恢复交牌出狱资格。不能用光牌后空手离开。",
-    "已经在同类监狱时再次被送入，不重置计数、也不重复发牌；普通转为超级则开始新关押记录。狱中可收租、交易、管理资产、使用合法牌，但没有普通踩地建设机会。",
-    "正向经过或正常停在 10 号格，会拿一张普通牌。入狱瞬移只领入狱牌，不重复领路过牌。正常经过 30 不领超级牌。出狱时其他玩家可用出狱过路费，额外收 150，原费用或交牌不退。",
-  ],
-  [
-    "两个事件骰",
-    "逃脱骰位于原机会格：六个等概率面是普通牌 1、普通牌 1、普通牌 2、入普通监狱、入普通监狱、入普通监狱。",
-    "抢劫骰位于原来信格：六个等概率面是领取 100、领取 200、领取 50、领取 50、入普通监狱、入普通监狱。所有奖励来自银行。",
-    "本模式使用这两个事件骰和新道具牌；经典的 32 张即时机会／来信不混入。服务器产生骰点，所有玩家看到相同结果。",
-  ],
-  [
-    "手牌、纸钞和使用时机",
-    "开局两张牌立即可用。此后抽得、偷得、交易得、出狱交付得的牌，都要等接收者下一个正常回合才能使用。已可用的主动牌在自己合法行动阶段使用，不设每回合一张的额外限制；反应牌只在相应窗口使用。",
-    "两种牌合计最多六张，在自己正常回合结束时选掉超额牌。使用或弃掉后回对应牌堆底。牌堆抽空就跳过剩余抽取，不复制牌，也不从别人手里补。",
-    "摸走纸钞从每位对手实际持有的纸钞中随机抽一张，不是随机扣一个金额。初始面额：500、100、50 各两张；20 六张；10、5、1 各五张，共 27 张合计 1500。纸钞面额仅本人可见。",
-    "付款自动使用现有纸钞，由银行找零；银行收入用通常面额组合给付。交换钱包连同全部纸钞交换。偷走手牌仅抽普通牌，不能抽超级牌。",
-  ],
-  [
-    "回应、反制与目标选择",
-    "出牌先验证目标、费用和库存，非法提交不扣钱、不扣牌。合法声明后进入全桌 20 秒响应窗口。每人可出适用的回应牌，或点击不出牌继续；全员确认会提前结算，超时视为放弃本窗口。新反制会开启新的响应窗口。",
-    "当场举报只能取消普通牌，并把该牌使用者送入自己的超级监狱；撤销行动可以取消普通或超级牌。反制牌也可被反制，按后出先结算处理。例如 A 出牌、B 举报、C 撤销举报：A 的原牌继续，A 不会因被取消的举报而入狱。",
-    "转移嫌疑只在本人即将入狱时用；同一转移链不能指向已经出现过的玩家。全桌通牒让每位对手依次选付 100 或进超级监狱，不因为选择入狱而判破产。",
-    "出牌后目标与效果在棋桌和记录中公开；未出的手牌、纸钞组合、洗牌顺序保密。购买、入狱、租金和出狱响应结束后才继续后续事件。",
-  ],
-  [
-    "联机、教学与版本说明",
-    "创建房间后分享链接，朋友用昵称加入，各自选择棋子并准备，房主开始。无需登录。同一浏览器刷新或短暂断网可以继续；清除 Cookie、换浏览器或设备不能接管原座位。",
-    "除 20 秒道具响应窗口外，操作回合和拍卖没有自动托管。若所有人离线，过期响应在下一次连接时结算，不会自动替玩家买地、弃牌或支付可选费用。",
-    "新手教学使用与正式对局相同的棋桌和规则，由两位模拟玩家陪练。练习中的固定骰点、手牌和局面会在每一步注明。所有正式选项仍可查看，只有红圈要求的本步操作能修改教学局。完成后下一步按钮也会标红圈。",
-    "这是基于 Monopoly 与 Go to Jail 实体版的非官方改编。踩地付费建设、所有等级整组翻倍、倍率不相乘、十轮结算、资产评分、部分时序和线上裁定是本网站的规则，不能当成官方原版。保留经典印刷价格、开局 1500 和卡牌固定金额；既有经典房间继续使用其旧规则。",
-  ],
-];
+// Paragraphs per chapter; the text is in lib/world/book.ts (world.book.jail.*).
+const CHAPTERS = [3, 3, 3, 4, 4, 4, 4, 5, 3, 4, 4, 4];
+const TABS = ["rules", "items", "properties"] as const;
 export default function JailManual() {
-  const [tab, setTab] = useState("规则"),
+  const { lang } = useLang(),
+    t = useT(worldBook),
+    tc = useT(worldCards);
+  const [tab, setTab] = useState("rules"),
     [q, setQ] = useState(""),
     [deck, setDeck] = useState("all");
-  const query = q.trim().toLowerCase();
+  const zh = lang === "zh",
+    query = q.trim().toLowerCase();
+  const chapters = CHAPTERS.map((n, i) => [
+    t(`world.book.jail.c${i}.title` as WorldBookKey),
+    ...Array.from({ length: n }, (_, j) => t(`world.book.jail.c${i}.p${j}` as WorldBookKey)),
+  ]);
+  const timing = (c: JailCard) => tc(`world.timing.${c.timing}` as WorldCardKey);
+  // In English a property shows its board name, with its color group or kind underneath.
+  const names = (s: Space) =>
+    zh
+      ? [s.name, s.en]
+      : [
+          tc(`world.space.${s.id}` as WorldCardKey),
+          s.group !== undefined
+            ? tc(`world.group.${s.group}` as WorldCardKey)
+            : t(s.kind === "rail" ? "world.book.prop.rail" : "world.book.prop.utility"),
+        ];
+  // Chinese matches exactly as before; English searches the English text shown.
+  const chapterMatch = (c: string[]) =>
+      c
+        .join(zh ? "" : " ")
+        .toLowerCase()
+        .includes(query),
+    cardMatch = (c: JailCard) => {
+      if (deck !== "all" && c.deck !== deck) return false;
+      if (zh)
+        return (c.title + c.en + c.body + timingLabel[c.timing]).toLowerCase().includes(query);
+      const keys = cardTextKeys(c.id);
+      return [tc(keys.title as WorldCardKey), tc(keys.body as WorldCardKey), timing(c)]
+        .join(" ")
+        .toLowerCase()
+        .includes(query);
+    },
+    propertyMatch = (s: Space) =>
+      !!s.price &&
+      names(s)
+        .join(zh ? "" : " ")
+        .toLowerCase()
+        .includes(query);
+  const tabLabel = {
+    rules: t("world.book.tab.rules"),
+    items: t("world.book.jail.tab.items"),
+    properties: t("world.book.tab.properties"),
+  };
   return (
     <div className="world-manual">
       <nav>
-        {["规则", "全部道具牌", "地产图鉴"].map((t) => (
-          <button key={t} className={tab === t ? "active" : ""} onClick={() => setTab(t)}>
-            {t}
+        {TABS.map((id) => (
+          <button key={id} className={tab === id ? "active" : ""} onClick={() => setTab(id)}>
+            {tabLabel[id]}
           </button>
         ))}
       </nav>
       <input
-        aria-label="搜索大富翁手册"
-        placeholder="搜索：踩地、反制、超级监狱、卡牌名称…"
+        aria-label={t("world.book.searchLabel")}
+        placeholder={t("world.book.jail.search")}
         value={q}
         onChange={(e) => setQ(e.target.value)}
       />
-      <p className="jail-manual-intro">
-        世界巡游 · 踩地建设 / Go to Jail 道具改版。每人
-        1500；不要求整组即可踩地升级；整组所有等级租金 ×2；建造牌可远程生效。新建房间默认使用此版。
-      </p>
-      {tab === "规则" ? (
+      <p className="jail-manual-intro">{t("world.book.jail.intro")}</p>
+      {tab === "rules" ? (
         <>
           <div className="jail-rules-index">
-            {CHAPTERS.map(([t], i) => (
-              <a key={t} href={`#jail-rule-${i}`}>
-                {i + 1}. {t}
+            {chapters.map(([title], i) => (
+              <a key={i} href={`#jail-rule-${i}`}>
+                {i + 1}. {title}
               </a>
             ))}
           </div>
-          {CHAPTERS.map(
+          {chapters.map(
             ([title, ...paras], i) =>
-              (title + paras.join("")).toLowerCase().includes(query) && (
-                <section id={`jail-rule-${i}`} key={title}>
-                  <span>章节 {String(i + 1).padStart(2, "0")}</span>
+              chapterMatch([title, ...paras]) && (
+                <section id={`jail-rule-${i}`} key={i}>
+                  <span>{t("world.book.chapter", { n: String(i + 1).padStart(2, "0") })}</span>
                   <h3>{title}</h3>
                   {paras.map((p) => (
                     <p key={p}>{p}</p>
@@ -132,34 +98,35 @@ export default function JailManual() {
               ),
           )}
         </>
-      ) : tab === "全部道具牌" ? (
+      ) : tab === "items" ? (
         <>
           <label className="world-field">
-            牌堆
-            <select aria-label="牌堆" value={deck} onChange={(e) => setDeck(e.target.value)}>
-              <option value="all">全部 31 种 · 44 张</option>
-              <option value="normal">普通 19 种 · 32 张</option>
-              <option value="super">超级 12 种 · 12 张</option>
+            {t("world.book.jail.deck")}
+            <select
+              aria-label={t("world.book.jail.deck")}
+              value={deck}
+              onChange={(e) => setDeck(e.target.value)}
+            >
+              <option value="all">{t("world.book.jail.deck.all")}</option>
+              <option value="normal">{t("world.book.jail.deck.normal")}</option>
+              <option value="super">{t("world.book.jail.deck.super")}</option>
             </select>
           </label>
           <div className="jail-manual-grid">
-            {JAIL_CARDS.filter(
-              (c) =>
-                (deck === "all" || c.deck === deck) &&
-                (c.title + c.en + c.body + timingLabel[c.timing]).toLowerCase().includes(query),
-            ).map((c) => (
+            {JAIL_CARDS.filter(cardMatch).map((c) => (
               <CardFace
                 key={c.id}
                 id={c.id}
-                footer={`牌堆中 ${c.copies} 张 · ${timingLabel[c.timing]}`}
+                footer={t("world.book.jail.copies", { count: c.copies, timing: timing(c) })}
               />
             ))}
           </div>
         </>
       ) : (
         <div className="world-property-catalog">
-          {SPACES.filter((s) => s.price && (s.name + s.en).toLowerCase().includes(query)).map(
-            (s) => (
+          {SPACES.filter(propertyMatch).map((s) => {
+            const [name, sub] = names(s);
+            return (
               <article
                 key={s.id}
                 style={{
@@ -167,37 +134,41 @@ export default function JailManual() {
                 }}
               >
                 <h3>
-                  {s.name}
-                  <small>{s.en}</small>
+                  {name}
+                  <small>{sub}</small>
                 </h3>
                 <p>
-                  购买 {s.price} · 抵押 {s.price! / 2}
-                  {s.group !== undefined ? ` · 每级建筑 ${GROUPS[s.group].cost}` : ""}
+                  {t("world.book.prop.price", { price: s.price!, mortgage: s.price! / 2 })}
+                  {s.group !== undefined
+                    ? t("world.book.prop.buildLevel", { cost: GROUPS[s.group].cost })
+                    : ""}
                 </p>
                 <small>
                   {s.rent
-                    ? `空地 / 1房 / 2房 / 3房 / 4房 / 酒店：${s.rent.join(" / ")}`
+                    ? t("world.book.prop.levels", { rents: s.rent.join(" / ") })
                     : s.kind === "rail"
-                      ? "租金：25 / 50 / 100 / 200"
-                      : "租金：骰点 ×4 或 ×10"}
+                      ? t("world.book.prop.railRent")
+                      : t("world.book.prop.utilityRent")}
                 </small>
-                {s.rent && <p>完整同色组各档租金：{s.rent.map((n) => n * 2).join(" / ")}</p>}
+                {s.rent && (
+                  <p>
+                    {t("world.book.prop.setRentAll", {
+                      rents: s.rent.map((n) => n * 2).join(" / "),
+                    })}
+                  </p>
+                )}
               </article>
-            ),
-          )}
+            );
+          })}
         </div>
       )}
-      {!(tab === "规则"
-        ? CHAPTERS.some((c) => c.join("").toLowerCase().includes(query))
-        : tab === "全部道具牌"
-          ? JAIL_CARDS.some(
-              (c) =>
-                (deck === "all" || c.deck === deck) &&
-                (c.title + c.en + c.body + timingLabel[c.timing]).toLowerCase().includes(query),
-            )
-          : SPACES.some((s) => s.price && (s.name + s.en).toLowerCase().includes(query))) && (
+      {!(tab === "rules"
+        ? chapters.some(chapterMatch)
+        : tab === "items"
+          ? JAIL_CARDS.some(cardMatch)
+          : SPACES.some(propertyMatch)) && (
         <div className="manual-search-empty" role="status">
-          没有找到相关内容。可以试试「租金」「出狱」或卡牌名称。
+          {t("world.book.empty")}
           <button
             className="text-button"
             onClick={() => {
@@ -205,36 +176,36 @@ export default function JailManual() {
               setDeck("all");
             }}
           >
-            清除筛选
+            {t("world.book.clearFilters")}
           </button>
         </div>
       )}
       <footer>
-        参考{" "}
+        {t("world.book.jail.source")}{" "}
         <a
           href="https://instructions.hasbro.com/en-us/instruction/monopoly-go-to-jail"
           target="_blank"
           rel="noreferrer"
         >
-          Hasbro Go to Jail
+          {t("world.book.jail.sourceLink1")}
         </a>
-        、
+        {t("world.book.jail.sourceSep1")}
         <a
           href="https://www.hasbro.com/common/instruct/monins.pdf"
           target="_blank"
           rel="noreferrer"
         >
-          经典版说明书
+          {t("world.book.jail.sourceLink2")}
         </a>
-        及
+        {t("world.book.jail.sourceSep2")}
         <a
           href="https://www.geekyhobbies.com/monopoly-go-to-jail-expansion-rules/"
           target="_blank"
           rel="noreferrer"
         >
-          实体卡片照片与数量记录
+          {t("world.book.jail.sourceLink3")}
         </a>
-        。中文说明与美术为原创，非官方产品。
+        {t("world.book.jail.sourceEnd")}
       </footer>
     </div>
   );

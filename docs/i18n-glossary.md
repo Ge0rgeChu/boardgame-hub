@@ -1,13 +1,13 @@
 # English glossary / 英文术语表
 
-The English terms the site uses, so every screen, log and tutorial says the same thing. Interface text lives in the dictionaries (`lib/i18n/common.ts`, `lib/avalon/messages.ts`, the `hall` dictionary in `components/game-hall.tsx`, and for Catan `lib/isle/messages.ts`, `ui.ts`, `book.ts` and `tutorial.ts`); this file only fixes the terms.
+The English terms the site uses, so every screen, log and tutorial says the same thing. Interface text lives in the dictionaries (`lib/i18n/common.ts`, `lib/avalon/messages.ts`, the `hall` dictionary in `components/game-hall.tsx`, for Catan `lib/isle/messages.ts`, `ui.ts`, `book.ts` and `tutorial.ts`, and for World Tour `lib/world/messages.ts`, `card-text.ts`, `ui.ts`, `book.ts` and `tutorial-text.ts`); this file only fixes the terms.
 
 - **Official** means the term matches the publisher's English rules. For World Tour, our own game, it means the standard Monopoly rules wording, or English already printed on our board.
 - **Site** means our own wording that is already live on the site.
 - **Proposed** means new wording that needs review before it goes into the interface.
 - Spelling is American English (harbor, color, neighborhood).
-- Catan terms are in the interface. World Tour and Sanguosha terms are not in the interface yet.
-- **Sanguosha base edition: _Legends of the Three Kingdoms_ (LTK, English edition 2012, licensed by ZIKO Games).** Chosen over YOKA's _War of the Three Kingdoms_ (WTK, 2018) because its card names say what the card does (Dismantle, Snatch, Contentment rather than Burning Bridges, Stealing Sheep, Acedia), it is the edition most English players know, and it is the only one with a complete, consistent rulebook text. Sanguosha terms follow LTK only, with four deliberate exceptions noted below: the four roles and the Lord Ability (WTK names, a product decision), skill names (new translations), general names (standard pinyin) and modes LTK doesn't have.
+- Catan and World Tour terms are in the interface. Sanguosha terms are not in the interface yet. World Tour terms still marked Proposed are in use while they wait for review.
+- **Sanguosha base edition: _Legends of the Three Kingdoms_ (LTK, English edition 2012, licensed by ZIKO Games).** Chosen over YOKA's _War of the Three Kingdoms_ (WTK, 2018) because its card names say what the card does (Dismantle, Snatch, Contentment rather than Burning Bridges, Stealing Sheep, Acedia), it is the edition most English players know, and it is the only one with a complete, consistent rulebook text. Sanguosha terms follow LTK only, with four deliberate exceptions noted below: the four roles, the Lord Ability and Negation (WTK names, product decisions), skill names (new translations), general names (standard pinyin) and modes LTK doesn't have.
 
 ## Site and games
 
@@ -136,7 +136,7 @@ Sources: CATAN base game, CATAN: Seafarers and the 5-6 Player Extension rules, c
 | 大图书馆 | Great Library | Proposed | Wonder |
 | 你 / 海风 / 松林 / 星野 / 麦浪 / 潮汐 | You / Breeze / Pine / Star / Wheat / Tide | Site | Tutorial practice players |
 
-## World Tour (for phase 2)
+## World Tour
 
 Our own Monopoly-style game. Money stays as plain numbers, as on the board. Chance and City Post card titles are flavor text and are translated with the interface, not listed here.
 
@@ -235,9 +235,28 @@ Our own Monopoly-style game. Money stays as plain numbers, as on the board. Chan
 | 趁虚而入 | Kick Them While Down | Proposed | Take a property from each jailed player |
 | 偷走手牌 | Card Thief | Proposed | Take a regular card from each player |
 
+### Item-card rules
+
+| 中文 | English | Status | Notes |
+| --- | --- | --- | --- |
+| 机会 / 命运 | Chance / Fate | Site | The two decks in Chance and Fate |
+| 踩地建设 | build on landing | Proposed | Pay to add one level to the property you land on |
+| 普通监狱 | Regular Jail | Proposed | As opposed to Super Jail |
+| 留狱 | stay (in jail) | Proposed | Original item rules: stay a turn and take a card |
+| 事件骰 / 逃脱骰 / 抢劫骰 | event die / Escape Die / Heist Die | Proposed | Original item rules |
+| 回应窗口 / 响应窗口 | response window | Proposed | When other players may answer a card |
+| 响应牌 / 回应牌 | response card | Proposed | |
+| 主动牌 / 主动道具 | active card | Proposed | Played on your own turn |
+| 移动牌 / 移动道具 | move card | Proposed | Replaces your first roll |
+| 保留卡 | keep card | Proposed | Held until used, like Get Out of Jail Free |
+| 正常回合 | regular turn | Proposed | New cards are usable from your next regular turn |
+| 资产分 | asset score | Proposed | Final scoring |
+| 印刷租金 / 印刷地价 | printed rent / printed price | Proposed | The amounts on the deed |
+| 你 / 小岚 / 阿澈 | You / Mist / Brook | Proposed | Tutorial practice players |
+
 ## Sanguosha (for phase 3)
 
-Base edition: _Legends of the Three Kingdoms_ (LTK), see the note at the top. **Official** here means the LTK name, taken from a transcript of the LTK rulebook; no printed card or rulebook scan was available to check. Exceptions: the four roles and 主公技 use the WTK names (Lord, Loyalist, Rebel, Spy, Lord Ability), chosen because they read more plainly to new players; skills are new translations of the Chinese (the LTK skill names often drift from the meaning), generals use standard pinyin (the LTK rulebook spells them inconsistently, for example Diao Chen and Diao Chan), and modes LTK doesn't have get new names.
+Base edition: _Legends of the Three Kingdoms_ (LTK), see the note at the top. **Official** here means the LTK name, taken from a transcript of the LTK rulebook; no printed card or rulebook scan was available to check. Exceptions: the four roles, 主公技 and 无懈可击 use the WTK names (Lord, Loyalist, Rebel, Spy, Lord Ability, Negation), chosen because they read more plainly to new players; skills are new translations of the Chinese (the LTK skill names often drift from the meaning), generals use standard pinyin (the LTK rulebook spells them inconsistently, for example Diao Chen and Diao Chan), and modes LTK doesn't have get new names.
 
 ### Roles and factions
 
@@ -279,7 +298,7 @@ Base edition: _Legends of the Three Kingdoms_ (LTK), see the note at the top. **
 | 桃园结义 | Peach Garden | Official | LTK |
 | 五谷丰登 | Bountiful Harvest | Official | LTK |
 | 借刀杀人 | Borrowed Sword | Official | LTK |
-| 无懈可击 | Ward | Official | LTK |
+| 无懈可击 | Negation | Site | WTK name, a product decision: it says what the card does (LTK: Ward) |
 | 乐不思蜀 | Contentment | Official | LTK |
 | 闪电 | Lightning | Official | LTK |
 | 诸葛连弩 | Zhuge Crossbow | Official | Later LTK printings; the 2012 rulebook says Chu Ko Nu |

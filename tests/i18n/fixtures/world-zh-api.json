@@ -1,0 +1,206 @@
+{
+  "get/bad-code": {
+    "status": 400,
+    "error": "请输入 W 开头的 9 位房间码。",
+    "code": null,
+    "log": null
+  },
+  "get/no-cookie": {
+    "status": 401,
+    "error": "先用昵称加入这个房间。",
+    "code": null,
+    "log": null
+  },
+  "post/too-large": {
+    "status": 413,
+    "error": "请求过大。",
+    "code": null,
+    "log": null
+  },
+  "post/bad-json": {
+    "status": 400,
+    "error": "请求格式无效。",
+    "code": null,
+    "log": null
+  },
+  "post/not-object": {
+    "status": 400,
+    "error": "请求格式无效。",
+    "code": null,
+    "log": null
+  },
+  "post/no-token": {
+    "status": 401,
+    "error": "请重新加入房间。",
+    "code": null,
+    "log": null
+  },
+  "create/name": {
+    "status": 400,
+    "error": "昵称请输入 1–16 个字。",
+    "code": null,
+    "log": null
+  },
+  "create/capacity": {
+    "status": 400,
+    "error": "请选择 2–6 人房间。",
+    "code": null,
+    "log": null
+  },
+  "create/ok": {
+    "status": 200,
+    "error": null,
+    "code": null,
+    "log": "世界巡游 · 机会与命运。每人 1500，开局不发道具。"
+  },
+  "get/not-joined": {
+    "status": 401,
+    "error": "先用昵称加入这个房间。",
+    "code": null,
+    "log": null
+  },
+  "join/bad-code": {
+    "status": 400,
+    "error": "请输入 W 开头的 9 位房间码。",
+    "code": null,
+    "log": null
+  },
+  "join/missing": {
+    "status": 404,
+    "error": "没有找到这个房间，请检查房间码。",
+    "code": null,
+    "log": null
+  },
+  "get/missing": {
+    "status": 404,
+    "error": "没有找到这个房间。",
+    "code": null,
+    "log": null
+  },
+  "join/name": {
+    "status": 400,
+    "error": "昵称请输入 1–16 个字。",
+    "code": null,
+    "log": null
+  },
+  "join/duplicate": {
+    "status": 400,
+    "error": "房间里已有这个昵称，请换一个。",
+    "code": null,
+    "log": null
+  },
+  "join/ok": {
+    "status": 200,
+    "error": null,
+    "code": null,
+    "log": "乙 加入世界巡游。"
+  },
+  "action/not-joined": {
+    "status": 401,
+    "error": "请重新加入房间。",
+    "code": null,
+    "log": null
+  },
+  "join/full": {
+    "status": 409,
+    "error": "房间已满。",
+    "code": null,
+    "log": null
+  },
+  "op/unknown": {
+    "status": 400,
+    "error": "操作类型无效。",
+    "code": null,
+    "log": null
+  },
+  "action/request-id": {
+    "status": 400,
+    "error": "操作编号无效。",
+    "code": null,
+    "log": null
+  },
+  "action/stale": {
+    "status": 409,
+    "error": "棋桌刚有新变化，请根据最新棋盘再操作。",
+    "code": null,
+    "log": "丙 加入世界巡游。"
+  },
+  "action/engine-start": {
+    "status": 400,
+    "error": "请等所有玩家准备，由房主开始。",
+    "code": null,
+    "log": null
+  },
+  "action/engine-host": {
+    "status": 400,
+    "error": "请等所有玩家准备，由房主开始。",
+    "code": null,
+    "log": null
+  },
+  "action/engine-unknown": {
+    "status": 400,
+    "error": "当前不能执行这个操作。",
+    "code": null,
+    "log": null
+  },
+  "action/engine-token": {
+    "status": 400,
+    "error": "这个棋子已有人使用。",
+    "code": null,
+    "log": null
+  },
+  "action/engine-chat": {
+    "status": 400,
+    "error": "消息请输入 1–180 字。",
+    "code": null,
+    "log": null
+  },
+  "action/chat": {
+    "status": 200,
+    "error": null,
+    "code": null,
+    "log": "丙 加入世界巡游。"
+  },
+  "action/chat-fast": {
+    "status": 429,
+    "error": "消息发送太快，请稍等。",
+    "code": null,
+    "log": null
+  },
+  "action/start": {
+    "status": 200,
+    "error": null,
+    "code": null,
+    "log": null
+  },
+  "join/started": {
+    "status": 409,
+    "error": "这局已开始，只有原来的玩家可以重连。",
+    "code": null,
+    "log": null
+  },
+  "action/out-of-turn": {
+    "status": 400,
+    "error": "还未轮到你。",
+    "code": null,
+    "log": null
+  },
+  "action/leave-started": {
+    "status": 400,
+    "error": "无法识别这个操作。",
+    "code": null,
+    "log": null
+  },
+  "action/roll": {
+    "status": 200,
+    "error": null,
+    "code": null,
+    "log": null
+  },
+  "post/origin": {
+    "status": 403,
+    "error": "请求来源无效。",
+    "code": null,
+    "log": null
+  }
+}

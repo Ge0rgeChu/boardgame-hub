@@ -1,7 +1,15 @@
 import { Mail, Sparkles, Gift, KeyRound, ArrowRight, Coins } from "lucide-react";
 import type { BalancedEvent } from "@/lib/world/balanced-cards";
+import { useT } from "@/lib/i18n/react";
+import { cardTextKeys, worldCards, type WorldCardKey } from "@/lib/world/card-text";
+import { worldUi } from "@/lib/world/ui";
 
 export function EventFace({ card, footer }: { card: BalancedEvent; footer?: React.ReactNode }) {
+  const t = useT(worldUi),
+    tc = useT(worldCards),
+    keys = cardTextKeys(card.id),
+    deck = tc(card.deck === "chance" ? "world.jailSpace.chance" : "world.jailSpace.chest"),
+    title = tc(keys.title as WorldCardKey);
   const Icon =
     card.effect === "item"
       ? Gift
@@ -17,30 +25,30 @@ export function EventFace({ card, footer }: { card: BalancedEvent; footer?: Reac
   return (
     <article
       className={`jail-card world-event-face ${card.deck}`}
-      aria-label={`${card.deck === "chance" ? "机会" : "命运"}：${card.title}`}
+      aria-label={t("world.ui.event.aria", { deck, title })}
     >
       <header>
-        <span>{card.deck === "chance" ? "机会" : "命运"}</span>
+        <span>{deck}</span>
         <small>
           {card.effect === "free"
-            ? "保留至使用"
+            ? t("world.ui.event.keep")
             : card.effect === "choice"
-              ? "选一项执行"
-              : "立即执行"}
+              ? t("world.ui.event.choose")
+              : t("world.ui.event.now")}
         </small>
       </header>
       <div className="jail-card-art">
         <Icon size={32} strokeWidth={1.6} />
       </div>
-      <h3>{card.title}</h3>
-      <p>{card.body}</p>
+      <h3>{title}</h3>
+      <p>{tc(keys.body as WorldCardKey)}</p>
       <footer>
         {footer ??
           (card.source === "classic"
-            ? "经典事件 · 中文改写"
+            ? t("world.ui.event.classic")
             : card.source === "community"
-              ? "社区主题 · 本站调整效果"
-              : "本站新增事件")}
+              ? t("world.ui.event.community")
+              : t("world.ui.event.new"))}
       </footer>
     </article>
   );

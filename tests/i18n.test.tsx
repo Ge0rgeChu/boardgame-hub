@@ -24,6 +24,13 @@ import { renderAvalon } from "./i18n/avalon-scenarios";
 import { collectAvalonErrors } from "./i18n/avalon-errors";
 import { renderCatan } from "./i18n/catan-scenarios";
 import { summarize, traceCatan, type CatanTrace } from "./i18n/catan-trace";
+import { renderWorld } from "./i18n/world-scenarios";
+import { world, WORLD_BUNDLES } from "../lib/world/messages";
+import { worldCards } from "../lib/world/card-text";
+import { worldUi } from "../lib/world/ui";
+import { worldBook } from "../lib/world/book";
+import { worldTutorial } from "../lib/world/tutorial-text";
+import { summarize as summarizeWorld, traceWorld, type WorldTrace } from "./i18n/world-trace";
 
 const BUNDLES: Record<string, Bundle> = {
   common,
@@ -33,6 +40,11 @@ const BUNDLES: Record<string, Bundle> = {
   isleUi,
   isleBook,
   isleTutorial,
+  world,
+  worldUi,
+  worldCards,
+  worldBook,
+  worldTutorial,
 };
 const CJK = /[　-〿一-鿿＀-￯]/;
 const placeholders = (text: string) => new Set([...text.matchAll(/\{(\w+)\}/g)].map((m) => m[1]));
@@ -230,6 +242,104 @@ test("Catan screens render the same Chinese as before the i18n work", () => {
       const screens = renderCatan(wrap);
       assert.deepEqual(Object.keys(screens).sort(), Object.keys(before).sort());
       // The language toggle is new on Catan's header; it shows only inside a language provider.
+      const changed = Object.keys(before).filter(
+        (k) => digest(screens[k].replace(TOGGLE, "")) !== before[k],
+      );
+      assert.deepEqual(changed, [], `${label}: Chinese output changed`);
+    }
+  } finally {
+    Date.now = realNow;
+  }
+});
+
+// The World Tour trace plays 24 seeded games across the three rule versions.
+let worldTrace: WorldTrace | undefined;
+const worldRun = () => (worldTrace ??= traceWorld());
+
+test("World Tour rules, logs and events keep their Chinese text", () => {
+  assert.deepEqual(summarizeWorld(worldRun()), fixture("world-zh-engine.json"));
+});
+
+test("World Tour log lines, events and payment reasons rebuild their Chinese from their key", () => {
+  const seen = new Set<string>();
+  for (const [game, texts] of Object.entries(worldRun().texts))
+    for (const t of texts) {
+      if (t.kind === "die") continue; // the die face is shown from its own key
+      const isReason = ["debt", "queue", "prompt"].includes(t.kind as string);
+      const ref = (isReason ? t.reasonRef : t) as { k?: string; p?: RefParams } | undefined;
+      assert.ok(ref?.k, `${game}: ${t.kind} without a key: ${t.text}`);
+      const id = `${ref.k} ${JSON.stringify(ref.p)}`;
+      if (seen.has(id)) continue;
+      seen.add(id);
+      assert.equal(
+        resolveRef(WORLD_BUNDLES, "zh", { k: ref.k, p: ref.p }),
+        t.text,
+        `${game}: ${ref.k}`,
+      );
+      const en = loggedText(WORLD_BUNDLES, "en", { text: t.text, k: ref.k, p: ref.p });
+      assert.ok(!CJK.test(en), `${game}: English contains Chinese: ${en}`);
+    }
+});
+
+test("World Tour rule errors map to keys", () => {
+  const texts = new Set(Object.values(worldRun().errors).flat());
+  texts.delete("ok");
+  const zh = Object.entries(world.zh);
+  for (const text of texts) {
+    const key = zh.find(([, v]) => v === text)?.[0];
+    assert.ok(key?.startsWith("world.err."), `no key for ${text}`);
+  }
+  // Messages the games above don't reach still have to keep their exact text.
+  const all = JSON.parse(
+    readFileSync("tests/i18n/fixtures/world-zh-errors.json", "utf-8"),
+  ) as string[];
+  const values = new Set([...Object.values(world.zh), ...Object.values(common.zh)]);
+  for (const text of all) assert.ok(values.has(text), `no key keeps the text ${text}`);
+});
+
+test("World Tour API errors map to keys", () => {
+  const api = fixture("world-zh-api.json") as unknown as Record<string, { error: string | null }>;
+  for (const [name, reply] of Object.entries(api)) {
+    if (!reply.error) continue;
+    const key =
+      Object.keys(common.zh).find((k) => common.zh[k as keyof typeof common.zh] === reply.error) ??
+      Object.keys(world.zh).find((k) => world.zh[k as keyof typeof world.zh] === reply.error);
+    assert.ok(key, `${name}: no key for ${reply.error}`);
+  }
+});
+
+test("World Tour screens in English contain no Chinese text", () => {
+  const realNow = Date.now;
+  Date.now = () => 1_700_000_000_000;
+  try {
+    const screens = renderWorld((n) => <LangProvider initial="en">{n}</LangProvider>, "en");
+    // The toggle offers "中文" on purpose, and the test seats are named with single
+    // Chinese characters standing alone; anything else is untranslated.
+    const seat = new RegExp(`(?<!${CJK.source})[甲乙丙丁戊己](?!${CJK.source})`, "g");
+    for (const [name, html] of Object.entries(screens)) {
+      const text = html
+        .replace(TOGGLE, "")
+        .replace(/<[^>]+>/g, " ")
+        .replace(seat, "");
+      const hit = text.match(new RegExp(`.{0,40}${CJK.source}.{0,40}`));
+      assert.equal(hit, null, `${name}: untranslated text near ${hit?.[0]}`);
+    }
+  } finally {
+    Date.now = realNow;
+  }
+});
+
+test("World Tour screens render the same Chinese as before the i18n work", () => {
+  const realNow = Date.now;
+  Date.now = () => 1_700_000_000_000;
+  try {
+    const before = fixture("world-zh.json");
+    for (const [label, wrap] of [
+      ["no provider", (n: React.ReactNode) => <>{n}</>],
+      ["zh provider", (n: React.ReactNode) => <LangProvider initial="zh">{n}</LangProvider>],
+    ] as const) {
+      const screens = renderWorld(wrap);
+      assert.deepEqual(Object.keys(screens).sort(), Object.keys(before).sort());
       const changed = Object.keys(before).filter(
         (k) => digest(screens[k].replace(TOGGLE, "")) !== before[k],
       );

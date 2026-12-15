@@ -6,16 +6,30 @@ import { balancedLessons } from "@/lib/world/balanced-guide";
 import { resolvedMove, stepLesson, matchesLessonAction } from "@/lib/world/tutorial";
 import { project, type Action } from "@/lib/world/game";
 import { presentationMs } from "@/lib/world/motion";
+import { WORLD_BUNDLES } from "@/lib/world/messages";
+import { worldTutorial } from "@/lib/world/tutorial-text";
+import { useErrorText, useLang, useT } from "@/lib/i18n/react";
 import WorldTable from "./table";
 export default function WorldTutorial({ onExit }: { onExit: () => void }) {
-  const all = useMemo(balancedLessons, []),
+  const { lang } = useLang(),
+    t = useT(worldTutorial),
+    errorText = useErrorText(WORLD_BUNDLES),
+    all = useMemo(() => balancedLessons(lang), [lang]),
     [index, setIndex] = useState(0),
     [g, setG] = useState(all[0].game),
     [at, setAt] = useState(0),
     [waiting, setWaiting] = useState(false),
     [resume, setResume] = useState<number | null>(null),
     lock = useRef(false),
-    timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+    timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined),
+    [builtFor, setBuiltFor] = useState(lang);
+  // The practice players' names and the lesson text depend on the language, so a
+  // switch restarts the current lesson from the lessons built for the new one.
+  if (builtFor !== lang) {
+    setBuiltFor(lang);
+    setG(structuredClone(all[index].game));
+    setAt(0);
+  }
   const lesson = all[index],
     move = lesson.moves[at],
     done = !move;
@@ -42,11 +56,11 @@ export default function WorldTutorial({ onExit }: { onExit: () => void }) {
     if (lock.current || !move) return false;
     const expected = resolvedMove(g, move);
     if (a.type === "chat") {
-      toast("教学棋桌中，两位朋友会自动演示。");
+      toast(t("world.tutorial.chatOff"));
       return false;
     }
     if (!matchesLessonAction(expected, a)) {
-      toast("本步请先完成红圈提示的操作；其他选项在正式游戏里同样可用。");
+      toast(t("world.tutorial.wrongAction"));
       return false;
     }
     try {
@@ -65,7 +79,7 @@ export default function WorldTutorial({ onExit }: { onExit: () => void }) {
       }, delay);
       return true;
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "请检查操作。");
+      toast.error(errorText(e, t("world.tutorial.checkAction")));
       return false;
     }
   }
@@ -78,10 +92,10 @@ export default function WorldTutorial({ onExit }: { onExit: () => void }) {
     <section className="world-tutorial">
       <div className="guide-topline">
         <span>
-          新手教学 <small>两位模拟玩家 · 实战棋桌</small>
+          {t("world.tutorial.heading")} <small>{t("world.tutorial.subheading")}</small>
         </span>
         <button className="text-button" onClick={onExit}>
-          保存并退出
+          {t("world.tutorial.saveExit")}
         </button>
       </div>
       <div className="world-guide-chapters">
@@ -106,12 +120,13 @@ export default function WorldTutorial({ onExit }: { onExit: () => void }) {
             {done ? (
               <>
                 <Check size={15} />
-                这一步完成了。{waiting ? " 等棋桌动画结束后继续。" : ""}
+                {t("world.tutorial.done")}
+                {waiting ? t("world.tutorial.doneWaiting") : ""}
               </>
             ) : move.actor === 0 ? (
               lesson.text
             ) : (
-              `观察${g.players[move.actor].name}的行动…`
+              t("world.tutorial.watching", { name: g.players[move.actor].name })
             )}
           </p>
         </div>
@@ -121,35 +136,37 @@ export default function WorldTutorial({ onExit }: { onExit: () => void }) {
             disabled={waiting}
             onClick={() => (index === all.length - 1 ? onExit() : enter(index + 1))}
           >
-            {index === all.length - 1 ? "去和朋友开局" : "下一步"}
+            {index === all.length - 1 ? t("world.tutorial.finish") : t("world.tutorial.next")}
             <ArrowRight size={16} />
           </button>
         ) : resume !== null && index === 0 ? (
           <button className="secondary compact" onClick={() => enter(resume)}>
-            继续第 {resume + 1} 步
+            {t("world.tutorial.resume", { n: resume + 1 })}
           </button>
         ) : (
           <span className="world-guide-hint">
-            {waiting || move.actor !== 0 ? "观察棋桌变化…" : "跟着红圈操作 ↓"}
+            {waiting || move.actor !== 0
+              ? t("world.tutorial.watchTable")
+              : t("world.tutorial.follow")}
           </span>
         )}
       </div>
       <details className="world-guide-details">
         <summary>
           <BookOpen size={14} />
-          本步规则与教学预设
+          {t("world.tutorial.details")}
         </summary>
         <p>{lesson.tip}</p>
-        <small>教学预设：{lesson.prepare}</small>
+        <small>{t("world.tutorial.prepare", { text: lesson.prepare })}</small>
       </details>
       <div className="world-guide-nav">
         <button onClick={() => enter(Math.max(0, index - 1))} disabled={!index}>
           <ArrowLeft size={13} />
-          上一步
+          {t("world.tutorial.prev")}
         </button>
         <button onClick={() => enter(index)}>
           <RotateCcw size={13} />
-          重练本步
+          {t("world.tutorial.retry")}
         </button>
       </div>
       <WorldTable
