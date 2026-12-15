@@ -38,6 +38,7 @@ import { eventLines } from "@/lib/sanguosha/view-text";
 import { LanguageToggle } from "../language-toggle";
 import { sgsUi, type SgsUiKey } from "@/lib/sanguosha/ui";
 import { useNames } from "./use-names";
+import { RoleArtLabel } from "./art-labels";
 
 type View = NonNullable<RoomView["game"]>;
 const general = (id: string | null) => GENERALS.find((g) => g.id === id);
@@ -1691,6 +1692,7 @@ export default function Sanguosha() {
                 aria-label={t("sgs.ui.dialog.roleCard", { name: roleName(role) })}
               >
                 <image href="/sanguosha/roles.webp" width="891" height="329" />
+                <RoleArtLabel x={ROLES.find((r) => r.id === role)?.x ?? 0} name={roleName(role)} />
               </svg>
             )}
             <p>

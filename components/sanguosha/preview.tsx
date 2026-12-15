@@ -23,6 +23,7 @@ import { createPreview, previewReducer, expectedCard, canConfirm } from "@/lib/s
 import { useLang, useT } from "@/lib/i18n/react";
 import { sgsUi, type SgsUiKey } from "@/lib/sanguosha/ui";
 import { useNames } from "./use-names";
+import { CardArtLabel, RoleArtLabel } from "./art-labels";
 import { LanguageToggle } from "../language-toggle";
 
 // The walkthrough log is stored as Chinese text; show each known line in the current language.
@@ -44,6 +45,7 @@ function CardArt({ card }: { card: CardDefinition }) {
       aria-label={t("sgs.ui.preview.cardArt", { name: n.card(card.id) })}
     >
       <image href="/sanguosha/cards.webp" width="2046" height="2015" />
+      <CardArtLabel x={card.column * 136} y={card.row * 191} name={n.card(card.id)} />
     </svg>
   );
 }
@@ -396,6 +398,7 @@ export default function Preview() {
                   aria-label={t("sgs.ui.preview.roleArt", { name: n.role(role.id) })}
                 >
                   <image href="/sanguosha/roles.webp" width="891" height="329" />
+                  <RoleArtLabel x={role.x} name={n.role(role.id)} />
                 </svg>
                 <h3>{n.role(role.id)}</h3>
                 <p>{n.goal(role.id)}</p>

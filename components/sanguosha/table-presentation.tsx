@@ -7,6 +7,7 @@ import { useLang, useT } from "@/lib/i18n/react";
 import { eventLines } from "@/lib/sanguosha/view-text";
 import { sgsUi } from "@/lib/sanguosha/ui";
 import { useNames } from "./use-names";
+import { CardArtLabel } from "./art-labels";
 type View = NonNullable<RoomView["game"]>;
 type Card = View["discard"][number];
 type Player = View["players"][number];
@@ -22,6 +23,7 @@ export function CardFace({
       {def && (
         <svg viewBox={`${def.column * 136} ${def.row * 191} 136 190`} aria-hidden="true">
           <image href="/sanguosha/cards.webp" width="2046" height="2015" />
+          <CardArtLabel x={def.column * 136} y={def.row * 191} name={n.card(card.name)} />
         </svg>
       )}
       <span className={"sg-card-value " + (["heart", "diamond"].includes(card.suit) ? "red" : "")}>
