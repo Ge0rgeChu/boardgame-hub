@@ -22,6 +22,45 @@ import { DicePair } from "../table-motion";
 import { useLang, useT } from "@/lib/i18n/react";
 import { worldCards, type WorldCardKey } from "@/lib/world/card-text";
 import { worldUi } from "@/lib/world/ui";
+import { useLayoutEffect, useRef } from "react";
+
+/**
+ * English space names can hold a word wider than its cell (Copenhagen,
+ * Montmartre). Shrink just those names until their longest word fits.
+ * Chinese names always fit, so they are left alone.
+ */
+function fitNames(board: HTMLElement) {
+  board.querySelectorAll<HTMLElement>(".paper-cell-print > strong").forEach((name) => {
+    name.style.removeProperty("font-size");
+    const room = name.parentElement!.clientWidth * 0.94;
+    name.style.width = "min-content";
+    const need = name.getBoundingClientRect().width;
+    name.style.removeProperty("width");
+    if (room > 0 && need > room) {
+      const size = parseFloat(getComputedStyle(name).fontSize);
+      name.style.fontSize = `${Math.floor((size * room * 100) / need) / 100}px`;
+    }
+  });
+}
+function useFittedNames(active: boolean, names: string) {
+  const ref = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const board = ref.current;
+    if (!board || !active) return;
+    const fit = () => fitNames(board);
+    fit();
+    void document.fonts?.ready.then(fit);
+    const watch = new ResizeObserver(fit);
+    watch.observe(board);
+    return () => {
+      watch.disconnect();
+      board
+        .querySelectorAll<HTMLElement>(".paper-cell-print > strong")
+        .forEach((name) => name.style.removeProperty("font-size"));
+    };
+  }, [active, names]);
+  return ref;
+}
 export const TokenIcon = ({ token, size = 32 }: { token: number; size?: number }) => {
   const index = Number.isInteger(token) && token >= 0 && token < 6 ? token : 0;
   return (
@@ -141,8 +180,9 @@ export default function WorldBoard({
                   ? { ...s, name: jailSpace("heist") }
                   : s,
   );
+  const boardRef = useFittedNames(lang !== "zh", spaces.map((s) => s.name).join("|"));
   return (
-    <div className="world-board paper-board" aria-label={t("world.ui.board.aria")}>
+    <div className="world-board paper-board" ref={boardRef} aria-label={t("world.ui.board.aria")}>
       <div className="world-board-center paper-center">
         <i className="paper-fold horizontal" aria-hidden="true" />
         <i className="paper-fold vertical" aria-hidden="true" />
