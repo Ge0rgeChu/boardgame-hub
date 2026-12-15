@@ -1,9 +1,10 @@
 "use client";
-import { GENERALS, ROLES, CARDS, cardById } from "@/lib/sanguosha/catalog";
+import { GENERALS, ROLES, cardById } from "@/lib/sanguosha/catalog";
 import type { RoomView } from "@/lib/sanguosha/room";
 import type { CardState } from "@/lib/sanguosha/interaction";
 import { MODE_INFO } from "@/lib/sanguosha/mode-info";
-import { useT } from "@/lib/i18n/react";
+import { useLang, useT } from "@/lib/i18n/react";
+import { eventLines } from "@/lib/sanguosha/view-text";
 import { sgsUi } from "@/lib/sanguosha/ui";
 import { useNames } from "./use-names";
 type View = NonNullable<RoomView["game"]>;
@@ -243,14 +244,9 @@ export function TableCenter({
       ? game.processing.slice(-3)
       : game.discard.slice(-1);
   const t = useT(sgsUi),
-    n = useNames();
-  const event = game.events.at(-1);
-  const text = event
-    ? CARDS.reduce(
-        (t, c) => t.replaceAll(c.id, c.name),
-        ROLES.reduce((t, r) => t.replaceAll(r.id, r.name), event),
-      )
-    : t("sgs.ui.center.hint");
+    n = useNames(),
+    { lang } = useLang();
+  const text = eventLines(game, lang).at(-1) ?? t("sgs.ui.center.hint");
   return (
     <section className="sg-table-stage" aria-label={t("sgs.ui.center.aria")}>
       <div className="sg-table-heading">

@@ -757,7 +757,7 @@ export const sgsUi = bundle(
     "sgs.ui.gongkuAria": "Shared Hardship choice",
     "sgs.ui.gongkuHeal": "Shared Hardship · restore 1 life",
     "sgs.ui.gongkuDraw": "Shared Hardship · draw 2 cards",
-    "sgs.ui.feiyangAria": "Soaring judgment card",
+    "sgs.ui.feiyangAria": "Judgment card for Soar",
     "sgs.ui.feiyangHelp":
       "Pick two hand or equipment cards to pay, then one of your judgment cards; they're discarded together when you confirm.",
     "sgs.ui.discardCard": "Discard {name}",
@@ -937,7 +937,7 @@ export const sgsUi = bundle(
     "sgs.ui.help.duel":
       "Three generals come in one after another, in a secret order set in advance. When the first two fall their areas are cleared and the next one starts with full life and four cards; you lose when the third falls. Falling on your own turn ends that turn.",
     "sgs.ui.help.landlord":
-      "The Landlord must defeat both Farmers; the Farmers win together when the Landlord falls. The Landlord gets +1 max life, draws 1 in the Start Phase and can use two Strikes in the Play Phase. Soaring: before a judgment, discard two hand or equipment cards to remove one of your judgment cards. Shared Hardship: when a Farmer's teammate falls, they restore 1 life or draw 2.",
+      "The Landlord must defeat both Farmers; the Farmers win together when the Landlord falls. The Landlord gets +1 max life, draws 1 in the Start Phase and can use two Strikes in the Play Phase. Soar: before a judgment, discard two hand or equipment cards to remove one of your judgment cards. Shared Hardship: when a Farmer's teammate falls, they restore 1 life or draw 2.",
     "sgs.ui.help.threeVThree":
       "Defeat the enemy Commander to win. Commanders get +1 life. Teams take turns; the Commander picks either their own turn or one turn each for the two Vanguards in order. Everyone acts once a round; defeating any Vanguard, even an ally, draws 3. The chosen team's Commander goes first.",
     "sgs.ui.help.twoVTwo":

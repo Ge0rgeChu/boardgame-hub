@@ -8,7 +8,7 @@ import {
   DialogTitle,
   DialogDescription,
 } from "@/components/ui/dialog";
-import { GENERALS, ROLES, CARDS, cardById } from "@/lib/sanguosha/catalog";
+import { GENERALS, ROLES, cardById } from "@/lib/sanguosha/catalog";
 import { ENABLED_GENERALS, hasSkill } from "@/lib/sanguosha/skills";
 import type { RoomView, RoomAction } from "@/lib/sanguosha/room";
 import type { RoomSettings } from "@/lib/sanguosha/room";
@@ -32,7 +32,9 @@ import {
   PresentationSummary,
   type PresentationSpeed,
 } from "./presentation-layer";
-import { useT } from "@/lib/i18n/react";
+import { useErrorText, useLang, useT } from "@/lib/i18n/react";
+import { SGS_BUNDLES } from "@/lib/sanguosha/messages";
+import { eventLines } from "@/lib/sanguosha/view-text";
 import { LanguageToggle } from "../language-toggle";
 import { sgsUi, type SgsUiKey } from "@/lib/sanguosha/ui";
 import { useNames } from "./use-names";
@@ -151,7 +153,9 @@ function promptText(g: View, name: (id?: string) => string, t: UiT, n: Names) {
 }
 export default function Sanguosha() {
   const t = useT(sgsUi),
-    n = useNames();
+    n = useNames(),
+    { lang } = useLang(),
+    errorText = useErrorText(SGS_BUNDLES);
   const roleName = (id: string | null) =>
     ROLES.some((r) => r.id === id) ? n.role(id!) : t("sgs.ui.roleHidden");
   const cardName = n.card;
@@ -270,7 +274,7 @@ export default function Sanguosha() {
                 return true;
               } else {
                 setOffline(true);
-                setError(body.error ?? t("sgs.ui.error.connection"));
+                setError(errorText(body, t("sgs.ui.error.connection")));
               }
             }
           }
@@ -284,7 +288,7 @@ export default function Sanguosha() {
       canceled = true;
       stop();
     };
-  }, [room?.code, accept, t]);
+  }, [room?.code, accept, t, errorText]);
   function home() {
     epoch.current++;
     current.current = null;
@@ -316,7 +320,7 @@ export default function Sanguosha() {
         };
       if (epoch.current !== version) return;
       if (data.room) accept(data.room);
-      if (!res.ok) throw new Error(data.error || t("sgs.ui.error.incomplete"));
+      if (!res.ok) throw new Error(errorText(data, t("sgs.ui.error.incomplete")));
       if (data.left) {
         localStorage.removeItem("sgs-room");
         setSaved("");
@@ -1622,14 +1626,11 @@ export default function Sanguosha() {
                       {t("sgs.ui.table.log", { deck: g.deckCount, discard: g.discard.length })}
                     </summary>
                     <ol>
-                      {g.events.slice(-20).map((e, i) => (
-                        <li key={i}>
-                          {CARDS.reduce(
-                            (t, c) => t.replaceAll(c.id, c.name),
-                            ROLES.reduce((t, r) => t.replaceAll(r.id, r.name), e),
-                          )}
-                        </li>
-                      ))}
+                      {eventLines(g, lang)
+                        .slice(-20)
+                        .map((e, i) => (
+                          <li key={i}>{e}</li>
+                        ))}
                     </ol>
                     <p>
                       {t("sgs.ui.table.resolving")}
