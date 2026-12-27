@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 const base=process.env.TEST_ORIGIN||'http://localhost:5174';
-function guest(){let cookie='';return{async request(body,path='/api/world'){const r=await fetch(base+path,{method:'POST',headers:{'Content-Type':'application/json',Origin:base,...(cookie?{Cookie:cookie}:{})},body:JSON.stringify(body)});if(r.headers.get('set-cookie'))cookie=r.headers.get('set-cookie').split(';')[0];return{status:r.status,data:await r.json()};},async read(code){const r=await fetch(`${base}/api/world?code=${code}`,{headers:{Cookie:cookie}});return{status:r.status,data:await r.json()};}};}
+function guest(){let cookie='';return{async request(body,path='/api/world'){const r=await fetch(base+path,{method:'POST',headers:{'Content-Type':'application/json',Origin:new URL(base).origin,...(cookie?{Cookie:cookie}:{})},body:JSON.stringify(body)});if(r.headers.get('set-cookie'))cookie=r.headers.get('set-cookie').split(';')[0];return{status:r.status,data:await r.json()};},async read(code){const r=await fetch(`${base}/api/world?code=${code}`,{headers:{Cookie:cookie}});return{status:r.status,data:await r.json()};}};}
 const guests=Array.from({length:4},guest),host=guests[0];
 let result=await host.request({operation:'create',name:'API 房主',capacity:3});assert.equal(result.status,200);let g=result.data.game;const code=g.code;assert.match(code,/^W[A-HJ-NP-Z2-9]{8}$/);
 assert.ok(!JSON.stringify(g).includes('"key"'));assert.ok(!('decks'in g));

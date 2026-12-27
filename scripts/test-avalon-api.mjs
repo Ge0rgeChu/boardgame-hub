@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-const base=process.env.ISLE_TEST_ORIGIN||'http://localhost:4317';if(!/^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(base))throw Error('local only');
+const base=process.env.ISLE_TEST_ORIGIN||'http://localhost:4317';if(!/^http:\/\/(localhost|127\.0\.0\.1):\d+(\/[a-z0-9-]+)?$/.test(base))throw Error('local only');
 async function post(c,body){const r=await fetch(base+'/api/avalon',{method:'POST',headers:{'Content-Type':'application/json',Cookie:c.cookie||''},body:JSON.stringify(body)});const cookie=r.headers.get('set-cookie');if(cookie)c.cookie=cookie.split(';')[0];return{status:r.status,...await r.json()}}
 async function get(c,code){const r=await fetch(base+'/api/avalon?code='+code,{headers:{Cookie:c.cookie||''}});return{status:r.status,...await r.json()}}
 for(const n of[5,10]){const cs=Array.from({length:n+1},()=>({}));let d=await post(cs[0],{operation:'create',capacity:n,name:'Host QA'});assert.equal(d.status,200);const code=d.game.code;let g=d.game;const joins=await Promise.all(cs.slice(1).map((c,i)=>post(c,{operation:'join',code,name:'Guest '+i})));assert.equal(joins.filter(x=>x.status===200).length,n-1);assert.equal(joins.filter(x=>x.status===409).length,1);const members=[cs[0],...cs.slice(1).filter((_,i)=>joins[i].status===200)];
