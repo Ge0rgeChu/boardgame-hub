@@ -110,7 +110,13 @@ export type BotOptions = {
   onIllegal?: (info: { level: string; phase: string; action: string; error: string }) => void;
 };
 
-function botStep(g: Game, seat: number, now: number, hurry: boolean, opts: BotOptions): Game {
+function botStep(
+  g: Game,
+  seat: number,
+  now: number,
+  hurry: boolean,
+  opts: BotOptions,
+): Game | null {
   const player = g.players[seat],
     random = opts.random ?? secureRandom,
     aiRandom = opts.aiRandom ?? random,
@@ -129,9 +135,14 @@ function botStep(g: Game, seat: number, now: number, hurry: boolean, opts: BotOp
     const info = { level: player.bot!, phase: g.phase, action: action?.type ?? "none", error };
     if (opts.onIllegal) opts.onIllegal(info);
     else console.error("AI move refused", info.level, info.phase, info.action);
-    action = safeAction(view, aiRandom);
-    if (!action) return g;
-    next = applyTimedAction(g, player.id, action, now, random);
+    // If even the safe default fails, give up on this step rather than fail the read.
+    try {
+      action = safeAction(view, aiRandom);
+      if (!action) return null;
+      next = applyTimedAction(g, player.id, action, now, random);
+    } catch {
+      return null;
+    }
   }
   if (action!.type === "offer") {
     const offer = next.offers.find((o) => o.from === seat),
@@ -159,7 +170,11 @@ export function advanceRoom(g: Game, now = Date.now(), opts: BotOptions = {}): G
   const expired = !!g.turnSeconds && !!g.clock && now >= g.clock.deadline;
   // Past the deadline the AI moves at once and wraps up, instead of a random timeout move.
   if (!expired && now < Math.max(g.ai?.at ?? 0, pending.wait ?? 0)) return g;
-  return botStep(g, pending.seat, now, expired, opts);
+  // An AI that cannot move at all falls back to the turn clock, as an absent person would.
+  return (
+    botStep(g, pending.seat, now, expired, opts) ??
+    scheduleBots(g, advanceExpiredGame(g, now, opts.random ?? secureRandom), now)
+  );
 }
 
 /** Turn-clock expiry that leaves a pending AI to make its own move. */
