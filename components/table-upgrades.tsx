@@ -341,6 +341,11 @@ export function ScoreCards({ rows }: { rows: ScoreRow[] }) {
           <h3>
             <span>
               {p.winner && <Crown size={17} />} {p.name}
+              {p.bot && (
+                <small className="bot-tag">
+                  {t("isle.ui.bot.tag", { level: t(`isle.bot.${p.bot}`) })}
+                </small>
+              )}
             </span>
             <b>{t("isle.ui.score.total", { count: p.total })}</b>
           </h3>
