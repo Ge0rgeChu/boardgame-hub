@@ -78,7 +78,9 @@ const config = {
   topLevelName: name,
   workers_dev: false,
   preview_urls: false,
-  routes: [basePath, `${basePath}/*`].map((suffix) => ({ pattern: zone + suffix, zone_name: zone })),
+  // One wildcard route: an exact "<zone>/boardgame" route does not match
+  // "/boardgame?game=isle&room=...", which is what invite links look like.
+  routes: [{ pattern: `${zone}${basePath}*`, zone_name: zone }],
   d1_databases: [{ binding: d1.binding, database_name: d1.name, database_id: d1.id }],
 };
 const configFile = path.join(root, "dist/server/wrangler.cloudflare.json");
