@@ -1,3 +1,4 @@
+import { COOKIE_PATH } from "@/lib/base-path";
 import { database } from "@/lib/storage";
 import { uniformIndex } from "@/lib/random";
 import {
@@ -109,7 +110,7 @@ export async function POST(req: Request) {
       token = Array.from(crypto.getRandomValues(new Uint8Array(32)), (b) =>
         b.toString(16).padStart(2, "0"),
       ).join("");
-      cookie = `isle_guest=${token}; HttpOnly; SameSite=Lax; Path=/; Max-Age=31536000${new URL(req.url).protocol === "https:" ? "; Secure" : ""}`;
+      cookie = `isle_guest=${token}; HttpOnly; SameSite=Lax; Path=${COOKIE_PATH}; Max-Age=31536000${new URL(req.url).protocol === "https:" ? "; Secure" : ""}`;
     }
     const key = await keyOf(token),
       db = database();

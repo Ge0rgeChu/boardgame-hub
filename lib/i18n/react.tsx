@@ -1,4 +1,5 @@
 "use client";
+import { COOKIE_PATH } from "../base-path";
 import {
   createContext,
   createElement,
@@ -32,7 +33,7 @@ function persist(lang: Lang) {
   try {
     localStorage.setItem(LANG_STORAGE, lang);
   } catch {}
-  document.cookie = `${LANG_COOKIE}=${lang}; Path=/; Max-Age=31536000; SameSite=Lax`;
+  document.cookie = `${LANG_COOKIE}=${lang}; Path=${COOKIE_PATH}; Max-Age=31536000; SameSite=Lax`;
   document.documentElement.lang = htmlLang(lang);
 }
 
