@@ -1133,6 +1133,7 @@ export function applyAction(original: Game, actor: string, a: Action, random = s
 export function projectGame(g: Game, actor: string) {
   const self = g.players.findIndex((p) => p.id === actor);
   requireRule(self >= 0, "isle.err.noSeat");
+  const revealHands = g.phase === "finished" && !g.players.some((p) => p.bot);
   return {
     sea: publicSea(g.sea),
     paired: g.paired,
@@ -1179,8 +1180,8 @@ export function projectGame(g: Game, actor: string) {
       knights: p.knights,
       handCount: handCount(p.hand),
       devCount: p.dev.length,
-      hand: i === self || g.phase === "finished" ? p.hand : null,
-      dev: i === self || g.phase === "finished" ? p.dev : null,
+      hand: i === self || revealHands ? p.hand : null,
+      dev: i === self || revealHands ? p.dev : null,
       points: i === self || g.phase === "finished" ? totalPoints(g, i) : publicPoints(g, i),
       roadLength: roadLength(g, i),
     })),

@@ -2,7 +2,7 @@ import { goldPlayer } from "./seafarers";
 import { RESOURCES, type Hand } from "./board";
 import type { Lang } from "./i18n/core";
 import { isleText, type IsleTextKey } from "./isle/text";
-import { pieceCount, type GameView, type Offer } from "./game";
+import { pieceCount, publicPoints, type GameView, type Offer } from "./game";
 export function offerRecipients(g: Pick<GameView, "players" | "current">, o: Offer) {
   return g.players
     .map((_, i) => i)
@@ -76,7 +76,7 @@ export function scoreRows(g: GameView) {
     color: p.color,
     settlements: Object.values(g.buildings).filter((b) => b.owner === i && b.level === 1).length,
     cities: pieceCount(g, i, "city"),
-    victoryCards: p.dev?.filter((c) => c.kind === "vp").length || 0,
+    victoryCards: p.dev?.filter((c) => c.kind === "vp").length ?? p.points - publicPoints(g, i),
     longest: g.longest === i ? 2 : 0,
     army: g.army === i ? 2 : 0,
     roads: p.roadLength,

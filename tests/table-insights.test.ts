@@ -72,7 +72,14 @@ test("score recap adds building values, hidden victory cards and both awards exa
     { id: "v2", kind: "vp", bought: 0 },
     { id: "k", kind: "knight", bought: 0 },
   ];
-  const rows = scoreRows(projectGame(g, g.players[1].id));
+  const humanView = projectGame(g, g.players[1].id);
+  assert.deepEqual(humanView.players[0].dev, g.players[0].dev);
+  const rows = scoreRows(humanView);
+  g.players[0].bot = "hard";
+  const privateView = projectGame(g, g.players[1].id);
+  assert.equal(privateView.players[0].dev, null);
+  assert.equal(privateView.players[0].hand, null);
+  assert.equal(scoreRows(privateView)[0].victoryCards, 2);
   for (const p of rows)
     assert.equal(p.total, p.settlements + 2 * p.cities + p.victoryCards + p.longest + p.army);
   assert.equal(rows[0].total, 9);

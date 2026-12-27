@@ -892,7 +892,11 @@ export default function GameTable({
           <div className="hand-heading">
             <span>
               {t("isle.ui.hand.title")}{" "}
-              <small>{finished ? t("isle.ui.hand.public") : t("isle.ui.hand.private")}</small>
+              <small>
+                {finished && !g.players.some((p) => p.bot)
+                  ? t("isle.ui.hand.public")
+                  : t("isle.ui.hand.private")}
+              </small>
             </span>
             <span className="own-score">
               <Star size={15} />
