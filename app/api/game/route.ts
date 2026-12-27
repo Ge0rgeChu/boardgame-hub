@@ -1,7 +1,7 @@
 import { initSeafarers } from "@/lib/seafarers";
 import { isSeaScenario } from "@/lib/seafarers-maps";
 import { secureRandom } from "@/lib/random";
-import { advanceExpiredGame, applyTimedAction } from "@/lib/turn-clock";
+import { advanceRoom, applyRoomAction, expireRoom } from "@/lib/isle/bots";
 import { validClockSettings } from "@/lib/clock-settings";
 import { randomIndex } from "@/lib/random";
 import { database } from "@/lib/storage";
@@ -61,7 +61,9 @@ export async function GET(req: Request) {
       let g = JSON.parse(row.state) as Game;
       const p = g.players.find((p) => p.key === key);
       if (!p) return fail("isle.api.notJoined", 401);
-      const next = advanceExpiredGame(g);
+      // One step per read: a due AI move, or an expired clock. The revision check below
+      // lets only one of several simultaneous readers apply it.
+      const next = advanceRoom(g);
       if (next !== g) {
         if (!(await commitGame(code, next, row.revision))) continue;
         g = next;
@@ -148,7 +150,7 @@ export async function POST(req: Request) {
       let player = g.players.find((p) => p.key === key),
         next: Game;
       if (player) {
-        const expired = advanceExpiredGame(g);
+        const expired = expireRoom(g);
         if (expired !== g) {
           if (!(await commitGame(code, expired, row.revision))) continue;
           const duplicate = g.receipts.some(
@@ -191,7 +193,7 @@ export async function POST(req: Request) {
           if (last && Date.now() - last.time < 1000) return fail("isle.api.chatTooFast", 429);
         }
         try {
-          next = applyTimedAction(g, player.id, body.action as Action);
+          next = applyRoomAction(g, player.id, body.action as Action);
         } catch (e) {
           if (e instanceof MessageError)
             return json({ error: e.message, code: e.key, params: e.params }, 400);
