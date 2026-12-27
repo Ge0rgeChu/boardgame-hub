@@ -14,7 +14,7 @@ export const BOT_DELAY = {
   discard: 1200,
   /** Added to the dice and harvest animation, which is capped at `rollCap`. */
   afterRoll: 400,
-  rollCap: 9000,
+  rollCap: 12000,
   /** How long an AI leaves its own offer open for people to answer. */
   offerWait: 9000,
 };
