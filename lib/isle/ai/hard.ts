@@ -437,8 +437,7 @@ function stealScore(m: Model, victim: number, beliefs: Vec[], need: Vec) {
 }
 
 function answer(m: Model, offer: Offer, plans: Plan[]): Action {
-  const v = m.view,
-    reject: Action = { type: "reject", offerId: offer.id },
+  const reject: Action = { type: "reject", offerId: offer.id },
     give = vec(offer.want),
     get = vec(offer.give),
     after = m.hand.map((n, i) => n - give[i] + get[i]);

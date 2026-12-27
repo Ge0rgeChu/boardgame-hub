@@ -212,7 +212,7 @@ test("after a roll the AI lets the dice and harvest animation play", () => {
 });
 
 test("on a 7 the AI discards for itself and a person still gets the clock default", () => {
-  let g = run(started(["hard", "hard", "easy"], 60), (x) => x.turn >= 3 && x.phase === "roll").g;
+  const g = run(started(["hard", "hard", "easy"], 60), (x) => x.turn >= 3 && x.phase === "roll").g;
   const person = hostSeat(g),
     bot = g.players.findIndex((p) => p.bot === "hard");
   for (const seat of [person, bot]) {
@@ -269,7 +269,7 @@ test("a rematch keeps the AI seats, ready and with empty hands", () => {
 });
 
 test("rooms without AI seats behave exactly as before", () => {
-  let g = lobby(3, 60);
+  const g = lobby(3, 60);
   for (const name of ["B", "C"]) {
     const p = createPlayer(name.repeat(64), name, g.players.length);
     p.ready = true;
