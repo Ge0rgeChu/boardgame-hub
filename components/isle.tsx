@@ -1,4 +1,5 @@
 "use client";
+import { withBase } from "@/lib/base-path";
 import { ScenarioPicker, SeaManual } from "./seafarers";
 import { SEA_SCENARIOS, type SeaScenario } from "@/lib/seafarers-maps";
 import { useState, useEffect, useRef, useCallback } from "react";
@@ -89,7 +90,7 @@ export default function Isle({ onExit }: { onExit: () => void }) {
   } = useTableAudio(sound);
   async function getRoom(room: string, initial = false) {
     try {
-      const res = await fetch(`/api/game?code=${encodeURIComponent(room)}`, {
+      const res = await fetch(withBase(`/api/game?code=${encodeURIComponent(room)}`), {
         cache: "no-store",
         signal: AbortSignal.timeout(10000),
       });
@@ -141,7 +142,7 @@ export default function Isle({ onExit }: { onExit: () => void }) {
         if (stopped) return;
         try {
           const res = await fetch(
-            `/api/game?code=${room}&since=${gameRef.current?.revision ?? -1}`,
+            withBase(`/api/game?code=${room}&since=${gameRef.current?.revision ?? -1}`),
             {
               cache: "no-store",
               signal: AbortSignal.any([signal, AbortSignal.timeout(10000)]),
@@ -180,7 +181,7 @@ export default function Isle({ onExit }: { onExit: () => void }) {
     };
   }, [g?.code]);
   async function post(body: unknown) {
-    const res = await fetch("/api/game", {
+    const res = await fetch(withBase("/api/game"), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),

@@ -1,4 +1,5 @@
 "use client";
+import { withBase } from "@/lib/base-path";
 import { lazy, Suspense, useEffect, useState } from "react";
 import { BookOpen, Dices, Users } from "lucide-react";
 import { PrintArt } from "./print-art";
@@ -221,12 +222,12 @@ export default function GameHall() {
           <button
             className="hall-art"
             onClick={() => {
-              location.href = "/sanguosha";
+              location.href = withBase("/sanguosha");
             }}
             aria-label={t("sanguosha.enter")}
           >
             <img
-              src="/sanguosha/generals/100201.webp"
+              src={withBase("/sanguosha/generals/100201.webp")}
               alt={t("sanguosha.alt")}
               width={574}
               height={761}
@@ -250,7 +251,7 @@ export default function GameHall() {
               <span>{t("sanguosha.detail")}</span>
               <button
                 onClick={() => {
-                  location.href = "/sanguosha";
+                  location.href = withBase("/sanguosha");
                 }}
               >
                 {t("play")}

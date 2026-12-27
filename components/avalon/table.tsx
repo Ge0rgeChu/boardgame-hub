@@ -1,4 +1,5 @@
 "use client";
+import { withBase } from "@/lib/base-path";
 import { useState, useEffect } from "react";
 import {
   Crown,
@@ -51,7 +52,7 @@ export function RoleCard({ role }: { role: Role }) {
     >
       <div className="av-role-art">
         <img
-          src={"/avalon-roles/" + role + "-v2.webp"}
+          src={withBase("/avalon-roles/") + role + "-v2.webp"}
           alt={t("avalon.card.art", { role: name })}
           width={480}
           height={720}

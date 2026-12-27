@@ -1,4 +1,5 @@
 "use client";
+import { withBase } from "@/lib/base-path";
 import { AdvancedBoard } from "./seafarers-advanced";
 import { useId, useState } from "react";
 import {
@@ -202,7 +203,7 @@ export default function Board({
                 <polygon points={hexPoints(t.x, t.y, 61)} fill={COLOR[t.resource]} />
                 {idx >= 0 && (
                   <image
-                    href="/terrain-print.webp"
+                    href={withBase("/terrain-print.webp")}
                     x={t.x - 62 - (idx % 3) * 124}
                     y={t.y - 62 - Math.floor(idx / 3) * 124}
                     width="372"
@@ -212,7 +213,7 @@ export default function Board({
                 )}
                 {t.resource === "sea" && (
                   <image
-                    href="/isle-sea-print.webp"
+                    href={withBase("/isle-sea-print.webp")}
                     x={t.x - 62}
                     y={t.y - 62}
                     width="124"
@@ -224,7 +225,7 @@ export default function Board({
                 )}
                 {["gold", "fog"].includes(t.resource) && (
                   <image
-                    href="/seafarers-terrain.webp"
+                    href={withBase("/seafarers-terrain.webp")}
                     x={t.x - 62 - (t.resource === "fog" ? 124 : 0)}
                     y={t.y - 62}
                     width="248"

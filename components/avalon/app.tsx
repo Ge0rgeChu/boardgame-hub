@@ -1,4 +1,5 @@
 "use client";
+import { withBase } from "@/lib/base-path";
 import { useEffect, useRef, useState } from "react";
 import {
   BookOpen,
@@ -95,7 +96,7 @@ export default function Avalon({ onExit }: { onExit: () => void }) {
     setError("");
     setCode(room);
     try {
-      const r = await fetch("/api/avalon?code=" + encodeURIComponent(room), {
+      const r = await fetch(withBase("/api/avalon?code=") + encodeURIComponent(room), {
           signal: AbortSignal.timeout(10000),
         }),
         d = (await r.json()) as Reply;
@@ -146,7 +147,7 @@ export default function Avalon({ onExit }: { onExit: () => void }) {
         const v = current.current;
         if (!v || v.code !== room) return;
         try {
-          const r = await fetch(`/api/avalon?code=${room}&since=${v.revision}`, {
+          const r = await fetch(withBase(`/api/avalon?code=${room}&since=${v.revision}`), {
             signal: AbortSignal.any([signal, AbortSignal.timeout(10000)]),
           });
           if (!live || token !== epoch.current || current.current?.code !== room) return;
@@ -219,7 +220,7 @@ export default function Avalon({ onExit }: { onExit: () => void }) {
       let r: Response, d: Reply;
       const before = current.current;
       for (let attempt = 0; ; attempt++) {
-        r = await fetch("/api/avalon", {
+        r = await fetch(withBase("/api/avalon"), {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(body),

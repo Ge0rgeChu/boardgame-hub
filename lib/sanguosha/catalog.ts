@@ -1,3 +1,4 @@
+import { withBase } from "../base-path";
 /** Classic standard roster. Skill names identify this edition; no revised generals. */
 export type Faction = "蜀" | "魏" | "吴" | "群";
 export interface General {
@@ -43,8 +44,8 @@ export const GENERALS: General[] = roster.map(([id, name, faction, hp, skills], 
   faction,
   hp,
   skills: skills.split(" "),
-  art: `/sanguosha/generals/${100101 + i * 100}.png`,
-  image: `/sanguosha/generals/${100101 + i * 100}.webp`,
+  art: withBase(`/sanguosha/generals/${100101 + i * 100}.png`),
+  image: withBase(`/sanguosha/generals/${100101 + i * 100}.webp`),
 }));
 export type CardKind = "基本牌" | "锦囊牌" | "装备牌";
 export interface CardDefinition {
