@@ -6,7 +6,7 @@ English · [简体中文](README.zh-CN.md)
 
 A website for playing board games online with friends. One player creates a room and shares the link or room code, and everyone else joins with a nickname. There is no sign-up.
 
-**Live site:** https://isle-friends-table.q-chu.chatgpt.site/
+**Live site:** https://isle-friends-table.q-chu.chatgpt.site/ · also at https://qixuanchu.com/boardgame (separate rooms, see [docs/CLOUDFLARE_HOSTING.md](docs/CLOUDFLARE_HOSTING.md))
 
 ## The games
 

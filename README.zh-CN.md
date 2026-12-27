@@ -11,7 +11,7 @@
 | ROUND TABLE / 阿瓦隆 | 5–10 | 经典角色与可选角色、秘密投票、任务和刺杀 |
 | 三国杀 | 2–10 | 经典25将；身份局、三将1v1、斗地主、2v2与主帅3v3 |
 
-[线上网站](https://isle-friends-table.q-chu.chatgpt.site/) · [当前进度](docs/STATUS.md) · [开发说明](docs/DEVELOPMENT.md) · [维护流程](CONTRIBUTING.md)
+[线上网站](https://isle-friends-table.q-chu.chatgpt.site/) · [第二入口](https://qixuanchu.com/boardgame) · [当前进度](docs/STATUS.md) · [开发说明](docs/DEVELOPMENT.md) · [维护流程](CONTRIBUTING.md)
 
 全站界面与操作体验的第一轮研究、试改及验证边界见[游玩舒适度](docs/PLAY_COMFORT.md)。
 

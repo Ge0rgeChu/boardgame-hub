@@ -1,5 +1,13 @@
 # 变更记录
 
+## 2026-12-27 — 第二个入口 qixuanchu.com/boardgame
+
+- 整站可以挂在子路径下：构建时设置 `HUB_BASE_PATH`，接口、图片、字体和页面链接都经过 `lib/base-path.ts`；不设时构建不变。
+- 座位和语言 cookie 的 Path 跟随挂载路径，共用域名上的其他应用收不到。
+- 新增 `scripts/deploy-cloudflare.mjs` 和发布目标 `deploy/qixuanchu.json`。已发布到自己 Cloudflare 账号的 Worker `qixuan-boardgame`，使用独立的 D1 数据库；房间和 Sites 原站不互通。
+- 本地接口和浏览器检查脚本可以指向本地的子路径构建；大富翁两个接口脚本的 Origin 头改为只带源。
+- 说明、限制和发布记录见 docs/CLOUDFLARE_HOSTING.md。
+
 ## 未发布 — ISLE AI 玩家
 
 - 卡坦岛基础 3–4 人：房主可以在大厅给空座位添加 AI，选简单、中等或困难；开局前可移除，重赛保留。AI 在大厅、牌桌和结算里显示为“AI · 难度”。

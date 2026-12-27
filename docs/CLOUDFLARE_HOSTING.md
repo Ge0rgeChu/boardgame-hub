@@ -1,0 +1,56 @@
+# qixuanchu.com/boardgame（Cloudflare 托管）
+
+棋牌室有两个互相独立的线上入口：
+
+| 入口 | 托管 | 数据库 | 发布方式 |
+| --- | --- | --- | --- |
+| https://isle-friends-table.q-chu.chatgpt.site | Sites（原站） | Sites 项目自带的 `DB` | [DEPLOYMENT](DEPLOYMENT.md) 的 Sites 流程 |
+| https://qixuanchu.com/boardgame | 自己 Cloudflare 账号下的 Worker `qixuan-boardgame` | D1 `qixuan-boardgame` | 本文 |
+
+两边跑同一份源码，但房间、座位 cookie 和语言选择互不相通：在一边开的房间，另一边进不去。发布一边不会改变另一边。
+
+## 怎么挂在子路径下
+
+- `HUB_BASE_PATH=/boardgame` 在构建时设置框架的 basePath；不设时构建结果和以前一样（Sites 用的就是不设的构建）。
+- 源码里所有站内绝对地址（`/api/...`、图片、字体、页面链接）都经过 `lib/base-path.ts` 的 `withBase()`；`tests/base-path.test.ts` 会拦住新写的裸地址。
+- 座位 cookie `isle_guest` 和语言 cookie `lang` 的 Path 跟随挂载路径，所以 qixuanchu.com 上的其他应用（/cs、/trip、/testCV 和主页）收不到它们。
+- Worker 路由只有一条：`qixuanchu.com/boardgame*`。不要拆成 `/boardgame` 和 `/boardgame/*` 两条：精确路由不匹配 `/boardgame?game=isle&room=...`，邀请链接会落到个人主页。代价是 `/boardgameXYZ` 这类地址也进 Worker，返回 404。
+- 个人主页（Pages 项目 `qixuan-chu-portfolio`）和其他 Worker 的路由都没有改。
+
+## 发布
+
+前提：本机 `wrangler login` 已登录这个 Cloudflare 账号。仓库里没有任何凭证。
+
+```
+node scripts/deploy-cloudflare.mjs deploy/qixuanchu.json --dry-run   # 只构建和打包
+node scripts/deploy-cloudflare.mjs deploy/qixuanchu.json             # 构建并发布
+```
+
+脚本做四件事：带 `HUB_BASE_PATH` 构建；把 `public/` 的文件挪到 `dist/client/boardgame/` 下（Worker 只收得到这个前缀）；修正并校验样式表里的 `url()`；用生成的配置加上 Worker 名、路由和真实 D1 运行 `wrangler deploy`。
+
+关于第三步：vinext 1.0.0-beta.5 在 basePath 下会把样式表里对 `public/` 文件的引用写成 `/boardgame/_next/static/<文件>`，那里并没有文件，字体和纸纹会 404。脚本把它们改回 `/boardgame/<文件>`，并要求每个本地 `url()` 都能在构建产物里找到，否则中止发布。升级 vinext 后如果这个问题消失，这一步只剩校验。
+
+发布目标写在 `deploy/qixuanchu.json`。数据库只有一张 `rooms` 表，建库时执行过一次 `drizzle/0000_moaning_bullseye.sql`。以后如果改表结构，要对两个数据库分别迁移。
+
+发布后至少检查：`/boardgame`、`/boardgame?game=isle`、`/boardgame/sanguosha` 返回棋牌室而不是个人主页；线上 JS、CSS、字体和构建逐字节一致；新开一个房间能创建、加入、同步；qixuanchu.com 的主页和其他子路径照常。
+
+## 回退
+
+`wrangler rollback --name qixuan-boardgame` 回到上一个 Worker 版本，或从已知良好的提交重新运行发布脚本。数据库独立于代码，回退不要删表、不要清房。和 Sites 一样，回退到不认识 AI 座位的旧代码时，没开计时的 AI 房间会停在 AI 的回合。
+
+整个入口下线：删除路由 `qixuanchu.com/boardgame*`（地址会重新落到个人主页），Worker 和数据库可以保留。
+
+## 已知限制
+
+- 额度取决于这个 Cloudflare 账号的 Workers 套餐，本仓库查不到。免费套餐每天 10 万次 Worker 请求（静态文件不计），而每个打开的牌桌页面大约每 1.0–1.5 秒读一次房间，一个页面一小时约 3,000 次。免费套餐还有单次请求 10 毫秒 CPU 的名义上限；上线当天验收期间的约一千次请求里 P50 约 2 毫秒、P99 约 27 毫秒，没有报错，但持续高负载下可能出现 1102 错误。真遇到就升级到 Workers Paid。
+- `localStorage`（语言、音效开关）按域名存，和 qixuanchu.com 的其他页面共用同一个存储空间。目前没有重名的键。
+- CI 只检查不带子路径的构建。子路径构建靠发布脚本里的校验和发布后的检查。
+
+## 发布记录
+
+### 2026-12-27：首次上线
+
+- 源码：分支 `george/qixuanchu-host`，应用构建自提交 `031a85c`（基于 main `22ef155`，即 PR #50 和 #51 合并后）。第一次发布用了两条路由，发现邀请链接不匹配后改为一条通配路由重新发布同一份构建；改路由的脚本提交是 `6944ae4`。
+- Worker `qixuan-boardgame`，当前版本 `74c051ff-541c-4e08-9c16-f22f11a9e4e3`（第一次发布是 `1af588ad-be34-439b-bc08-e02567cd82cb`）。D1 `qixuan-boardgame`（ENAM），ID 见 `deploy/qixuanchu.json`。
+- 上传 129 个静态文件，Worker 压缩后 838 KiB。
+- 验证范围见 [TESTING](TESTING.md) 的同日条目。
