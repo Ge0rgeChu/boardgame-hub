@@ -53,6 +53,7 @@ import {
 } from "./board";
 import type { RefParams } from "./i18n/core";
 import { isleError, isleLine, type IsleKey } from "./isle/messages";
+import { isBotLevel, type BotLevel } from "./isle/ai/types";
 export type DevKind = "knight" | "roads" | "plenty" | "monopoly" | "vp";
 export const DEV_LABEL: Record<DevKind, string> = {
   knight: "骑士",
@@ -77,6 +78,8 @@ export type Player = {
   hand: Hand;
   dev: { id: string; kind: DevKind; bought: number }[];
   knights: number;
+  /** Set on AI seats only. Rooms saved before AI players simply have no such field. */
+  bot?: BotLevel;
 };
 export type Building = { owner: number; level: 1 | 2 };
 export type Offer = {
@@ -104,7 +107,18 @@ export type Phase =
   | "roll-resolution";
 /** A table log line. k and p (added later) rebuild the text in another language. */
 export type LogLine = { id: number; text: string; k?: string; p?: RefParams };
+/** Pacing and own-turn memory for AI seats; server-only, never projected. */
+export type BotSchedule = {
+  /** Earliest time the next AI action may be applied. */
+  at: number;
+  seat?: number;
+  turn?: number;
+  /** Player trades the AI in `seat` proposed during `turn`. */
+  offers?: number;
+  offerUntil?: number;
+};
 export type Game = {
+  ai?: BotSchedule;
   production?: Harvest[];
   sea?: SeaState;
   paired?: { primary: number; stage: 1 | 2 };
@@ -166,6 +180,7 @@ export type Action = {
   ready?: boolean;
   playerId?: string;
   text?: string;
+  level?: string;
 };
 export function createPlayer(key: string, name: string, color = 0): Player {
   return {
@@ -500,7 +515,7 @@ function applyGameAction(original: Game, actor: string, a: Action, random = secu
     requireRule(actor === g.host, "isle.err.rematchHost");
     const players = g.players.map((x) => ({
       ...x,
-      ready: false,
+      ready: !!x.bot,
       hand: blankHand(),
       dev: [],
       knights: 0,
@@ -532,7 +547,7 @@ function applyGameAction(original: Game, actor: string, a: Action, random = secu
         return g;
       g.turnSeconds = a.turnSeconds;
       g.stepSeconds = a.stepSeconds;
-      g.players.forEach((x) => (x.ready = false));
+      g.players.forEach((x) => (x.ready = !!x.bot));
       if (g.turnSeconds)
         addLog(g, "isle.log.clockTimed", {
           name: me.name,
@@ -551,7 +566,29 @@ function applyGameAction(original: Game, actor: string, a: Action, random = secu
       requireRule(a.type === "leave" || g.host === actor, "isle.err.kickHost");
       requireRule(id !== g.host || a.type === "leave", "isle.err.kickSelf");
       g.players = g.players.filter((x) => x.id !== id);
-      if (g.host === actor) g.host = g.players[0]?.id || "";
+      if (g.host === actor) {
+        // AI seats cannot host: pass the room to a person, or empty it with the last one.
+        g.host = g.players.find((x) => !x.bot)?.id || "";
+        if (!g.host) g.players = [];
+      }
+      return g;
+    }
+    if (a.type === "add-bot") {
+      requireRule(actor === g.host, "isle.err.botHost");
+      requireRule(g.capacity <= 4 && !g.sea, "isle.err.botBaseOnly");
+      requireRule(isBotLevel(a.level), "isle.err.botLevel");
+      requireRule(g.players.length < g.capacity, "isle.err.botFull");
+      let n = 1;
+      while (g.players.some((x) => x.name === `AI ${n}`)) n++;
+      const bot = createPlayer(
+        `bot:${crypto.randomUUID()}`,
+        `AI ${n}`,
+        [0, 1, 2, 3, 4, 5].find((c) => !g.players.some((x) => x.color === c))!,
+      );
+      bot.bot = a.level;
+      bot.ready = true;
+      g.players.push(bot);
+      addLog(g, "isle.log.botJoined", { name: bot.name, level: { k: `isle.bot.${a.level}` } });
       return g;
     }
     requireRule(a.type === "start" && g.host === actor, "isle.err.waitHost");
@@ -562,6 +599,10 @@ function applyGameAction(original: Game, actor: string, a: Action, random = secu
     requireRule(
       g.players.every((x) => x.id === g.host || x.ready),
       "isle.err.notReady",
+    );
+    requireRule(
+      !g.players.some((x) => x.bot) || (g.capacity <= 4 && !g.sea),
+      "isle.err.botBaseOnly",
     );
     if (g.sea && g.capacity === 4 && g.players.length === 3)
       initSeafarers(g, g.sea.scenario, 3, random);
@@ -1134,6 +1175,7 @@ export function projectGame(g: Game, actor: string) {
       name: p.name,
       color: p.color,
       ready: p.ready,
+      bot: p.bot,
       knights: p.knights,
       handCount: handCount(p.hand),
       devCount: p.dev.length,

@@ -30,6 +30,10 @@ export const isle = bundle(
     "isle.dev.plenty": "丰收",
     "isle.dev.monopoly": "垄断",
     "isle.dev.vp": "胜利点",
+    // AI levels
+    "isle.bot.easy": "简单",
+    "isle.bot.medium": "中等",
+    "isle.bot.hard": "困难",
     // Seafarers scenarios and goals
     "isle.scenario.shores": "新海岸",
     "isle.scenario.islands": "群岛",
@@ -65,6 +69,10 @@ export const isle = bundle(
     "isle.err.clockRange": "回合时长须为 30–900 秒（或不限时），特殊操作须为 30–180 秒。",
     "isle.err.kickHost": "只有房主可以移除玩家。",
     "isle.err.kickSelf": "不能移除自己。",
+    "isle.err.botHost": "只有房主可以添加 AI。",
+    "isle.err.botBaseOnly": "AI 目前只支持基础版 3–4 人。",
+    "isle.err.botLevel": "AI 难度无效。",
+    "isle.err.botFull": "座位已满。",
     "isle.err.waitHost": "等待房主开始游戏。",
     "isle.err.playersExtension": "扩展版需要 5–6 位玩家。",
     "isle.err.playersBase": "基础版需要 3–4 位玩家。",
@@ -128,6 +136,7 @@ export const isle = bundle(
     // Table log
     "isle.log.newIsland": "新的岛屿，等待朋友入座。",
     "isle.log.joined": "{name} 来到了岛上。",
+    "isle.log.botJoined": "房主添加了 {name}（AI · {level}）。",
     "isle.log.won": "{name} 达到 {points} 分，赢得本局！",
     "isle.log.bankShort": "银行的{resource}不足，本次该资源不发放。",
     "isle.log.clockTimed":
@@ -215,6 +224,9 @@ export const isle = bundle(
     "isle.dev.plenty": "Year of Plenty",
     "isle.dev.monopoly": "Monopoly",
     "isle.dev.vp": "Victory Point",
+    "isle.bot.easy": "Easy",
+    "isle.bot.medium": "Medium",
+    "isle.bot.hard": "Hard",
     "isle.scenario.shores": "Heading for New Shores",
     "isle.scenario.islands": "The Four Islands",
     "isle.scenario.fog": "The Fog Islands",
@@ -248,6 +260,10 @@ export const isle = bundle(
       "Turns must be 30–900 seconds (or untimed), and special steps 30–180 seconds.",
     "isle.err.kickHost": "Only the host can remove players.",
     "isle.err.kickSelf": "You can't remove yourself.",
+    "isle.err.botHost": "Only the host can add an AI player.",
+    "isle.err.botBaseOnly": "AI players are only available in the 3–4 player base game.",
+    "isle.err.botLevel": "Unknown AI level.",
+    "isle.err.botFull": "The table is full.",
     "isle.err.waitHost": "Waiting for the host to start the game.",
     "isle.err.playersExtension": "The 5–6 player game needs 5–6 players.",
     "isle.err.playersBase": "The base game needs 3–4 players.",
@@ -316,6 +332,7 @@ export const isle = bundle(
 
     "isle.log.newIsland": "A new island. Waiting for friends to take their seats.",
     "isle.log.joined": "{name} arrived on the island.",
+    "isle.log.botJoined": "The host added {name} (AI · {level}).",
     "isle.log.won": "{name} reached {points} points and wins!",
     "isle.log.bankShort": "The bank is out of {resource}, so none is paid out this time.",
     "isle.log.clockTimed":
