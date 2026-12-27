@@ -267,6 +267,7 @@ test("decisions are identical when only opponents' hidden information differs", 
       g = advanceRoom(g, (now += 60_000), { random });
     }
   }
+  console.log(`${checked} decisions compared, ${changed} with different hidden cards`);
   assert.ok(checked > 400, `only ${checked} decisions compared`);
   assert.ok(changed > checked * 0.9, "the secret reshuffle rarely changed anything");
 });
