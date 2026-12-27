@@ -72,6 +72,7 @@ export function scoreRows(g: GameView) {
   return g.players.map((p, i) => ({
     id: p.id,
     name: p.name,
+    bot: p.bot,
     color: p.color,
     settlements: Object.values(g.buildings).filter((b) => b.owner === i && b.level === 1).length,
     cities: pieceCount(g, i, "city"),

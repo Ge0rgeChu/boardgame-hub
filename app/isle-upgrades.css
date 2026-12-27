@@ -801,3 +801,58 @@
     font-size: 10px;
   }
 }
+
+/* AI seats: lobby controls and the level tag beside a name */
+.empty-seat:has(.seat-bot) {
+  flex-wrap: wrap;
+}
+.seat > .seat-bot {
+  display: flex;
+  flex: 0 0 100%;
+  min-width: 0;
+  align-items: center;
+  gap: 8px;
+}
+.lobby-panel .seat-bot select {
+  flex: 1;
+  min-width: 0;
+  min-height: 36px;
+  padding: 6px 8px;
+  border: 1px solid #b5c1af;
+  border-radius: 3px;
+  background: #fffdf5;
+  color: var(--table-ink);
+  font-size: 13px;
+}
+.lobby-panel .seat-bot button {
+  display: inline-flex;
+  flex: none;
+  width: auto;
+  margin: 0;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 6px 12px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.bot-tag {
+  margin-left: 6px;
+  padding: 1px 6px;
+  border: 1px solid currentColor;
+  border-radius: 3px;
+  font-size: 11px;
+  font-weight: 400;
+  white-space: nowrap;
+}
+.bot-tag-short {
+  display: none;
+}
+@media (max-width: 900px) {
+  .player-main .bot-tag-full {
+    display: none;
+  }
+  .player-main .bot-tag-short {
+    display: inline;
+  }
+}

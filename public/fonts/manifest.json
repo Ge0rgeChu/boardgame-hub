@@ -2,57 +2,57 @@
   {
     "file": "noto-sans-sc-latin.woff2",
     "glyphs": 291,
-    "bytes": 60876,
+    "bytes": 60900,
     "sourceSha256": "a3041811a78c361b1de50f953c805e0244951c21c5bd412f7232ef0d899af0da",
-    "sha256": "ebce07e8b95a3a52628f6f34e9df664568202820f14c984df510e8d7d24c0586"
+    "sha256": "c802b205f6e2a7e2bc28e5f0b5a0e55896a72972e6a0d0d5c022535cc7d1794f"
   },
   {
     "file": "noto-sans-sc-cjk.woff2",
-    "glyphs": 1250,
-    "bytes": 337508,
+    "glyphs": 1251,
+    "bytes": 338164,
     "sourceSha256": "a3041811a78c361b1de50f953c805e0244951c21c5bd412f7232ef0d899af0da",
-    "sha256": "beae7ab635f1f957667bbd00a10fc3484b468c9fa4e0167334bafb267f1acc4d"
+    "sha256": "94f57d1748b8011548191b172fd07b2aaf44294ea48c9f88a67266a7cfa396e3"
   },
   {
     "file": "noto-serif-sc-latin.woff2",
     "glyphs": 291,
-    "bytes": 86656,
+    "bytes": 86836,
     "sourceSha256": "050080d9255a86808f2945bffac582b31ef32bc36411ce29563b4961670c66f9",
-    "sha256": "9c3f2fd2cbd617c3b8e856e292fbfc87d655f36262a66d58e78c3bc9d11cbc4d"
+    "sha256": "05d72c3dad27e6ec4d690cde422f110353224fe6e64a961312e27ba47b6692d2"
   },
   {
     "file": "noto-serif-sc-cjk.woff2",
-    "glyphs": 1250,
-    "bytes": 435088,
+    "glyphs": 1251,
+    "bytes": 435512,
     "sourceSha256": "050080d9255a86808f2945bffac582b31ef32bc36411ce29563b4961670c66f9",
-    "sha256": "91804a9a2db0442f500c3dfd3470feb57cdf597fbd4c614fa4cf52a6b5ecf920"
+    "sha256": "dcc0bea7d7191d7faa5174b0fba638279bae67e3b3437bae05e12e08f48b907d"
   },
   {
     "file": "noto-sans-sc-critical.woff2",
     "glyphs": 204,
-    "bytes": 57624,
+    "bytes": 57608,
     "sourceSha256": "a3041811a78c361b1de50f953c805e0244951c21c5bd412f7232ef0d899af0da",
-    "sha256": "d9755ec27e6d7347ee009e90a5d2a084e1d9e4f45b48feaa170fd42bbd11275a"
+    "sha256": "4b8d84f95cb9847666cb70522bf4b3b5145311220d7ab091412d01976d0667a1"
   },
   {
     "file": "noto-sans-sc-rest.woff2",
-    "glyphs": 1046,
-    "bytes": 287616,
+    "glyphs": 1047,
+    "bytes": 289344,
     "sourceSha256": "a3041811a78c361b1de50f953c805e0244951c21c5bd412f7232ef0d899af0da",
-    "sha256": "3bff774cb80084373297798fa86df179223c5b10d4ed7d15de6a85ae872c7f66"
+    "sha256": "0704fafe02f02f1656e68fad552c89f599d554d235281e05e8072464369da0e8"
   },
   {
     "file": "noto-serif-sc-critical.woff2",
     "glyphs": 19,
     "bytes": 9520,
     "sourceSha256": "050080d9255a86808f2945bffac582b31ef32bc36411ce29563b4961670c66f9",
-    "sha256": "5adfb8ca736396c562afdf118259732e65e5e7ea2d7b283143f39d4e2fbaed57"
+    "sha256": "f849e876bc4e50d68fd1e2fde865e3394caf66928bc6932eaa666365cb8d663a"
   },
   {
     "file": "noto-serif-sc-rest.woff2",
-    "glyphs": 1231,
-    "bytes": 426536,
+    "glyphs": 1232,
+    "bytes": 427300,
     "sourceSha256": "050080d9255a86808f2945bffac582b31ef32bc36411ce29563b4961670c66f9",
-    "sha256": "aedbf90b37a970a7f16790392cb4ad862aac80796deceb88f04260961bfcd587"
+    "sha256": "ae43b12f01bdbb682af944eb09b892d9ba291adb85c60036ac9c65c89163cf8a"
   }
 ]

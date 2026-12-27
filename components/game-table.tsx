@@ -30,6 +30,7 @@ import {
   TableOffers,
   GameResult,
   ScoreCards,
+  BotTag,
   type BuildChoice,
 } from "./table-upgrades";
 import { waitingText } from "@/lib/table-insights";
@@ -44,6 +45,7 @@ import {
   ArrowRight,
   ArrowRightLeft,
   BookOpen,
+  Bot,
   Castle,
   Copy,
   Check,
@@ -65,6 +67,7 @@ import { useIsleText } from "./isle-text";
 import { isleText } from "@/lib/isle/text";
 import { useLang } from "@/lib/i18n/react";
 import { RESOURCES, COLOR, PLAYERS } from "@/lib/board";
+import { BOT_LEVELS, type BotLevel } from "@/lib/isle/ai/types";
 import {
   legalSettlements,
   legalRoads,
@@ -104,7 +107,11 @@ export function Lobby({
 }) {
   const host = g.players[g.self].id === g.host,
     clock = useLobbyClock(g, send, busy),
-    { t, lang } = useIsleText();
+    { t, lang } = useIsleText(),
+    [level, setLevel] = useState<BotLevel>("medium"),
+    // AI players cover the 3–4 player base game only.
+    canAddBot = host && g.capacity <= 4 && !g.sea,
+    botTag = (bot: BotLevel) => t("isle.ui.bot.tag", { level: t(`isle.bot.${bot}`) });
   return (
     <section className="room-lobby">
       <div className="lobby-panel">
@@ -159,13 +166,17 @@ export function Lobby({
                       <span>
                         {p.id === g.host
                           ? t("isle.ui.lobby.host")
-                          : p.ready
-                            ? t("isle.ui.lobby.ready")
-                            : t("isle.ui.lobby.notReady")}
+                          : p.bot
+                            ? botTag(p.bot)
+                            : p.ready
+                              ? t("isle.ui.lobby.ready")
+                              : t("isle.ui.lobby.notReady")}
                       </span>
                     </div>
                     {p.id === g.host ? (
                       <Crown size={18} className="gold" />
+                    ) : p.bot ? (
+                      <Bot size={18} className="ready-icon" />
                     ) : p.ready ? (
                       <Check size={18} className="ready-icon" />
                     ) : null}
@@ -189,6 +200,30 @@ export function Lobby({
                       <strong>{t("isle.ui.lobby.open")}</strong>
                       <span>{t("isle.ui.lobby.share")}</span>
                     </div>
+                    {canAddBot && (
+                      <div className="seat-bot">
+                        <select
+                          aria-label={t("isle.ui.lobby.botLevel")}
+                          value={level}
+                          onChange={(e) => setLevel(e.target.value as BotLevel)}
+                          disabled={busy}
+                        >
+                          {BOT_LEVELS.map((l) => (
+                            <option key={l} value={l}>
+                              {t(`isle.bot.${l}`)}
+                            </option>
+                          ))}
+                        </select>
+                        <button
+                          className="secondary"
+                          onClick={() => send({ type: "add-bot", level })}
+                          disabled={busy}
+                        >
+                          <Bot size={16} />
+                          {t("isle.ui.lobby.addBot")}
+                        </button>
+                      </div>
+                    )}
                   </>
                 )}
               </div>
@@ -225,6 +260,7 @@ export function Lobby({
             : g.capacity > 4
               ? t("isle.ui.lobby.pairedNote")
               : t("isle.ui.lobby.baseNote")}
+          {canAddBot && g.players.length < g.capacity && t("isle.ui.lobby.botNote")}
           {t("isle.ui.lobby.seatNote")}
         </p>
         <button
@@ -656,7 +692,7 @@ export default function GameTable({
             <>
               {motion.roll && presentingDice && (
                 <DiceTheater
-                  key={motion.roll.id}
+                  key={`dice-${motion.roll.id}`}
                   values={motion.roll.dice}
                   rolling={rolling}
                   name={g.players[motion.roll.player].name}
@@ -667,7 +703,9 @@ export default function GameTable({
                 <div
                   className="table-event-notice"
                   role="status"
-                  key={motion.roll?.id || motion.notice}
+                  // Not the dice theatre's key: both can be on screen when the next roll
+                  // arrives during a harvest, and siblings with one key leave a stuck panel.
+                  key={`notice-${motion.roll?.id || motion.notice}`}
                 >
                   {motion.stage === "harvest" ? motion.summary : motion.notice}
                 </div>
@@ -1032,6 +1070,7 @@ export default function GameTable({
                   {i === g.self && p.name !== "你" && p.name !== t("isle.ui.you") && (
                     <small>{t("isle.ui.you")}</small>
                   )}
+                  {p.bot && <BotTag level={p.bot} />}
                 </strong>
                 <span className="player-score">
                   <Star size={13} />
