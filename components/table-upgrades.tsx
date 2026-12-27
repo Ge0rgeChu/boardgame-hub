@@ -12,6 +12,7 @@ import {
 import { Cost } from "./cost-display";
 import { useIsleText } from "./isle-text";
 import type { IsleTextKey } from "@/lib/isle/text";
+import type { BotLevel } from "@/lib/isle/ai/types";
 
 export type BuildChoice = { kind: "road" | "ship" | "settlement" | "city"; at: number };
 export function BuildPreview({
@@ -328,6 +329,20 @@ export function TableOffers({
   );
 }
 
+/** "AI · level" beside a name; narrow player cards keep only the level. */
+export function BotTag({ level }: { level: BotLevel }) {
+  const { t } = useIsleText(),
+    name = t(`isle.bot.${level}`),
+    full = t("isle.ui.bot.tag", { level: name });
+  return (
+    <small className="bot-tag" title={full}>
+      <span className="bot-tag-full">{full}</span>
+      <span className="bot-tag-short" aria-hidden="true">
+        {name}
+      </span>
+    </small>
+  );
+}
 export function ScoreCards({ rows }: { rows: ScoreRow[] }) {
   const { t } = useIsleText();
   return (
@@ -341,11 +356,7 @@ export function ScoreCards({ rows }: { rows: ScoreRow[] }) {
           <h3>
             <span>
               {p.winner && <Crown size={17} />} {p.name}
-              {p.bot && (
-                <small className="bot-tag">
-                  {t("isle.ui.bot.tag", { level: t(`isle.bot.${p.bot}`) })}
-                </small>
-              )}
+              {p.bot && <BotTag level={p.bot} />}
             </span>
             <b>{t("isle.ui.score.total", { count: p.total })}</b>
           </h3>

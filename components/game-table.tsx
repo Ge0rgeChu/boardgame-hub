@@ -30,6 +30,7 @@ import {
   TableOffers,
   GameResult,
   ScoreCards,
+  BotTag,
   type BuildChoice,
 } from "./table-upgrades";
 import { waitingText } from "@/lib/table-insights";
@@ -1067,11 +1068,7 @@ export default function GameTable({
                   {i === g.self && p.name !== "你" && p.name !== t("isle.ui.you") && (
                     <small>{t("isle.ui.you")}</small>
                   )}
-                  {p.bot && (
-                    <small className="bot-tag">
-                      {t("isle.ui.bot.tag", { level: t(`isle.bot.${p.bot}`) })}
-                    </small>
-                  )}
+                  {p.bot && <BotTag level={p.bot} />}
                 </strong>
                 <span className="player-score">
                   <Star size={13} />

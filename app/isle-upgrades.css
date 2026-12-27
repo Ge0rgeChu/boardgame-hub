@@ -845,3 +845,14 @@
   font-weight: 400;
   white-space: nowrap;
 }
+.bot-tag-short {
+  display: none;
+}
+@media (max-width: 900px) {
+  .player-main .bot-tag-full {
+    display: none;
+  }
+  .player-main .bot-tag-short {
+    display: inline;
+  }
+}
