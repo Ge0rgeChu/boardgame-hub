@@ -155,6 +155,16 @@ test("one person and three AIs play a whole game through room reads", () => {
   const { g, botMoves } = run(started(), (g) => g.phase === "finished");
   assert.equal(g.phase, "finished");
   assert.ok(botMoves > 100);
+  const result = projectGame(g, host(g));
+  for (const [i, player] of result.players.entries()) {
+    assert.deepEqual(player.hand, i === result.self ? g.players[i].hand : null);
+    assert.deepEqual(player.dev, i === result.self ? g.players[i].dev : null);
+  }
+  const recap = applyAction(g, host(g), { type: "rematch" }).previousResult!;
+  assert.deepEqual(
+    recap.players.map((p) => p.victoryCards),
+    g.players.map((p) => p.dev.filter((card) => card.kind === "vp").length),
+  );
   for (const r of RESOURCES)
     assert.equal(g.bank[r] + g.players.reduce((n, p) => n + p.hand[r], 0), 19);
 });
