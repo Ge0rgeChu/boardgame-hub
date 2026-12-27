@@ -692,7 +692,7 @@ export default function GameTable({
             <>
               {motion.roll && presentingDice && (
                 <DiceTheater
-                  key={motion.roll.id}
+                  key={`dice-${motion.roll.id}`}
                   values={motion.roll.dice}
                   rolling={rolling}
                   name={g.players[motion.roll.player].name}
@@ -703,7 +703,9 @@ export default function GameTable({
                 <div
                   className="table-event-notice"
                   role="status"
-                  key={motion.roll?.id || motion.notice}
+                  // Not the dice theatre's key: both can be on screen when the next roll
+                  // arrives during a harvest, and siblings with one key leave a stuck panel.
+                  key={`notice-${motion.roll?.id || motion.notice}`}
                 >
                   {motion.stage === "harvest" ? motion.summary : motion.notice}
                 </div>
