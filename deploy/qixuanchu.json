@@ -1,0 +1,10 @@
+{
+  "name": "qixuan-boardgame",
+  "basePath": "/boardgame",
+  "zone": "qixuanchu.com",
+  "d1": {
+    "binding": "DB",
+    "name": "qixuan-boardgame",
+    "id": "5cb08550-6604-4880-aae1-fff86228596a"
+  }
+}

@@ -1,5 +1,6 @@
 async (page, { base, runId, evidence, levels = ["easy", "medium", "hard"], minutes = 30 }) => {
   const url = new URL(base);
+  const apiPath = url.pathname.replace(/\/$/, "") + "/api/game";
   if (url.protocol !== "http:" || !["localhost", "127.0.0.1"].includes(url.hostname) || !url.port)
     throw Error("ISLE AI gate is local only");
   const LABEL = { easy: "简单", medium: "中等", hard: "困难" };
@@ -27,7 +28,7 @@ async (page, { base, runId, evidence, levels = ["easy", "medium", "hard"], minut
   const watch = (p) => {
     p.on("pageerror", (error) => errors.push(error.message));
     p.on("response", async (res) => {
-      if (new URL(res.url()).pathname !== "/api/game") return;
+      if (new URL(res.url()).pathname !== apiPath) return;
       if (res.request().method() === "GET") {
         stats.reads++;
         if (res.status() === 204) stats.notModified++;
@@ -114,8 +115,8 @@ async (page, { base, runId, evidence, levels = ["easy", "medium", "hard"], minut
     const post = async (action) => {
       stats.apiActions++;
       return table.evaluate(
-        async ({ code, revision, action }) => {
-          const res = await fetch("/api/game", {
+        async ({ code, revision, action, apiPath }) => {
+          const res = await fetch(apiPath, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
@@ -128,7 +129,7 @@ async (page, { base, runId, evidence, levels = ["easy", "medium", "hard"], minut
           });
           return res.status;
         },
-        { code, revision: view.revision, action },
+        { code, revision: view.revision, action, apiPath },
       );
     };
     const click = async (name, counter) => {

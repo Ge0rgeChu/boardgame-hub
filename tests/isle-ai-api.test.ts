@@ -3,7 +3,7 @@ import { legalRoads, legalSettlements, type Action, type GameView } from "../lib
 
 // Real HTTP against an owned local server: ISLE_TEST_ORIGIN=http://localhost:4335
 const base = process.env.ISLE_TEST_ORIGIN || "http://localhost:5173";
-assert.match(base, /^http:\/\/(localhost|127\.0\.0\.1):\d+$/, "local origin only");
+assert.match(base, /^http:\/\/(localhost|127\.0\.0\.1):\d+(\/[a-z0-9-]+)?$/, "local origin only");
 type Client = { cookie: string; game?: GameView };
 type Reply = { status: number; game?: GameView; error?: string; code?: string };
 async function post(c: Client, body: unknown): Promise<Reply> {

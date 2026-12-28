@@ -1,4 +1,5 @@
 "use client";
+import { withBase } from "@/lib/base-path";
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { ArrowLeft, BookOpen, Swords, Users } from "lucide-react";
 import {
@@ -256,7 +257,7 @@ export default function Sanguosha() {
         try {
           const r = current.current;
           if (!r) return;
-          const res = await fetch(`/api/sanguosha?code=${r.code}&since=${r.revision}`, {
+          const res = await fetch(withBase(`/api/sanguosha?code=${r.code}&since=${r.revision}`), {
             cache: "no-store",
             signal: AbortSignal.any([signal, AbortSignal.timeout(10000)]),
           });
@@ -308,7 +309,7 @@ export default function Sanguosha() {
     setError("");
     const version = epoch.current;
     try {
-      const res = await fetch("/api/sanguosha", {
+      const res = await fetch(withBase("/api/sanguosha"), {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(body),
@@ -1170,7 +1171,7 @@ export default function Sanguosha() {
             <BookOpen size={17} />
             <span>{t("sgs.ui.rulesShort")}</span>
           </button>
-          <a href="/">
+          <a href={withBase("/")}>
             <ArrowLeft size={16} />
             <span>{t("sgs.ui.hall")}</span>
           </a>
@@ -1237,7 +1238,7 @@ export default function Sanguosha() {
                   {t("sgs.ui.home.resume", { code: saved })}
                 </button>
               )}
-              <a className="sg-learn" href="/sanguosha-preview">
+              <a className="sg-learn" href={withBase("/sanguosha-preview")}>
                 <BookOpen size={20} />
                 <span>
                   {t("sgs.ui.home.gallery")}
@@ -1274,7 +1275,7 @@ export default function Sanguosha() {
             <button
               onClick={async () => {
                 try {
-                  const u = new URL("/sanguosha", location.href);
+                  const u = new URL(withBase("/sanguosha"), location.href);
                   u.searchParams.set("room", room.code);
                   await navigator.clipboard.writeText(u.href);
                   setNotice(t("sgs.ui.room.copied"));
@@ -1691,7 +1692,7 @@ export default function Sanguosha() {
                 role="img"
                 aria-label={t("sgs.ui.dialog.roleCard", { name: roleName(role) })}
               >
-                <image href="/sanguosha/roles.webp" width="891" height="329" />
+                <image href={withBase("/sanguosha/roles.webp")} width="891" height="329" />
                 <RoleArtLabel x={ROLES.find((r) => r.id === role)?.x ?? 0} name={roleName(role)} />
               </svg>
             )}
@@ -1814,7 +1815,7 @@ export default function Sanguosha() {
           <p>{t("sgs.ui.help.controls")}</p>
           <p>{t("sgs.ui.help.seats")}</p>
           <p>{t("sgs.ui.help.editions")}</p>
-          <a href="/sanguosha-preview" target="_blank" rel="noreferrer">
+          <a href={withBase("/sanguosha-preview")} target="_blank" rel="noreferrer">
             {t("sgs.ui.help.gallery")}
           </a>
         </DialogContent>

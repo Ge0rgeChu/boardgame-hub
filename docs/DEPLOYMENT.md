@@ -18,6 +18,10 @@ GitHub `Ge0rgeChu/boardgame-hub` 是维护入口，main 保存审阅后的源码
 
 首次迁移时本地保留 Sites 的 origin，另加 github 远端。新克隆通常把 GitHub 命名为 origin，因此操作前运行 `git remote -v`，不要只凭远端名字判断目的地。
 
+## 第二个入口：qixuanchu.com/boardgame
+
+2026-12-27 起，同一份源码另外发布在自己 Cloudflare 账号下的 Worker 上，地址 https://qixuanchu.com/boardgame ，有自己的 D1 数据库和房间，和 Sites 原站互不影响。构建方式、发布脚本、回退和限制见 [CLOUDFLARE_HOSTING](CLOUDFLARE_HOSTING.md)。本文其余部分只讲 Sites。
+
 ## 发布流程
 
 1. 在功能分支开发并提交 PR；检查通过、审阅并合并后记下完整 commit SHA。

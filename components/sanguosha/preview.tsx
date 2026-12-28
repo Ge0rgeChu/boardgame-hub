@@ -1,4 +1,5 @@
 "use client";
+import { withBase } from "@/lib/base-path";
 import { useReducer, useState } from "react";
 import { ENABLED_GENERALS } from "@/lib/sanguosha/skills";
 import { ArrowLeft, BookOpen, RotateCcw, Search, X } from "lucide-react";
@@ -44,7 +45,7 @@ function CardArt({ card }: { card: CardDefinition }) {
       role="img"
       aria-label={t("sgs.ui.preview.cardArt", { name: n.card(card.id) })}
     >
-      <image href="/sanguosha/cards.webp" width="2046" height="2015" />
+      <image href={withBase("/sanguosha/cards.webp")} width="2046" height="2015" />
       <CardArtLabel x={card.column * 136} y={card.row * 191} name={n.card(card.id)} />
     </svg>
   );
@@ -100,7 +101,7 @@ export default function Preview() {
   return (
     <main className="sgs-shell">
       <header className="sgs-top">
-        <a href="/">
+        <a href={withBase("/")}>
           <ArrowLeft size={16} />
           {t("sgs.ui.preview.hall")}
         </a>
@@ -120,7 +121,7 @@ export default function Preview() {
           {t("sgs.ui.preview.subtitle")}
           <br />
           <small>
-            <a href="/sanguosha">
+            <a href={withBase("/sanguosha")}>
               {t("sgs.ui.preview.onlineLink", { count: ENABLED_GENERALS.length })}
             </a>{" "}
             · {t("sgs.ui.preview.standalone")}
@@ -397,7 +398,7 @@ export default function Preview() {
                   role="img"
                   aria-label={t("sgs.ui.preview.roleArt", { name: n.role(role.id) })}
                 >
-                  <image href="/sanguosha/roles.webp" width="891" height="329" />
+                  <image href={withBase("/sanguosha/roles.webp")} width="891" height="329" />
                   <RoleArtLabel x={role.x} name={n.role(role.id)} />
                 </svg>
                 <h3>{n.role(role.id)}</h3>

@@ -1,3 +1,4 @@
+import { withBase } from "@/lib/base-path";
 import type { ImgHTMLAttributes } from "react";
 
 type Print = "avalon" | "world" | "isle";
@@ -12,10 +13,10 @@ export function PrintArt({ art, alt, sizes, decoding = "async", ...props }: Prop
   return (
     <img
       {...props}
-      src={`/${art}-print.webp`}
+      src={withBase(`/${art}-print.webp`)}
       srcSet={[320, 640, 960]
-        .map((width) => `/artwork/${art}-print-${width}.webp ${width}w`)
-        .concat(`/${art}-print.webp 1200w`)
+        .map((width) => withBase(`/artwork/${art}-print-${width}.webp ${width}w`))
+        .concat(withBase(`/${art}-print.webp 1200w`))
         .join(", ")}
       sizes={sizes}
       alt={alt}

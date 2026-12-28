@@ -1,5 +1,27 @@
 # 测试与验收
 
+## 2026-12-27：qixuanchu.com/boardgame 子路径构建与首次上线
+
+下面只列实际跑过的检查。分支 `george/qixuanchu-host`，基于 main `22ef155`。
+
+本地：
+
+- `npm run typecheck`、`npm run format:check -- --end-of-line auto`、`npm test`（712 项，比 main 多 2 项 `tests/base-path.test.ts`）通过。
+- 不带子路径的构建：文件数和已发布的 Sites v50 构建相同（130），三个样式表逐字节相同，`public/` 文件列表相同；`test-api`、`test-isle-ai-api`、`test-world-api` 在这个构建上通过。JS 没有逐字节比较，因为源码有改动。
+- `HUB_BASE_PATH=/boardgame` 的构建跑在本机 `http://127.0.0.1:4340/boardgame`：`test-api`、`test-isle-ai-api`、`test-avalon-api`、`test-world-api`、`test-sanguosha-api`、`test-paired-api`、`test-seafarers-api`、`test-session-api` 通过。
+- 同一构建上的浏览器检查 `test-isle-ai-browser.mjs`（Chrome）：真人对简单、中等、困难三个 AI 打完一局，50 回合，困难获胜，50 次掷骰，782 次读取，页面错误 0，同时最多一个骰子面板，重赛保留 AI。
+- 没有通过或没有跑：`test-jail-api` 失败在 `v.self` 断言上，在 main 的原版构建上同样失败（脚本假设座位顺序等于加入顺序，和随机座次冲突），不是这次改动引起的，也没有在这里修。`test-sanguosha-modes-api` 只接受不带路径的本地地址，没有在子路径下跑。其余浏览器脚本没有在子路径下跑。
+
+线上（https://qixuanchu.com/boardgame ，Worker 版本 `74c051ff`）：
+
+- 路由：`/boardgame`、`/boardgame/`、`/boardgame?game=isle`、`/boardgame?game=isle&room=...`、`/boardgame/sanguosha`、`/boardgame/sanguosha-preview` 返回棋牌室；`/`、`/cs/`、`/trip/`、`/resume/`、`/projects/` 照常返回原来的页面。第一次发布时 `/boardgame?game=isle` 落到了个人主页，改成一条通配路由后复查通过。
+- 静态文件：`/boardgame/` 下 128 个文件（27 个 JS、3 个 CSS、8 个 WOFF2 和图片）与发布构建逐字节一致。
+- 四款游戏各新建一个验收房：两个独立访客创建和加入都返回 200，双方都看到两名玩家，第三个访客读取返回 401，跨站 Origin 的 POST 返回 403，cookie 的 Path 是 `/boardgame`。
+- AI 房接口检查（`tests/isle-ai-api.test.ts` 的一份只指向新地址的临时副本）：两名真人加两个 AI 打到第 9 回合，120 轮并发读取，21 步 AI 行动，没有一轮读取里出现两步，别人的手牌和发展卡为 null，响应里没有 `deck`、`ai`。
+- 隔离的静音无头 Chrome：中英文大厅在 1366 和 390 宽度没有横向溢出，字体加载成功；卡坦岛房主用大厅控件加入困难、中等、简单三个 AI，标签正确，邀请链接是 `/boardgame?game=isle&room=...`；开局后 6 秒内 AI 完成了排在真人前面的开局放置；牌桌在两个宽度没有横向溢出。期间没有页面错误、没有 5xx、没有发到 `/boardgame` 之外的同域请求；仅有的 4xx 是无关访客读房间的 401。截图看过大厅和牌桌。
+- 发布后验收期间（约十分钟）Worker 共 1,079 次请求，错误 0；CPU 时间 P50 约 2.2 毫秒、P99 约 27 毫秒、P99.9 约 49 毫秒。
+- 没有做：线上没有打完整局；没有用 Firefox 或真实手机；英文 390 宽度下 `/sanguosha-preview` 有 13 像素横向溢出，Sites 原站同样有，属于既有问题。验收房留在新数据库里，没有清理。
+
 ## 2026-12-27：ISLE AI 玩家（本地，未发布）
 
 范围是基础 3–4 人的 AI 座位。下面只列实际跑过的检查；没有发布，没有读写线上房间。策略、数据和限制见 [ISLE_AI](ISLE_AI.md)。

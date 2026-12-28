@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 const origin=process.env.TEST_ORIGIN||'http://localhost:5174';
-function guest(){let cookie='';return {async post(body){const r=await fetch(origin+'/api/world',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json',Cookie:cookie},body:JSON.stringify(body)});cookie=r.headers.get('set-cookie')?.split(';')[0]??cookie;return {status:r.status,data:await r.json()};},async read(code){const r=await fetch(origin+'/api/world?code='+code,{headers:{Cookie:cookie}});return {status:r.status,data:await r.json()};}};}
+function guest(){let cookie='';return {async post(body){const r=await fetch(origin+'/api/world',{method:'POST',headers:{Origin:new URL(origin).origin,'Content-Type':'application/json',Cookie:cookie},body:JSON.stringify(body)});cookie=r.headers.get('set-cookie')?.split(';')[0]??cookie;return {status:r.status,data:await r.json()};},async read(code){const r=await fetch(origin+'/api/world?code='+code,{headers:{Cookie:cookie}});return {status:r.status,data:await r.json()};}};}
 if(!['localhost','127.0.0.1'].includes(new URL(origin).hostname))throw Error('Local QA only');
 const clients=[guest(),guest(),guest()];let result=await clients[0].post({operation:'create',name:'Jail API 0',capacity:3});assert.equal(result.status,200);let g=result.data.game;const code=g.code;
 for(let p=1;p<3;p++)assert.equal((await clients[p].post({operation:'join',code,name:`Jail API ${p}`})).status,200);

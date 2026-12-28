@@ -9,7 +9,9 @@ import { zhCookie } from "./browser-zh-cookie.mjs";
 // ISLE_TEST_ORIGIN=http://localhost:4335 node scripts/test-isle-ai-browser.mjs
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const origin = new URL(process.env.ISLE_TEST_ORIGIN || "http://localhost:4335");
-assert(origin.protocol === "http:" && ["localhost", "127.0.0.1"].includes(origin.hostname) && origin.port && origin.pathname === "/" && !origin.search && !origin.hash && !origin.username && !origin.password, "Exact localhost origin required");
+assert(origin.protocol === "http:" && ["localhost", "127.0.0.1"].includes(origin.hostname) && origin.port && /^\/([a-z0-9-]+)?$/.test(origin.pathname) && !origin.search && !origin.hash && !origin.username && !origin.password, "Exact localhost origin required");
+// A local sub-path build is served from, for example, http://localhost:4340/boardgame.
+const site = origin.origin + (origin.pathname === "/" ? "" : origin.pathname);
 const runId = crypto.randomUUID().slice(0, 8), session = `isle-ai-${runId}`;
 const evidence = join(root, "output/playwright", session), runtime = join(root, ".sites-runtime", session);
 await mkdir(evidence, { recursive: true });
@@ -41,13 +43,13 @@ function cli(args, result = false) {
 }
 let opened = false;
 try {
-  const health = await fetch(origin.origin, { signal: AbortSignal.timeout(10000) });
+  const health = await fetch(site, { signal: AbortSignal.timeout(10000) });
   assert.equal(health.status, 200, "Start the owned local server first");
-  cli(["open", origin.origin, "--browser", browser]);
+  cli(["open", site, "--browser", browser]);
   opened = true;
   const source = (await readFile(join(root, "tests/browser/isle-ai.js"), "utf8")).trim().replace(/;$/, "");
   const stage = join(runtime, "stage.js");
-  await writeFile(stage, `async page => {${zhCookie(origin.origin)}\n  return (${source})(page, ${JSON.stringify({ base: origin.origin, runId, evidence: evidence.replaceAll("\\", "/"), levels })});\n}\n`);
+  await writeFile(stage, `async page => {${zhCookie(origin.origin)}\n  return (${source})(page, ${JSON.stringify({ base: site, runId, evidence: evidence.replaceAll("\\", "/"), levels })});\n}\n`);
   const checks = cli(["run-code", "--filename", stage], true);
   await writeFile(join(evidence, "result.json"), JSON.stringify(checks, null, 2));
   console.log(JSON.stringify({ checks, evidence }, null, 2));

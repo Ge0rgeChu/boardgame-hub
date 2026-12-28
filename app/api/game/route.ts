@@ -1,3 +1,4 @@
+import { COOKIE_PATH } from "@/lib/base-path";
 import { initSeafarers } from "@/lib/seafarers";
 import { isSeaScenario } from "@/lib/seafarers-maps";
 import { secureRandom } from "@/lib/random";
@@ -100,7 +101,7 @@ export async function POST(req: Request) {
       const bytes = new Uint8Array(32);
       crypto.getRandomValues(bytes);
       token = Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
-      cookie = `isle_guest=${token}; HttpOnly; SameSite=Lax; Path=/; Max-Age=31536000${new URL(req.url).protocol === "https:" ? "; Secure" : ""}`;
+      cookie = `isle_guest=${token}; HttpOnly; SameSite=Lax; Path=${COOKIE_PATH}; Max-Age=31536000${new URL(req.url).protocol === "https:" ? "; Secure" : ""}`;
     }
     const key = await keyOf(token),
       db = database();

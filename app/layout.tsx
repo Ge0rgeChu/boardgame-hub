@@ -1,3 +1,4 @@
+import { withBase } from "@/lib/base-path";
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { LANG_COOKIE, detectLang, htmlLang, translate } from "@/lib/i18n/core";
@@ -30,8 +31,8 @@ export async function generateMetadata(): Promise<Metadata> {
     title: translate(common, lang, "site.title"),
     description: translate(common, lang, "site.description"),
     icons: {
-      icon: "/favicon.svg",
-      shortcut: "/favicon.svg",
+      icon: withBase("/favicon.svg"),
+      shortcut: withBase("/favicon.svg"),
     },
   };
 }

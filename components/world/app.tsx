@@ -1,4 +1,5 @@
 "use client";
+import { withBase } from "@/lib/base-path";
 import { useEffect, useRef, useState } from "react";
 import {
   ArrowLeft,
@@ -65,7 +66,7 @@ export default function WorldApp({ onExit }: { onExit: () => void }) {
   }
   async function load(c: string, initial = false) {
     try {
-      const res = await fetch(`/api/world?code=${encodeURIComponent(c)}`, {
+      const res = await fetch(withBase(`/api/world?code=${encodeURIComponent(c)}`), {
           cache: "no-store",
           signal: AbortSignal.timeout(10000),
         }),
@@ -114,10 +115,13 @@ export default function WorldApp({ onExit }: { onExit: () => void }) {
     const stop = startRoomPolling(
       async (signal) => {
         try {
-          const r = await fetch(`/api/world?code=${c}&since=${ref.current?.revision ?? -1}`, {
-            cache: "no-store",
-            signal: AbortSignal.any([signal, AbortSignal.timeout(10000)]),
-          });
+          const r = await fetch(
+            withBase(`/api/world?code=${c}&since=${ref.current?.revision ?? -1}`),
+            {
+              cache: "no-store",
+              signal: AbortSignal.any([signal, AbortSignal.timeout(10000)]),
+            },
+          );
           if (stopped) return;
           if (r.status === 204) {
             setOnline(true);
@@ -143,7 +147,7 @@ export default function WorldApp({ onExit }: { onExit: () => void }) {
     };
   }, [g?.code]);
   async function post(body: unknown) {
-    const res = await fetch("/api/world", {
+    const res = await fetch(withBase("/api/world"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(body),

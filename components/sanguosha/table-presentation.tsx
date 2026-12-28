@@ -1,4 +1,5 @@
 "use client";
+import { withBase } from "@/lib/base-path";
 import { GENERALS, ROLES, cardById } from "@/lib/sanguosha/catalog";
 import type { RoomView } from "@/lib/sanguosha/room";
 import type { CardState } from "@/lib/sanguosha/interaction";
@@ -22,7 +23,7 @@ export function CardFace({
     <span className="sg-online-card">
       {def && (
         <svg viewBox={`${def.column * 136} ${def.row * 191} 136 190`} aria-hidden="true">
-          <image href="/sanguosha/cards.webp" width="2046" height="2015" />
+          <image href={withBase("/sanguosha/cards.webp")} width="2046" height="2015" />
           <CardArtLabel x={def.column * 136} y={def.row * 191} name={n.card(card.name)} />
         </svg>
       )}
