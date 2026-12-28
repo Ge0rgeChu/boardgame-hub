@@ -53,4 +53,5 @@ node scripts/deploy-cloudflare.mjs deploy/qixuanchu.json             # 构建并
 - 源码：分支 `george/qixuanchu-host`，应用构建自提交 `031a85c`（基于 main `22ef155`，即 PR #50 和 #51 合并后）。第一次发布用了两条路由，发现邀请链接不匹配后改为一条通配路由重新发布同一份构建；改路由的脚本提交是 `6944ae4`。
 - Worker `qixuan-boardgame`，当前版本 `74c051ff-541c-4e08-9c16-f22f11a9e4e3`（第一次发布是 `1af588ad-be34-439b-bc08-e02567cd82cb`）。D1 `qixuan-boardgame`（ENAM），ID 见 `deploy/qixuanchu.json`。
 - 上传 129 个静态文件，Worker 压缩后 838 KiB。
+- 分支经 PR #52 在 2026-12-28（UTC）合并进 main，合并提交 `1d74a65`，文件树与分支头 `172b276` 相同。合并后没有重新发布，线上仍是上面的 Worker 版本。
 - 验证范围见 [TESTING](TESTING.md) 的同日条目。

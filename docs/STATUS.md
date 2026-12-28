@@ -2,11 +2,11 @@
 
 最后整理：2026-11-04。Sites v48已发布本轮流畅度与加载优化；PR #45仍开放未合并，线上使用其通过三项CI的受检功能提交。原网址、数据库、房间及全部规则保留；具体研究、实测范围与来源分别见PLAY_COMFORT、TESTING及DEPLOYMENT。
 
-## 已上线：第二个入口 qixuanchu.com/boardgame（george/qixuanchu-host，未合并）
+## 已上线：第二个入口 qixuanchu.com/boardgame（PR #52，已合并）
 
 2026-12-27 把同一份源码发布到了 https://qixuanchu.com/boardgame ：自己 Cloudflare 账号下的 Worker 加一个独立的 D1 数据库，包含 PR #50、#51 合并后的全部功能。它和 Sites 原站是两套房间，互不影响；个人主页和域名下的其他应用没有改动。
 
-为此整站支持挂在子路径下（`HUB_BASE_PATH`），不设时构建不变。本地在 `/boardgame` 下通过了 712 项测试、八个接口检查和一局真人对三个 AI 的浏览器整局；线上核对了 128 个静态文件、四款游戏的开房与加入、一个 AI 房的接口检查和页面截图。发布来自还没有推送和合并的本地分支。额度取决于 Cloudflare 套餐，见 [CLOUDFLARE_HOSTING](CLOUDFLARE_HOSTING.md) 的限制一节；实际跑过的检查见 [TESTING](TESTING.md)。
+为此整站支持挂在子路径下（`HUB_BASE_PATH`），不设时构建不变。本地在 `/boardgame` 下通过了 712 项测试、八个接口检查和一局真人对三个 AI 的浏览器整局；线上核对了 128 个静态文件、四款游戏的开房与加入、一个 AI 房的接口检查和页面截图。发布时用的是当时还没推送的本地分支 `george/qixuanchu-host`；它随后经 PR #52 合并进 main（合并提交 `1d74a65`，文件树与分支头 `172b276` 相同），合并后没有重新发布。额度取决于 Cloudflare 套餐，见 [CLOUDFLARE_HOSTING](CLOUDFLARE_HOSTING.md) 的限制一节；实际跑过的检查见 [TESTING](TESTING.md)。
 
 ## 未发布：ISLE AI 玩家（george/isle-ai）
 
