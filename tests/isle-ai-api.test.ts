@@ -88,7 +88,7 @@ assert.deepEqual(
 );
 assert.ok(lobby.players.every((p) => !("key" in p)) && !("ai" in lobby));
 
-// AI seats are limited to the 3–4 player base game.
+// AI seats are limited to the base game for up to four players.
 const paired: Client = { cookie: host.cookie },
   sea: Client = { cookie: host.cookie };
 await post(paired, { operation: "create", name: "AI Host", capacity: 6, turnSeconds: 0 });

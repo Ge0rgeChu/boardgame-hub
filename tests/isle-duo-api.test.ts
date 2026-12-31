@@ -136,10 +136,18 @@ assert.deepEqual(await act(host, { type: "start" }).then((r) => [r.status, r.cod
   400,
   "isle.err.playersDuo",
 ]);
+// The host may seat an AI in the open seat, and remove it again before anyone joins.
+const withBot = await act(host, { type: "add-bot", level: "easy" });
+assert.equal(withBot.status, 200);
 assert.deepEqual(
-  await act(host, { type: "add-bot", level: "easy" }).then((r) => [r.status, r.code]),
-  [400, "isle.err.botBaseOnly"],
+  withBot.game!.players.map((p) => p.bot ?? null),
+  [null, "easy"],
 );
+assert.equal(
+  (await act(host, { type: "kick", playerId: withBot.game!.players[1].id })).status,
+  200,
+);
+assert.equal(host.game!.players.length, 1);
 assert.equal((await post(guest, { operation: "join", code, name: "Duo Guest" })).status, 200);
 const third: Client = { cookie: "" };
 assert.deepEqual(

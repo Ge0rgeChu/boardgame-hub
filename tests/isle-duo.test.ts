@@ -160,11 +160,11 @@ const toMain = (g: Game, a = [1, 2], b = [1, 3]) => {
   return act(g, { type: "roll" }, dice(...b));
 };
 
-test("a two-player room needs exactly two people, takes no AI, and starts with two neutral settlements", () => {
+test("a two-player room needs exactly two seats filled and starts with two neutral settlements", () => {
   const alone = createGame("DUO23456", createPlayer("a", "A"), 2, seeded(3));
   refuses(alone, { type: "start" }, "isle.err.playersDuo", 0);
   const { g: waiting } = lobby();
-  refuses(waiting, { type: "add-bot", level: "easy" }, "isle.err.botBaseOnly", 0);
+  refuses(waiting, { type: "add-bot", level: "easy" }, "isle.err.botFull", 0);
   assert.equal(waiting.duo, undefined, "nothing two-player exists before the start");
   const { g } = start();
   assert.equal(g.players.length, 2, "neutral players are not seats");

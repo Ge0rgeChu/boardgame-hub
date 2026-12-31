@@ -16,10 +16,20 @@ export type SelfPlayGame = {
   points: number[];
   /** Milliseconds per server step (projection, decision and rules engine), by level. */
   ms: Record<BotLevel, number[]>;
+  /** Two-player games: which seats played without the variant's optional moves. */
+  plain: boolean[];
+  /** Two-player games: how often each seat used each two-player move, and who held Longest Road. */
+  duo?: { moves: Record<string, number>[]; longest: number | null; tokens: number[] };
 };
 
 /** One complete AI-only game through the same room advance the server uses. */
-export function playGame(seed: number, levels: BotLevel[], maxTurns = 600): SelfPlayGame {
+export function playGame(
+  seed: number,
+  levels: BotLevel[],
+  maxTurns = 600,
+  /** By original line-up position: seats that skip the two-player variant's optional moves. */
+  plainLevels: boolean[] = [],
+): SelfPlayGame {
   const random = seeded(seed),
     aiRandom = seeded(seed ^ 0x5bd1e995),
     illegal: SelfPlayGame["illegal"] = [],
@@ -34,7 +44,17 @@ export function playGame(seed: number, levels: BotLevel[], maxTurns = 600): Self
   g.players = players;
   // Starting shuffles the seats with the seeded dice source, so seating is random but repeatable.
   g = applyAction(g, g.host, { type: "start" }, random);
-  const seats = g.players.map((p) => p.bot!);
+  const seats = g.players.map((p) => p.bot!),
+    plain = g.players.map((p) => !!plainLevels[+p.key.slice(4)]),
+    moves: Record<string, number>[] = g.players.map(() => ({}));
+  const DUO_LOG: Record<string, string> = {
+    "isle.log.neutralRoad": "neutralRoad",
+    "isle.log.neutralSettlement": "neutralSettlement",
+    "isle.log.neutralSkipped": "neutralSkipped",
+    "isle.log.duoForced": "forced",
+    "isle.log.duoRobberHome": "robberHome",
+    "isle.log.duoKnightSold": "knightSold",
+  };
   let now = 1_000_000,
     steps = 0,
     stalled = false;
@@ -47,7 +67,16 @@ export function playGame(seed: number, levels: BotLevel[], maxTurns = 600): Self
     now += 60_000;
     const level = g.players[pending.seat].bot!,
       started = performance.now(),
-      next = advanceRoom(g, now, { random, aiRandom, onIllegal: (info) => illegal.push(info) });
+      last = g.log.at(-1)?.id ?? 0,
+      next = advanceRoom(g, now, {
+        random,
+        aiRandom,
+        context: (seat) => ({ plain: plain[seat] }),
+        onIllegal: (info) => illegal.push(info),
+      });
+    for (const line of next.log)
+      if (line.id > last && line.k && DUO_LOG[line.k])
+        moves[pending.seat][DUO_LOG[line.k]] = (moves[pending.seat][DUO_LOG[line.k]] ?? 0) + 1;
     ms[level].push(performance.now() - started);
     if (next === g) {
       stalled = true;
@@ -72,6 +101,8 @@ export function playGame(seed: number, levels: BotLevel[], maxTurns = 600): Self
     illegal,
     points: g.players.map((_, i) => totalPoints(g, i)),
     ms,
+    plain,
+    duo: g.duo ? { moves, longest: g.longest, tokens: g.duo.tokens } : undefined,
   };
 }
 

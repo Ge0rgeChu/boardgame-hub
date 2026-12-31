@@ -80,7 +80,7 @@ function run(g: Game, stop: (g: Game) => boolean, seed = 9, start = T0) {
   return { g, now, botMoves };
 }
 
-test("the host adds AI seats with a level, and only in the 3–4 player base game", () => {
+test("the host adds AI seats with a level, and only in the base game for up to four", () => {
   let g = lobby();
   const guest = createPlayer("b".repeat(64), "Guest", 1);
   g.players.push(guest);
