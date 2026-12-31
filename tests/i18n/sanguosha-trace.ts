@@ -23,7 +23,7 @@ import { ENABLED_GENERALS } from "../../lib/sanguosha/skills";
 import { selection, type Mode, type TableView } from "../../lib/sanguosha/controls";
 import { availableModes, cardState, request } from "../../lib/sanguosha/interaction";
 import { applyTimeout } from "../../lib/sanguosha/timeout";
-import { randomSource, chooseAction, type Controller } from "../sanguosha-match-driver";
+import { randomSource, chooseAction, type Controller } from "../sanguosha/sanguosha-match-driver";
 import {
   applyRoom,
   createRoom,

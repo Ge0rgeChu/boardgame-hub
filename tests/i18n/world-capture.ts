@@ -1,4 +1,4 @@
-// Writes the World Tour engine fixture: node scripts/test-i18n.mjs tests/i18n/world-capture.ts <out.json> [full.json]
+// Writes the World Tour engine fixture: node scripts/test/test-i18n.mjs tests/i18n/world-capture.ts <out.json> [full.json]
 import { writeFileSync } from "node:fs";
 import { summarize, traceWorld } from "./world-trace";
 

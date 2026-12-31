@@ -722,7 +722,7 @@ export const isleTutorial = bundle(
     "isle.tut.lesson.desert.settle.task": "在红圈交点建村，看看分数和场景奖励。",
     "isle.tut.lesson.scenarioChapter": "01 {name}",
 
-    // What the tutorial asks for at each move (taskFor in components/tutorial.tsx)
+    // What the tutorial asks for at each move (taskFor in components/isle/tutorial.tsx)
     "isle.tut.task.seaFriend": "{name}正在行动，观察棋盘与资源变化。",
     "isle.tut.task.seaRoll": "点击「掷骰子」，观察两颗骰子与资源结算。",
     "isle.tut.task.seaEnd": "点击「结束回合」，让朋友继续行动。",
@@ -748,7 +748,7 @@ export const isleTutorial = bundle(
     "isle.tut.task.steal": "在棋盘下方选择「海风」，随机拿走他的一张资源。",
     "isle.tut.task.discard": "在弃牌窗口自由选择合计 4 张资源，再确认弃牌。海风随后也会弃牌。",
 
-    // What the friends say as they act (friendSays in components/tutorial.tsx)
+    // What the friends say as they act (friendSays in components/isle/tutorial.tsx)
     "isle.tut.say.settlement": "我把村庄放在这里，争取多收几种资源。",
     "isle.tut.say.setupRoad": "接上一条路，准备往岛上走。",
     "isle.tut.say.road": "用一张木材和砖块，把我的路再延长一段。",
@@ -758,7 +758,7 @@ export const isleTutorial = bundle(
     "isle.tut.say.end": "我的回合结束，换下一位。",
     "isle.tut.say.chatReply": "收到。先完成红圈标出的操作。",
 
-    // Tutorial chrome (components/tutorial.tsx)
+    // Tutorial chrome (components/isle/tutorial.tsx)
     "isle.tut.ui.invite": "邀请朋友开局",
     "isle.tut.ui.friendFailed": "朋友的操作未完成，请重练本节。",
     "isle.tut.ui.finishGoal": "请先完成当前目标。",
@@ -785,7 +785,7 @@ export const isleTutorial = bundle(
     "isle.tut.ui.previous": "上一步",
     "isle.tut.ui.restart": "重练",
 
-    // Seafarers lesson menu (components/seafarers-tutorial.tsx)
+    // Seafarers lesson menu (components/isle/seafarers-tutorial.tsx)
     "isle.tut.menu.chooseScenario": "选择一个场景",
     "isle.tut.menu.createRoom": "创建「{name}」房间",
     "isle.tut.menu.back": "返回卡坦岛",

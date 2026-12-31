@@ -1,4 +1,4 @@
-import type { TableCue } from "./audio-cues";
+import type { TableCue } from "./isle/audio-cues";
 
 // Original synthesized cues: no network fetch or decoded audio is needed.
 export const CUE_NOTES: Record<

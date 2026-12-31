@@ -17,7 +17,7 @@ import { Toaster, toast } from "sonner";
 import { roleDeck, apply, project, type Role, type View, type Action } from "@/lib/avalon/game";
 import { training } from "@/lib/avalon/tutorial";
 import { Table, Manual } from "./table";
-import { Modal } from "../game-panels";
+import { Modal } from "../isle/game-panels";
 import { SoundToggle } from "../sound-toggle";
 import { playTableCue } from "@/lib/audio-tones";
 import { startRoomPolling } from "@/lib/room-poll";

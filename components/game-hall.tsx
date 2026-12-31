@@ -11,7 +11,7 @@ import { useLang, useT } from "@/lib/i18n/react";
 const loaders = {
   avalon: () => import("./avalon/app"),
   world: () => import("./world/app"),
-  isle: () => import("./isle"),
+  isle: () => import("./isle/isle"),
 };
 const Avalon = lazy(loaders.avalon);
 const WorldApp = lazy(loaders.world);

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";
 import { readFileSync, readdirSync, realpathSync } from "node:fs";
 import { resolve, sep } from "node:path";
-import { fixture, give } from "../sanguosha-fixtures";
+import { fixture, give } from "../sanguosha/sanguosha-fixtures";
 import { assertConservation } from "../../lib/sanguosha/engine";
 import type { Room } from "../../lib/sanguosha/room";
 

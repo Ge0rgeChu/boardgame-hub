@@ -2,14 +2,14 @@
 // every rule error the engine produces. Used to check that the Chinese text is
 // unchanged by the i18n work (tests/i18n/fixtures/catan-zh-engine.json).
 import { createHash } from "node:crypto";
-import { seeded } from "../../lib/board";
-import { applyAction, createGame, createPlayer, type Action, type Game } from "../../lib/game";
-import { legalPortEdges } from "../../lib/seafarers-advanced";
-import { advanceExpiredGame, applyTimedAction } from "../../lib/turn-clock";
-import { initSeafarers } from "../../lib/seafarers";
-import { SEA_SCENARIOS, type SeaScenario } from "../../lib/seafarers-maps";
-import { chooseAction } from "../simulation";
-import { chooseSeaAction } from "../seafarers-simulation";
+import { seeded } from "../../lib/isle/board";
+import { applyAction, createGame, createPlayer, type Action, type Game } from "../../lib/isle/game";
+import { legalPortEdges } from "../../lib/isle/seafarers-advanced";
+import { advanceExpiredGame, applyTimedAction } from "../../lib/isle/turn-clock";
+import { initSeafarers } from "../../lib/isle/seafarers";
+import { SEA_SCENARIOS, type SeaScenario } from "../../lib/isle/seafarers-maps";
+import { chooseAction } from "../isle/simulation";
+import { chooseSeaAction } from "../isle/seafarers-simulation";
 
 export type LogEntry = { id: number; text: string; [extra: string]: unknown };
 export type CatanTrace = {

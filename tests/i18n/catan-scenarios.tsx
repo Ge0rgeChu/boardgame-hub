@@ -1,9 +1,9 @@
 // Renders Catan screens to static HTML for the Chinese identity check
 // (tests/i18n/fixtures/catan-zh.json). Needs the test-only state patches in
-// scripts/test-i18n.mjs, which set the starting state of a few screens.
+// scripts/test/test-i18n.mjs, which set the starting state of a few screens.
 import type { ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { seeded } from "../../lib/board";
+import { seeded } from "../../lib/isle/board";
 import {
   applyAction,
   createGame,
@@ -11,22 +11,22 @@ import {
   projectGame,
   type Action,
   type Game,
-} from "../../lib/game";
-import { applyTimedAction } from "../../lib/turn-clock";
-import { initSeafarers } from "../../lib/seafarers";
-import { SEA_SCENARIOS, type SeaScenario } from "../../lib/seafarers-maps";
-import { legalPortEdges } from "../../lib/seafarers-advanced";
-import { buildTutorialGuide, guideMove, type GuideScene } from "../../lib/tutorial-guide";
-import { buildPairedTutorialGuide } from "../../lib/paired-guide";
-import { buildSeaLesson, SEA_LESSON_IDS } from "../../lib/seafarers-tutorial";
-import { chooseAction } from "../simulation";
-import { chooseSeaAction } from "../seafarers-simulation";
-import Isle from "../../components/isle";
-import Rules from "../../components/rulebook";
-import { SeaManual, ScenarioPicker } from "../../components/seafarers";
-import GameTable, { Lobby } from "../../components/game-table";
-import Tutorial, * as tutorialModule from "../../components/tutorial";
-import SeafarersTutorial from "../../components/seafarers-tutorial";
+} from "../../lib/isle/game";
+import { applyTimedAction } from "../../lib/isle/turn-clock";
+import { initSeafarers } from "../../lib/isle/seafarers";
+import { SEA_SCENARIOS, type SeaScenario } from "../../lib/isle/seafarers-maps";
+import { legalPortEdges } from "../../lib/isle/seafarers-advanced";
+import { buildTutorialGuide, guideMove, type GuideScene } from "../../lib/isle/tutorial-guide";
+import { buildPairedTutorialGuide } from "../../lib/isle/paired-guide";
+import { buildSeaLesson, SEA_LESSON_IDS } from "../../lib/isle/seafarers-tutorial";
+import { chooseAction } from "../isle/simulation";
+import { chooseSeaAction } from "../isle/seafarers-simulation";
+import Isle from "../../components/isle/isle";
+import Rules from "../../components/isle/rulebook";
+import { SeaManual, ScenarioPicker } from "../../components/isle/seafarers";
+import GameTable, { Lobby } from "../../components/isle/game-table";
+import Tutorial, * as tutorialModule from "../../components/isle/tutorial";
+import SeafarersTutorial from "../../components/isle/seafarers-tutorial";
 
 type Wrap = (node: ReactNode) => ReactNode;
 type Overrides = {
@@ -41,7 +41,7 @@ type Overrides = {
 const T0 = 1_700_000_000_000;
 const noop = () => {};
 const send = async () => true;
-// The tutorial helpers are exported only in the test build (see scripts/test-i18n.mjs).
+// The tutorial helpers are exported only in the test build (see scripts/test/test-i18n.mjs).
 const { __taskFor: taskFor, __friendSays: friendSays } = tutorialModule as unknown as {
   __taskFor: (
     scene: GuideScene,

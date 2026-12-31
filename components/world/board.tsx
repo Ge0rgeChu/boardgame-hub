@@ -18,7 +18,7 @@ import {
 } from "lucide-react";
 import { SPACES, GROUPS, PLAYER_COLORS, coordinate, money } from "@/lib/world/data";
 import type { View } from "@/lib/world/game";
-import { DicePair } from "../table-motion";
+import { DicePair } from "../isle/table-motion";
 import { useLang, useT } from "@/lib/i18n/react";
 import { worldCards, type WorldCardKey } from "@/lib/world/card-text";
 import { worldUi } from "@/lib/world/ui";

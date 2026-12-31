@@ -1,4 +1,4 @@
-import type { Board, Resource } from "../board";
+import type { Board, Resource } from "./board";
 
 /**
  * Two-player ISLE ("Catan for Two"): state that only a two-player room has.
