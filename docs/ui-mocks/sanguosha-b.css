@@ -1,0 +1,50 @@
+/* Sanguosha table, direction B: direction A plus the shared table skeleton. The strip that says
+   whose turn it is moves to the top, where the other three games show it, and carries the deck
+   and the latest action; the two tool rows become one; the action dock stays at the bottom.
+   Loaded after sanguosha-a.css. */
+.sgs-shell.sg-playing .sg-play-surface {
+  grid-template-areas: "center" "seats" "hand" "actions" "history" !important;
+}
+.sgs-shell .sg-table-stage {
+  height: 72px !important;
+  min-height: 0 !important;
+  align-items: center !important;
+  align-content: center !important;
+  overflow: visible !important;
+  padding: var(--ui-space-1) var(--ui-space-4) !important;
+  background: var(--ui-surface) !important;
+  border: 1px solid var(--ui-line) !important;
+  border-left: 3px solid var(--ui-line-strong) !important;
+  border-radius: var(--ui-radius-control) !important;
+  box-shadow: var(--ui-shadow-card) !important;
+}
+/* Your own turn is marked with the one accent colour. */
+.sgs-shell .sg-play-surface:has(.sg-player-card.self.turn) .sg-table-stage {
+  border-left-color: var(--ui-accent) !important;
+}
+.sgs-shell .sg-piles {
+  transform: scale(0.72);
+  transform-origin: center;
+}
+.sgs-shell .sg-table-heading strong {
+  font-family: var(--ui-font-serif);
+  font-size: var(--ui-text-title) !important;
+}
+
+@media (min-width: 1000px) {
+  /* One tool row: the room on the left, table tools on the right. */
+  .sgs-shell .sg-statusbar {
+    margin-top: -40px !important;
+    justify-content: flex-end !important;
+    pointer-events: none;
+  }
+  .sgs-shell .sg-statusbar > * {
+    pointer-events: auto;
+  }
+}
+@media (max-width: 999px) {
+  .sgs-shell .sg-table-stage {
+    height: auto !important;
+    min-height: 72px !important;
+  }
+}

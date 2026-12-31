@@ -1,0 +1,70 @@
+/* Proposed design variables (docs/UI_SYSTEM.md). Used by the mock style sheets in this folder;
+   nothing in the site loads this file yet. */
+:root {
+  /* Type: seven sizes, three weights. The 64px display size drops to 40px below 1000px. */
+  --ui-text-caption: 12px;
+  --ui-text-small: 14px;
+  --ui-text-body: 16px;
+  --ui-text-title: 20px;
+  --ui-text-heading: 24px;
+  --ui-text-large: 32px;
+  --ui-text-display: 64px;
+  --ui-weight-regular: 400;
+  --ui-weight-strong: 600;
+  --ui-weight-title: 700;
+  --ui-font-sans: "Table Sans", "Noto Sans SC", system-ui, sans-serif;
+  --ui-font-serif: "Table Serif", "Noto Serif SC", serif;
+
+  /* Space: one scale, in steps of four. */
+  --ui-space-1: 4px;
+  --ui-space-2: 8px;
+  --ui-space-3: 12px;
+  --ui-space-4: 16px;
+  --ui-space-5: 24px;
+  --ui-space-6: 32px;
+  --ui-space-7: 48px;
+
+  /* Corners: small on anything you press or read, slightly larger on things that float. */
+  --ui-radius-control: 4px;
+  --ui-radius-overlay: 6px;
+  --ui-radius-pill: 999px;
+
+  /* Control heights. Compact is for dense rows on a monitor and grows to standard on touch screens. */
+  --ui-height-compact: 32px;
+  --ui-height-control: 44px;
+  --ui-height-prominent: 52px;
+
+  /* Colour, named by job. */
+  --ui-paper: #f4f3ee; /* the page */
+  --ui-surface: #fffef8; /* panels, cards, fields, dialogs */
+  --ui-sunk: #e9ebe2; /* wells, the selected row, disabled fills */
+  --ui-ink: #213840; /* text and filled buttons */
+  --ui-ink-muted: #4f6166; /* secondary text */
+  --ui-line: #c8cec6; /* hairlines between things */
+  --ui-line-strong: #7a8a84; /* borders of things you can press: 3:1 on every surface */
+  --ui-accent: #b83b29; /* the one emphasis colour: your turn, focus ring, destructive */
+  --ui-on-ink: #fffaf0; /* text on ink or accent */
+  --ui-highlight: #e6c27d; /* the current seat, a chosen card */
+  --ui-positive: #2f6b52;
+  --ui-warning: #8a5a12;
+  --ui-notice: #f6e4d8; /* behind an error or connection message */
+
+  /* Depth: two shadows, one layer each. */
+  --ui-shadow-card: 0 1px 2px rgb(33 56 64 / 10%);
+  --ui-shadow-overlay: 0 16px 40px rgb(13 43 49 / 22%);
+
+  /* Motion. All three become instant under prefers-reduced-motion. */
+  --ui-motion-press: 120ms;
+  --ui-motion-change: 200ms;
+  --ui-motion-travel: 400ms;
+  --ui-ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+/* Breakpoints (media queries cannot read variables): 1000px and 1440px. Below 1000 is the
+   single-column layout for an iPad held upright; phones reuse it without their own design. */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --ui-motion-press: 0ms;
+    --ui-motion-change: 0ms;
+    --ui-motion-travel: 0ms;
+  }
+}

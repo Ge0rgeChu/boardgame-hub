@@ -1,9 +1,9 @@
-// UI audit: opens every kind of screen of the hub and the four games in a real browser, at three
-// widths and in both languages, and records what the controls and text actually measure.
+// UI audit: opens every kind of screen of the hub and the four games in a real browser, at desktop
+// and iPad sizes and in both languages, and records what the controls and text actually measure.
 // It reads and photographs only; it never changes the site. Local servers only.
 //
 //   UI_AUDIT_PLAYWRIGHT=<folder of playwright-core> ISLE_TEST_ORIGIN=http://localhost:4335 \
-//     node scripts/test/ui-audit.mjs [--games=isle,world] [--variants=zh-1440,en-390] [--scenes=entry,lobby]
+//     node scripts/test/ui-audit.mjs [--games=isle,world] [--variants=zh-1440,en-768] [--scenes=entry,lobby]
 //
 // Output: output/ui-audit/<run>/data.json and one PNG per screen. Turn the data into tables with
 // scripts/test/ui-audit-report.mjs. Room states come from tests/ui-audit/<game>.ts.
@@ -20,9 +20,11 @@ const flag = (name, all) => {
   return hit ? hit.slice(name.length + 3).split(",") : all;
 };
 const GAMES = flag("games", ["hub", "avalon", "world", "isle", "sanguosha"]);
-const VARIANTS = flag("variants", ["zh-1440", "en-1440", "zh-1920", "en-1920", "zh-390", "en-390"]);
+// The sizes the site is designed for: two monitors and an iPad both ways round. 390 (a phone)
+// can still be asked for by name; phones only have to keep working, not look their best.
+const VARIANTS = flag("variants", ["zh-1440", "en-1440", "zh-1920", "en-1920", "zh-1024", "en-1024", "zh-768", "en-768"]);
 const SCENES = flag("scenes", null);
-const HEIGHT = { 1440: 900, 1920: 1080, 390: 844 };
+const HEIGHT = { 1440: 900, 1920: 1080, 1024: 768, 768: 1024, 390: 844 };
 
 const require = createRequire(import.meta.url);
 let chromium;
@@ -367,7 +369,8 @@ async function variantRun(variant) {
   const context = await browser.newContext({
     viewport: { width, height: HEIGHT[width] },
     reducedMotion: "reduce",
-    ...(width < 500 ? { hasTouch: true, isMobile: true } : {}),
+    ...(width <= 1024 ? { hasTouch: true } : {}),
+    ...(width < 500 ? { isMobile: true } : {}),
   });
   await context.addInitScript(() => {
     try {

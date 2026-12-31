@@ -1,0 +1,122 @@
+/* Sanguosha table, direction A: the layout stays as it is; controls and text take the shared
+   sizes and colours. Mock only: it overrides the site's styles from outside. */
+
+/* Language switch: the same capsule as the hub and the other games. */
+.sgs-shell .lang-toggle {
+  display: inline-flex !important;
+  gap: 0 !important;
+  padding: 3px !important;
+  border: 1px solid var(--ui-line-strong) !important;
+  border-radius: var(--ui-radius-pill) !important;
+  background: transparent !important;
+}
+.sgs-shell .lang-toggle button {
+  height: var(--ui-height-compact) !important;
+  min-height: 0 !important;
+  padding: 0 10px !important;
+  border: 0 !important;
+  border-radius: var(--ui-radius-pill) !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: var(--ui-ink) !important;
+  font-size: var(--ui-text-small) !important;
+}
+.sgs-shell .lang-toggle button[aria-pressed="true"] {
+  background: var(--ui-sunk) !important;
+  font-weight: var(--ui-weight-strong) !important;
+}
+
+/* The two tool rows: compact controls, one size, one border. */
+.sgs-shell :is(.sg-roombar, .sg-statusbar) {
+  min-height: 40px !important;
+  gap: var(--ui-space-2) !important;
+  font-size: var(--ui-text-small) !important;
+}
+.sgs-shell :is(.sg-roombar, .sg-statusbar) :is(button, select) {
+  height: var(--ui-height-compact) !important;
+  min-height: 0 !important;
+  padding: 0 var(--ui-space-3) !important;
+  border: 1px solid var(--ui-line-strong) !important;
+  border-radius: var(--ui-radius-control) !important;
+  background: var(--ui-surface) !important;
+  color: var(--ui-ink) !important;
+  font-size: var(--ui-text-small) !important;
+}
+
+/* Seats and panels: one surface, one hairline, one corner. */
+.sgs-shell :is(.sg-player-card, .sg-request-dock, .sg-table-history) {
+  background: var(--ui-surface) !important;
+  border-color: var(--ui-line-strong) !important;
+  border-radius: var(--ui-radius-control) !important;
+  box-shadow: var(--ui-shadow-card) !important;
+}
+.sgs-shell .sg-player-card.turn {
+  border-color: var(--ui-accent) !important;
+}
+
+/* Small print comes up to the caption size; the things you read every turn go to 14. */
+.sgs-shell :is(.sg-player-meta, .sg-hp small, .sg-player-caption small, .sg-hand-heading small, .sg-table-heading span, .sg-table-heading small) {
+  font-size: var(--ui-text-caption) !important;
+  color: var(--ui-ink-muted) !important;
+}
+.sgs-shell :is(.sg-card-readout, .sg-last-event, .sg-request-heading p, .sg-table-history summary) {
+  font-size: var(--ui-text-small) !important;
+  color: var(--ui-ink) !important;
+}
+.sgs-shell .sg-player-skills {
+  min-height: var(--ui-height-compact) !important;
+  font-size: var(--ui-text-caption) !important;
+  border-radius: var(--ui-radius-control) !important;
+}
+
+/* The dock's buttons are the standard height, like every other main action. */
+.sgs-shell .sg-request-heading h2 {
+  font-size: var(--ui-text-title) !important;
+}
+.sgs-shell .sg-request-actions button {
+  height: var(--ui-height-control) !important;
+  min-height: 0 !important;
+  min-width: 112px;
+  padding: 0 var(--ui-space-4) !important;
+  border-radius: var(--ui-radius-control) !important;
+  font-size: var(--ui-text-body) !important;
+  font-weight: var(--ui-weight-strong) !important;
+}
+.sgs-shell .sg-request-actions button:not(.sg-primary) {
+  background: var(--ui-surface) !important;
+  border: 1px solid var(--ui-line-strong) !important;
+  color: var(--ui-ink) !important;
+}
+.sgs-shell .sg-request-actions .sg-primary {
+  background: var(--ui-ink) !important;
+  border: 1px solid var(--ui-ink) !important;
+  color: var(--ui-on-ink) !important;
+}
+.sgs-shell .sg-request-actions .sg-primary:disabled {
+  background: var(--ui-sunk) !important;
+  border-color: var(--ui-line) !important;
+  color: var(--ui-ink-muted) !important;
+  opacity: 1 !important;
+}
+.sgs-shell :is(.sg-roombar, .sg-statusbar) :is(button, select) {
+  white-space: nowrap;
+}
+@media (max-width: 599px) {
+  .sgs-shell :is(.sg-roombar, .sg-statusbar) {
+    flex-wrap: wrap !important;
+  }
+  .sgs-shell .sg-request-dock {
+    padding-block: var(--ui-space-2) !important;
+  }
+  .sgs-shell .sg-request-heading h2 {
+    font-size: var(--ui-text-body) !important;
+  }
+}
+@media (max-width: 599px) {
+  .sgs-shell :is(.sg-roombar, .sg-statusbar) button {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    padding: 0 var(--ui-space-2) !important;
+  }
+}

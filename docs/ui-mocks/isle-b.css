@@ -1,0 +1,191 @@
+/* Catan table, direction B: direction A plus the shared table skeleton. The turn strip stays at
+   the top, the board fills the middle, and the hand with the build buttons becomes a dock at the
+   bottom of the window, so the main actions are on the first screen. Loaded after isle-a.css. */
+.isle-app.in-game .table-main {
+  display: grid !important;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  grid-auto-rows: min-content;
+  gap: var(--ui-space-2) !important;
+}
+.isle-app.in-game .table-main > * {
+  grid-column: 1 / -1;
+  margin: 0 !important;
+}
+.isle-app.in-game .turn-strip {
+  order: 1;
+  position: sticky !important;
+  top: var(--ui-space-2);
+  z-index: 30;
+}
+.isle-app.in-game .mobile-player-rail {
+  order: 2;
+}
+.isle-app.in-game .instruction-bar {
+  order: 3;
+}
+/* The last harvest shrinks to its one-line summary beside the hint. */
+.isle-app.in-game .table-main:has(.isle-harvest-receipt) .instruction-bar {
+  grid-column: 1;
+}
+.isle-app.in-game .isle-harvest-receipt {
+  order: 3;
+  grid-column: 2;
+  padding: 0 var(--ui-space-4) !important;
+  display: flex !important;
+  align-items: center;
+}
+.isle-app.in-game .isle-harvest-receipt > :not(summary) {
+  display: none !important;
+}
+.isle-app.in-game .isle-harvest-receipt > summary {
+  width: 100%;
+}
+.isle-app.in-game .board-frame {
+  order: 4;
+  position: relative;
+}
+.isle-app.in-game .board-pan-hint {
+  display: none !important;
+}
+
+/* The dock: resources on the left, what you can build on the right. */
+.isle-app.in-game .hand-area {
+  order: 5;
+  position: sticky !important;
+  bottom: var(--ui-space-2);
+  z-index: 30;
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--ui-space-3);
+  padding: var(--ui-space-2) var(--ui-space-3) !important;
+  box-shadow: var(--ui-shadow-overlay) !important;
+}
+.isle-app.in-game .hand-heading {
+  display: none !important;
+}
+.isle-app.in-game :is(.hand-and-dev, .build-toolbar) {
+  margin: 0 !important;
+  gap: var(--ui-space-1) !important;
+}
+.isle-app.in-game .hand-row {
+  gap: var(--ui-space-1) !important;
+}
+.isle-app.in-game :is(.resource-card, .development-stack, .build-button, .trade-button) {
+  height: 84px !important;
+  min-height: 0 !important;
+}
+.isle-app.in-game .resource-card {
+  flex: 1 1 0 !important;
+  min-width: 0 !important;
+  max-width: none !important;
+  grid-template-columns: 32px minmax(0, 1fr) !important;
+  grid-template-rows: auto auto !important;
+  align-content: center;
+  padding: var(--ui-space-1) var(--ui-space-2) !important;
+  column-gap: var(--ui-space-2) !important;
+  row-gap: 0 !important;
+}
+.isle-app.in-game .resource-card::before {
+  width: 32px !important;
+  height: 32px !important;
+  align-self: center;
+}
+.isle-app.in-game .resource-card > strong {
+  font-size: var(--ui-text-heading) !important;
+  line-height: 1.1 !important;
+}
+.isle-app.in-game .resource-card > span {
+  font-size: var(--ui-text-caption) !important;
+}
+.isle-app.in-game .development-stack {
+  width: 72px !important;
+  padding: var(--ui-space-1) !important;
+  align-content: center;
+  gap: 2px !important;
+}
+.isle-app.in-game .development-stack > span {
+  font-size: var(--ui-text-caption) !important;
+}
+.isle-app.in-game .build-toolbar {
+  grid-template-columns: repeat(4, minmax(0, 1fr)) 72px !important;
+}
+.isle-app.in-game .build-button {
+  padding: var(--ui-space-1) var(--ui-space-2) !important;
+  gap: 2px !important;
+  justify-content: center;
+}
+.isle-app.in-game .build-button .cost-chips {
+  flex-wrap: nowrap !important;
+  gap: var(--ui-space-1) !important;
+  overflow: hidden;
+}
+/* A resource you already have enough of shows as its icon alone; a short one keeps its count. */
+.isle-app.in-game .build-button .cost-item.cost-met b {
+  display: none !important;
+}
+.isle-app.in-game .build-button .build-availability {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+@media (min-width: 1000px) {
+  .isle-app.in-game .game-layout {
+    padding-top: var(--ui-space-3) !important;
+  }
+  /* Header 76, strip, hint, dock and the gaps between them leave this much for the board. */
+  .isle-app.in-game .game-layout .game-board-viewport {
+    height: calc(100dvh - 76px - 12px - 80px - 46px - 102px - 57px - 5 * 8px) !important;
+    min-height: 360px !important;
+  }
+}
+@media (max-width: 999px) {
+  .isle-app.in-game .table-main:has(.isle-harvest-receipt) .instruction-bar,
+  .isle-app.in-game .isle-harvest-receipt {
+    grid-column: 1 / -1;
+  }
+  .isle-app.in-game .turn-strip {
+    top: 0;
+  }
+  .isle-app.in-game .hand-area {
+    bottom: 0;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--ui-space-1);
+  }
+  .isle-app.in-game :is(.resource-card, .development-stack, .build-button, .trade-button) {
+    height: 56px !important;
+  }
+  .isle-app.in-game .resource-card {
+    grid-template-columns: minmax(0, 1fr) !important;
+    justify-items: center;
+    border-top-width: 4px !important;
+  }
+  .isle-app.in-game .resource-card::before {
+    display: none !important;
+  }
+  .isle-app.in-game .resource-card > :is(strong, span) {
+    grid-column: 1 !important;
+    justify-self: center !important;
+  }
+  .isle-app.in-game .build-button .cost-chips {
+    display: none !important;
+  }
+  .isle-app.in-game .build-button {
+    grid-column: auto !important;
+    grid-row: 1 !important;
+  }
+  .isle-app.in-game .trade-button {
+    grid-column: 5 !important;
+    grid-row: 1 !important;
+  }
+  .isle-app.in-game .trade-button span {
+    font-size: var(--ui-text-caption) !important;
+  }
+  .isle-app.in-game .development-stack {
+    width: 56px !important;
+  }
+  .isle-app.in-game .build-toolbar {
+    grid-template-columns: repeat(4, minmax(0, 1fr)) 56px !important;
+  }
+}
