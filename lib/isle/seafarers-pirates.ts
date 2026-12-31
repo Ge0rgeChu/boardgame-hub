@@ -2,9 +2,9 @@ import { RESOURCES, type Resource } from "./board";
 import type { Game } from "./game";
 import type { SeaPosition } from "./seafarers";
 import { advanced, ownVertices, shipPath } from "./seafarers-advanced";
-import { randomIndex } from "./random";
-import type { RefParams } from "./i18n/core";
-import { isleError, isleLine, type IsleKey } from "./isle/messages";
+import { randomIndex } from "../random";
+import type { RefParams } from "../i18n/core";
+import { isleError, isleLine, type IsleKey } from "./messages";
 const log = (g: Game, k: IsleKey, p?: RefParams) => {
   g.log.push({ id: (g.log.at(-1)?.id ?? 0) + 1, ...isleLine(k, p) });
   g.log = g.log.slice(-80);

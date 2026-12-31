@@ -1,8 +1,8 @@
 "use client";
 import { useState } from "react";
 import { Check, Compass, Route, Shield, ArrowRightLeft, Dices } from "lucide-react";
-import { COLOR, PLAYERS, RESOURCES, blankHand } from "@/lib/board";
-import { canAfford, handCount, type Action, type GameView } from "@/lib/game";
+import { COLOR, PLAYERS, RESOURCES, blankHand } from "@/lib/isle/board";
+import { canAfford, handCount, type Action, type GameView } from "@/lib/isle/game";
 import { DUO_KNIGHT_TOKENS, DUO_NEUTRALS } from "@/lib/isle/duo";
 import type { IsleTextKey } from "@/lib/isle/text";
 import { rich } from "@/lib/i18n/react";

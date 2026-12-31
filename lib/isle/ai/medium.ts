@@ -1,5 +1,5 @@
-import { RESOURCES, type Resource } from "../../board";
-import type { Action } from "../../game";
+import { RESOURCES, type Resource } from "../board";
+import type { Action } from "../game";
 import {
   COSTS,
   affordable,

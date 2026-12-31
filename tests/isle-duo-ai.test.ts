@@ -1,6 +1,13 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { RESOURCES, blankHand, seeded, shuffled, type Hand, type Resource } from "../lib/board";
+import {
+  RESOURCES,
+  blankHand,
+  seeded,
+  shuffled,
+  type Hand,
+  type Resource,
+} from "../lib/isle/board";
 import {
   applyAction,
   createGame,
@@ -15,11 +22,11 @@ import {
   type Action,
   type DevKind,
   type Game,
-} from "../lib/game";
+} from "../lib/isle/game";
 import { DUO_NEUTRALS, duoSupply } from "../lib/isle/duo";
 import { BOT_LEVELS, decideBotAction, safeAction, type BotLevel } from "../lib/isle/ai";
 import { advanceRoom, applyRoomAction, botView, pendingBot } from "../lib/isle/bots";
-import { syncClock } from "../lib/turn-clock";
+import { syncClock } from "../lib/isle/turn-clock";
 import { playGame, summarize } from "./isle-ai-selfplay";
 
 const [NA, NB] = DUO_NEUTRALS;

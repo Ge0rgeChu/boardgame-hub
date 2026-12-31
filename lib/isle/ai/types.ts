@@ -1,4 +1,4 @@
-import type { GameView } from "../../game";
+import type { GameView } from "../game";
 
 export const BOT_LEVELS = ["easy", "medium", "hard"] as const;
 export type BotLevel = (typeof BOT_LEVELS)[number];

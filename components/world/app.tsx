@@ -27,7 +27,7 @@ import WorldTable from "./table";
 import WorldTutorial from "./tutorial";
 import WorldManual from "./manual";
 import { TokenIcon } from "./board";
-import { Modal } from "../game-panels";
+import { Modal } from "../isle/game-panels";
 import { PrintArt } from "../print-art";
 const ERRORS: readonly Bundle[] = [world, worldUi];
 export default function WorldApp({ onExit }: { onExit: () => void }) {

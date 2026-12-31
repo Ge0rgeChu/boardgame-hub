@@ -1,4 +1,4 @@
-import { legalRoads, legalSettlements, type GameView } from "../lib/game";
+import { legalRoads, legalSettlements, type GameView } from "../lib/isle/game";
 const code = process.argv[2];
 if (!code) throw new Error("local room required");
 const base = "http://localhost:5173";

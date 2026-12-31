@@ -6,7 +6,7 @@
 
 ## 1. AI 要处理的决策点
 
-来源是 `lib/game.ts` 的 `applyGameAction` 与 `docs/GAME_RULES.md`。基础版里 AI 会遇到的每个决策点如下，后面三档各自的做法见第 5 节。
+来源是 `lib/isle/game.ts` 的 `applyGameAction` 与 `docs/GAME_RULES.md`。基础版里 AI 会遇到的每个决策点如下，后面三档各自的做法见第 5 节。
 
 | 阶段 | 谁决策 | 动作 | 说明 |
 | --- | --- | --- | --- |
@@ -49,7 +49,7 @@
 - **规则引擎**：`applyAction`、`applyTimedAction`、`advanceExpiredGame` 原样复用。AI 的每个动作都经过它们校验。
 - **合法位置**：`legalSettlements`、`legalRoads`、`legalCities`、`legalRobberTiles`、`tradeRate`、`roadLength` 本来就接受投影形状的参数，AI 直接调用。
 - **`tests/simulation.ts` 的 `chooseAction`**：是自动对局驱动，但它读完整 `Game`（垄断和偷牌看了别人的手牌），不能当 AI 用。只沿用了它的结构思路。它本身保留不动，继续作为规则回归。
-- **教程的“模拟朋友”**：是 `lib/tutorial-guide.ts` 里写死的脚本动作和固定骰点，没有决策逻辑，不复用。教程不经过 AI 代码，行为不变。
+- **教程的“模拟朋友”**：是 `lib/isle/tutorial-guide.ts` 里写死的脚本动作和固定骰点，没有决策逻辑，不复用。教程不经过 AI 代码，行为不变。
 
 用原驱动跑 40 局观察到的问题，是三档设计的出发点：平均每人修 10.7 条路（几乎修满）、只有 1.2 座城市、手牌最多攒到 14 张、发展卡买空牌堆、先手座位赢 17/40。也就是：乱修路、不存钱升城、不防 7 点。
 

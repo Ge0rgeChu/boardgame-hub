@@ -1,7 +1,7 @@
 import type { DevKind } from "./game";
-import { translate, type Lang } from "./i18n/core";
-import { isle } from "./isle/messages";
-import { isleBook, type BookKey } from "./isle/book";
+import { translate, type Lang } from "../i18n/core";
+import { isle } from "./messages";
+import { isleBook, type BookKey } from "./book";
 
 export type DevelopmentCardInfo = {
   name: string;

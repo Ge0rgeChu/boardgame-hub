@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { seeded, blankHand, RESOURCES, type Resource } from "../lib/board";
+import { seeded, blankHand, RESOURCES, type Resource } from "../lib/isle/board";
 import {
   createGame,
   createPlayer,
@@ -17,7 +17,7 @@ import {
   duoNeutralSpots,
   type Game,
   type Action,
-} from "../lib/game";
+} from "../lib/isle/game";
 import {
   DUO_NEUTRALS,
   DUO_TOKEN_TOTAL,
@@ -25,7 +25,7 @@ import {
   duoSupply,
   duoTokenGain,
 } from "../lib/isle/duo";
-import { applyTimedAction, advanceExpiredGame } from "../lib/turn-clock";
+import { applyTimedAction, advanceExpiredGame } from "../lib/isle/turn-clock";
 import { MessageError } from "../lib/i18n/core";
 import { chooseAction } from "./simulation";
 

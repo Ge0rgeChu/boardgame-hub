@@ -1,14 +1,14 @@
 "use client";
 import { ArrowRight, ArrowRightLeft, Crown, House, Route, Shield } from "lucide-react";
-import { PLAYERS, blankHand } from "@/lib/board";
-import { canAfford, roadLength, type Action, type GameView } from "@/lib/game";
+import { PLAYERS, blankHand } from "@/lib/isle/board";
+import { canAfford, roadLength, type Action, type GameView } from "@/lib/isle/game";
 import {
   resourceText,
   shortageText,
   scoreRows,
   offerRecipients,
   type ScoreRow,
-} from "@/lib/table-insights";
+} from "@/lib/isle/table-insights";
 import { Cost } from "./cost-display";
 import { useIsleText } from "./isle-text";
 import type { IsleTextKey } from "@/lib/isle/text";

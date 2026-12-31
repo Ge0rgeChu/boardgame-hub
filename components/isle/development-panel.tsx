@@ -1,10 +1,14 @@
 "use client";
-import { nextWarship } from "@/lib/seafarers-pirates";
+import { nextWarship } from "@/lib/isle/seafarers-pirates";
 import { useState } from "react";
 import { ArrowLeft, BookOpen, Check, LockKeyhole } from "lucide-react";
-import { DEVELOPMENT_CARDS, DEVELOPMENT_ORDER, developmentCard } from "@/lib/development-cards";
-import { RESOURCES, blankHand, type Resource } from "@/lib/board";
-import { handCount, canAfford, type Action, type GameView } from "@/lib/game";
+import {
+  DEVELOPMENT_CARDS,
+  DEVELOPMENT_ORDER,
+  developmentCard,
+} from "@/lib/isle/development-cards";
+import { RESOURCES, blankHand, type Resource } from "@/lib/isle/board";
+import { handCount, canAfford, type Action, type GameView } from "@/lib/isle/game";
 import DevelopmentCard from "./development-card";
 import { ResourceSelect } from "./game-panels";
 import { useIsleText } from "./isle-text";

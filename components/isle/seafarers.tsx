@@ -15,10 +15,10 @@ import {
   Globe,
   Shuffle,
 } from "lucide-react";
-import { SEA_SCENARIOS, type SeaScenario } from "@/lib/seafarers-maps";
-import { RESOURCES, blankHand } from "@/lib/board";
-import { goldPlayer, seaTarget } from "@/lib/seafarers";
-import { handCount, type GameView, type Action } from "@/lib/game";
+import { SEA_SCENARIOS, type SeaScenario } from "@/lib/isle/seafarers-maps";
+import { RESOURCES, blankHand } from "@/lib/isle/board";
+import { goldPlayer, seaTarget } from "@/lib/isle/seafarers";
+import { handCount, type GameView, type Action } from "@/lib/isle/game";
 import { rich, useT } from "@/lib/i18n/react";
 import { isle } from "@/lib/isle/messages";
 import { isleBook, type BookKey } from "@/lib/isle/book";

@@ -1,6 +1,6 @@
 import { DEMO_BOARD, RESOURCES, blankHand, seeded, type Hand, type Resource } from "./board";
-import { messageError, type Lang, type Params } from "./i18n/core";
-import { guideText, isleTutorial, practiceName, tutorialText } from "./isle/tutorial";
+import { messageError, type Lang, type Params } from "../i18n/core";
+import { guideText, isleTutorial, practiceName, tutorialText } from "./tutorial";
 import {
   applyAction,
   createGame,

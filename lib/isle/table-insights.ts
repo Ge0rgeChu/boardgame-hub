@@ -1,7 +1,7 @@
 import { goldPlayer } from "./seafarers";
 import { RESOURCES, type Hand } from "./board";
-import type { Lang } from "./i18n/core";
-import { isleText, type IsleTextKey } from "./isle/text";
+import type { Lang } from "../i18n/core";
+import { isleText, type IsleTextKey } from "./text";
 import { pieceCount, publicPoints, type GameView, type Offer } from "./game";
 export function offerRecipients(g: Pick<GameView, "players" | "current">, o: Offer) {
   return g.players

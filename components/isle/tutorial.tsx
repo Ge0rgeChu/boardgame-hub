@@ -4,22 +4,22 @@ import {
   seaLessonInfo,
   seaLessonSaveKey,
   type SeaLesson,
-} from "@/lib/seafarers-tutorial";
+} from "@/lib/isle/seafarers-tutorial";
 import { useState, useEffect, useRef } from "react";
 import { ArrowRight, ArrowLeft, BookOpen, Check, Compass, Flag, RotateCcw } from "lucide-react";
 import { toast } from "sonner";
-import { Progress } from "./ui/progress";
-import { projectGame, type Game, type Action, type GameView } from "@/lib/game";
+import { Progress } from "../ui/progress";
+import { projectGame, type Game, type Action, type GameView } from "@/lib/isle/game";
 import {
   buildTutorialGuide,
   guideMove,
   applyGuideAction,
   type GuideScene,
   type GuideMove,
-} from "@/lib/tutorial-guide";
+} from "@/lib/isle/tutorial-guide";
 import GameTable from "./game-table";
-import { buildPairedTutorialGuide } from "@/lib/paired-guide";
-import { rollPresentationMs } from "@/lib/harvest-motion";
+import { buildPairedTutorialGuide } from "@/lib/isle/paired-guide";
+import { rollPresentationMs } from "@/lib/isle/harvest-motion";
 import type { Lang } from "@/lib/i18n/core";
 import { useErrorText, useLang, useT } from "@/lib/i18n/react";
 import { isle } from "@/lib/isle/messages";

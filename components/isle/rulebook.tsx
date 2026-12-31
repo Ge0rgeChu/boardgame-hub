@@ -14,8 +14,8 @@ import {
   Star,
   Users,
 } from "lucide-react";
-import { RESOURCES } from "@/lib/board";
-import { DEVELOPMENT_ORDER, developmentCard } from "@/lib/development-cards";
+import { RESOURCES } from "@/lib/isle/board";
+import { DEVELOPMENT_ORDER, developmentCard } from "@/lib/isle/development-cards";
 import { rich, useLang, useT } from "@/lib/i18n/react";
 import { isle } from "@/lib/isle/messages";
 import { isleBook, type BookKey } from "@/lib/isle/book";

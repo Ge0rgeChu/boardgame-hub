@@ -1,4 +1,4 @@
-import { randomIndex } from "./random";
+import { randomIndex } from "../random";
 export const RESOURCES = ["wood", "brick", "wool", "grain", "ore"] as const;
 export type Resource = (typeof RESOURCES)[number];
 export type Terrain = Resource | "desert" | "sea" | "gold" | "fog";

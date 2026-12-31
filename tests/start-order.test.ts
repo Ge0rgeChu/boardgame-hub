@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createGame, createPlayer, applyAction, projectGame } from "../lib/game";
-import { seeded } from "../lib/board";
+import { createGame, createPlayer, applyAction, projectGame } from "../lib/isle/game";
+import { seeded } from "../lib/isle/board";
 import * as avalon from "../lib/avalon/game";
 import * as world from "../lib/world/game";
 

@@ -1,6 +1,6 @@
 "use client";
 import { TradeSummary } from "./table-upgrades";
-import { shortageText } from "@/lib/table-insights";
+import { shortageText } from "@/lib/isle/table-insights";
 import { useState } from "react";
 import {
   ArrowRightLeft,
@@ -23,7 +23,7 @@ import {
   SelectContent,
   SelectItem,
 } from "@/components/ui/select";
-import { RESOURCES, COLOR, blankHand, type Hand, type Resource } from "@/lib/board";
+import { RESOURCES, COLOR, blankHand, type Hand, type Resource } from "@/lib/isle/board";
 import {
   DEV_LABEL,
   COST,
@@ -32,7 +32,7 @@ import {
   canAfford,
   type Action,
   type GameView,
-} from "@/lib/game";
+} from "@/lib/isle/game";
 import { ResourceIcon } from "./board";
 import { useIsleText } from "./isle-text";
 import { rich } from "@/lib/i18n/react";

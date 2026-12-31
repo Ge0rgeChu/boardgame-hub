@@ -16,8 +16,8 @@ import {
 } from "./board";
 import { makeSeaBoard, SEA_SCENARIOS, type SeaScenario } from "./seafarers-maps";
 import type { Game, Building, Phase } from "./game";
-import { resolveRef, type Ref } from "./i18n/core";
-import { isle, isleError, isleLine, terrainRef } from "./isle/messages";
+import { resolveRef, type Ref } from "../i18n/core";
+import { isle, isleError, isleLine, terrainRef } from "./messages";
 
 export type SeaPublic = {
   advanced?: AdvancedPublic;

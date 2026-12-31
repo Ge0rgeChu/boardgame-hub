@@ -1,6 +1,6 @@
-import { projectGame, secureRandom, type Action, type Game } from "../game";
-import { rollPresentationMs } from "../harvest-motion";
-import { advanceExpiredGame, applyTimedAction } from "../turn-clock";
+import { projectGame, secureRandom, type Action, type Game } from "./game";
+import { rollPresentationMs } from "./harvest-motion";
+import { advanceExpiredGame, applyTimedAction } from "./turn-clock";
 import { decideBotAction, safeAction, type AiView } from "./ai";
 
 /** How long an AI waits before its next visible move, in milliseconds. */

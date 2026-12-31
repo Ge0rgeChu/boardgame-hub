@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
-import { RESOURCES, blankHand, seeded } from "../lib/board";
-import { duoNeutralSpots, type Action, type Game, type GameView } from "../lib/game";
+import { RESOURCES, blankHand, seeded } from "../lib/isle/board";
+import { duoNeutralSpots, type Action, type Game, type GameView } from "../lib/isle/game";
 import { chooseAction } from "./simulation";
 
 // One person against one AI in a two-player room, over real HTTP against an owned local

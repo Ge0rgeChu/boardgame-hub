@@ -1,4 +1,4 @@
-import type { Action } from "../../game";
+import type { Action } from "../game";
 import { decideEasy } from "./easy";
 import { decideHard } from "./hard";
 import { decideMedium } from "./medium";

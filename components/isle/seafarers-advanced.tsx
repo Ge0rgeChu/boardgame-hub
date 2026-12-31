@@ -12,12 +12,12 @@ import {
   TowerControl,
   Waypoints,
 } from "lucide-react";
-import type { Board as BoardType } from "@/lib/board";
-import { RESOURCES, PLAYERS } from "@/lib/board";
-import type { SeaPublic } from "@/lib/seafarers";
-import { advanced, WONDERS, wonderEligible, type WonderId } from "@/lib/seafarers-advanced";
-import { fortressRoute } from "@/lib/seafarers-pirates";
-import { canAfford, type GameView, type Action } from "@/lib/game";
+import type { Board as BoardType } from "@/lib/isle/board";
+import { RESOURCES, PLAYERS } from "@/lib/isle/board";
+import type { SeaPublic } from "@/lib/isle/seafarers";
+import { advanced, WONDERS, wonderEligible, type WonderId } from "@/lib/isle/seafarers-advanced";
+import { fortressRoute } from "@/lib/isle/seafarers-pirates";
+import { canAfford, type GameView, type Action } from "@/lib/isle/game";
 import { ResourceIcon } from "./board";
 import { Dice } from "./table-motion";
 import { useIsleText } from "./isle-text";

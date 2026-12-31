@@ -10,8 +10,8 @@ import {
   type DevKind,
 } from "./game";
 import { guideMove, type GuideMove, type GuideScene } from "./tutorial-guide";
-import type { Lang } from "./i18n/core";
-import { guideText, practiceName, tutorialText } from "./isle/tutorial";
+import type { Lang } from "../i18n/core";
+import { guideText, practiceName, tutorialText } from "./tutorial";
 
 // This course assumes the base game is familiar. Presets are disclosed in each lesson.
 export function buildPairedTutorialGuide(lang: Lang = "zh"): GuideScene[] {

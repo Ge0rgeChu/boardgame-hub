@@ -9,7 +9,7 @@ import {
   type Edge,
   type Resource,
 } from "./board";
-import { isleError } from "./isle/messages";
+import { isleError } from "./messages";
 
 export const SEA_SCENARIOS = {
   shores: {

@@ -24,7 +24,7 @@
 ## 目录导航
 
 - `app/api/{game,world,avalon}/route.ts`：联网、身份、输入检查、并发写入。
-- `lib/game.ts`、`lib/seafarers*.ts`：ISLE 与航海家规则。
+- `lib/isle/game.ts`、`lib/seafarers*.ts`：ISLE 与航海家规则。
 - `lib/world/`、`lib/avalon/`：其他游戏的规则与教程数据。
 - `components/`：大厅、棋盘、操作表单、手册、教程。
 - `app/*.css`：页面和游戏视觉；`public/`：运行时图片与字体。

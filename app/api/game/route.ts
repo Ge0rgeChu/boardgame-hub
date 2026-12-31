@@ -1,12 +1,19 @@
 import { COOKIE_PATH } from "@/lib/base-path";
-import { initSeafarers } from "@/lib/seafarers";
-import { isSeaScenario } from "@/lib/seafarers-maps";
+import { initSeafarers } from "@/lib/isle/seafarers";
+import { isSeaScenario } from "@/lib/isle/seafarers-maps";
 import { secureRandom } from "@/lib/random";
 import { advanceRoom, applyRoomAction, expireRoom } from "@/lib/isle/bots";
-import { validClockSettings } from "@/lib/clock-settings";
+import { validClockSettings } from "@/lib/isle/clock-settings";
 import { randomIndex } from "@/lib/random";
 import { database } from "@/lib/storage";
-import { createGame, createPlayer, projectGame, addLog, type Game, type Action } from "@/lib/game";
+import {
+  createGame,
+  createPlayer,
+  projectGame,
+  addLog,
+  type Game,
+  type Action,
+} from "@/lib/isle/game";
 import { MessageError, lookup } from "@/lib/i18n/core";
 import { common, type CommonKey } from "@/lib/i18n/common";
 import { isle, type IsleKey } from "@/lib/isle/messages";

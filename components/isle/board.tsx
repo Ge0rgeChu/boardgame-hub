@@ -22,9 +22,9 @@ import {
   Skull,
   Sailboat,
 } from "lucide-react";
-import { Board as BoardType, COLOR, PLAYERS, hexPoints, type Terrain } from "@/lib/board";
+import { Board as BoardType, COLOR, PLAYERS, hexPoints, type Terrain } from "@/lib/isle/board";
 import { useIsleText } from "./isle-text";
-import type { Building } from "@/lib/game";
+import type { Building } from "@/lib/isle/game";
 export const ResourceIcon = ({ type, size = 18 }: { type: Terrain; size?: number }) => {
   const Icon = {
     wood: Trees,
@@ -72,7 +72,7 @@ export default function Board({
   preview,
   readable = false,
 }: {
-  sea?: import("@/lib/seafarers").SeaPublic;
+  sea?: import("@/lib/isle/seafarers").SeaPublic;
   edgeLabel?: string;
   readable?: boolean;
   preview?: { kind: string; at: number; player: number };

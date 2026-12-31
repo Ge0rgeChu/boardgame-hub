@@ -4,9 +4,9 @@ import { buildAdvancedSeaGuide } from "./seafarers-advanced-guide";
 import { SEA_SCENARIOS, type SeaScenario } from "./seafarers-maps";
 import { legalShips } from "./seafarers";
 import { guideMove, type GuideMove, type GuideScene } from "./tutorial-guide";
-import { translate, type Lang } from "./i18n/core";
-import { isle } from "./isle/messages";
-import { guideText, tutorialText, type IsleTutorialKey } from "./isle/tutorial";
+import { translate, type Lang } from "../i18n/core";
+import { isle } from "./messages";
+import { guideText, tutorialText, type IsleTutorialKey } from "./tutorial";
 
 export type SeaLesson = "basics" | SeaScenario;
 type SeaLessonInfo = {

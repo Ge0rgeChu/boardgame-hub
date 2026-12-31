@@ -1,7 +1,14 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
-import { RESOURCES, blankHand, seeded, shuffled, type Hand, type Resource } from "../lib/board";
+import {
+  RESOURCES,
+  blankHand,
+  seeded,
+  shuffled,
+  type Hand,
+  type Resource,
+} from "../lib/isle/board";
 import {
   applyAction,
   createGame,
@@ -11,8 +18,8 @@ import {
   type Action,
   type DevKind,
   type Game,
-} from "../lib/game";
-import { legalRobberTiles } from "../lib/seafarers-advanced";
+} from "../lib/isle/game";
+import { legalRobberTiles } from "../lib/isle/seafarers-advanced";
 import { BOT_LEVELS, decideBotAction, safeAction, type BotLevel } from "../lib/isle/ai";
 import { advanceRoom, botView, pendingBot } from "../lib/isle/bots";
 import { playGame, summarize } from "./isle-ai-selfplay";

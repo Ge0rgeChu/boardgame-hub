@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
-import { RESOURCES, seeded } from "../lib/board";
-import { applyAction, createGame, createPlayer, totalPoints, type Game } from "../lib/game";
+import { RESOURCES, seeded } from "../lib/isle/board";
+import { applyAction, createGame, createPlayer, totalPoints, type Game } from "../lib/isle/game";
 import { advanceRoom, pendingBot } from "../lib/isle/bots";
 import type { BotLevel } from "../lib/isle/ai";
 

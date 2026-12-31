@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { makeBoard, seeded, blankHand, RESOURCES, type Resource } from "../lib/board";
+import { makeBoard, seeded, blankHand, RESOURCES, type Resource } from "../lib/isle/board";
 import {
   createGame,
   createPlayer,
@@ -19,7 +19,7 @@ import {
   COST,
   type Game,
   type Action,
-} from "../lib/game";
+} from "../lib/isle/game";
 function lobby(n = 3, seed = 3) {
   const rng = seeded(seed),
     g = createGame("TEST2345", createPlayer("a", "A"), n, rng);

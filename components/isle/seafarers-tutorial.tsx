@@ -2,15 +2,15 @@
 
 import { useEffect, useState, useRef } from "react";
 import { ArrowLeft, ArrowRight, Compass, Sailboat, Check } from "lucide-react";
-import type { GameView } from "@/lib/game";
-import { SEA_SCENARIOS, type SeaScenario } from "@/lib/seafarers-maps";
+import type { GameView } from "@/lib/isle/game";
+import { SEA_SCENARIOS, type SeaScenario } from "@/lib/isle/seafarers-maps";
 import {
   SEA_LESSONS,
   seaLessonInfo,
   seaLessonSaveKey,
   legacySeaLesson,
   type SeaLesson,
-} from "@/lib/seafarers-tutorial";
+} from "@/lib/isle/seafarers-tutorial";
 import { useLang, useT } from "@/lib/i18n/react";
 import { isle } from "@/lib/isle/messages";
 import { isleTutorial } from "@/lib/isle/tutorial";

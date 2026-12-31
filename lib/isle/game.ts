@@ -36,8 +36,8 @@ import {
   type SeaState,
 } from "./seafarers";
 import { isSeaScenario, type SeaScenario } from "./seafarers-maps";
-import { secureRandom, randomIndex, rollDice } from "./random";
-export { secureRandom } from "./random";
+import { secureRandom, randomIndex, rollDice } from "../random";
+export { secureRandom } from "../random";
 import { validClockSettings, type GameClock } from "./clock-settings";
 import { scoreRows, type ScoreRow } from "./table-insights";
 import { appendTableEvent, type TableEvent, type Harvest } from "./table-events";
@@ -51,9 +51,9 @@ import {
   type Hand,
   type Resource,
 } from "./board";
-import type { RefParams } from "./i18n/core";
-import { isleError, isleLine, type IsleKey } from "./isle/messages";
-import { isBotLevel, type BotLevel } from "./isle/ai/types";
+import type { RefParams } from "../i18n/core";
+import { isleError, isleLine, type IsleKey } from "./messages";
+import { isBotLevel, type BotLevel } from "./ai/types";
 import {
   DUO_DEV_BETWEEN_ROLLS,
   DUO_KNIGHT_TOKENS,
@@ -63,7 +63,7 @@ import {
   duoSupply,
   duoTokenGain,
   type DuoState,
-} from "./isle/duo";
+} from "./duo";
 export type DevKind = "knight" | "roads" | "plenty" | "monopoly" | "vp";
 export const DEV_LABEL: Record<DevKind, string> = {
   knight: "骑士",

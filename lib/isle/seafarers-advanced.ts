@@ -10,8 +10,8 @@ import {
   PIRATE_MARKERS,
   type MapPoint,
 } from "./seafarers-layouts";
-import type { RefParams } from "./i18n/core";
-import { isleLine, type IsleKey } from "./isle/messages";
+import type { RefParams } from "../i18n/core";
+import { isleLine, type IsleKey } from "./messages";
 export type Reward = {
   edge: number;
   kind: "vp" | "dev" | "port";

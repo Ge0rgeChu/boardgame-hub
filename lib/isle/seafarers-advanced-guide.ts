@@ -18,8 +18,8 @@ import {
 import { fortressRoute } from "./seafarers-pirates";
 import type { SeaScenario } from "./seafarers-maps";
 import { guideMove, type GuideScene, type GuideMove } from "./tutorial-guide";
-import type { Lang } from "./i18n/core";
-import { guideText, practiceName, tutorialText } from "./isle/tutorial";
+import type { Lang } from "../i18n/core";
+import { guideText, practiceName, tutorialText } from "./tutorial";
 const move = (actor: number, action: Action, dice?: [number, number]): GuideMove => ({
   actor,
   action,

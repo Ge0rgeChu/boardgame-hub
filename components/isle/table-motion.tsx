@@ -1,8 +1,8 @@
 "use client";
 import { useEffect, useMemo, useRef, useState, type RefObject, type CSSProperties } from "react";
-import { COLOR, PLAYERS } from "@/lib/board";
-import type { GameView } from "@/lib/game";
-import type { Harvest, TableEvent } from "@/lib/table-events";
+import { COLOR, PLAYERS } from "@/lib/isle/board";
+import type { GameView } from "@/lib/isle/game";
+import type { Harvest, TableEvent } from "@/lib/isle/table-events";
 import {
   harvestBatches,
   harvestStartMs,
@@ -10,7 +10,7 @@ import {
   DICE_THROW_MS,
   RESOURCE_FLIGHT_MS,
   RECIPIENT_STAGGER_MS,
-} from "@/lib/harvest-motion";
+} from "@/lib/isle/harvest-motion";
 import { ResourceIcon } from "./board";
 import { useIsleText } from "./isle-text";
 import type { IsleTextKey } from "@/lib/isle/text";

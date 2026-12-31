@@ -1,4 +1,4 @@
-import { RESOURCES, isResource, type Hand, type Resource } from "../../board";
+import { RESOURCES, isResource, type Hand, type Resource } from "../board";
 import {
   COST,
   duoNeutralSpots,
@@ -10,8 +10,8 @@ import {
   tradeRate,
   type Action,
   type Offer,
-} from "../../game";
-import { legalRobberTiles } from "../../seafarers-advanced";
+} from "../game";
+import { legalRobberTiles } from "../seafarers-advanced";
 import type { AiView } from "./types";
 
 /** Resource counts in RESOURCES order (wood, brick, wool, grain, ore). */

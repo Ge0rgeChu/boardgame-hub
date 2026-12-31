@@ -12,11 +12,11 @@ import {
   type Action,
 } from "./game";
 import { blankHand, RESOURCES } from "./board";
-import { randomIndex } from "./random";
+import { randomIndex } from "../random";
 import { rollPresentationMs, harvestStartMs } from "./harvest-motion";
 
 import type { GameClock } from "./clock-settings";
-import { isleError } from "./isle/messages";
+import { isleError } from "./messages";
 export function clockGroup(g: Pick<Game, "phase" | "setupStep">) {
   return g.phase.startsWith("setup")
     ? "setup-" + g.setupStep

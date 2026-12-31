@@ -1,7 +1,7 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { GameView } from "@/lib/game";
-import { tableAudioCue, turnCueKey, type TableCue } from "@/lib/audio-cues";
+import type { GameView } from "@/lib/isle/game";
+import { tableAudioCue, turnCueKey, type TableCue } from "@/lib/isle/audio-cues";
 import { playTableCue } from "@/lib/audio-tones";
 
 export function useTableAudio(enabled: boolean) {

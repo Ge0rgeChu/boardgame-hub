@@ -1,10 +1,10 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { Check, Clock3, LoaderCircle, Timer } from "lucide-react";
-import { Switch } from "./ui/switch";
-import { Progress } from "./ui/progress";
-import type { Action, GameView } from "@/lib/game";
-import { validClockSettings } from "@/lib/clock-settings";
+import { Switch } from "../ui/switch";
+import { Progress } from "../ui/progress";
+import type { Action, GameView } from "@/lib/isle/game";
+import { validClockSettings } from "@/lib/isle/clock-settings";
 import { useIsleText } from "./isle-text";
 
 export function ClockFields({

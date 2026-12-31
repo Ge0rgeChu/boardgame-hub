@@ -1,7 +1,7 @@
 "use client";
 import { withBase } from "@/lib/base-path";
 import { ScenarioPicker, SeaManual } from "./seafarers";
-import { SEA_SCENARIOS, type SeaScenario } from "@/lib/seafarers-maps";
+import { SEA_SCENARIOS, type SeaScenario } from "@/lib/isle/seafarers-maps";
 import { useState, useEffect, useRef, useCallback } from "react";
 import {
   Users,
@@ -15,21 +15,21 @@ import {
 } from "lucide-react";
 import { Toaster, toast } from "sonner";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { SoundToggle } from "./sound-toggle";
+import { SoundToggle } from "../sound-toggle";
 import { ClockFields } from "./turn-clock";
 import { useTableAudio } from "./table-audio";
-import { validClockSettings } from "@/lib/clock-settings";
+import { validClockSettings } from "@/lib/isle/clock-settings";
 import { startRoomPolling } from "@/lib/room-poll";
 import Board from "./board";
 import { OceanBackdrop } from "./table-motion";
-import { DEMO_BOARD } from "@/lib/board";
-import { type GameView, type Action } from "@/lib/game";
+import { DEMO_BOARD } from "@/lib/isle/board";
+import { type GameView, type Action } from "@/lib/isle/game";
 import GameTable, { Lobby } from "./game-table";
 import Tutorial from "./tutorial";
 import SeafarersTutorial from "./seafarers-tutorial";
 import { Modal, Rules } from "./game-panels";
 import { DuoManual } from "./isle-duo";
-import { LanguageToggle } from "./language-toggle";
+import { LanguageToggle } from "../language-toggle";
 import { useIsleText } from "./isle-text";
 import { useErrorText } from "@/lib/i18n/react";
 import type { Bundle } from "@/lib/i18n/core";

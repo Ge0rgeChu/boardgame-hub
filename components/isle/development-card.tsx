@@ -1,7 +1,7 @@
 import type { CSSProperties, ReactNode } from "react";
 import { Shield, Route, Wheat, Scale, Star } from "lucide-react";
-import { developmentCard } from "@/lib/development-cards";
-import type { DevKind } from "@/lib/game";
+import { developmentCard } from "@/lib/isle/development-cards";
+import type { DevKind } from "@/lib/isle/game";
 import { useLang, useT } from "@/lib/i18n/react";
 import { isleBook } from "@/lib/isle/book";
 const ICONS = { knight: Shield, roads: Route, plenty: Wheat, monopoly: Scale, vp: Star };

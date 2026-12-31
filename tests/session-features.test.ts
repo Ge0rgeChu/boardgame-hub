@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { seeded, RESOURCES, shuffled } from "../lib/board";
+import { seeded, RESOURCES, shuffled } from "../lib/isle/board";
 import {
   createGame,
   createPlayer,
@@ -11,12 +11,12 @@ import {
   handCount,
   type Game,
   type Action,
-} from "../lib/game";
-import { applyTimedAction, advanceExpiredGame, syncClock } from "../lib/turn-clock";
+} from "../lib/isle/game";
+import { applyTimedAction, advanceExpiredGame, syncClock } from "../lib/isle/turn-clock";
 import { rollDice, uniformIndex, secureRandom } from "../lib/random";
-import { validClockSettings } from "../lib/clock-settings";
-import { offerRecipients } from "../lib/table-insights";
-import { turnCueKey, discardCueKey, attentionCueKey, tableAudioCue } from "../lib/audio-cues";
+import { validClockSettings } from "../lib/isle/clock-settings";
+import { offerRecipients } from "../lib/isle/table-insights";
+import { turnCueKey, discardCueKey, attentionCueKey, tableAudioCue } from "../lib/isle/audio-cues";
 function lobby() {
   const g = createGame("TIMETEST", createPlayer("a", "A"), 3, seeded(7));
   for (let i = 1; i < 3; i++) {

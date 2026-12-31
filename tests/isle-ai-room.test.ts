@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { RESOURCES, seeded } from "../lib/board";
+import { RESOURCES, seeded } from "../lib/isle/board";
 import {
   applyAction,
   createGame,
@@ -11,9 +11,9 @@ import {
   projectGame,
   type Action,
   type Game,
-} from "../lib/game";
-import { initSeafarers } from "../lib/seafarers";
-import { advanceExpiredGame, applyTimedAction } from "../lib/turn-clock";
+} from "../lib/isle/game";
+import { initSeafarers } from "../lib/isle/seafarers";
+import { advanceExpiredGame, applyTimedAction } from "../lib/isle/turn-clock";
 import {
   BOT_DELAY,
   advanceRoom,

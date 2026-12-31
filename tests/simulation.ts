@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { seeded, RESOURCES, blankHand, type Resource } from "../lib/board";
+import { seeded, RESOURCES, blankHand, type Resource } from "../lib/isle/board";
 import {
   createGame,
   createPlayer,
@@ -14,7 +14,7 @@ import {
   totalPoints,
   type Game,
   type Action,
-} from "../lib/game";
+} from "../lib/isle/game";
 export function chooseAction(g: Game, random = seeded(1)): { action: Action; player: number } {
   const p = g.current,
     me = g.players[p];

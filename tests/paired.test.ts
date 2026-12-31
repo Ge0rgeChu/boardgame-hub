@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { makeBoard, seeded, RESOURCES, blankHand } from "../lib/board";
+import { makeBoard, seeded, RESOURCES, blankHand } from "../lib/isle/board";
 import {
   createGame,
   createPlayer,
@@ -9,11 +9,11 @@ import {
   tradeRate,
   totalPoints,
   type Game,
-} from "../lib/game";
+} from "../lib/isle/game";
 import { chooseAction, simulate } from "./simulation";
-import { buildPairedTutorialGuide } from "../lib/paired-guide";
-import { guideMove, applyGuideAction } from "../lib/tutorial-guide";
-import { applyTimedAction, advanceExpiredGame, syncClock } from "../lib/turn-clock";
+import { buildPairedTutorialGuide } from "../lib/isle/paired-guide";
+import { guideMove, applyGuideAction } from "../lib/isle/tutorial-guide";
+import { applyTimedAction, advanceExpiredGame, syncClock } from "../lib/isle/turn-clock";
 function lobby(n = 6) {
   const random = seeded(165 + n);
   const g = createGame("PAIR1234", createPlayer("0", "A"), n, random);

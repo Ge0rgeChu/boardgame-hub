@@ -8,7 +8,7 @@ import { readFile } from "node:fs/promises";
 const inlineModal = {
   name: "inline-modal",
   setup(b) {
-    b.onResolve({ filter: /^\.\.\/game-panels$/ }, (args) =>
+    b.onResolve({ filter: /^\.\.\/isle\/game-panels$/ }, (args) =>
       args.importer.includes(`${path.sep}components${path.sep}avalon${path.sep}`)
         ? { path: path.resolve("tests/i18n/modal-stub.tsx") }
         : undefined,
@@ -26,14 +26,14 @@ const inlineModal = {
 // must apply exactly once, so changing one of these lines fails the tests loudly.
 const O = (name, fallback) => `(globalThis as any).__i18n?.${name} ?? ${fallback}`;
 const PATCHES = {
-  "components/game-panels.tsx": [
+  "components/isle/game-panels.tsx": [
     ["export function Modal({", "export function Modal__dialog({"],
     [
       null,
       `\nexport function Modal({ open, title, description, children }: { open: boolean; title: string; description?: string; children: React.ReactNode; [k: string]: unknown }) {\n  return open ? (<div data-modal><h2>{title}</h2><p>{description || title}</p>{children}</div>) : null;\n}\n`,
     ],
   ],
-  "components/isle.tsx": [
+  "components/isle/isle.tsx": [
     ['[modal, setModal] = useState("")', `[modal, setModal] = useState(${O("isleModal", '""')})`],
     [
       "[loading, setLoading] = useState(true)",
@@ -48,25 +48,25 @@ const PATCHES = {
       `[manual, setManual] = useState<"base" | "sea" | "duo">(${O("isleManual", '"base"')})`,
     ],
   ],
-  "components/rulebook.tsx": [
+  "components/isle/rulebook.tsx": [
     [
       "const [page, setPage] = useState(0),",
       `const [page, setPage] = useState(${O("rulePage", "0")}),`,
     ],
   ],
-  "components/seafarers.tsx": [
+  "components/isle/seafarers.tsx": [
     [
       "const [section, setSection] = useState(0),",
       `const [section, setSection] = useState(${O("seaSection", "0")}),`,
     ],
   ],
-  "components/game-table.tsx": [
+  "components/isle/game-table.tsx": [
     [
       '[dialog, setDialog] = useState(""),',
       `[dialog, setDialog] = useState(${O("tableDialog", '""')}),`,
     ],
   ],
-  "components/tutorial.tsx": [
+  "components/isle/tutorial.tsx": [
     [null, "\nexport { taskFor as __taskFor, friendSays as __friendSays };\n"],
   ],
   "components/world/app.tsx": [

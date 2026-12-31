@@ -1,4 +1,4 @@
-import { awardHolder, duoNeutralSpots, roadLength, type Action } from "../../game";
+import { awardHolder, duoNeutralSpots, roadLength, type Action } from "../game";
 import { DUO_NEUTRALS } from "../duo";
 import { pick, reachableSpots, sum, toHand, type Vec } from "./analysis";
 import type { AiView } from "./types";

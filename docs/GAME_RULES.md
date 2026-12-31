@@ -41,7 +41,7 @@ Scenario terrain layouts and resource/token supplies follow the 2025 official [S
 Ships cost one wood and one wool, with a separate fifteen-piece supply. Once per action turn, a player may move an old open-route end ship; closed routes, newly placed ships and pirate-adjacent ships cannot move. Roads and ships join for longest-route scoring only through the owner's settlement or city. Pirate theft targets adjacent ship owners. Gold uses the ordinary resource bank, ordered choices and bank shortages; clocks and personal audio prompts handle choices outside the current player's turn. The Road Building card can place any mixture of two roads/ships.
 
 
-其余五场景：遗忘的部族（海上礼物、港口迁移）、卡坦布匹（村落贸易和布匹）、海盗群岛（战船、舰队、要塞）、卡坦奇迹（独占建筑与四级建设竞赛）、新世界（随机开图和轮流放港口）。特殊胜利条件以 lib/seafarers-advanced.ts、lib/seafarers-pirates.ts 与场景定义为准；不要将基础 10 分判断应用到全部场景。新世界没有手工地图编辑器。不含另售海盗传奇。
+其余五场景：遗忘的部族（海上礼物、港口迁移）、卡坦布匹（村落贸易和布匹）、海盗群岛（战船、舰队、要塞）、卡坦奇迹（独占建筑与四级建设竞赛）、新世界（随机开图和轮流放港口）。特殊胜利条件以 lib/isle/seafarers-advanced.ts、lib/isle/seafarers-pirates.ts 与场景定义为准；不要将基础 10 分判断应用到全部场景。新世界没有手工地图编辑器。不含另售海盗传奇。
 
 ## World Tour 当前 v2
 

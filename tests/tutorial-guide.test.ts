@@ -1,8 +1,14 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { buildTutorialGuide, guideMove, applyGuideAction } from "../lib/tutorial-guide";
-import { projectGame, totalPoints, handCount, applyAction, legalSettlements } from "../lib/game";
-import { RESOURCES } from "../lib/board";
+import { buildTutorialGuide, guideMove, applyGuideAction } from "../lib/isle/tutorial-guide";
+import {
+  projectGame,
+  totalPoints,
+  handCount,
+  applyAction,
+  legalSettlements,
+} from "../lib/isle/game";
+import { RESOURCES } from "../lib/isle/board";
 
 test("guided voyage carries real actions through thirty scenes, including dynamic card and offer IDs", () => {
   const scenes = buildTutorialGuide();

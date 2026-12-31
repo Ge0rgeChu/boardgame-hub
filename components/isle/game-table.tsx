@@ -5,7 +5,7 @@ import {
   legalPortEdges,
   legalRobberTiles,
   canMovePirate,
-} from "@/lib/seafarers-advanced";
+} from "@/lib/isle/seafarers-advanced";
 import { SeaStatus, GoldChoice } from "./seafarers";
 import {
   seaTarget,
@@ -15,7 +15,7 @@ import {
   shipDestinations,
   goldPlayer,
   land,
-} from "@/lib/seafarers";
+} from "@/lib/isle/seafarers";
 import { useState, useEffect, useRef } from "react";
 import {
   DicePair,
@@ -33,11 +33,11 @@ import {
   BotTag,
   type BuildChoice,
 } from "./table-upgrades";
-import { waitingText } from "@/lib/table-insights";
+import { waitingText } from "@/lib/isle/table-insights";
 import { LobbyClock, TurnClock, useLobbyClock } from "./turn-clock";
 import DevelopmentCard from "./development-card";
 import { missingCost } from "./cost-display";
-import type { DevKind } from "@/lib/game";
+import type { DevKind } from "@/lib/isle/game";
 import { resolveRef } from "@/lib/i18n/core";
 import { isle } from "@/lib/isle/messages";
 import type { IsleTextKey } from "@/lib/isle/text";
@@ -66,7 +66,7 @@ import { toast } from "sonner";
 import { useIsleText } from "./isle-text";
 import { isleText } from "@/lib/isle/text";
 import { useLang } from "@/lib/i18n/react";
-import { RESOURCES, COLOR, PLAYERS } from "@/lib/board";
+import { RESOURCES, COLOR, PLAYERS } from "@/lib/isle/board";
 import { BOT_LEVELS, type BotLevel } from "@/lib/isle/ai/types";
 import {
   legalSettlements,
@@ -78,7 +78,7 @@ import {
   duoNeutralSpots,
   type Action,
   type GameView,
-} from "@/lib/game";
+} from "@/lib/isle/game";
 import BoardViewport from "./board-viewport";
 import Board, { ResourceIcon } from "./board";
 import { Modal, TradePanel, DevPanel, DiscardPanel, Cost, ResourceChips } from "./game-panels";

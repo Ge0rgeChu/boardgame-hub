@@ -1,5 +1,5 @@
-import { RESOURCES, COLOR, type Hand } from "@/lib/board";
-import { COST } from "@/lib/game";
+import { RESOURCES, COLOR, type Hand } from "@/lib/isle/board";
+import { COST } from "@/lib/isle/game";
 import { translate, type Lang } from "@/lib/i18n/core";
 import { useT } from "@/lib/i18n/react";
 import { isle } from "@/lib/isle/messages";

@@ -1,8 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createGame, createPlayer, applyAction, projectGame, handCount } from "../lib/game";
-import { seeded, RESOURCES } from "../lib/board";
-import { scoreRows, waitingText, shortageText } from "../lib/table-insights";
+import { createGame, createPlayer, applyAction, projectGame, handCount } from "../lib/isle/game";
+import { seeded, RESOURCES } from "../lib/isle/board";
+import { scoreRows, waitingText, shortageText } from "../lib/isle/table-insights";
 function scene() {
   const g = createGame("AGAIN234", createPlayer("secret-a", "A"), 3, seeded(24));
   g.players.push(createPlayer("secret-b", "B", 1), createPlayer("secret-c", "C", 2));
