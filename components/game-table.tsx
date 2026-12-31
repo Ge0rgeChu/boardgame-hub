@@ -122,8 +122,8 @@ export function Lobby({
     { t, lang } = useIsleText(),
     [level, setLevel] = useState<BotLevel>("medium"),
     duo = g.capacity === 2,
-    // AI players cover the 3–4 player base game only.
-    canAddBot = host && g.capacity >= 3 && g.capacity <= 4 && !g.sea,
+    // AI players cover the base game for 2–4 players only.
+    canAddBot = host && g.capacity <= 4 && !g.sea,
     botTag = (bot: BotLevel) => t("isle.ui.bot.tag", { level: t(`isle.bot.${bot}`) });
   return (
     <section className="room-lobby">
