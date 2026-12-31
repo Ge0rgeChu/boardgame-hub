@@ -1,5 +1,11 @@
 # 变更记录
 
+## 未发布 — 仓库整理（不改网站行为）
+
+- README 英文版换成英文界面的截图，中文版配中文截图；修正了“三个游戏只有中文”的过时说明。
+- CONTRIBUTING 和 SECURITY 有了英文版，中文内容在 CONTRIBUTING.zh-CN.md 和 SECURITY.zh-CN.md。
+- docs 按游戏分组：ISLE 的文档进 docs/isle/，三国杀的文档进 docs/sanguosha/，文件名去掉游戏前缀。docs/README.md 是目录。
+
 ## 2026-12-31 — ISLE 双人版对 AI 上线 qixuanchu.com/boardgame
 
 - PR #55 合并进 main，并发布到 qixuanchu.com/boardgame。内容就是下面“ISLE 双人版可以对 AI”一节。

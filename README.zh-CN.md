@@ -50,6 +50,7 @@ GitHub Actions 在提交到 main 或创建 PR 时执行上述检查。网站发�
 
 | 文档 | 用途 |
 | --- | --- |
+| [文档目录](docs/README.md) | 全部开发文档的索引 |
 | [开发](docs/DEVELOPMENT.md) | 环境、目录、命令、常见问题 |
 | [架构](docs/ARCHITECTURE.md) | 浏览器 → API → 规则引擎 → D1，隐私与并发 |
 | [测试](docs/TESTING.md) | 规则套件、HTTP 检查、人工验收 |
