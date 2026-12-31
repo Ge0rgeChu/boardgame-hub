@@ -22,6 +22,14 @@ import {
   vertexPips,
   ZERO,
 } from "./analysis";
+import {
+  canForce,
+  canRobberHome,
+  canSellKnight,
+  duoWindow,
+  randomNeutral,
+  randomReturn,
+} from "./duo";
 import type { AiContext, AiView } from "./types";
 
 /**
@@ -42,7 +50,8 @@ export function decideEasy(view: AiView, ctx: AiContext): Action | null {
       get = vec(offer.give),
       fair =
         !ctx.hurry &&
-        sum(get) >= sum(give) &&
+        // With a single opponent every trade also helps them, so it wants more than it gives.
+        (view.duo ? sum(get) > sum(give) : sum(get) >= sum(give)) &&
         give.every((n, i) => !n || hand[i] - n >= 1) &&
         view.players[offer.from].points < 8;
     return { type: fair ? "accept" : "reject", offerId: offer.id };
@@ -61,6 +70,9 @@ export function decideEasy(view: AiView, ctx: AiContext): Action | null {
   if (view.phase === "setup-road")
     return { type: "road", at: pick(legalRoads(view, me, view.setupVertex), random) };
   if (view.phase === "free-roads") return { type: "road", at: pick(legalRoads(view, me), random) };
+  // Two-player steps: any legal neutral spot, any two cards back.
+  if (view.phase === "neutral-build") return randomNeutral(view, random);
+  if (view.phase === "forced-return") return randomReturn(hand, random);
   if (view.phase === "robber") return { type: "robber", at: pick(robberChoices(view), random) };
   if (view.phase === "steal") {
     const withCards = view.victims.filter((v) => view.players[v].handCount > 0);
@@ -70,6 +82,15 @@ export function decideEasy(view: AiView, ctx: AiContext): Action | null {
     knight = cards.find((c) => c.kind === "knight");
   if (view.phase === "roll") {
     if (knight && robberOnMe(view)) return { type: "play-dev", cardId: knight.id };
+    if (duoWindow(view) && !ctx.hurry && !ctx.plain) {
+      // Trade tokens on a whim: free its own hex, sometimes swap cards or cash in a knight.
+      if (robberOnMe(view) && canRobberHome(view) && random() < 0.6)
+        return { type: "duo-robber-home" };
+      if (canForce(view) && view.players[1 - me].handCount >= 2 && random() < 0.15)
+        return { type: "duo-forced-trade" };
+      if (canSellKnight(view) && view.army !== me && random() < 0.2)
+        return { type: "duo-sell-knight" };
+    }
     return { type: "roll" };
   }
   if (view.phase !== "main") return null;

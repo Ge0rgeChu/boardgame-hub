@@ -1,6 +1,7 @@
 import { RESOURCES, isResource, type Hand, type Resource } from "../../board";
 import {
   COST,
+  duoNeutralSpots,
   legalCities,
   legalRoads,
   legalSettlements,
@@ -264,9 +265,17 @@ export const victimsOn = (view: AiView, tile: number) => [
   ...new Set(
     view.board.tiles[tile].vertices
       .map((v) => view.buildings[v]?.owner)
-      .filter((o): o is number => o !== undefined && o !== view.self),
+      // Seats only: a neutral settlement of the two-player variant holds no cards.
+      .filter((o): o is number => o !== undefined && o !== view.self && !!view.players[o]),
   ),
 ];
+/** The longest road of anyone else, neutral players of the two-player variant included. */
+export const rivalRoad = (view: AiView) =>
+  Math.max(
+    0,
+    ...others(view).map((i) => view.players[i].roadLength),
+    ...(view.duo?.neutrals.map((n) => n.roadLength) ?? []),
+  );
 
 /** Remove `count` random cards from a hand, as a discard action. */
 export function randomDiscard(hand: Vec, count: number, random: () => number): Action {
@@ -315,6 +324,14 @@ export function safeAction(view: AiView, random: () => number): Action | null {
     return { type: "road", at: pick(legalRoads(view, me, view.setupVertex), random) };
   if (view.phase === "free-roads") return { type: "road", at: pick(legalRoads(view, me), random) };
   if (view.phase === "roll") return { type: "roll" };
+  if (view.phase === "neutral-build" && view.duo?.pending) {
+    const spot = pick(duoNeutralSpots(view, view.duo.pending.kind), random);
+    return { type: "neutral-build", at: spot.at, neutral: spot.owner };
+  }
+  if (view.phase === "forced-return") {
+    const cards = randomDiscard(myHand(view), 2, random).cards;
+    return { type: "duo-return", cards };
+  }
   if (view.phase === "robber") return { type: "robber", at: pick(legalRobberTiles(view), random) };
   if (view.phase === "steal") return { type: "steal", victim: pick(view.victims, random) };
   if (view.phase === "main") {
