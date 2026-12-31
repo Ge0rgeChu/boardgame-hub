@@ -13,7 +13,7 @@
 | ROUND TABLE / 阿瓦隆 | 5–10 | 经典角色与可选角色、秘密投票、任务和刺杀 |
 | 三国杀 | 2–10 | 经典25将；身份局、三将1v1、斗地主、2v2与主帅3v3 |
 
-[线上网站](https://qixuanchu.com/boardgame) · [当前进度](docs/STATUS.md) · [开发说明](docs/DEVELOPMENT.md) · [维护流程](CONTRIBUTING.zh-CN.md)
+[线上网站](https://qixuanchu.com/boardgame) · [当前进度](docs/STATUS.md) · [开发说明](docs/DEVELOPMENT.md) · [维护流程](.github/CONTRIBUTING.zh-CN.md)
 
 全站界面与操作体验的第一轮研究、试改及验证边界见[游玩舒适度](docs/PLAY_COMFORT.md)。
 
@@ -59,9 +59,9 @@ GitHub Actions 在提交到 main 或创建 PR 时执行上述检查。网站发�
 | [发布到 qixuanchu.com](docs/CLOUDFLARE_HOSTING.md) | 线上网站的部署方式和发布记录 |
 | [Sites 发布](docs/DEPLOYMENT.md) | 原 Sites 站点的发布、验收和回退 |
 | [进度](docs/STATUS.md) | 已完成、限制、下一步优先级 |
-| [变更记录](CHANGELOG.md) | 按功能归纳的历史及后续维护入口 |
+| [变更记录](docs/CHANGELOG.md) | 按功能归纳的历史及后续维护入口 |
 | [素材](docs/ASSETS.md) | 插画、图集、字体、许可证和生成提示词 |
-| [贡献流程](CONTRIBUTING.zh-CN.md) | 分支、PR、检查和文档更新要求 |
-| [安全](SECURITY.zh-CN.md) | 私密状态边界、问题报告和配置管理 |
+| [贡献流程](.github/CONTRIBUTING.zh-CN.md) | 分支、PR、检查和文档更新要求 |
+| [安全](.github/SECURITY.zh-CN.md) | 私密状态边界、问题报告和配置管理 |
 
 仓库包含应用源码、运行素材、数据库结构、测试与 Git 开发历史。构建产物、依赖、本地数据库、浏览器会话、生成工具缓存和参考规则 PDF 不纳入版本管理。

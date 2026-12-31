@@ -1,7 +1,7 @@
 // Build the site for a sub-path on a Cloudflare zone and deploy it as a Worker.
 //
-//   node scripts/deploy-cloudflare.mjs deploy/qixuanchu.json            build + deploy
-//   node scripts/deploy-cloudflare.mjs deploy/qixuanchu.json --dry-run  build + package only
+//   node scripts/deploy-cloudflare.mjs scripts/deploy/qixuanchu.json            build + deploy
+//   node scripts/deploy-cloudflare.mjs scripts/deploy/qixuanchu.json --dry-run  build + package only
 //   ... --skip-build                                                    reuse the existing dist/
 //
 // This is separate from the Sites release in docs/DEPLOYMENT.md: it has its own

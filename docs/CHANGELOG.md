@@ -41,7 +41,7 @@
 
 - 整站可以挂在子路径下：构建时设置 `HUB_BASE_PATH`，接口、图片、字体和页面链接都经过 `lib/base-path.ts`；不设时构建不变。
 - 座位和语言 cookie 的 Path 跟随挂载路径，共用域名上的其他应用收不到。
-- 新增 `scripts/deploy-cloudflare.mjs` 和发布目标 `deploy/qixuanchu.json`。已发布到自己 Cloudflare 账号的 Worker `qixuan-boardgame`，使用独立的 D1 数据库；房间和 Sites 原站不互通。
+- 新增 `scripts/deploy-cloudflare.mjs` 和发布目标 `scripts/deploy/qixuanchu.json`。已发布到自己 Cloudflare 账号的 Worker `qixuan-boardgame`，使用独立的 D1 数据库；房间和 Sites 原站不互通。
 - 本地接口和浏览器检查脚本可以指向本地的子路径构建；大富翁两个接口脚本的 Origin 头改为只带源。
 - 说明、限制和发布记录见 docs/CLOUDFLARE_HOSTING.md。
 
