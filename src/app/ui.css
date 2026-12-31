@@ -353,6 +353,9 @@
     min-height: var(--ui-height-control);
     min-width: var(--ui-height-control);
   }
+  :root .ui-seat-extra select {
+    min-height: var(--ui-height-control);
+  }
 }
 
 /* ---- Entry page: what the game is and the three ways in, beside its picture. -------------- */
@@ -588,4 +591,426 @@
     justify-self: center;
     width: min(100%, 560px);
   }
+}
+
+/* ---- Forms in dialogs: fields in a column, the submit button always in view. ------------- */
+:root .table-dialog {
+  --ui-dialog-pad-x: 28px;
+  --ui-dialog-pad-y: 28px;
+}
+:root .ui-form {
+  display: grid;
+  gap: var(--ui-space-4);
+  min-width: 0;
+  margin: 0;
+}
+:root .ui-field > :is(span, legend) {
+  padding: 0;
+  color: var(--ui-ink);
+  font: var(--ui-weight-strong) var(--ui-text-small) / 1.4 var(--ui-font-sans);
+}
+:root fieldset.ui-field {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+:root .ui-field input[data-code] {
+  font-weight: var(--ui-weight-strong);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+:root .ui-field input::placeholder {
+  color: var(--ui-ink-muted);
+  font-weight: var(--ui-weight-regular);
+  letter-spacing: 0;
+  text-transform: none;
+  opacity: 0.8;
+}
+:root .ui-field-hint {
+  margin: calc(-1 * var(--ui-space-2)) 0 0;
+  color: var(--ui-ink-muted);
+  font: var(--ui-weight-regular) var(--ui-text-small) / 1.6 var(--ui-font-sans);
+}
+:root .ui-choices {
+  display: grid;
+  grid-template-columns: repeat(var(--ui-choice-columns, 2), minmax(0, 1fr));
+  gap: var(--ui-space-2);
+}
+:root .ui-choice {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--ui-height-control);
+  padding: var(--ui-space-2) var(--ui-space-3);
+  border: 1px solid var(--ui-line-strong);
+  border-radius: var(--ui-radius-control);
+  background: var(--ui-surface);
+  color: var(--ui-ink);
+  font: var(--ui-weight-regular) var(--ui-text-body) / 1.3 var(--ui-font-sans);
+  text-align: center;
+  cursor: pointer;
+}
+/* The real radio covers the card, so clicks, focus and arrow keys all work natively. */
+:root .ui-choice input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+:root .ui-choice small {
+  display: block;
+  margin-top: 2px;
+  color: var(--ui-ink-muted);
+  font-size: var(--ui-text-caption);
+}
+:root .ui-choice:has(input:checked) {
+  border-color: var(--ui-ink);
+  background: var(--ui-sunk);
+  box-shadow: inset 0 0 0 1px var(--ui-ink);
+  font-weight: var(--ui-weight-strong);
+}
+:root .ui-choice:has(input:focus-visible) {
+  outline: 3px solid var(--ui-accent);
+  outline-offset: 2px;
+}
+:root .ui-choice:has(input:disabled) {
+  border-color: var(--ui-line);
+  background: var(--ui-sunk);
+  color: var(--ui-ink-muted);
+  cursor: default;
+}
+:root .ui-notice {
+  margin: 0;
+  padding: var(--ui-space-3);
+  border-left: 3px solid var(--ui-accent);
+  border-radius: var(--ui-radius-control);
+  background: var(--ui-notice);
+  color: var(--ui-ink);
+  font: var(--ui-weight-regular) var(--ui-text-small) / 1.5 var(--ui-font-sans);
+}
+:root .ui-form-footer {
+  position: sticky;
+  bottom: calc(-1 * var(--ui-dialog-pad-y));
+  display: grid;
+  gap: var(--ui-space-2);
+  margin: 0 calc(-1 * var(--ui-dialog-pad-x)) calc(-1 * var(--ui-dialog-pad-y));
+  padding: var(--ui-space-4) var(--ui-dialog-pad-x) var(--ui-dialog-pad-y);
+  border-top: 1px solid var(--ui-line);
+  background: var(--ui-paper);
+}
+@media (max-width: 599px) {
+  :root .table-dialog {
+    --ui-dialog-pad-x: 20px;
+    --ui-dialog-pad-y: 24px;
+  }
+}
+
+/* ---- Waiting page: room code, seats, settings, and a bottom bar with the next action. ----- */
+:root .ui-lobby {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  background: var(--ui-paper);
+  color: var(--ui-ink);
+  font: var(--ui-weight-regular) var(--ui-text-body) / 1.5 var(--ui-font-sans);
+}
+:root .ui-lobby-head {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: var(--ui-space-5) var(--ui-space-7);
+  padding: var(--ui-space-7) var(--ui-gutter) var(--ui-space-5);
+}
+:root .ui-lobby-head > div:first-child {
+  min-width: 0;
+}
+:root .ui-lobby-head h1 {
+  margin: 0;
+  color: var(--ui-ink);
+  font: var(--ui-weight-title) var(--ui-text-large) / 1.2 var(--ui-font-serif);
+  letter-spacing: 0.04em;
+}
+:root .ui-lobby-head p {
+  margin: var(--ui-space-2) 0 0;
+  color: var(--ui-ink-muted);
+  font: var(--ui-weight-regular) var(--ui-text-small) / 1.5 var(--ui-font-sans);
+}
+:root .ui-room-code {
+  flex: none;
+  display: grid;
+  grid-template-columns: auto auto;
+  align-items: center;
+  gap: 0 var(--ui-space-4);
+  padding: var(--ui-space-3) var(--ui-space-3) var(--ui-space-3) var(--ui-space-4);
+  border: 1px solid var(--ui-line);
+  border-radius: var(--ui-radius-overlay);
+  background: var(--ui-surface);
+}
+:root .ui-room-code > span {
+  color: var(--ui-ink-muted);
+  font: var(--ui-weight-regular) var(--ui-text-caption) / 1.4 var(--ui-font-sans);
+  letter-spacing: 0.06em;
+}
+:root .ui-room-code > strong {
+  grid-column: 1;
+  color: var(--ui-ink);
+  font: var(--ui-weight-title) var(--ui-text-heading) / 1.2 var(--ui-font-sans);
+  letter-spacing: 0.12em;
+  font-variant-numeric: tabular-nums;
+  user-select: all;
+}
+:root .ui-room-code > .ui-button {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+}
+:root .ui-lobby-body {
+  flex: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-content: start;
+  align-items: start;
+  gap: var(--ui-space-6) var(--ui-space-7);
+  padding: 0 var(--ui-gutter) var(--ui-space-6);
+}
+:root :is(.ui-lobby-main, .ui-lobby-side) {
+  display: grid;
+  gap: var(--ui-space-5);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+:root .ui-lobby-block {
+  display: grid;
+  gap: var(--ui-space-3);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+}
+:root .ui-lobby-block > h2 {
+  margin: 0;
+  padding-bottom: var(--ui-space-2);
+  border-bottom: 1px solid var(--ui-line-strong);
+  color: var(--ui-ink);
+  font: var(--ui-weight-title) var(--ui-text-small) / 1.5 var(--ui-font-sans);
+  letter-spacing: 0.06em;
+}
+:root .ui-lobby-block p {
+  margin: 0;
+  color: var(--ui-ink-muted);
+  font: var(--ui-weight-regular) var(--ui-text-small) / 1.6 var(--ui-font-sans);
+}
+:root .ui-seats {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 0 var(--ui-space-5);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+:root .ui-seat {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ui-space-2) var(--ui-space-3);
+  min-width: 0;
+  min-height: 56px;
+  margin: 0;
+  padding: var(--ui-space-2) 0;
+  border: 0;
+  border-bottom: 1px solid var(--ui-line);
+  border-radius: 0;
+  background: none;
+  color: var(--ui-ink);
+}
+:root .ui-seat-mark {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--ui-line-strong);
+  border-radius: 50%;
+  background: var(--ui-surface);
+  color: var(--ui-ink);
+  font: var(--ui-weight-title) var(--ui-text-small) / 1 var(--ui-font-sans);
+}
+:root .ui-seat-name {
+  flex: 1;
+  display: flex;
+  align-items: baseline;
+  gap: var(--ui-space-2);
+  min-width: 0;
+}
+:root .ui-seat-name > strong {
+  overflow: hidden;
+  font: var(--ui-weight-title) var(--ui-text-body) / 1.4 var(--ui-font-sans);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+:root .ui-seat-name > small {
+  flex: none;
+  color: var(--ui-ink-muted);
+  font: var(--ui-weight-regular) var(--ui-text-caption) / 1.4 var(--ui-font-sans);
+}
+:root .ui-seat-state {
+  flex: none;
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ui-space-1);
+  color: var(--ui-ink-muted);
+  font: var(--ui-weight-regular) var(--ui-text-small) / 1.4 var(--ui-font-sans);
+}
+:root .ui-seat[data-ready] .ui-seat-state {
+  color: var(--ui-positive);
+  font-weight: var(--ui-weight-title);
+}
+:root .ui-seat[data-empty] .ui-seat-mark {
+  border-style: dashed;
+  background: none;
+  color: var(--ui-ink-muted);
+}
+:root .ui-seat[data-empty] .ui-seat-name > strong {
+  color: var(--ui-ink-muted);
+  font-weight: var(--ui-weight-regular);
+}
+/* A game may give each seat its player colour: the mark fills with it. */
+:root .ui-seat-mark[style*="--player-color"] {
+  border-color: transparent;
+  background: var(--player-color);
+  color: #fff;
+  text-shadow: 0 1px 2px rgb(0 0 0 / 45%);
+}
+:root .ui-seat-extra {
+  flex: 1 0 100%;
+  display: flex;
+  align-items: center;
+  gap: var(--ui-space-2);
+  padding-left: calc(36px + var(--ui-space-3));
+}
+:root .ui-seat-extra select {
+  flex: 1;
+  min-width: 0;
+  min-height: var(--ui-height-compact);
+  padding: 0 var(--ui-space-2);
+  border: 1px solid var(--ui-line-strong);
+  border-radius: var(--ui-radius-control);
+  background: var(--ui-surface);
+  color: var(--ui-ink);
+  font: var(--ui-weight-regular) var(--ui-text-small) / 1.4 var(--ui-font-sans);
+}
+:root .ui-lobby-dock {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: var(--ui-space-4);
+  min-height: 76px;
+  margin: 0;
+  padding: var(--ui-space-3) var(--ui-gutter);
+  border-top: 1px solid var(--ui-line);
+  background: var(--ui-surface);
+  box-shadow: 0 -6px 18px rgb(33 56 64 / 6%);
+}
+:root .ui-lobby-dock > p {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  color: var(--ui-ink-muted);
+  font: var(--ui-weight-regular) var(--ui-text-small) / 1.5 var(--ui-font-sans);
+  text-align: right;
+}
+:root .ui-lobby-actions {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--ui-space-3);
+}
+:root .ui-lobby-actions > .ui-button {
+  min-width: 168px;
+}
+@media (max-width: 999px) {
+  :root .ui-lobby-head {
+    flex-direction: column;
+    align-items: stretch;
+    padding-top: var(--ui-space-6);
+  }
+  :root .ui-room-code {
+    grid-template-columns: 1fr auto;
+  }
+  :root .ui-lobby-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 599px) {
+  :root .ui-lobby-dock {
+    flex-wrap: wrap;
+  }
+  :root .ui-lobby-dock > p {
+    order: -1;
+    flex-basis: 100%;
+    text-align: left;
+  }
+  :root .ui-lobby-actions {
+    flex: 1;
+  }
+  :root .ui-lobby-actions > .ui-button {
+    flex: 1;
+    min-width: 0;
+  }
+}
+:root .ui-check {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--ui-space-3);
+  min-height: var(--ui-height-control);
+  margin: 0;
+  padding: var(--ui-space-2) 0;
+  color: var(--ui-ink);
+  cursor: pointer;
+}
+:root .ui-check > input[type="checkbox"] {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  min-height: 0;
+  margin: 2px 0 0;
+  padding: 0;
+  accent-color: var(--ui-ink);
+}
+:root .ui-check > span {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+:root .ui-check strong {
+  font: var(--ui-weight-title) var(--ui-text-body) / 1.4 var(--ui-font-sans);
+}
+:root .ui-check small {
+  color: var(--ui-ink-muted);
+  font: var(--ui-weight-regular) var(--ui-text-small) / 1.5 var(--ui-font-sans);
+}
+:root .ui-check:has(input:disabled) {
+  cursor: default;
+}
+:root .ui-lobby-block > .ui-lobby-summary {
+  padding: var(--ui-space-3);
+  border-radius: var(--ui-radius-control);
+  background: var(--ui-sunk);
+  color: var(--ui-ink);
 }
