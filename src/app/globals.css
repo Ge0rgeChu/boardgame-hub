@@ -83,56 +83,6 @@ a {
   min-height: 100dvh;
   background: radial-gradient(ellipse at 75% 45%, #24544e66, transparent 60%), #0d2b31;
 }
-.topbar {
-  height: 90px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0 5.5%;
-  border-bottom: 1px solid #d3e0cc14;
-}
-.wordmark {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  font: 500 32px var(--table-serif);
-  letter-spacing: 5px;
-}
-.wordmark svg {
-  color: #e8c680;
-}
-.wordmark span {
-  font: 14px var(--table-ui);
-  letter-spacing: 3px;
-  color: #adbdb7;
-  margin-left: 10px;
-  border-left: 1px solid #436067;
-  padding-left: 20px;
-}
-.top-actions {
-  display: flex;
-  gap: 24px;
-}
-.top-actions button {
-  display: flex;
-  gap: 9px;
-  align-items: center;
-  background: none;
-  border: 0;
-  color: #c1ceca;
-  font-size: 14px;
-  min-height: 44px;
-}
-.welcome {
-  display: grid;
-  grid-template-columns: minmax(330px, 0.83fr) minmax(500px, 1.4fr);
-  gap: 30px;
-  max-width: 1510px;
-  margin: auto;
-  padding: 60px 5.5% 25px;
-  min-height: calc(100dvh - 157px);
-  align-items: center;
-}
 .eyebrow {
   display: flex;
   gap: 10px;
@@ -148,17 +98,6 @@ h1 {
   line-height: 1.38;
   font-weight: 500;
   margin: 0 0 20px;
-}
-.intro {
-  color: #aabeb9;
-  line-height: 1.9;
-  margin: 0 0 32px;
-}
-.start-actions {
-  max-width: 350px;
-  display: flex;
-  flex-direction: column;
-  gap: 13px;
 }
 .primary,
 .secondary {
@@ -186,37 +125,6 @@ h1 {
   color: #e1e8da;
   background: #c5dbbf07;
   border-color: #78948b60;
-}
-.tutorial-link {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  text-align: left;
-  padding: 18px 6px;
-  border: 0;
-  background: none;
-  color: #a3bbb6;
-  font-size: 14px;
-}
-.tutorial-link b {
-  display: block;
-  color: #e5d6b3;
-  margin-top: 4px;
-  font-weight: 500;
-}
-.game-facts {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-top: 32px;
-  font-size: 12px;
-  color: #8fa8a2;
-}
-.game-facts i {
-  width: 3px;
-  height: 3px;
-  border-radius: 100%;
-  background: #758c81;
 }
 .island-stage {
   position: relative;
@@ -248,13 +156,6 @@ h1 {
   font-size: 13px;
   letter-spacing: 5px;
 }
-.home-footer {
-  display: flex;
-  justify-content: space-between;
-  padding: 20px 5.5%;
-  color: #6e918d;
-  font-size: 12px;
-}
 .isle-dialog {
   background: #163b40 !important;
   color: #f1ead6;
@@ -268,48 +169,12 @@ h1 {
   font-size: 24px;
 }
 @media (max-width: 900px) {
-  .welcome {
-    grid-template-columns: 1fr 1.1fr;
-    padding-top: 35px;
-    gap: 0;
-  }
-  .topbar {
-    height: 75px;
-  }
-  .welcome h1 {
-    font-size: 40px;
-  }
-  .game-facts {
-    flex-wrap: wrap;
-    gap: 8px;
-  }
   .board-kicker {
     padding: 0;
     font-size: 12px;
   }
-  .intro {
-    font-size: 16px;
-  }
 }
 @media (max-width: 650px) {
-  .topbar {
-    padding: 0 22px;
-    height: 72px;
-  }
-  .wordmark {
-    font-size: 27px;
-  }
-  .wordmark span {
-    display: none;
-  }
-  .top-actions {
-    gap: 14px;
-  }
-  .welcome {
-    display: flex;
-    flex-direction: column-reverse;
-    padding: 30px 24px;
-  }
   .island-stage {
     width: 100%;
     max-width: 480px;
@@ -323,35 +188,8 @@ h1 {
   .island-board {
     max-height: 340px;
   }
-  .welcome-copy {
-    width: 100%;
-    padding-top: 20px;
-  }
   .eyebrow {
     margin-bottom: 14px;
-  }
-  .welcome h1 {
-    font-size: 34px;
-  }
-  .welcome h1 br {
-    display: none;
-  }
-  .intro {
-    margin-bottom: 22px;
-  }
-  .start-actions {
-    max-width: none;
-  }
-  .game-facts {
-    margin: 17px 0;
-  }
-  .home-footer {
-    padding: 20px 24px;
-    display: block;
-    line-height: 2;
-  }
-  .home-footer span {
-    display: block;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -364,12 +202,6 @@ h1 {
   }
 }
 /* Shared controls */
-.logo-button {
-  border: 0;
-  background: none;
-  color: inherit;
-  padding: 0;
-}
 .muted {
   color: #a2b9b2;
 }
@@ -418,26 +250,6 @@ h1 {
   gap: 15px;
   font-size: 14px;
 }
-.sound-setting {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  color: #b4c5bf;
-}
-.sound-setting [data-slot="switch"] {
-  width: 31px;
-  height: 18px;
-}
-.connection {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  color: #a5cabc;
-  font-size: 12px;
-}
-.connection.offline {
-  color: #e9b383;
-}
 .spinner {
   animation: spin 1s linear infinite;
 }
@@ -449,29 +261,6 @@ h1 {
   justify-content: center;
   gap: 18px;
   color: #bacbbd;
-}
-.resume-button {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  background: #98b4a00c;
-  border: 1px solid #6d918333;
-  border-radius: 8px;
-  padding: 12px;
-  color: #b7c9bd;
-  font-size: 13px;
-}
-.resume-button span {
-  margin-left: auto;
-  font: 12px var(--table-code);
-  color: #e6c37b;
-}
-.home-footer button {
-  background: none;
-  border: 0;
-  color: inherit;
-  font-size: 12px;
-  padding: 0;
 }
 .isle-dialog {
   max-height: 88dvh;
@@ -795,10 +584,6 @@ input::placeholder {
   line-height: 1.85;
 }
 /* Playing table */
-.in-game .topbar {
-  height: 70px;
-  padding: 0 3.3%;
-}
 .game-layout {
   max-width: 1600px;
   margin: 0 auto;
@@ -1718,10 +1503,6 @@ input::placeholder {
   .game-board-viewport {
     height: 600px;
   }
-  .welcome {
-    padding-top: 80px;
-    padding-bottom: 60px;
-  }
   .island-board {
     max-height: 720px;
   }
@@ -1839,28 +1620,8 @@ input::placeholder {
   .tutorial-sidebar h1 {
     font-size: 26px;
   }
-  .top-actions {
-    gap: 16px;
-  }
 }
 @media (max-width: 650px) {
-  .top-actions button > span,
-  .connection > span {
-    display: none;
-  }
-  .top-actions {
-    gap: 14px;
-  }
-  .sound-setting {
-    gap: 6px;
-  }
-  .sound-setting > svg {
-    display: none;
-  }
-  .in-game .topbar {
-    height: 64px;
-    padding: 0 20px;
-  }
   .game-layout {
     padding: 13px 12px;
   }
@@ -2158,23 +1919,6 @@ input::placeholder {
   }
 }
 @media (max-width: 360px) {
-  .topbar {
-    padding: 0 15px;
-  }
-  .top-actions {
-    gap: 10px;
-  }
-  .wordmark {
-    font-size: 24px;
-    gap: 7px;
-  }
-  .welcome {
-    padding-left: 20px;
-    padding-right: 20px;
-  }
-  .welcome h1 {
-    font-size: 29px;
-  }
   .game-board-viewport {
     height: 320px;
   }
@@ -2205,30 +1949,6 @@ input::placeholder {
   }
 }
 /* Keep the sound switch distinct from toolbar action buttons. */
-.top-actions .sound-setting [data-slot="switch"] {
-  display: inline-flex;
-  min-height: 18px;
-  height: 18px;
-  width: 32px;
-  border: 1px solid #769888;
-  border-radius: 20px;
-  background: #375c55;
-  padding: 0;
-  gap: 0;
-}
-.top-actions .sound-setting [data-slot="switch"][data-state="checked"] {
-  background: #dfbd73;
-  border-color: #dfbd73;
-}
-.top-actions .sound-setting [data-slot="switch-thumb"] {
-  display: block !important;
-  width: 14px;
-  height: 14px;
-  border-radius: 50%;
-  background: #e7e6cf;
-  flex: none;
-  translate: 1px 0;
-}
 
 /* Paired turns use the same table and controls, with an explicit handoff. */
 .paired-turn {
@@ -2294,9 +2014,6 @@ input::placeholder {
 .lobby-mode-label {
   color: #e6c691;
   font-size: 13px;
-}
-.expansion-tutorial-link {
-  margin-top: -4px;
 }
 .expansion-rules-table {
   width: 100%;

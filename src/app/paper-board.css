@@ -652,15 +652,6 @@
   left: 2%;
   right: auto;
 }
-.game-hall .hall-header {
-  margin-bottom: 38px;
-}
-.hall-brand h1 {
-  font-size: 25px;
-  font-weight: 600;
-  letter-spacing: 3px;
-  margin: 0;
-}
 /* Readable property details and deliberate navigation on narrow screens. */
 .world-back-board {
   display: none;

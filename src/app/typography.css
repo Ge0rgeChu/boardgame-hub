@@ -22,22 +22,8 @@ textarea {
 .text-button {
   font-weight: 600;
 }
-.print-hall .hall-brand h1,
-.print-hall .hall-game h2,
-.welcome h1,
-.world-welcome h1 {
+.print-hall .hall-game h2 {
   font-weight: 650;
-}
-.wordmark,
-.world-header .world-brand {
-  font-family: var(--table-serif);
-  font-weight: 650;
-}
-.wordmark span,
-.world-brand > span {
-  font-family: var(--table-ui);
-  font-weight: 400;
-  letter-spacing: 0.02em;
 }
 .book-chapter-title h2,
 .book-section h3,
@@ -126,8 +112,7 @@ textarea {
 .code-input,
 .invite-card > button,
 .world-invite strong,
-.room-code,
-.resume-button span {
+.room-code {
   font-family: var(--table-code);
   font-variant-numeric: lining-nums tabular-nums;
   font-weight: 600;

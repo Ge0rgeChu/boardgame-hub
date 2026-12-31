@@ -472,10 +472,6 @@
 .isle-turn-clock.urgent [data-slot="progress-indicator"] {
   background: #eea277;
 }
-.isle-audio-unlock {
-  color: #ffe1a2 !important;
-  font-size: 12px !important;
-}
 .isle-offer-responses {
   display: flex !important;
   align-items: center;
@@ -611,10 +607,6 @@
   }
   .isle-discard-totals {
     gap: 5px;
-  }
-  .isle-audio-unlock {
-    max-width: 90px;
-    line-height: 1.4;
   }
   .isle-offer-actions {
     flex-wrap: wrap;

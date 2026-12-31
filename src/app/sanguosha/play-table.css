@@ -8,12 +8,6 @@
   min-height: 52px;
   padding-block: 4px;
 }
-.sg-playing .game-brand {
-  font-size: 22px;
-}
-.sg-playing .game-actions {
-  gap: 18px;
-}
 .sg-playing .sg-roombar,
 .sg-playing .sg-statusbar {
   min-height: 32px;
@@ -654,12 +648,6 @@
   .sg-playing .sgs-top {
     gap: 6px;
     min-height: 52px;
-  }
-  .sg-playing .game-brand {
-    font-size: 20px;
-  }
-  .sg-playing .game-actions {
-    gap: 12px;
   }
   .sg-playing .sg-play-surface > .sg-opponents {
     display: grid;

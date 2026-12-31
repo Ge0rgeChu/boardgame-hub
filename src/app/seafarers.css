@@ -723,11 +723,9 @@
 .isle-app:has(.sea-lessons) .ocean-backdrop {
   display: none;
 }
-.isle-app:has(.sea-lessons) .game-header {
+/* The lesson list is a paper page, so its top bar is ink on paper too. */
+.isle-app:has(.sea-lessons) .ui-topbar {
   background: var(--table-paper);
-  border-color: var(--table-rule);
-}
-.isle-app:has(.sea-lessons) .game-header :is(button, strong, span, svg) {
   color: var(--table-ink);
 }
 .sea-lessons {
