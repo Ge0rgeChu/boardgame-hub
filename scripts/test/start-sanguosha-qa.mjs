@@ -1,6 +1,6 @@
 // Real packaged local Worker/D1, with the Wrangler 4.92 inspector buffer disabled.
 // Use this for long HTTP/browser gates; it never deploys or initializes storage.
-import { projectRoot } from "../sites-env.mjs";
+import { projectRoot } from "../../sites/sites-env.mjs";
 import { unstable_startWorker } from "wrangler";
 import path from "node:path";
 import { existsSync } from "node:fs";

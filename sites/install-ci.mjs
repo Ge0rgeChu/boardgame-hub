@@ -18,7 +18,7 @@ if (![
 }
 
 if (readExecutionProfile() === "managed-linux") {
-  const result = spawnSync("bash", [path.join(projectRoot, "scripts/install-ci.sh")], {
+  const result = spawnSync("bash", [path.join(projectRoot, "sites/install-ci.sh")], {
     stdio: "inherit",
   });
   if (result.error) throw result.error;

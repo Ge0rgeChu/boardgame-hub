@@ -27,7 +27,7 @@ test("site paths in the source go through withBase", () => {
   ];
   const found: string[] = [];
   for (const file of files) {
-    if (file === "lib/base-path.ts" || file === "app/chatgpt-auth.ts") continue; // the helper itself; an unused Sites sign-in helper
+    if (file === "lib/base-path.ts") continue; // the helper itself
     readFileSync(file, "utf8")
       .split("\n")
       .forEach((line, index) => {

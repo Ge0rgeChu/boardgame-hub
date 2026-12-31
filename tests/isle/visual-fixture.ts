@@ -22,7 +22,7 @@ function sql(query: string) {
     process.execPath,
     [
       "--import",
-      "./scripts/sites-env.mjs",
+      "./sites/sites-env.mjs",
       "./node_modules/wrangler/bin/wrangler.js",
       "d1",
       "execute",

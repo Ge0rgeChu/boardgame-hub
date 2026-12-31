@@ -18,7 +18,9 @@
 - `test-sanguosha-api` 停在跨来源检查之后的那次读取。原因在本地运行时：接口没读请求体就返回 403 或 415 时，同一个测试进程的下一个请求收不到响应；请求体为空或接口读过请求体就没有这个问题。`test-sanguosha-modes-api` 的输出里早已注明不对这一步下结论。没有在线上验证过。
 - `test-jail-api` 假设第 N 个加入的人坐第 N 个座位，而开局会随机排座，所以它时过时不过（移动前 4 次全失败，移动后 4 次过 2 次）。
 
-没有做：三国杀和卡坦岛的长时间浏览器对局没有重跑；没有部署。
+之后又做了两件事：删掉 5 个没人引用的模板文件，把 Sites 托管用的脚本、构建插件和登录辅助收进 `sites/`。做完后重跑：`tsc --noEmit`、`prettier --check`、`npm test`（756 项，0 失败）、字体检查通过；根路径和 `/boardgame` 两种构建与上一步相比仍然只有那 28 个文件不同；用新路径启动本机服务后 `test-api`、`test-world-api`、`test-avalon-api` 通过。
+
+没有做：三国杀和卡坦岛的长时间浏览器对局没有重跑；没有部署。`sites/` 里的脚本在 Sites 托管环境（managed-linux 模式）下没有验证过，本机只走了 portable 模式；`npm run install:ci` 本机没有重跑，由 CI 覆盖。
 
 ## 2026-12-31：ISLE 双人版对 AI 发布到 qixuanchu.com/boardgame
 

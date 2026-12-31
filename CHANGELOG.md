@@ -6,6 +6,8 @@
 - CONTRIBUTING 和 SECURITY 有了英文版，中文内容在 CONTRIBUTING.zh-CN.md 和 SECURITY.zh-CN.md。
 - docs 按游戏分组：ISLE 的文档进 docs/isle/，三国杀的文档进 docs/sanguosha/，文件名去掉游戏前缀。docs/README.md 是目录。
 - 卡坦岛的界面和规则文件移进 components/isle/ 和 lib/isle/，和另外三个游戏的放法一致；测试按游戏分到 tests/isle/、tests/world/、tests/avalon/、tests/sanguosha/；测试运行器移进 scripts/test/。文件名不变，`npm test` 等命令不变，单独运行某个检查时路径变成 `node scripts/test/test-*.mjs`。
+- Sites 托管用的安装、构建脚本、构建插件和没用上的登录辅助收进 sites/；`.openai/hosting.json` 留在原处。npm 命令不变。
+- 删掉了没人引用的模板文件：vendor/ 的样式表、examples/d1/ 和 db/index.ts。
 
 ## 2026-12-31 — ISLE 双人版对 AI 上线 qixuanchu.com/boardgame
 
