@@ -12,6 +12,7 @@
 | [TESTING](TESTING.md) | 规则套件、HTTP 检查、浏览器检查和验收记录 |
 | [STATUS](STATUS.md) | 已完成、限制和下一步 |
 | [PLAY_COMFORT](PLAY_COMFORT.md) | 界面与操作体验的研究和验证 |
+| [UI_AUDIT](UI_AUDIT.md) | 四个游戏界面现状的测量和对照（界面整理的第一步） |
 | [ASSETS](ASSETS.md) | 插画、图集、字体、许可证和生成提示词 |
 | [i18n-glossary](i18n-glossary.md) | 中英文术语表 |
 
