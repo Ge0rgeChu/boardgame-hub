@@ -1,5 +1,5 @@
 // Writes the Sanguosha screen fixture:
-//   node scripts/test-i18n.mjs tests/i18n/sanguosha-ui-capture.tsx <hashes.json> [full.json]
+//   node scripts/test/test-i18n.mjs tests/i18n/sanguosha-ui-capture.tsx <hashes.json> [full.json]
 import { writeFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { renderSanguosha } from "./sanguosha-scenarios";

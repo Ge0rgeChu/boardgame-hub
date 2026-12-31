@@ -6,8 +6,8 @@ import { fileURLToPath } from "node:url";
 import { zhCookie } from "./browser-zh-cookie.mjs";
 
 // One person against one AI in a two-player room, in a real browser, on an owned local server only.
-// ISLE_TEST_ORIGIN=http://localhost:4335 node scripts/test-isle-duo-ai-browser.mjs
-const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+// ISLE_TEST_ORIGIN=http://localhost:4335 node scripts/test/test-isle-duo-ai-browser.mjs
+const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const origin = new URL(process.env.ISLE_TEST_ORIGIN || "http://localhost:4335");
 assert(origin.protocol === "http:" && ["localhost", "127.0.0.1"].includes(origin.hostname) && origin.port && /^\/([a-z0-9-]+)?$/.test(origin.pathname) && !origin.search && !origin.hash && !origin.username && !origin.password, "Exact localhost origin required");
 // A local sub-path build is served from, for example, http://localhost:4340/boardgame.

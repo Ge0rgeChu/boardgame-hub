@@ -2,7 +2,7 @@
 // (tests/i18n/fixtures/sanguosha-zh.json): the home page, every mode's lobby and
 // general selection, tables along seeded games in every mode with each control
 // mode and dialog, finished tables, and the preview page. Needs the test-only
-// state patches in scripts/test-i18n.mjs.
+// state patches in scripts/test/test-i18n.mjs.
 import type { ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import {

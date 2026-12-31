@@ -1,5 +1,5 @@
 // Lists Catan screens that still show Chinese in English mode, with the text around it:
-//   node scripts/test-i18n.mjs tests/i18n/catan-en-check.tsx [screen-prefix ...]
+//   node scripts/test/test-i18n.mjs tests/i18n/catan-en-check.tsx [screen-prefix ...]
 // Used while translating; the test suite runs the same check on every screen.
 import { LangProvider } from "../../lib/i18n/react";
 import { renderCatan } from "./catan-scenarios";

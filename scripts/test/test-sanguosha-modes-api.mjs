@@ -18,7 +18,7 @@ if (
 )
   throw Error("Sanguosha mode API gate permits an explicit localhost HTTP port only");
 const origin = base.origin,
-  root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), ".."),
+  root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../.."),
   bundled = await build({
     stdin: {
       contents:

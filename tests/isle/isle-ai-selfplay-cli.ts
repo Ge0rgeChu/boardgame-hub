@@ -3,7 +3,7 @@ import { playGame, summarize, TABLES, type SelfPlayGame } from "./isle-ai-selfpl
 import type { BotLevel } from "../../lib/isle/ai";
 import { HARD } from "../../lib/isle/ai/hard";
 
-// node scripts/isle-ai-selfplay.mjs [games per table] [first seed] [tables, e.g. EMH,MMHH] [json output]
+// node scripts/test/isle-ai-selfplay.mjs [games per table] [first seed] [tables, e.g. EMH,MMHH] [json output]
 const games = Number(process.argv[2] ?? 300),
   firstSeed = Number(process.argv[3] ?? 20261227),
   only = process.argv[4] && process.argv[4] !== "all" ? process.argv[4].split(",") : null,

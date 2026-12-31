@@ -1,6 +1,6 @@
 // Renders World Tour screens to static HTML for the Chinese identity check
 // (tests/i18n/fixtures/world-zh.json). Needs the test-only state patches in
-// scripts/test-i18n.mjs, which set the starting state of a few screens.
+// scripts/test/test-i18n.mjs, which set the starting state of a few screens.
 import type { ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import {

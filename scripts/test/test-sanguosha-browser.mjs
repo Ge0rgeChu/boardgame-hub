@@ -7,7 +7,7 @@ import { build } from "esbuild";
 import { zhCookie } from "./browser-zh-cookie.mjs";
 
 // CLI-first browser gate. This deliberately does not introduce @playwright/test.
-const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const input = process.env.ISLE_TEST_ORIGIN || "http://localhost:4335";
 const origin = new URL(input);
 assert(

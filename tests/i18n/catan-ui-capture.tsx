@@ -1,5 +1,5 @@
 // Writes the Catan screen fixture:
-//   node scripts/test-i18n.mjs tests/i18n/catan-ui-capture.tsx <hashes.json> [full.json]
+//   node scripts/test/test-i18n.mjs tests/i18n/catan-ui-capture.tsx <hashes.json> [full.json]
 import { writeFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { renderCatan } from "./catan-scenarios";

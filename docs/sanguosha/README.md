@@ -82,6 +82,6 @@ Sites v45增加`presentation.ts`公开语义事件与独立`presentation-layer.t
 
 ## 验证范围
 
-`node scripts/test-sanguosha.mjs` 检查名单/素材完整性、非法选择、取消不消耗、合法目标、顺序响应、重复确认与重置。该检查已加入 `npm test`。这些测试不证明完整三国杀规则正确，也不证明多人同步。
+`node scripts/test/test-sanguosha.mjs` 检查名单/素材完整性、非法选择、取消不消耗、合法目标、顺序响应、重复确认与重置。该检查已加入 `npm test`。这些测试不证明完整三国杀规则正确，也不证明多人同步。
 
 后续变更同步维护此文档、STATUS 与 CHANGELOG；只有真实发布后才更新 DEPLOYMENT。

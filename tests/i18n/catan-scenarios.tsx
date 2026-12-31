@@ -1,6 +1,6 @@
 // Renders Catan screens to static HTML for the Chinese identity check
 // (tests/i18n/fixtures/catan-zh.json). Needs the test-only state patches in
-// scripts/test-i18n.mjs, which set the starting state of a few screens.
+// scripts/test/test-i18n.mjs, which set the starting state of a few screens.
 import type { ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { seeded } from "../../lib/isle/board";
@@ -41,7 +41,7 @@ type Overrides = {
 const T0 = 1_700_000_000_000;
 const noop = () => {};
 const send = async () => true;
-// The tutorial helpers are exported only in the test build (see scripts/test-i18n.mjs).
+// The tutorial helpers are exported only in the test build (see scripts/test/test-i18n.mjs).
 const { __taskFor: taskFor, __friendSays: friendSays } = tutorialModule as unknown as {
   __taskFor: (
     scene: GuideScene,

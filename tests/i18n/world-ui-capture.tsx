@@ -1,5 +1,5 @@
 // Writes the World Tour screen fixture:
-//   node scripts/test-i18n.mjs tests/i18n/world-ui-capture.tsx <hashes.json> [full.json]
+//   node scripts/test/test-i18n.mjs tests/i18n/world-ui-capture.tsx <hashes.json> [full.json]
 import { writeFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { renderWorld } from "./world-scenarios";

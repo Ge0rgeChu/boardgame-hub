@@ -5,6 +5,7 @@
 - README 英文版换成英文界面的截图，中文版配中文截图；修正了“三个游戏只有中文”的过时说明。
 - CONTRIBUTING 和 SECURITY 有了英文版，中文内容在 CONTRIBUTING.zh-CN.md 和 SECURITY.zh-CN.md。
 - docs 按游戏分组：ISLE 的文档进 docs/isle/，三国杀的文档进 docs/sanguosha/，文件名去掉游戏前缀。docs/README.md 是目录。
+- 卡坦岛的界面和规则文件移进 components/isle/ 和 lib/isle/，和另外三个游戏的放法一致；测试按游戏分到 tests/isle/、tests/world/、tests/avalon/、tests/sanguosha/；测试运行器移进 scripts/test/。文件名不变，`npm test` 等命令不变，单独运行某个检查时路径变成 `node scripts/test/test-*.mjs`。
 
 ## 2026-12-31 — ISLE 双人版对 AI 上线 qixuanchu.com/boardgame
 

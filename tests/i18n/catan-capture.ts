@@ -1,4 +1,4 @@
-// Writes the Catan engine fixture: node scripts/test-i18n.mjs tests/i18n/catan-capture.ts <out.json> [full.json]
+// Writes the Catan engine fixture: node scripts/test/test-i18n.mjs tests/i18n/catan-capture.ts <out.json> [full.json]
 import { writeFileSync } from "node:fs";
 import { summarize, traceCatan } from "./catan-trace";
 

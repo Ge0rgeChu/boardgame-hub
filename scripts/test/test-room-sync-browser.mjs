@@ -5,7 +5,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { zhCookie } from "./browser-zh-cookie.mjs";
 
-const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const origin = new URL(process.env.ISLE_TEST_ORIGIN || "http://localhost:4335");
 assert(origin.protocol === "http:" && ["localhost", "127.0.0.1"].includes(origin.hostname) && origin.port && origin.pathname === "/" && !origin.search && !origin.hash && !origin.username && !origin.password, "Exact localhost origin required");
 const runId = crypto.randomUUID().slice(0, 8), session = `room-sync-${runId}`;
