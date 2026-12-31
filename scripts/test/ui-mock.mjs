@@ -98,11 +98,15 @@ if (open) {
   });
   const looks = [["before", null]];
   for (const dir of direction === "all" ? ["a", "b"] : [direction]) looks.push([dir, await css(dir)]);
-  for (const width of [1440, 390]) {
+  for (const [width, height] of [
+    [1440, 900],
+    [1024, 768],
+    [768, 1024],
+  ]) {
     const context = await browser.newContext({
-      viewport: { width, height: width < 500 ? 844 : 900 },
+      viewport: { width, height },
       reducedMotion: "reduce",
-      ...(width < 500 ? { hasTouch: true, isMobile: true } : {}),
+      ...(width <= 1024 ? { hasTouch: true } : {}),
     });
     for (const state of STATES)
       for (const [look, sheet] of looks) {

@@ -1,7 +1,7 @@
 /* Proposed design variables (docs/UI_SYSTEM.md). Used by the mock style sheets in this folder;
    nothing in the site loads this file yet. */
 :root {
-  /* Type: seven sizes, three weights. The 64px display size drops to 40px on phones. */
+  /* Type: seven sizes, three weights. The 64px display size drops to 40px below 1000px. */
   --ui-text-caption: 12px;
   --ui-text-small: 14px;
   --ui-text-body: 16px;
@@ -29,7 +29,7 @@
   --ui-radius-overlay: 6px;
   --ui-radius-pill: 999px;
 
-  /* Control heights. Compact is for dense desktop rows and grows to standard on touch screens. */
+  /* Control heights. Compact is for dense rows on a monitor and grows to standard on touch screens. */
   --ui-height-compact: 32px;
   --ui-height-control: 44px;
   --ui-height-prominent: 52px;
@@ -59,7 +59,8 @@
   --ui-motion-travel: 400ms;
   --ui-ease: cubic-bezier(0.22, 1, 0.36, 1);
 }
-/* Breakpoints (media queries cannot read variables): 600px, 1000px and 1440px. */
+/* Breakpoints (media queries cannot read variables): 1000px and 1440px. Below 1000 is the
+   single-column layout for an iPad held upright; phones reuse it without their own design. */
 @media (prefers-reduced-motion: reduce) {
   :root {
     --ui-motion-press: 0ms;

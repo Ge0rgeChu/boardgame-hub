@@ -68,7 +68,7 @@ const share = (map, top = 99) => {
     .map(([k, v]) => `${k} (${Math.round((v / sum) * 100)}%)`)
     .join(", ");
 };
-for (const variant of ["zh-1440", "zh-390"].filter((v) => variants.includes(v))) {
+for (const variant of ["zh-1440", "zh-1024"].filter((v) => variants.includes(v))) {
   out.push(`## Variety of values per game (${variant}, all screens)`, "");
   const rows = [];
   for (const g of ["hub", ...GAMES]) {
@@ -131,7 +131,7 @@ out.push("## Sideways jump when a screen starts to scroll", "");
 out.push("The entry page and its dialogs share one layout. If some of them scroll and others do not, the scrollbar takes space and everything shifts by its width.", "");
 {
   const rows = [];
-  for (const variant of variants.filter((v) => !v.endsWith("390")))
+  for (const variant of variants.filter((v) => +v.split("-")[1] >= 1024))
     for (const g of GAMES) {
       const recs = ["entry", "create", "join", "error", "manual"].map((s) => get(variant, g, s)).filter(Boolean);
       const edge = (r) => r.page.brandLeft;
@@ -153,7 +153,7 @@ out.push("The entry page and its dialogs share one layout. If some of them scrol
 out.push("## Where the table starts and how long it is", "");
 {
   const rows = [];
-  for (const variant of ["zh-1440", "zh-1920", "zh-390"].filter((v) => variants.includes(v)))
+  for (const variant of ["zh-1440", "zh-1920", "zh-1024", "zh-768", "zh-390"].filter((v) => variants.includes(v)))
     for (const g of GAMES) {
       const of = (scene) => get(variant, g, scene);
       const brand = of("myTurn")?.controls.find((c) => c.kind === "brand");
@@ -168,7 +168,7 @@ out.push("## The main action on turn, forced and result screens", "");
   const ACTION = /primary|secondary|av-ballot/;
   const AGAIN = /再来一局|再开一局|Play again|New game|Rematch/i;
   const rows = [];
-  for (const variant of ["zh-1440", "zh-390"].filter((v) => variants.includes(v)))
+  for (const variant of ["zh-1440", "zh-1024", "zh-768", "zh-390"].filter((v) => variants.includes(v)))
     for (const scene of ["myTurn", "forced", "result"])
       rows.push([
         variant,
