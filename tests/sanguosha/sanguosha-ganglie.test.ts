@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { applyAction, assertConservation, project } from "../../lib/sanguosha/engine";
-import { selection } from "../../lib/sanguosha/controls";
+import { applyAction, assertConservation, project } from "../../src/lib/sanguosha/engine";
+import { selection } from "../../src/lib/sanguosha/controls";
 import {
   act,
   equip,

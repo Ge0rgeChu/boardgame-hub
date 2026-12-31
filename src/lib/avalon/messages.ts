@@ -64,7 +64,7 @@ export const avalon = bundle(
     "avalon.reason.merlinFound": "刺客找到了梅林。",
     "avalon.reason.merlinSurvived": "三次任务成功，梅林幸存。",
 
-    // API errors specific to Avalon (shared ones are in lib/i18n/common.ts)
+    // API errors specific to Avalon (shared ones are in src/lib/i18n/common.ts)
     "avalon.api.code": "请输入 A 开头的 9 位房间码。",
     "avalon.api.capacity": "请选择 5–10 人房间。",
 

@@ -1,8 +1,13 @@
 // Deterministic test controller; not product AI or balance evaluation.
 import assert from "node:assert/strict";
-import { project, assertConservation, type Game, type Action } from "../../lib/sanguosha/engine";
-import { selection, type Mode, type TableView } from "../../lib/sanguosha/controls";
-import { coreGeneral, hasSkill } from "../../lib/sanguosha/skills";
+import {
+  project,
+  assertConservation,
+  type Game,
+  type Action,
+} from "../../src/lib/sanguosha/engine";
+import { selection, type Mode, type TableView } from "../../src/lib/sanguosha/controls";
+import { coreGeneral, hasSkill } from "../../src/lib/sanguosha/skills";
 
 export function randomSource(seed: number) {
   let state = seed >>> 0;

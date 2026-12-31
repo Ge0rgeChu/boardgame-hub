@@ -10,7 +10,7 @@ import { ResourceIcon } from "./board";
 import { Counter } from "./game-panels";
 import { useIsleText } from "./isle-text";
 
-/** Piece colours of the two neutral players; the values live in app/isle-duo.css. */
+/** Piece colours of the two neutral players; the values live in src/app/isle-duo.css. */
 export const NEUTRAL_COLORS = ["var(--duo-neutral-a)", "var(--duo-neutral-b)"];
 /** Dots drawn on neutral pieces, so they are not told apart by colour alone. */
 export const NEUTRAL_MARKS: Record<number, number> = { [DUO_NEUTRALS[0]]: 1, [DUO_NEUTRALS[1]]: 2 };

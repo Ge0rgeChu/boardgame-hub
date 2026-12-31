@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { startRoomPolling, type PollRuntime } from "../lib/room-poll";
+import { startRoomPolling, type PollRuntime } from "../src/lib/room-poll";
 
 function clock() {
   let now = 0,

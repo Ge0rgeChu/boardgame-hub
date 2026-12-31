@@ -9,11 +9,11 @@ import {
   project,
   type Action,
   type Game,
-} from "../../lib/sanguosha/engine";
+} from "../../src/lib/sanguosha/engine";
 import { equip, give, putJudgment } from "./sanguosha-fixtures";
-import { applyTimeout } from "../../lib/sanguosha/timeout";
-import { selection } from "../../lib/sanguosha/controls";
-import { availableModes, cardState, nextCards, request } from "../../lib/sanguosha/interaction";
+import { applyTimeout } from "../../src/lib/sanguosha/timeout";
+import { selection } from "../../src/lib/sanguosha/controls";
+import { availableModes, cardState, nextCards, request } from "../../src/lib/sanguosha/interaction";
 
 const seats = [0, 1, 2].map((i) => ({ id: `p${i}`, name: `玩家${i}` }));
 const fixed = (size: number) => size - 1;

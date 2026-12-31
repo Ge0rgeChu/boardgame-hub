@@ -13,10 +13,10 @@ import {
   type Action,
   type Game,
   type Role,
-} from "../../lib/avalon/game";
-import { training } from "../../lib/avalon/tutorial";
-import { Table, Manual, RoleCard } from "../../components/avalon/table";
-import { Lobby, Tutorial } from "../../components/avalon/app";
+} from "../../src/lib/avalon/game";
+import { training } from "../../src/lib/avalon/tutorial";
+import { Table, Manual, RoleCard } from "../../src/components/avalon/table";
+import { Lobby, Tutorial } from "../../src/components/avalon/app";
 
 type Wrap = (node: ReactNode) => ReactElement;
 const fixed = () => 0.42;

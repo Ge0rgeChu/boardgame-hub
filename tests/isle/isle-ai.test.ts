@@ -8,7 +8,7 @@ import {
   shuffled,
   type Hand,
   type Resource,
-} from "../../lib/isle/board";
+} from "../../src/lib/isle/board";
 import {
   applyAction,
   createGame,
@@ -18,10 +18,10 @@ import {
   type Action,
   type DevKind,
   type Game,
-} from "../../lib/isle/game";
-import { legalRobberTiles } from "../../lib/isle/seafarers-advanced";
-import { BOT_LEVELS, decideBotAction, safeAction, type BotLevel } from "../../lib/isle/ai";
-import { advanceRoom, botView, pendingBot } from "../../lib/isle/bots";
+} from "../../src/lib/isle/game";
+import { legalRobberTiles } from "../../src/lib/isle/seafarers-advanced";
+import { BOT_LEVELS, decideBotAction, safeAction, type BotLevel } from "../../src/lib/isle/ai";
+import { advanceRoom, botView, pendingBot } from "../../src/lib/isle/bots";
 import { playGame, summarize } from "./isle-ai-selfplay";
 
 /** An AI-only table after setup, ready for the first roll. */
@@ -295,7 +295,7 @@ test("an AI's view hides what a person in that seat could not see", () => {
 });
 
 test("AI decision modules only import public rules helpers, never the full game state", () => {
-  const dir = "lib/isle/ai";
+  const dir = "src/lib/isle/ai";
   for (const file of readdirSync(dir)) {
     const source = readFileSync(`${dir}/${file}`, "utf8");
     for (const match of source.matchAll(/import\s+(type\s+)?\{([^}]*)\}\s+from\s+"([^"]+)"/g)) {

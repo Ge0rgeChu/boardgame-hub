@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { createDeck, rolesFor, shuffled } from "../../lib/sanguosha/deck";
+import { createDeck, rolesFor, shuffled } from "../../src/lib/sanguosha/deck";
 import {
   applyAction,
   assertConservation,
@@ -8,7 +8,7 @@ import {
   distance,
   project,
   type Action,
-} from "../../lib/sanguosha/engine";
+} from "../../src/lib/sanguosha/engine";
 
 import {
   fixture,

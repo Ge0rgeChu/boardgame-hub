@@ -13,15 +13,15 @@ import {
   updateAwards,
   type Game,
   type Action,
-} from "../../lib/isle/game";
+} from "../../src/lib/isle/game";
 import {
   initSeafarers,
   legalShips,
   goldPlayer,
   movableShips,
   seaSettlement,
-} from "../../lib/isle/seafarers";
-import { makeSeaBoard, type SeaScenario } from "../../lib/isle/seafarers-maps";
+} from "../../src/lib/isle/seafarers";
+import { makeSeaBoard, type SeaScenario } from "../../src/lib/isle/seafarers-maps";
 import {
   advanced,
   startAdvanced,
@@ -32,10 +32,10 @@ import {
   claimTribeReward,
   WONDERS,
   wonderEligible,
-} from "../../lib/isle/seafarers-advanced";
-import { fortressRoute, convertWarship, moveFleet } from "../../lib/isle/seafarers-pirates";
-import { seeded, RESOURCES, blankHand } from "../../lib/isle/board";
-import { advanceExpiredGame, syncClock } from "../../lib/isle/turn-clock";
+} from "../../src/lib/isle/seafarers-advanced";
+import { fortressRoute, convertWarship, moveFleet } from "../../src/lib/isle/seafarers-pirates";
+import { seeded, RESOURCES, blankHand } from "../../src/lib/isle/board";
+import { advanceExpiredGame, syncClock } from "../../src/lib/isle/turn-clock";
 const scenarios = ["tribes", "cloth", "pirates", "wonders", "world"] as const;
 export function advancedGame(s: SeaScenario, n = 3) {
   const random = seeded(8300 + n),
@@ -390,8 +390,8 @@ test("each pirate seat can sail a shortest unbranched line via its beachhead to 
     }
 });
 
-import { buildAdvancedSeaGuide } from "../../lib/isle/seafarers-advanced-guide";
-import { guideMove, applyGuideAction } from "../../lib/isle/tutorial-guide";
+import { buildAdvancedSeaGuide } from "../../src/lib/isle/seafarers-advanced-guide";
+import { guideMove, applyGuideAction } from "../../src/lib/isle/tutorial-guide";
 test("all advanced lessons use legal engine actions and conserve resource and cloth supplies", () => {
   const scenes = buildAdvancedSeaGuide();
   assert(scenes.length >= 25);

@@ -6,7 +6,7 @@ import { worldBook, type WorldBookKey } from "@/lib/world/book";
 import { cardTextKeys, worldCards, type WorldCardKey } from "@/lib/world/card-text";
 import { useLang, useT } from "@/lib/i18n/react";
 import { CardFace } from "./jail-table";
-// Paragraphs per chapter; the text is in lib/world/book.ts (world.book.jail.*).
+// Paragraphs per chapter; the text is in src/lib/world/book.ts (world.book.jail.*).
 const CHAPTERS = [3, 3, 3, 4, 4, 4, 4, 5, 3, 4, 4, 4];
 const TABS = ["rules", "items", "properties"] as const;
 export default function JailManual() {

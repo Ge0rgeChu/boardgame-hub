@@ -2,8 +2,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
-import { CARDS, GENERALS, ROLES } from "../../lib/sanguosha/catalog";
-import { createPreview, previewReducer, canConfirm } from "../../lib/sanguosha/preview";
+import { CARDS, GENERALS, ROLES } from "../../src/lib/sanguosha/catalog";
+import { createPreview, previewReducer, canConfirm } from "../../src/lib/sanguosha/preview";
 
 test("classic catalog excludes revised/expansion generals and distinguishes EX equipment", () => {
   assert.equal(GENERALS.length, 25);

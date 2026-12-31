@@ -3,8 +3,8 @@ import { DatabaseSync } from "node:sqlite";
 import { readFileSync, readdirSync, realpathSync } from "node:fs";
 import { resolve, sep } from "node:path";
 import { fixture, give } from "../sanguosha/sanguosha-fixtures";
-import { assertConservation } from "../../lib/sanguosha/engine";
-import type { Room } from "../../lib/sanguosha/room";
+import { assertConservation } from "../../src/lib/sanguosha/engine";
+import type { Room } from "../../src/lib/sanguosha/room";
 
 const config = JSON.parse(readFileSync(process.argv[2], "utf8")) as {
   base: string;

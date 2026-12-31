@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
-import { BASE_PATH, COOKIE_PATH, withBase } from "../lib/base-path";
+import { BASE_PATH, COOKIE_PATH, withBase } from "../src/lib/base-path";
 
 test("without a mount path, site paths and cookies stay at the root", () => {
   assert.equal(BASE_PATH, "");
@@ -10,9 +10,9 @@ test("without a mount path, site paths and cookies stay at the root", () => {
 });
 
 // The site can be mounted under a sub-path, so a bare "/api/game", href="/" or
-// Path=/ would leave the mount. Every such literal has to pass through lib/base-path.
+// Path=/ would leave the mount. Every such literal has to pass through src/lib/base-path.
 test("site paths in the source go through withBase", () => {
-  const files = ["app", "components", "lib"].flatMap((dir) =>
+  const files = ["src/app", "src/components", "src/lib"].flatMap((dir) =>
     readdirSync(dir, { recursive: true })
       .map((file) => `${dir}/${String(file).replaceAll("\\", "/")}`)
       .filter((file) => /\.tsx?$/.test(file)),
@@ -27,7 +27,7 @@ test("site paths in the source go through withBase", () => {
   ];
   const found: string[] = [];
   for (const file of files) {
-    if (file === "lib/base-path.ts") continue; // the helper itself
+    if (file === "src/lib/base-path.ts") continue; // the helper itself
     readFileSync(file, "utf8")
       .split("\n")
       .forEach((line, index) => {

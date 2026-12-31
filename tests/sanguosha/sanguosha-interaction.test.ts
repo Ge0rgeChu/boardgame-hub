@@ -1,8 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { project, type Game } from "../../lib/sanguosha/engine";
-import { selection, type TableView } from "../../lib/sanguosha/controls";
-import { availableModes, cardState, nextCards, request } from "../../lib/sanguosha/interaction";
+import { project, type Game } from "../../src/lib/sanguosha/engine";
+import { selection, type TableView } from "../../src/lib/sanguosha/controls";
+import { availableModes, cardState, nextCards, request } from "../../src/lib/sanguosha/interaction";
 import { fixture, give, equip, putJudgment } from "./sanguosha-fixtures";
 
 type Prompt = NonNullable<TableView["pending"]>;

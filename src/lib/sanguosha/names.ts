@@ -3,7 +3,7 @@ import { bundle } from "../i18n/core";
 /**
  * Sanguosha names and card text in both languages: generals, abilities, cards,
  * factions, card types and roles. Chinese strings are the original copy
- * (lib/sanguosha/catalog.ts and the ability notes in components/sanguosha/online.tsx).
+ * (src/lib/sanguosha/catalog.ts and the ability notes in src/components/sanguosha/online.tsx).
  * English follows docs/i18n-glossary.md: LTK names, except the four roles, Lord
  * Ability and Negation, which use the WTK names.
  */

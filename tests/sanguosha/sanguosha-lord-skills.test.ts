@@ -2,7 +2,12 @@
 // https://g.iqiyi.com/sanguosha/news/321010.html and /320817.html
 import test from "node:test";
 import assert from "node:assert/strict";
-import { applyAction, assertConservation, project, type Game } from "../../lib/sanguosha/engine";
+import {
+  applyAction,
+  assertConservation,
+  project,
+  type Game,
+} from "../../src/lib/sanguosha/engine";
 import {
   act,
   equip,

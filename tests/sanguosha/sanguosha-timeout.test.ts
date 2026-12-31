@@ -8,9 +8,9 @@ import {
   projectRoom,
   type Room,
   type RoomAction,
-} from "../../lib/sanguosha/room";
-import { assertConservation } from "../../lib/sanguosha/engine";
-import { stalledActor } from "../../lib/sanguosha/timeout";
+} from "../../src/lib/sanguosha/room";
+import { assertConservation } from "../../src/lib/sanguosha/engine";
+import { stalledActor } from "../../src/lib/sanguosha/timeout";
 
 const fixed = (n: number) => n - 1;
 let serial = 0,

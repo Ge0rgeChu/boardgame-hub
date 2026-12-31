@@ -10,6 +10,7 @@
 | `install-ci.mjs`、`install-ci.sh`、`install-pnpm.sh`、`pnpm-install.mjs` | `npm run install:ci` 的锁定安装 |
 | `build-verified.sh` | Sites 托管环境里的构建 |
 | `sites-vite-plugin.ts` | 随仓库维护的 `@openai/sites-vite-plugin`，许可证在同名 `.LICENSE` 文件 |
+| `cloudflare-env.d.ts` | Cloudflare 绑定的类型声明 |
 | `chatgpt-auth.ts` | 模板自带的登录辅助，网站没有登录功能，目前没有任何代码引用 |
 
 这些脚本用相对路径互相查找，并假设自己在仓库根目录的下一层，移动时要一起移。

@@ -18,8 +18,8 @@
     "typecheck": "tsc --noEmit",
     "test": "node scripts/test/test-all.mjs",
     "db:init:local": "node --import ./sites/sites-env.mjs ./node_modules/wrangler/bin/wrangler.js d1 execute DB --local --config dist/server/wrangler.json --persist-to .wrangler/state --file drizzle/0000_moaning_bullseye.sql",
-    "format": "prettier --write app components lib tests",
-    "format:check": "prettier --check app components lib tests"
+    "format": "prettier --write src tests",
+    "format:check": "prettier --check src tests"
   },
   "dependencies": {
     "@base-ui/react": "^1.7.0",

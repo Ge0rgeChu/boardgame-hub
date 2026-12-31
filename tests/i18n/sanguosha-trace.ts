@@ -4,25 +4,25 @@
 // fixed set of probe actions. Used to check that the Chinese text is unchanged
 // by the i18n work (tests/i18n/fixtures/sanguosha-zh-engine.json).
 import { createHash } from "node:crypto";
-import type { Lang } from "../../lib/i18n/core";
+import type { Lang } from "../../src/lib/i18n/core";
 import {
   applyAction,
   createGame,
   project,
   type Action,
   type Game,
-} from "../../lib/sanguosha/engine";
-import { shuffled } from "../../lib/sanguosha/deck";
+} from "../../src/lib/sanguosha/engine";
+import { shuffled } from "../../src/lib/sanguosha/deck";
 import {
   identityRoles,
   type EngineSetup,
   type GameMode,
   type Team,
-} from "../../lib/sanguosha/modes";
-import { ENABLED_GENERALS } from "../../lib/sanguosha/skills";
-import { selection, type Mode, type TableView } from "../../lib/sanguosha/controls";
-import { availableModes, cardState, request } from "../../lib/sanguosha/interaction";
-import { applyTimeout } from "../../lib/sanguosha/timeout";
+} from "../../src/lib/sanguosha/modes";
+import { ENABLED_GENERALS } from "../../src/lib/sanguosha/skills";
+import { selection, type Mode, type TableView } from "../../src/lib/sanguosha/controls";
+import { availableModes, cardState, request } from "../../src/lib/sanguosha/interaction";
+import { applyTimeout } from "../../src/lib/sanguosha/timeout";
 import { randomSource, chooseAction, type Controller } from "../sanguosha/sanguosha-match-driver";
 import {
   applyRoom,
@@ -33,7 +33,7 @@ import {
   type Room,
   type RoomAction,
   type RoomSettings,
-} from "../../lib/sanguosha/room";
+} from "../../src/lib/sanguosha/room";
 
 export type SgsTrace = {
   /** Per game, in order: log lines (with any key fields the engine attached). */

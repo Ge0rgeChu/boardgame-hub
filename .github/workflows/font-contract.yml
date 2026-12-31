@@ -3,9 +3,7 @@ name: Font subset contract
 on:
   pull_request:
     paths:
-      - "app/**"
-      - "components/**"
-      - "lib/**"
+      - "src/**"
       - "public/fonts/**"
       - "scripts/subset-fonts.py"
       - ".github/workflows/font-contract.yml"

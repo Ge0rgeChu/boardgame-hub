@@ -6,7 +6,7 @@ import { CARDS, SPACES, GROUPS, type Space } from "@/lib/world/data";
 import { worldBook, type WorldBookKey } from "@/lib/world/book";
 import { cardTextKeys, worldCards, type WorldCardKey } from "@/lib/world/card-text";
 import { useLang, useT } from "@/lib/i18n/react";
-// Paragraphs per chapter; the text is in lib/world/book.ts (world.book.classic.*).
+// Paragraphs per chapter; the text is in src/lib/world/book.ts (world.book.classic.*).
 const CHAPTERS = [2, 2, 2, 2, 2, 2, 2, 2, 2, 2];
 const TABS = ["rules", "cards", "properties"] as const;
 export default function WorldManual({

@@ -230,7 +230,7 @@ export const isle = bundle(
     "isle.log.fortressHit": "{name} 攻城获胜，要塞剩余 {health} 层防御。",
     "isle.log.shipsLost": "{name} 的战船 {strength} 对海盗 {die}，损失 {count} 艘船。",
 
-    // API errors (shared ones are in lib/i18n/common.ts)
+    // API errors (shared ones are in src/lib/i18n/common.ts)
     "isle.api.code": "请输入 8 位房间码。",
     "isle.api.notJoined": "你还未加入，或已经离开这个房间。",
     "isle.api.capacity": "请选择 2–6 人房间。",

@@ -4,7 +4,7 @@ import { balancedEvent } from "./balanced-cards";
 /**
  * World Tour names and card text in both languages: board spaces, color groups,
  * tokens, the classic cards, the Chance and Fate events and the item cards.
- * Chinese strings are the original copy (lib/world/data.ts and the card files).
+ * Chinese strings are the original copy (src/lib/world/data.ts and the card files).
  * English follows docs/i18n-glossary.md; board names are the ones printed on the board.
  */
 export const worldCards = bundle(

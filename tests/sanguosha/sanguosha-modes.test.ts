@@ -8,9 +8,9 @@ import {
   type Game,
   type EngineSetup,
   MODE_RULESET,
-} from "../../lib/sanguosha/engine";
-import { identityRoles } from "../../lib/sanguosha/modes";
-import type { GeneralId } from "../../lib/sanguosha/skills";
+} from "../../src/lib/sanguosha/engine";
+import { identityRoles } from "../../src/lib/sanguosha/modes";
+import type { GeneralId } from "../../src/lib/sanguosha/skills";
 import { act, equip, give, nullPass, putJudgment, rescuePass, top } from "./sanguosha-fixtures";
 
 const generals: GeneralId[] = ["guanyu", "zhangfei", "zhaoyun", "lvbu", "sunquan", "ganning"];

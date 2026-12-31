@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
-import { type PlayingCard } from "../../lib/sanguosha/deck";
-import { createGame, applyAction, type Game, type Action } from "../../lib/sanguosha/engine";
+import { type PlayingCard } from "../../src/lib/sanguosha/deck";
+import { createGame, applyAction, type Game, type Action } from "../../src/lib/sanguosha/engine";
 let serial = 0;
 export const seats = Array.from({ length: 5 }, (_, i) => ({
   id: `p${i}`,

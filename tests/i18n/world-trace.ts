@@ -14,10 +14,10 @@ import {
   complete,
   type Action,
   type Game,
-} from "../../lib/world/game";
-import { SPACES, GROUPS } from "../../lib/world/data";
-import { validateCard } from "../../lib/world/jail";
-import { balancedEvent } from "../../lib/world/balanced-cards";
+} from "../../src/lib/world/game";
+import { SPACES, GROUPS } from "../../src/lib/world/data";
+import { validateCard } from "../../src/lib/world/jail";
+import { balancedEvent } from "../../src/lib/world/balanced-cards";
 
 /** One recorded text, with whatever key fields the engine attached (none before i18n). */
 export type Text = { text: string; [extra: string]: unknown };

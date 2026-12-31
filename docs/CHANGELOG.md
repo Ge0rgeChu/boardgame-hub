@@ -8,6 +8,7 @@
 - 卡坦岛的界面和规则文件移进 components/isle/ 和 lib/isle/，和另外三个游戏的放法一致；测试按游戏分到 tests/isle/、tests/world/、tests/avalon/、tests/sanguosha/；测试运行器移进 scripts/test/。文件名不变，`npm test` 等命令不变，单独运行某个检查时路径变成 `node scripts/test/test-*.mjs`。
 - Sites 托管用的安装、构建脚本、构建插件和没用上的登录辅助收进 sites/；`.openai/hosting.json` 留在原处。npm 命令不变。
 - 删掉了没人引用的模板文件：vendor/ 的样式表、examples/d1/ 和 db/index.ts。
+- 根目录收拾：`app`、`components`、`lib`、`db` 收进 `src/`（代码里的 `@/` 现在指向 `src/`）；CONTRIBUTING 和 SECURITY 移进 `.github/`，本文件移进 `docs/`；发布目标移到 `scripts/deploy/qixuanchu.json`，发布命令变成 `node scripts/deploy-cloudflare.mjs scripts/deploy/qixuanchu.json`。
 - 补上 Sites v42 到 v45 四次发布的记录（docs/DEPLOYMENT.md 和 docs/TESTING.md）。这四份记录当时各开了一个 PR（#34、#36、#38、#40），一直没有合并。
 
 ## 2026-12-31 — ISLE 双人版对 AI 上线 qixuanchu.com/boardgame
@@ -39,7 +40,7 @@
 
 ## 2026-12-27 — 第二个入口 qixuanchu.com/boardgame
 
-- 整站可以挂在子路径下：构建时设置 `HUB_BASE_PATH`，接口、图片、字体和页面链接都经过 `lib/base-path.ts`；不设时构建不变。
+- 整站可以挂在子路径下：构建时设置 `HUB_BASE_PATH`，接口、图片、字体和页面链接都经过 `src/lib/base-path.ts`；不设时构建不变。
 - 座位和语言 cookie 的 Path 跟随挂载路径，共用域名上的其他应用收不到。
 - 新增 `scripts/deploy-cloudflare.mjs` 和发布目标 `scripts/deploy/qixuanchu.json`。已发布到自己 Cloudflare 账号的 Worker `qixuan-boardgame`，使用独立的 D1 数据库；房间和 Sites 原站不互通。
 - 本地接口和浏览器检查脚本可以指向本地的子路径构建；大富翁两个接口脚本的 Origin 头改为只带源。

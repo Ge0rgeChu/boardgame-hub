@@ -10,7 +10,7 @@ declare const seatView: unique symbol;
  * Everything an AI seat may know: the projection a human in that seat receives.
  * The brand keeps the full server `Game` (other hands, development cards, deck
  * order) from being passed to a decision function by mistake. Only `botView`
- * in lib/isle/bots.ts creates one.
+ * in src/lib/isle/bots.ts creates one.
  */
 export type AiView = GameView & { readonly [seatView]: true };
 

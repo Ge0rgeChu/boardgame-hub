@@ -26,7 +26,7 @@
 
 ## 维护契约
 
-- `lib/isle/seafarers-tutorial.ts`定义课程、短目标和独立检查点；`components/isle/seafarers-tutorial.tsx`负责选择入口，`components/isle/tutorial.tsx`复用真实棋桌与动作守卫。
+- `src/lib/isle/seafarers-tutorial.ts`定义课程、短目标和独立检查点；`src/components/isle/seafarers-tutorial.tsx`负责选择入口，`src/components/isle/tutorial.tsx`复用真实棋桌与动作守卫。
 - 每课使用自己的`isle-sea-lesson-v1:<id>`进度，保存检查点而非进行中的完整棋局。返回或刷新后可显式继续；不相互覆盖。旧`isle-seafarers-guide-v2`保留，只映射回所属课程，不把旧53步索引当新步骤。
 - 跳过的原教学回合由明确标注的局面准备替代；跨检查点的连续动作和金币、港口、弃牌等强制窗口保持正确衔接。所有动作经过原引擎，教学固定随机数不会进入联机请求。
 - 原基础教程、5–6人教程、九场景规则与房间/API/存档不变。检查需覆盖每课连续完成及独立进入、守恒、终点边界、分课恢复、桌面/手机和正确场景开房预填。

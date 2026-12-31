@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { project, type Game, type Pending } from "../../lib/sanguosha/engine";
-import { selection } from "../../lib/sanguosha/controls";
+import { project, type Game, type Pending } from "../../src/lib/sanguosha/engine";
+import { selection } from "../../src/lib/sanguosha/controls";
 import { fixture, give, equip, putJudgment } from "./sanguosha-fixtures";
 
 function daqiao() {

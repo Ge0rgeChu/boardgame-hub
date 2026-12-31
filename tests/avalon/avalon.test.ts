@@ -12,8 +12,8 @@ import {
   threshold,
   type Game,
   type Role,
-} from "../../lib/avalon/game";
-import { training } from "../../lib/avalon/tutorial";
+} from "../../src/lib/avalon/game";
+import { training } from "../../src/lib/avalon/tutorial";
 function game(n = 5) {
   const g = create("ATESTROOM", player("secret0", "P0"), n);
   for (let i = 1; i < n; i++) g.players.push(player("secret" + i, "P" + i));

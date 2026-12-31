@@ -15,7 +15,7 @@ import { sgsNames } from "./names";
  * Sanguosha engine text in both languages: the table log, rule errors, room
  * errors and API errors. Chinese strings are the original copy. English follows
  * docs/i18n-glossary.md. Card, general and ability names in log lines are
- * references to lib/sanguosha/names.ts, so each language shows its own names.
+ * references to src/lib/sanguosha/names.ts, so each language shows its own names.
  */
 export const sgs = bundle(
   {

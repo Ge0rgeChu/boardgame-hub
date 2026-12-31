@@ -7,8 +7,8 @@ import {
   project,
   type Action,
   type Game,
-} from "../../lib/sanguosha/engine";
-import { ENABLED_GENERALS, coreGeneral, type GeneralId } from "../../lib/sanguosha/skills";
+} from "../../src/lib/sanguosha/engine";
+import { ENABLED_GENERALS, coreGeneral, type GeneralId } from "../../src/lib/sanguosha/skills";
 import {
   act,
   equip,

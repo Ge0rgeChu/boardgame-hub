@@ -93,7 +93,7 @@ export const sgsUi = bundle(
       "当前提供名单与原画预览；完整技能说明及结算会随规则引擎一并接入。",
     "sgs.ui.preview.cardNote":
       "规则速览为改写摘要，完整结算以之后的规则实现与测试为准。牌面保留原始分辨率，放大不会补出新细节。",
-    // Preview log lines (stored as text by lib/sanguosha/preview.ts)
+    // Preview log lines (stored as text by src/lib/sanguosha/preview.ts)
     "sgs.ui.preview.log.start": "演示开始：你使用无技能练习席，当前体力 3 / 4。",
     "sgs.ui.preview.log.attack":
       "你对右邻使用杀；右邻用闪抵消。演示切换到对方回合：右邻对你使用杀，请响应。",
@@ -561,7 +561,7 @@ export const sgsUi = bundle(
       "This shows the roster and art; full ability text and rulings come with the rules engine.",
     "sgs.ui.preview.cardNote":
       "The rules text is a short rewrite; the game's rules code and tests settle the details. Card art is kept at its original resolution, so zooming won't add detail.",
-    // Preview log lines (stored as text by lib/sanguosha/preview.ts)
+    // Preview log lines (stored as text by src/lib/sanguosha/preview.ts)
     "sgs.ui.preview.log.start":
       "Walkthrough started: you're on the practice seat with no abilities, life 3 / 4.",
     "sgs.ui.preview.log.attack":

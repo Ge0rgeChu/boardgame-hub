@@ -59,6 +59,18 @@ npm run build
 
 Pushing to GitHub does not publish the site; publishing is a separate step. [CONTRIBUTING.md](.github/CONTRIBUTING.md) and [SECURITY.md](.github/SECURITY.md) are in English and Chinese. The developer docs in [docs/](docs/) are in Chinese.
 
+## Repository layout
+
+| Folder | Contents |
+| --- | --- |
+| `src/` | The site: pages and API routes in `app/`, game interfaces in `components/`, rules engines in `lib/` |
+| `tests/` | Rule, HTTP and browser tests, grouped by game |
+| `public/` | Images and fonts served to the browser |
+| `docs/` | Developer notes (in Chinese) and the changelog |
+| `scripts/` | Test runners, font tooling and the qixuanchu.com deploy script |
+| `sites/` | Install and build scripts from the original hosting template |
+| `drizzle/` | Database migrations |
+
 ## Assets
 
 The illustrations for Avalon, Catan and the Monopoly-style game were made for this project. The Sanguosha artwork in `public/sanguosha/` (general portraits, cards and identity art) belongs to its respective owners. It is used here for a non-commercial fan project and will be removed on request. Sources and licences are listed in [docs/ASSETS.md](docs/ASSETS.md).

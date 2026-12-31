@@ -14,20 +14,20 @@ import {
   type Room,
   type RoomAction,
   type RoomSettings,
-} from "../../lib/sanguosha/room";
-import { project, type Action } from "../../lib/sanguosha/engine";
-import type { Mode } from "../../lib/sanguosha/controls";
-import { availableModes, cardState } from "../../lib/sanguosha/interaction";
-import { applyTimeout } from "../../lib/sanguosha/timeout";
-import { GENERALS, CARDS } from "../../lib/sanguosha/catalog";
+} from "../../src/lib/sanguosha/room";
+import { project, type Action } from "../../src/lib/sanguosha/engine";
+import type { Mode } from "../../src/lib/sanguosha/controls";
+import { availableModes, cardState } from "../../src/lib/sanguosha/interaction";
+import { applyTimeout } from "../../src/lib/sanguosha/timeout";
+import { GENERALS, CARDS } from "../../src/lib/sanguosha/catalog";
 import {
   createPreview,
   previewReducer,
   type PreviewAction,
   type PreviewState,
-} from "../../lib/sanguosha/preview";
-import Sanguosha from "../../components/sanguosha/online";
-import Preview from "../../components/sanguosha/preview";
+} from "../../src/lib/sanguosha/preview";
+import Sanguosha from "../../src/components/sanguosha/online";
+import Preview from "../../src/components/sanguosha/preview";
 import { randomSource, chooseAction, type Controller } from "../sanguosha/sanguosha-match-driver";
 
 type Wrap = (node: ReactNode) => ReactNode;

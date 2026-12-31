@@ -131,7 +131,7 @@ export type BotSchedule = {
 };
 export type Game = {
   ai?: BotSchedule;
-  /** Two-player variant only; see lib/isle/duo.ts. */
+  /** Two-player variant only; see src/lib/isle/duo.ts. */
   duo?: DuoState;
   production?: Harvest[];
   sea?: SeaState;

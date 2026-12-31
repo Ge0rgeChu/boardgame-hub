@@ -1,6 +1,6 @@
 # English glossary / 英文术语表
 
-The English terms the site uses, so every screen, log and tutorial says the same thing. Interface text lives in the dictionaries (`lib/i18n/common.ts`, `lib/avalon/messages.ts`, the `hall` dictionary in `components/game-hall.tsx`, for Catan `lib/isle/messages.ts`, `ui.ts`, `book.ts` and `tutorial.ts`, for World Tour `lib/world/messages.ts`, `card-text.ts`, `ui.ts`, `book.ts` and `tutorial-text.ts`, and for Sanguosha `lib/sanguosha/names.ts`, `messages.ts`, `prompts.ts` and `ui.ts`); this file only fixes the terms.
+The English terms the site uses, so every screen, log and tutorial says the same thing. Interface text lives in the dictionaries (`src/lib/i18n/common.ts`, `src/lib/avalon/messages.ts`, the `hall` dictionary in `src/components/game-hall.tsx`, for Catan `src/lib/isle/messages.ts`, `ui.ts`, `book.ts` and `tutorial.ts`, for World Tour `src/lib/world/messages.ts`, `card-text.ts`, `ui.ts`, `book.ts` and `tutorial-text.ts`, and for Sanguosha `src/lib/sanguosha/names.ts`, `messages.ts`, `prompts.ts` and `ui.ts`); this file only fixes the terms.
 
 - **Official** means the term matches the publisher's English rules. For World Tour, our own game, it means the standard Monopoly rules wording, or English already printed on our board.
 - **Site** means our own wording that is already live on the site.

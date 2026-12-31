@@ -1,9 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createGame, createPlayer, applyAction, projectGame } from "../lib/isle/game";
-import { seeded } from "../lib/isle/board";
-import * as avalon from "../lib/avalon/game";
-import * as world from "../lib/world/game";
+import { createGame, createPlayer, applyAction, projectGame } from "../src/lib/isle/game";
+import { seeded } from "../src/lib/isle/board";
+import * as avalon from "../src/lib/avalon/game";
+import * as world from "../src/lib/world/game";
 
 function shuffledSeats(before: { id: string }[], after: { id: string }[]) {
   const ids = before.map((p) => p.id),

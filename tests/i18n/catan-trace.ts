@@ -2,12 +2,18 @@
 // every rule error the engine produces. Used to check that the Chinese text is
 // unchanged by the i18n work (tests/i18n/fixtures/catan-zh-engine.json).
 import { createHash } from "node:crypto";
-import { seeded } from "../../lib/isle/board";
-import { applyAction, createGame, createPlayer, type Action, type Game } from "../../lib/isle/game";
-import { legalPortEdges } from "../../lib/isle/seafarers-advanced";
-import { advanceExpiredGame, applyTimedAction } from "../../lib/isle/turn-clock";
-import { initSeafarers } from "../../lib/isle/seafarers";
-import { SEA_SCENARIOS, type SeaScenario } from "../../lib/isle/seafarers-maps";
+import { seeded } from "../../src/lib/isle/board";
+import {
+  applyAction,
+  createGame,
+  createPlayer,
+  type Action,
+  type Game,
+} from "../../src/lib/isle/game";
+import { legalPortEdges } from "../../src/lib/isle/seafarers-advanced";
+import { advanceExpiredGame, applyTimedAction } from "../../src/lib/isle/turn-clock";
+import { initSeafarers } from "../../src/lib/isle/seafarers";
+import { SEA_SCENARIOS, type SeaScenario } from "../../src/lib/isle/seafarers-maps";
 import { chooseAction } from "../isle/simulation";
 import { chooseSeaAction } from "../isle/seafarers-simulation";
 

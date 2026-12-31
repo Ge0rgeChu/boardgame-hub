@@ -9,11 +9,11 @@ import {
   type Room,
   type RoomAction,
   type RoomSettings,
-} from "../../lib/sanguosha/room";
-import { assertConservation } from "../../lib/sanguosha/engine";
-import { MODE_RULESET } from "../../lib/sanguosha/modes";
-import { RULESET } from "../../lib/sanguosha/deck";
-import { coreGeneral, type GeneralId } from "../../lib/sanguosha/skills";
+} from "../../src/lib/sanguosha/room";
+import { assertConservation } from "../../src/lib/sanguosha/engine";
+import { MODE_RULESET } from "../../src/lib/sanguosha/modes";
+import { RULESET } from "../../src/lib/sanguosha/deck";
+import { coreGeneral, type GeneralId } from "../../src/lib/sanguosha/skills";
 
 const fixed = (n: number) => n - 1;
 let request = 0;

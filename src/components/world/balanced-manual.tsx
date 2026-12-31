@@ -8,7 +8,7 @@ import { useLang, useT } from "@/lib/i18n/react";
 import { CardFace } from "./jail-table";
 import { EventFace } from "./event-face";
 
-// Paragraphs per chapter; the text is in lib/world/book.ts (world.book.balanced.*).
+// Paragraphs per chapter; the text is in src/lib/world/book.ts (world.book.balanced.*).
 const CHAPTERS = [2, 2, 2, 3, 3, 3, 4, 3, 3, 3, 3];
 const TABS = ["rules", "events", "items", "properties"] as const;
 export default function BalancedManual() {

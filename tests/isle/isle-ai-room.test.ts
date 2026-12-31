@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { RESOURCES, seeded } from "../../lib/isle/board";
+import { RESOURCES, seeded } from "../../src/lib/isle/board";
 import {
   applyAction,
   createGame,
@@ -11,9 +11,9 @@ import {
   projectGame,
   type Action,
   type Game,
-} from "../../lib/isle/game";
-import { initSeafarers } from "../../lib/isle/seafarers";
-import { advanceExpiredGame, applyTimedAction } from "../../lib/isle/turn-clock";
+} from "../../src/lib/isle/game";
+import { initSeafarers } from "../../src/lib/isle/seafarers";
+import { advanceExpiredGame, applyTimedAction } from "../../src/lib/isle/turn-clock";
 import {
   BOT_DELAY,
   advanceRoom,
@@ -21,7 +21,7 @@ import {
   expireRoom,
   hasBots,
   pendingBot,
-} from "../../lib/isle/bots";
+} from "../../src/lib/isle/bots";
 
 const T0 = 1_000_000;
 /** A lobby owned by a person, with seats for bots to be added. */

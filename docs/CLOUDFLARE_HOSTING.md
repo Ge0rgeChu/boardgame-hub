@@ -12,7 +12,7 @@
 ## 怎么挂在子路径下
 
 - `HUB_BASE_PATH=/boardgame` 在构建时设置框架的 basePath；不设时构建结果和以前一样（Sites 用的就是不设的构建）。
-- 源码里所有站内绝对地址（`/api/...`、图片、字体、页面链接）都经过 `lib/base-path.ts` 的 `withBase()`；`tests/base-path.test.ts` 会拦住新写的裸地址。
+- 源码里所有站内绝对地址（`/api/...`、图片、字体、页面链接）都经过 `src/lib/base-path.ts` 的 `withBase()`；`tests/base-path.test.ts` 会拦住新写的裸地址。
 - 座位 cookie `isle_guest` 和语言 cookie `lang` 的 Path 跟随挂载路径，所以 qixuanchu.com 上的其他应用（/cs、/trip、/testCV 和主页）收不到它们。
 - Worker 路由只有一条：`qixuanchu.com/boardgame*`。不要拆成 `/boardgame` 和 `/boardgame/*` 两条：精确路由不匹配 `/boardgame?game=isle&room=...`，邀请链接会落到个人主页。代价是 `/boardgameXYZ` 这类地址也进 Worker，返回 404。
 - 个人主页（Pages 项目 `qixuan-chu-portfolio`）和其他 Worker 的路由都没有改。

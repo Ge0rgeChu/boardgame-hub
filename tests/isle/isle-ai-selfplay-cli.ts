@@ -1,7 +1,7 @@
 import { writeFileSync } from "node:fs";
 import { playGame, summarize, TABLES, type SelfPlayGame } from "./isle-ai-selfplay";
-import type { BotLevel } from "../../lib/isle/ai";
-import { HARD } from "../../lib/isle/ai/hard";
+import type { BotLevel } from "../../src/lib/isle/ai";
+import { HARD } from "../../src/lib/isle/ai/hard";
 
 // node scripts/test/isle-ai-selfplay.mjs [games per table] [first seed] [tables, e.g. EMH,MMHH] [json output]
 const games = Number(process.argv[2] ?? 300),

@@ -8,8 +8,8 @@ import {
   legalRoads,
   type Game,
   type DevKind,
-} from "../../lib/isle/game";
-import { seeded, RESOURCES } from "../../lib/isle/board";
+} from "../../src/lib/isle/game";
+import { seeded, RESOURCES } from "../../src/lib/isle/board";
 const code = process.argv[2],
   phase = process.argv[3] || "main";
 if (!/^[A-HJ-NP-Z2-9]{8}$/.test(code) || !["main", "roll"].includes(phase))

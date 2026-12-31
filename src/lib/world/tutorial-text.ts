@@ -1,8 +1,8 @@
 import { bundle, translate, type Lang, type Params } from "../i18n/core";
 
 /**
- * The World Tour tutorial (lib/world/balanced-guide.ts and
- * components/world/tutorial.tsx) in both languages. Chinese strings are the
+ * The World Tour tutorial (src/lib/world/balanced-guide.ts and
+ * src/components/world/tutorial.tsx) in both languages. Chinese strings are the
  * original copy. English follows docs/i18n-glossary.md.
  */
 export const worldTutorial = bundle(

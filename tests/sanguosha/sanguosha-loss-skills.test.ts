@@ -1,6 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { applyAction, assertConservation, project, type Game } from "../../lib/sanguosha/engine";
+import {
+  applyAction,
+  assertConservation,
+  project,
+  type Game,
+} from "../../src/lib/sanguosha/engine";
 import { act, equip, fixture, give, nullPass, rescuePass } from "./sanguosha-fixtures";
 const me = (g: Game, id = "p0") => g.players.find((p) => p.id === id)!;
 function luxun(who = "p0") {

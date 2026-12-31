@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { project } from "../../lib/sanguosha/engine";
-import { selection } from "../../lib/sanguosha/controls";
+import { project } from "../../src/lib/sanguosha/engine";
+import { selection } from "../../src/lib/sanguosha/controls";
 import { fixture, give, equip } from "./sanguosha-fixtures";
 
 test("Hand guidance distinguishes missing cards, unusable cards and ready confirmation", () => {

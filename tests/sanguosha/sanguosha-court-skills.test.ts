@@ -6,8 +6,8 @@ import {
   createGame,
   project,
   type Game,
-} from "../../lib/sanguosha/engine";
-import { ENABLED_GENERALS } from "../../lib/sanguosha/skills";
+} from "../../src/lib/sanguosha/engine";
+import { ENABLED_GENERALS } from "../../src/lib/sanguosha/skills";
 import { act, equip, fixture, give, nullPass, rescuePass, seats } from "./sanguosha-fixtures";
 const me = (g: Game, id = "p0") => g.players.find((p) => p.id === id)!;
 function yueying() {

@@ -2,15 +2,15 @@
 // This controller exercises legal actions; it is neither product AI nor a balance study.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { applyAction, createGame, project, type Game } from "../../lib/sanguosha/engine";
-import { shuffled } from "../../lib/sanguosha/deck";
+import { applyAction, createGame, project, type Game } from "../../src/lib/sanguosha/engine";
+import { shuffled } from "../../src/lib/sanguosha/deck";
 import {
   identityRoles,
   type EngineSetup,
   type GameMode,
   type Team,
-} from "../../lib/sanguosha/modes";
-import { ENABLED_GENERALS } from "../../lib/sanguosha/skills";
+} from "../../src/lib/sanguosha/modes";
+import { ENABLED_GENERALS } from "../../src/lib/sanguosha/skills";
 import {
   randomSource,
   checkPrivacy,

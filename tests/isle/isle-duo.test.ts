@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { seeded, blankHand, RESOURCES, type Resource } from "../../lib/isle/board";
+import { seeded, blankHand, RESOURCES, type Resource } from "../../src/lib/isle/board";
 import {
   createGame,
   createPlayer,
@@ -17,16 +17,16 @@ import {
   duoNeutralSpots,
   type Game,
   type Action,
-} from "../../lib/isle/game";
+} from "../../src/lib/isle/game";
 import {
   DUO_NEUTRALS,
   DUO_TOKEN_TOTAL,
   duoNeutralStarts,
   duoSupply,
   duoTokenGain,
-} from "../../lib/isle/duo";
-import { applyTimedAction, advanceExpiredGame } from "../../lib/isle/turn-clock";
-import { MessageError } from "../../lib/i18n/core";
+} from "../../src/lib/isle/duo";
+import { applyTimedAction, advanceExpiredGame } from "../../src/lib/isle/turn-clock";
+import { MessageError } from "../../src/lib/i18n/core";
 import { chooseAction } from "./simulation";
 
 const [NA, NB] = DUO_NEUTRALS;

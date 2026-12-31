@@ -8,9 +8,9 @@ import {
   projectRoom,
   type Room,
   type RoomAction,
-} from "../../lib/sanguosha/room";
-import { assertConservation, project } from "../../lib/sanguosha/engine";
-import { selection } from "../../lib/sanguosha/controls";
+} from "../../src/lib/sanguosha/room";
+import { assertConservation, project } from "../../src/lib/sanguosha/engine";
+import { selection } from "../../src/lib/sanguosha/controls";
 import { fixture, give, equip } from "./sanguosha-fixtures";
 const fixed = (n: number) => n - 1;
 let serial = 0;
