@@ -15,72 +15,6 @@
   background-image:
     url("/avalon-paper.svg"), radial-gradient(ellipse at 80% 30%, #dfd7bc38, transparent 60%);
 }
-.av-header {
-  min-height: 82px;
-  border-bottom: 1px solid #b09a684f;
-}
-.at-entry .av-header {
-  border-color: var(--table-rule);
-}
-.av-brand > svg {
-  color: var(--av-brass);
-}
-.at-entry .av-brand > svg {
-  color: var(--table-red);
-}
-.av-welcome {
-  grid-template-columns: minmax(280px, 0.8fr) minmax(0, 1.2fr);
-  gap: 6%;
-  max-width: 1320px;
-  min-height: calc(100svh - 180px);
-  margin: 0 auto;
-  padding: 40px 2% 30px;
-}
-.av-welcome h1 {
-  font-weight: 700;
-  font-size: clamp(42px, 5vw, 64px);
-  letter-spacing: 0.06em;
-}
-.av-eyebrow {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  letter-spacing: 0.08em;
-}
-.av-eyebrow:before {
-  content: "";
-  height: 1px;
-  width: 26px;
-  background: var(--table-red);
-}
-.av-welcome-buttons {
-  max-width: 360px;
-}
-.av-welcome .primary {
-  background: var(--table-ink);
-  border-color: var(--table-ink);
-  box-shadow: none;
-}
-.av-welcome .primary:hover {
-  background: var(--table-red);
-  border-color: var(--table-red);
-}
-.av-welcome .secondary {
-  background: transparent;
-}
-.av-welcome .av-learn {
-  background: none;
-  border: 0;
-  border-top: 1px solid var(--table-rule);
-  border-radius: 0;
-  padding: 17px 0 6px;
-}
-.av-welcome .av-resume {
-  background: #e6e8df;
-  border: 1px solid #c3c8c0;
-  border-radius: 4px;
-  padding: 10px;
-}
 .av-welcome-print {
   margin: 0;
   min-width: 0;
@@ -263,11 +197,6 @@
   color: #d5d6bf;
 }
 @media (max-width: 850px) {
-  .av-welcome {
-    gap: 30px;
-    padding: 28px 1%;
-    grid-template-columns: 1fr 1fr;
-  }
   .av-print-mat {
     padding: 8px;
   }
@@ -276,19 +205,6 @@
   }
 }
 @media (max-width: 650px) {
-  .av-welcome {
-    grid-template-columns: 1fr;
-    gap: 30px;
-    margin: 0;
-    padding: 25px 8px 10px;
-    min-height: 0;
-  }
-  .av-welcome h1 {
-    font-size: 42px;
-  }
-  .av-welcome-buttons {
-    max-width: none;
-  }
   .av-welcome-art {
     max-height: none;
   }
@@ -321,9 +237,6 @@
     height: 38px;
   }
 }
-.av-app.at-entry .sound-setting {
-  color: var(--table-ink);
-}
 
 /* The entire Avalon surface uses the same light paper as the game home. */
 .av-app,
@@ -333,24 +246,11 @@
   background-image: url("/avalon-paper.svg");
   color: var(--table-ink);
 }
-.av-header,
-.av-app.at-entry .av-header {
-  border-color: var(--table-rule);
-}
 .av-roomline,
 .av-tutorial-nav,
 .av-rejects,
 .av-rejects small {
   color: #526169;
-}
-.av-connection {
-  color: #476453;
-}
-.av-connection.offline {
-  color: #915534;
-}
-.av-brand > svg {
-  color: var(--table-red);
 }
 .av-seats {
   background: #ecebdd url("/avalon-paper.svg");
@@ -367,9 +267,6 @@
   box-shadow:
     0 2px 0 #c4c0aa,
     0 4px 8px #21384012;
-}
-.av-app .sound-setting {
-  color: var(--table-ink);
 }
 .av-tutorial-nav select,
 .av-status,

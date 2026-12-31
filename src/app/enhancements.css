@@ -35,10 +35,6 @@
     linear-gradient(90deg, #08293268, transparent 40%),
     linear-gradient(0deg, #072633a0, transparent 25%);
 }
-.topbar {
-  background: #0b2b3a7a;
-  backdrop-filter: blur(12px);
-}
 .island-stage {
   background: radial-gradient(ellipse, #7ad4b624, transparent 68%);
 }

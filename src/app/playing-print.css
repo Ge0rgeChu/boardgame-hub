@@ -4,17 +4,6 @@
   --print-line: #c8cec6;
   --print-tint: #e8ece4;
 }
-.isle-app.in-game .topbar,
-.world-app.at-table .world-header {
-  background: #152e36;
-  border-color: #587177;
-  backdrop-filter: none;
-}
-.in-game .topbar {
-  height: auto;
-  min-height: 76px;
-  padding: 14px 3.3%;
-}
 .primary {
   background: #e6c27d;
   box-shadow: none;
@@ -89,10 +78,19 @@
 .in-game .ocean-vignette {
   background: none;
 }
-.welcome .island-stage {
+/* The demo board on the entry page sits on the same printed sea as the table. */
+.isle-app .island-stage {
+  /* About as tall as it is wide: keep it inside one screen beside the copy. */
+  max-width: calc(100dvh - 250px);
+  margin-inline: auto;
+  padding: 20px 8px 10px;
+  border: 1px solid #214651;
+  border-radius: 4px;
   background:
     linear-gradient(#183f4930, #183f4930),
     url("/isle-sea-print.webp") center/cover;
+  box-shadow: var(--table-shadow);
+  overflow: hidden;
 }
 .board-frame {
   border-color: #607e80;
@@ -348,71 +346,6 @@
 .build-button .cost-met b {
   color: #31513b;
 }
-.top-actions .sound-setting {
-  gap: 8px;
-  min-height: 32px;
-  cursor: pointer;
-}
-.top-actions .sound-setting [data-slot="switch"] {
-  width: 42px;
-  height: 24px;
-  min-height: 24px;
-  transition:
-    background-color 0.25s,
-    border-color 0.25s,
-    box-shadow 0.25s;
-}
-.top-actions .sound-setting [data-slot="switch-thumb"] {
-  width: 18px;
-  height: 18px;
-  translate: 0 0;
-  transform: translateX(2px);
-  box-shadow: 0 1px 3px #132c3659;
-  transition:
-    transform 0.3s cubic-bezier(0.22, 1, 0.36, 1),
-    background-color 0.2s;
-}
-.top-actions .sound-setting [data-slot="switch-thumb"][data-state="checked"] {
-  translate: 0 0;
-  transform: translateX(20px);
-  background: #fff5d9;
-}
-.top-actions .sound-setting [data-slot="switch"]:focus-visible {
-  outline: 2px solid #fff0c9;
-  outline-offset: 3px;
-}
-.top-actions .sound-setting .sound-speaker {
-  display: block;
-  flex: none;
-  overflow: visible;
-  transition: color 0.25s;
-}
-.sound-setting[data-enabled="true"] .sound-speaker {
-  color: #efd08a;
-}
-.sound-wave {
-  transform-origin: 12px 12px;
-  transition:
-    opacity 0.2s,
-    transform 0.25s;
-}
-.sound-setting[data-enabled="false"] .sound-wave {
-  opacity: 0;
-  transform: scale(0.65);
-}
-.sound-setting[data-enabled="true"] .sound-wave {
-  animation: sound-wave-in 0.55s ease-out both;
-}
-.sound-setting[data-enabled="true"] .sound-wave-far {
-  animation-delay: 0.09s;
-}
-.sound-muted-mark {
-  opacity: 0;
-  transition: opacity 0.2s;
-}
-.sound-setting[data-enabled="false"] .sound-muted-mark {
-  opacity: 1;
-}
 @keyframes sound-wave-in {
   from {
     opacity: 0;
@@ -421,13 +354,6 @@
   to {
     opacity: 1;
     transform: scale(1);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .sound-setting *,
-  .top-actions .sound-setting [data-slot="switch-thumb"] {
-    animation: none !important;
-    transition: none !important;
   }
 }
 .trade-button {
@@ -964,8 +890,7 @@
   border-radius: 4px;
   color: var(--table-ink);
 }
-:is(.lobby-panel, .world-lobby-panel)
-  :is(.text-button, .back-button, .eyebrow, .world-eyebrow, .small-note) {
+:is(.lobby-panel, .world-lobby-panel) :is(.text-button, .back-button, .eyebrow, .small-note) {
   color: var(--print-muted);
 }
 .lobby-panel .primary,

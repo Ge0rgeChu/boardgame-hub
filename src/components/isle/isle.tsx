@@ -3,16 +3,7 @@ import { withBase } from "@/lib/base-path";
 import { ScenarioPicker, SeaManual } from "./seafarers";
 import { SEA_SCENARIOS, type SeaScenario } from "@/lib/isle/seafarers-maps";
 import { useState, useEffect, useRef, useCallback } from "react";
-import {
-  Users,
-  BookOpen,
-  Hexagon,
-  ArrowLeft,
-  Wifi,
-  WifiOff,
-  RotateCcw,
-  LoaderCircle,
-} from "lucide-react";
+import { Users, BookOpen, Hexagon, ArrowLeft, RotateCcw, LoaderCircle } from "lucide-react";
 import { Toaster, toast } from "sonner";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { SoundToggle } from "../sound-toggle";
@@ -30,6 +21,9 @@ import SeafarersTutorial from "./seafarers-tutorial";
 import { Modal, Rules } from "./game-panels";
 import { DuoManual } from "./isle-duo";
 import { LanguageToggle } from "../language-toggle";
+import { Brand, ConnectionStatus, TopBar, TopLink } from "../shared/top-bar";
+import { UiButton } from "../shared/ui-button";
+import { EntryHero, EntryLink, PageFooter } from "../shared/entry";
 import { useIsleText } from "./isle-text";
 import { useErrorText } from "@/lib/i18n/react";
 import type { Bundle } from "@/lib/i18n/core";
@@ -334,42 +328,36 @@ export default function Isle({ onExit }: { onExit: () => void }) {
     return () => lifecycle.abort();
   }, []);
   return (
-    <main className={`isle-app ${g || tutorial ? "in-game" : ""}`}>
+    <main className={`isle-app ${g || tutorial ? "in-game" : "ui-page"}`}>
       <OceanBackdrop />
-      <header className="topbar game-header">
-        <button
-          className="wordmark logo-button game-brand"
-          onClick={goHome}
-          aria-label={t("isle.ui.header.home")}
-        >
-          <Hexagon size={27} />
-          <strong>{t("isle.ui.header.name")}</strong>
-          <span>{t("isle.ui.header.edition")}</span>
-        </button>
-        <div className="top-actions game-actions">
-          {g && (
-            <span
-              className={`connection ${online ? "" : "offline"}`}
-              title={online ? t("isle.ui.header.syncing") : t("isle.ui.header.offline")}
-            >
-              {online ? <Wifi size={15} /> : <WifiOff size={15} />}
-              <span>{online ? t("isle.ui.header.online") : t("isle.ui.header.reconnecting")}</span>
-            </span>
-          )}
-          <button
-            aria-label={t("isle.ui.header.rules")}
-            onClick={() => {
-              setManual(g?.sea || tutorial === "sea" ? "sea" : g?.capacity === 2 ? "duo" : "base");
-              setModal("rules");
-            }}
-          >
-            <BookOpen size={17} />
-            <span>{t("isle.ui.header.rules")}</span>
-          </button>
-          <button aria-label={t("isle.ui.header.hub")} onClick={onExit}>
-            <ArrowLeft size={16} />
-            <span>{t("isle.ui.header.hub")}</span>
-          </button>
+      <TopBar
+        brand={
+          <Brand
+            icon={<Hexagon size={27} />}
+            name={t("isle.ui.header.name")}
+            note={t("isle.ui.header.edition")}
+            label={t("isle.ui.header.home")}
+            onClick={goHome}
+          />
+        }
+      >
+        {g && (
+          <ConnectionStatus
+            online={online}
+            text={online ? t("isle.ui.header.online") : t("isle.ui.header.reconnecting")}
+            title={online ? t("isle.ui.header.syncing") : t("isle.ui.header.offline")}
+          />
+        )}
+        <TopLink
+          icon={<BookOpen size={17} />}
+          label={t("isle.ui.header.rules")}
+          onClick={() => {
+            setManual(g?.sea || tutorial === "sea" ? "sea" : g?.capacity === 2 ? "duo" : "base");
+            setModal("rules");
+          }}
+        />
+        <TopLink icon={<ArrowLeft size={16} />} label={t("isle.ui.header.hub")} onClick={onExit} />
+        <>
           <SoundToggle
             enabled={sound}
             onChange={(v) => {
@@ -382,13 +370,13 @@ export default function Isle({ onExit }: { onExit: () => void }) {
             }}
           />
           {g && sound && !audioReady && (
-            <button className="isle-audio-unlock" onClick={() => activateAudio()}>
+            <UiButton size="compact" onClick={() => activateAudio()}>
               {t("isle.ui.header.soundUnlock")}
-            </button>
+            </UiButton>
           )}
           <LanguageToggle />
-        </div>
-      </header>
+        </>
+      </TopBar>
       {loading ? (
         <div className="loading-room">
           <LoaderCircle className="spinner" />
@@ -425,88 +413,75 @@ export default function Isle({ onExit }: { onExit: () => void }) {
         )
       ) : (
         <>
-          <section className="welcome">
-            <div className="welcome-copy">
-              <div className="eyebrow">{t("isle.ui.home.eyebrow")}</div>
-              <h1>{t("isle.ui.home.title")}</h1>
-              <p className="intro">{t("isle.ui.home.intro")}</p>
-              <div className="start-actions">
-                <button
-                  className="primary"
-                  onClick={() => {
-                    setError("");
-                    setModal("create");
-                  }}
-                >
-                  <span>
-                    <Users size={19} />
-                    {t("isle.ui.home.create")}
-                  </span>
-                </button>
-                <button
-                  className="secondary"
-                  onClick={() => {
-                    setError("");
-                    setModal("join");
-                  }}
-                >
-                  {t("isle.ui.home.join")}
-                </button>
-                <button className="tutorial-link" onClick={() => setTutorial("base")}>
-                  <BookOpen size={18} />
-                  <span>
-                    {t("isle.ui.home.tutorial")}
-                    <b>{t("isle.ui.home.tutorialNote")}</b>
-                  </span>
-                </button>
-                <button
-                  className="tutorial-link expansion-tutorial-link"
-                  onClick={() => setTutorial("paired")}
-                >
-                  <Users size={18} />
-                  <span>
-                    {t("isle.ui.home.paired")}
-                    <b>{t("isle.ui.home.pairedNote")}</b>
-                  </span>
-                </button>
-                <button
-                  className="tutorial-link sea-tutorial-link"
-                  onClick={() => setTutorial("sea")}
-                >
-                  <BookOpen size={18} />
-                  <span>
-                    {t("isle.ui.home.sea")}
-                    <b>{t("isle.ui.home.seaNote")}</b>
-                  </span>
-                </button>
-                {lastRoom && (
-                  <button className="resume-button" onClick={() => getRoom(lastRoom, true)}>
-                    <RotateCcw size={15} />
-                    {t("isle.ui.home.resume")} <span>{lastRoom}</span>
-                  </button>
-                )}
+          <EntryHero
+            kicker={t("isle.ui.home.eyebrow")}
+            title={t("isle.ui.home.title")}
+            intro={t("isle.ui.home.intro")}
+            note={`${t("isle.ui.home.friends")} · ${t("isle.ui.home.modes")}`}
+            art={
+              <div className="island-stage">
+                <div className="board-kicker">
+                  <span>{t("isle.ui.home.board")}</span>
+                  <span>{t("isle.ui.home.boardNote")}</span>
+                </div>
+                <Board
+                  board={DEMO_BOARD}
+                  robber={DEMO_BOARD.tiles.find((t) => t.resource === "desert")!.id}
+                />
               </div>
-              <div className="game-facts">
-                <span>{t("isle.ui.home.friends")}</span>
-                <i />
-                <span>{t("isle.ui.home.modes")}</span>
-              </div>
-            </div>
-            <div className="island-stage">
-              <div className="board-kicker">
-                <span>{t("isle.ui.home.board")}</span>
-                <span>{t("isle.ui.home.boardNote")}</span>
-              </div>
-              <Board
-                board={DEMO_BOARD}
-                robber={DEMO_BOARD.tiles.find((t) => t.resource === "desert")!.id}
+            }
+          >
+            <UiButton
+              kind="primary"
+              size="prominent"
+              onClick={() => {
+                setError("");
+                setModal("create");
+              }}
+            >
+              <Users size={19} />
+              {t("isle.ui.home.create")}
+            </UiButton>
+            <UiButton
+              size="prominent"
+              onClick={() => {
+                setError("");
+                setModal("join");
+              }}
+            >
+              {t("isle.ui.home.join")}
+            </UiButton>
+            {lastRoom && (
+              <UiButton kind="quiet" onClick={() => getRoom(lastRoom, true)}>
+                <RotateCcw size={15} />
+                {t("isle.ui.home.resume")} {lastRoom}
+              </UiButton>
+            )}
+            <div className="ui-entry-links">
+              <EntryLink
+                icon={<BookOpen size={20} />}
+                title={t("isle.ui.home.tutorial")}
+                note={t("isle.ui.home.tutorialNote")}
+                onClick={() => setTutorial("base")}
+              />
+              <EntryLink
+                icon={<Users size={20} />}
+                title={t("isle.ui.home.paired")}
+                note={t("isle.ui.home.pairedNote")}
+                onClick={() => setTutorial("paired")}
+              />
+              <EntryLink
+                icon={<BookOpen size={20} />}
+                title={t("isle.ui.home.sea")}
+                note={t("isle.ui.home.seaNote")}
+                onClick={() => setTutorial("sea")}
               />
             </div>
-          </section>
-          <footer className="home-footer game-footer">
+          </EntryHero>
+          <PageFooter>
             <span>{t("isle.ui.home.footer")}</span>
             <button onClick={() => setModal("rules")}>{t("isle.ui.home.credit")}</button>
-          </footer>
+          </PageFooter>
         </>
       )}
       {g && !online && (

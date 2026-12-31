@@ -1,0 +1,591 @@
+/* The shared interface: design variables and the components every game uses (docs/UI_SYSTEM.md).
+   Loaded last. Component selectors start with :root so they outrank the element rules still left
+   in the per-game sheets (for example `.av-app button`) until those sheets are retired. */
+:root {
+  /* Type: seven sizes, three weights. The display size drops to 40px below 1000px. */
+  --ui-text-caption: 12px;
+  --ui-text-small: 14px;
+  --ui-text-body: 16px;
+  --ui-text-title: 20px;
+  --ui-text-heading: 24px;
+  --ui-text-large: 32px;
+  --ui-text-display: 64px;
+  --ui-weight-regular: 400;
+  --ui-weight-strong: 600;
+  --ui-weight-title: 700;
+  --ui-font-sans: var(--table-ui);
+  --ui-font-serif: var(--table-serif);
+
+  /* Space: one scale, in steps of four. */
+  --ui-space-1: 4px;
+  --ui-space-2: 8px;
+  --ui-space-3: 12px;
+  --ui-space-4: 16px;
+  --ui-space-5: 24px;
+  --ui-space-6: 32px;
+  --ui-space-7: 48px;
+
+  /* Corners: small on anything you press or read, slightly larger on things that float. */
+  --ui-radius-control: 4px;
+  --ui-radius-overlay: 6px;
+  --ui-radius-pill: 999px;
+
+  /* Control heights. Compact is for dense rows on a monitor and grows to standard on touch screens. */
+  --ui-height-compact: 32px;
+  --ui-height-control: 44px;
+  --ui-height-prominent: 52px;
+
+  /* Colour, named by job. */
+  --ui-paper: #f4f3ee; /* the page */
+  --ui-surface: #fffef8; /* panels, cards, fields, dialogs */
+  --ui-sunk: #e9ebe2; /* wells, the selected row, disabled fills */
+  --ui-ink: #213840; /* text and filled buttons */
+  --ui-ink-muted: #4f6166; /* secondary text */
+  --ui-line: #c8cec6; /* hairlines between things */
+  --ui-line-strong: #7a8a84; /* borders of things you can press: 3:1 on every surface */
+  --ui-accent: #b83b29; /* the one emphasis colour: your turn, focus ring, destructive */
+  --ui-on-ink: #fffaf0; /* text on ink or accent */
+  --ui-highlight: #e6c27d; /* the current seat, a chosen card */
+  --ui-positive: #2f6b52;
+  --ui-warning: #8a5a12;
+  --ui-notice: #f6e4d8; /* behind an error or connection message */
+
+  /* Depth: two shadows, one layer each. */
+  --ui-shadow-card: 0 1px 2px rgb(33 56 64 / 10%);
+  --ui-shadow-overlay: 0 16px 40px rgb(13 43 49 / 22%);
+
+  /* Motion. All three become instant under prefers-reduced-motion. */
+  --ui-motion-press: 120ms;
+  --ui-motion-change: 200ms;
+  --ui-motion-travel: 400ms;
+  --ui-ease: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* Page gutter: content is at most 1200px wide and never closer than 28px to the edge. */
+  --ui-gutter: max(28px, calc((100% - 1200px) / 2));
+}
+/* Breakpoints (media queries cannot read variables): 1000px and 1440px. Below 1000 is the
+   single-column layout for an iPad held upright; phones reuse it without their own design. */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --ui-motion-press: 0ms;
+    --ui-motion-change: 0ms;
+    --ui-motion-travel: 0ms;
+  }
+}
+
+/* ---- Top bar: brand on the left; status, links, sound and language on the right. ---------- */
+:root .ui-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ui-space-5);
+  min-height: 68px;
+  margin: 0;
+  padding: var(--ui-space-3) var(--ui-topbar-inset, var(--ui-gutter));
+  border-bottom: 1px solid color-mix(in srgb, currentColor 18%, transparent);
+  background: none;
+  color: inherit;
+}
+:root .ui-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ui-space-3);
+  min-height: var(--ui-height-control);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--ui-radius-control);
+  background: none;
+  box-shadow: none;
+  color: inherit;
+  font: var(--ui-weight-title) var(--ui-text-heading) / 1.2 var(--ui-font-serif);
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  text-align: left;
+}
+:root button.ui-brand {
+  cursor: pointer;
+}
+:root .ui-brand > svg {
+  flex: none;
+  color: var(--ui-brand-mark, var(--ui-accent));
+}
+:root .ui-brand :is(strong, h1) {
+  margin: 0;
+  font: inherit;
+  letter-spacing: inherit;
+}
+:root .ui-brand > span {
+  padding-left: var(--ui-space-3);
+  border-left: 1px solid color-mix(in srgb, currentColor 30%, transparent);
+  font: var(--ui-weight-regular) var(--ui-text-small) / 1.5 var(--ui-font-sans);
+  letter-spacing: 0;
+  opacity: 0.8;
+}
+:root .ui-topbar-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--ui-space-5);
+  min-width: 0;
+}
+:root .ui-toplink {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ui-space-2);
+  min-height: var(--ui-height-control);
+  padding: 0;
+  border: 0;
+  border-radius: var(--ui-radius-control);
+  background: none;
+  box-shadow: none;
+  color: inherit;
+  font: var(--ui-weight-regular) var(--ui-text-small) / 1 var(--ui-font-sans);
+  white-space: nowrap;
+  text-decoration: none;
+  cursor: pointer;
+}
+:root .ui-toplink:hover:not(:disabled) {
+  background: none;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  transform: none;
+}
+:root .ui-toplink:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+:root .ui-status {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ui-space-2);
+  min-height: var(--ui-height-control);
+  font: var(--ui-weight-regular) var(--ui-text-small) / 1 var(--ui-font-sans);
+  white-space: nowrap;
+  opacity: 0.85;
+}
+:root .ui-status[data-state="offline"] {
+  color: var(--ui-status-alert, var(--ui-accent));
+  font-weight: var(--ui-weight-strong);
+  opacity: 1;
+}
+
+:root .ui-topbar-note {
+  margin: 0;
+  color: var(--ui-ink-muted);
+  font: var(--ui-weight-regular) var(--ui-text-small) / 1.5 var(--ui-font-sans);
+  white-space: nowrap;
+}
+
+/* Language: a capsule with the two choices; the pressed one is filled. */
+:root .ui-lang {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid color-mix(in srgb, currentColor 40%, transparent);
+  border-radius: var(--ui-radius-pill);
+  background: none;
+}
+:root .ui-lang button {
+  min-width: 40px;
+  min-height: var(--ui-height-compact);
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--ui-radius-pill);
+  background: none;
+  box-shadow: none;
+  color: inherit;
+  font: var(--ui-weight-regular) var(--ui-text-small) / 1 var(--ui-font-sans);
+  cursor: pointer;
+  opacity: 0.75;
+}
+/* System fonts for 中文, so an English page never downloads the Chinese web fonts for it. */
+:root .ui-lang button:lang(zh) {
+  font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", system-ui, sans-serif;
+}
+:root .ui-lang button[aria-pressed="true"] {
+  background: color-mix(in srgb, currentColor 14%, transparent);
+  font-weight: var(--ui-weight-strong);
+  opacity: 1;
+}
+:root .ui-lang button:hover:not(:disabled) {
+  background: color-mix(in srgb, currentColor 8%, transparent);
+  transform: none;
+}
+:root .ui-lang button[aria-pressed="true"]:hover {
+  background: color-mix(in srgb, currentColor 14%, transparent);
+}
+
+/* Sound: a speaker that shows the state, and the switch that changes it. */
+:root .ui-sound {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ui-space-2);
+  min-height: var(--ui-height-control);
+  color: inherit;
+  cursor: pointer;
+}
+:root .ui-sound > svg {
+  flex: none;
+}
+:root .ui-sound[data-enabled="true"] .ui-sound-muted,
+:root .ui-sound[data-enabled="false"] .ui-sound-wave {
+  display: none;
+}
+:root .ui-sound [data-slot="switch"] {
+  width: 42px;
+  height: 24px;
+  min-height: 0;
+  padding: 2px;
+  border: 1px solid color-mix(in srgb, currentColor 45%, transparent);
+  border-radius: var(--ui-radius-pill);
+  background: color-mix(in srgb, currentColor 10%, transparent);
+  box-shadow: none;
+}
+:root .ui-sound [data-slot="switch"][data-state="checked"] {
+  border-color: var(--ui-positive);
+  background: var(--ui-positive);
+}
+:root .ui-sound [data-slot="switch-thumb"] {
+  width: 18px;
+  height: 18px;
+  background: var(--ui-surface);
+  box-shadow: var(--ui-shadow-card);
+  transition: transform var(--ui-motion-press) var(--ui-ease);
+}
+:root .ui-sound [data-slot="switch-thumb"][data-state="checked"] {
+  transform: translateX(18px);
+}
+
+/* Until each table moves to the shared skeleton, its top bar lines up with that table's own
+   side margins. These four lines go when the tables are migrated. */
+:root :is(.isle-app.in-game, .world-app.at-table) {
+  --ui-topbar-inset: 3.3%;
+}
+:root :is(.av-app.at-table, .sgs-shell:not(.ui-page)) {
+  --ui-topbar-inset: 0px;
+}
+
+/* ---- Buttons: four kinds, three heights. ------------------------------------------------- */
+:root .ui-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--ui-space-2);
+  min-height: var(--ui-height-control);
+  margin: 0;
+  padding: 0 var(--ui-space-5);
+  border: 1px solid var(--ui-line-strong);
+  border-radius: var(--ui-radius-control);
+  background: transparent;
+  box-shadow: none;
+  color: var(--ui-ink);
+  font: var(--ui-weight-strong) var(--ui-text-body) / 1.2 var(--ui-font-sans);
+  letter-spacing: 0;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    background-color var(--ui-motion-press) var(--ui-ease),
+    border-color var(--ui-motion-press) var(--ui-ease);
+}
+:root .ui-button:hover:not(:disabled) {
+  border-color: var(--ui-ink);
+  background: color-mix(in srgb, var(--ui-ink) 6%, transparent);
+  transform: none;
+}
+:root .ui-button[data-kind="primary"] {
+  border-color: var(--ui-ink);
+  background: var(--ui-ink);
+  color: var(--ui-on-ink);
+}
+:root .ui-button[data-kind="primary"]:hover:not(:disabled) {
+  border-color: #2e4b55;
+  background: #2e4b55;
+}
+:root .ui-button[data-kind="danger"] {
+  border-color: var(--ui-accent);
+  background: var(--ui-accent);
+  color: var(--ui-on-ink);
+}
+:root .ui-button[data-kind="quiet"] {
+  padding-inline: 0;
+  border-color: transparent;
+  font-weight: var(--ui-weight-regular);
+}
+:root .ui-button[data-kind="quiet"]:hover:not(:disabled) {
+  border-color: transparent;
+  background: none;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+:root .ui-button[data-size="prominent"] {
+  min-height: var(--ui-height-prominent);
+}
+:root .ui-button[data-size="compact"] {
+  min-height: var(--ui-height-compact);
+  padding-inline: var(--ui-space-3);
+  font-size: var(--ui-text-small);
+}
+:root .ui-button[data-block="true"] {
+  display: flex;
+  width: 100%;
+}
+:root .ui-button:disabled {
+  border-color: var(--ui-line);
+  background: var(--ui-sunk);
+  color: var(--ui-ink-muted);
+  opacity: 1;
+  cursor: default;
+}
+:root :is(.ui-button, .ui-toplink, .ui-brand, .ui-entry-link, .ui-lang button):focus-visible,
+:root .ui-sound [data-slot="switch"]:focus-visible {
+  outline: 3px solid var(--ui-focus, var(--ui-accent));
+  outline-offset: 2px;
+  box-shadow: none;
+}
+/* Fingers need the standard height wherever a compact control appears. */
+@media (pointer: coarse) {
+  :root .ui-button[data-size="compact"],
+  :root .ui-lang button {
+    min-height: var(--ui-height-control);
+    min-width: var(--ui-height-control);
+  }
+}
+
+/* ---- Entry page: what the game is and the three ways in, beside its picture. -------------- */
+:root .ui-page {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  background: var(--ui-paper);
+  color: var(--ui-ink);
+}
+:root .ui-entry {
+  flex: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 400px) minmax(0, 1fr);
+  /* The copy starts at the same height on every entry page; the picture centres beside it. */
+  align-items: start;
+  gap: var(--ui-space-7) 72px;
+  max-width: none;
+  margin: 0;
+  padding: 56px var(--ui-gutter) var(--ui-space-5);
+}
+:root .ui-entry-copy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+}
+:root .ui-entry-kicker {
+  margin: 0 0 var(--ui-space-3);
+  color: var(--ui-ink-muted);
+  font: var(--ui-weight-regular) var(--ui-text-small) / 1.5 var(--ui-font-sans);
+  letter-spacing: 0.06em;
+}
+:root .ui-entry h1 {
+  margin: 0 0 var(--ui-space-4);
+  color: var(--ui-ink);
+  font: var(--ui-weight-title) var(--ui-text-display) / 1.15 var(--ui-font-serif);
+  letter-spacing: 0.04em;
+}
+:root .ui-entry-intro {
+  max-width: 30em;
+  margin: 0 0 var(--ui-space-5);
+  color: var(--ui-ink-muted);
+  font: var(--ui-weight-regular) var(--ui-text-body) / 1.75 var(--ui-font-sans);
+}
+:root .ui-entry-actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ui-space-3);
+  width: 100%;
+  max-width: 360px;
+}
+:root .ui-entry-links {
+  display: flex;
+  flex-direction: column;
+  margin-top: var(--ui-space-2);
+  border-top: 1px solid var(--ui-line);
+}
+:root .ui-entry-link {
+  display: flex;
+  align-items: center;
+  gap: var(--ui-space-4);
+  min-height: 56px;
+  padding: var(--ui-space-2) 0;
+  border: 0;
+  border-bottom: 1px solid var(--ui-line);
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--ui-ink);
+  font: var(--ui-weight-strong) var(--ui-text-body) / 1.4 var(--ui-font-sans);
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+:root .ui-entry-link > svg {
+  flex: none;
+}
+:root .ui-entry-link > span {
+  display: grid;
+  gap: 2px;
+}
+:root .ui-entry-link small {
+  color: var(--ui-ink-muted);
+  font: var(--ui-weight-regular) var(--ui-text-small) / 1.5 var(--ui-font-sans);
+}
+:root .ui-entry-link:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--ui-ink) 5%, transparent);
+  transform: none;
+}
+:root .ui-entry-note {
+  margin: var(--ui-space-4) 0 0;
+  color: var(--ui-ink-muted);
+  font: var(--ui-weight-regular) var(--ui-text-small) / 1.6 var(--ui-font-sans);
+}
+:root .ui-entry-art {
+  align-self: center;
+  min-width: 0;
+}
+/* The hub's shelf and Sanguosha's messages sit inside the same gutter as everything else. */
+:root .ui-page > :is(.hall-section-heading, .hall-games, .sg-feedback) {
+  margin-inline: var(--ui-gutter);
+}
+:root .ui-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ui-space-4);
+  min-height: 60px;
+  margin: 0 var(--ui-gutter);
+  padding: var(--ui-space-2) 0;
+  border-top: 1px solid var(--ui-line);
+  color: var(--ui-ink-muted);
+  font: var(--ui-weight-regular) var(--ui-text-small) / 1.5 var(--ui-font-sans);
+}
+:root .ui-footer :is(button, a) {
+  min-height: var(--ui-height-control);
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: inherit;
+  font: inherit;
+  text-align: right;
+  cursor: pointer;
+}
+:root .ui-footer :is(button, a):hover {
+  background: none;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  transform: none;
+}
+
+/* ---- Fields: one height, one border. ----------------------------------------------------- */
+:root .ui-field {
+  display: grid;
+  gap: var(--ui-space-2);
+  color: var(--ui-ink);
+  font: var(--ui-weight-strong) var(--ui-text-small) / 1.4 var(--ui-font-sans);
+}
+:root :is(.ui-field, .ui-inline-field) :is(input, select) {
+  width: 100%;
+  min-height: var(--ui-height-control);
+  height: var(--ui-height-control);
+  margin: 0;
+  padding: 0 var(--ui-space-3);
+  border: 1px solid var(--ui-line-strong);
+  border-radius: var(--ui-radius-control);
+  background-color: var(--ui-surface);
+  box-shadow: none;
+  color: var(--ui-ink);
+  font: var(--ui-weight-regular) var(--ui-text-body) / 1.2 var(--ui-font-sans);
+  letter-spacing: 0;
+}
+:root :is(.ui-field, .ui-inline-field) :is(input, select):focus-visible {
+  outline: 3px solid var(--ui-accent);
+  outline-offset: 2px;
+  box-shadow: none;
+}
+:root .ui-inline-field {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--ui-space-2);
+}
+
+@media (max-width: 999px) {
+  :root {
+    --ui-text-display: 40px;
+    --ui-gutter: 24px;
+  }
+  :root .ui-topbar {
+    gap: var(--ui-space-4);
+  }
+  :root .ui-topbar-actions {
+    gap: var(--ui-space-4);
+  }
+  :root .ui-entry {
+    grid-template-columns: minmax(0, 1fr);
+    padding-top: var(--ui-space-6);
+  }
+  :root .ui-entry-actions {
+    max-width: 480px;
+  }
+}
+/* Phones are not a design target; the bar wraps so nothing is cut off. */
+@media (max-width: 599px) {
+  :root .ui-topbar {
+    flex-wrap: wrap;
+    row-gap: var(--ui-space-1);
+  }
+  :root .ui-topbar-actions {
+    flex-wrap: wrap;
+    gap: var(--ui-space-3);
+  }
+  :root .ui-brand > span,
+  :root .ui-toplink > svg {
+    display: none;
+  }
+  :root .ui-footer {
+    flex-direction: column;
+    gap: var(--ui-space-1);
+  }
+}
+/* The pictures' own small print uses the caption size. */
+:root .ui-entry-art :is(figcaption, .board-kicker) span {
+  font-size: var(--ui-text-caption);
+}
+/* A short window (an iPad on its side) gets tighter spacing so the page still fits. */
+@media (min-width: 1000px) and (max-height: 800px) {
+  :root .ui-entry {
+    padding-top: var(--ui-space-6);
+  }
+  :root .ui-entry h1 {
+    margin-bottom: var(--ui-space-2);
+  }
+  :root .ui-entry-intro {
+    margin-bottom: var(--ui-space-4);
+  }
+  :root .ui-entry-link {
+    min-height: 52px;
+    padding-block: var(--ui-space-1);
+  }
+  :root .ui-entry-note {
+    margin-top: var(--ui-space-3);
+  }
+}
+/* Held upright, an iPad shows the picture under the copy; keep it from filling the screen. */
+@media (max-width: 999px) {
+  :root .ui-entry-art {
+    justify-self: center;
+    width: min(100%, 560px);
+  }
+}

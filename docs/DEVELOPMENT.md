@@ -26,7 +26,7 @@
 源码都在 `src/` 下。每个游戏在 `src/components/`、`src/lib/` 和 `tests/` 下各有一个同名目录：`isle`（卡坦岛）、`world`（大富翁）、`avalon`、`sanguosha`。几个游戏共用的文件放在这三个目录的顶层。
 
 - `src/app/`：页面入口和全站 CSS；`src/app/api/{game,world,avalon,sanguosha}/route.ts` 负责联网、身份、输入检查和并发写入。
-- `src/components/`：顶层是大厅和共用的小组件，`ui/` 是随仓库维护的 shadcn 组件。
+- `src/components/`：顶层是大厅和共用的小组件；`shared/` 是四个游戏共用的界面组件（顶栏、按钮、入口版式），样式和设计变量在 `src/app/ui.css`，规范见 [UI_SYSTEM](UI_SYSTEM.md)；`ui/` 是随仓库维护的 shadcn 组件。
 - `src/lib/`：顶层是共用工具（子路径、随机数、轮询、存储、音效）和 `i18n/`。`src/lib/isle/` 里 `game.ts` 是 ISLE 规则，`seafarers*.ts` 是航海家，`ai/` 是 AI 玩家。
 - `src/db/schema.ts`：数据库结构；`drizzle/` 是版本化 SQL，由 `npm run db:generate` 生成。
 - `tests/`：顶层是跨游戏的套件，`i18n/` 是翻译画面的夹具，`browser/` 是浏览器检查脚本。

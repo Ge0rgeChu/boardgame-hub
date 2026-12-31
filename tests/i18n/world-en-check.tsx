@@ -19,7 +19,7 @@ const CJK = /[\u3000-\u303f\u4e00-\u9fff\uff00-\uffef]+/g;
 // The test seats are named with single Chinese characters standing alone.
 const SEAT =
   /(?<![\u3000-\u303f\u4e00-\u9fff\uff00-\uffef])[甲乙丙丁戊己](?![\u3000-\u303f\u4e00-\u9fff\uff00-\uffef])/g;
-const TOGGLE = /<div class="lang-toggle"[^>]*>(?:<button[^>]*>[^<]*<\/button>)*<\/div>/g;
+const TOGGLE = /<div class="ui-lang"[^>]*>(?:<button[^>]*>[^<]*<\/button>)*<\/div>/g;
 const screens = renderWorld((n) => <LangProvider initial="en">{n}</LangProvider>, "en");
 const found = new Map<string, string[]>();
 let hits = 0;
