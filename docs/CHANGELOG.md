@@ -4,6 +4,7 @@
 
 - 新增界面测量脚本 `scripts/test/ui-audit.mjs` 和对照表脚本 `scripts/test/ui-audit-report.mjs`，以及四个游戏的本机房间状态驱动 `tests/ui-audit/`。
 - 审计结果见 docs/UI_AUDIT.md：大厅和四个游戏，3 个宽度、中英文，共 294 个画面。没有改任何界面代码。
+- 界面规范方案见 docs/UI_SYSTEM.md。设计变量和卡坦岛、三国杀牌桌各两个方向的样稿在 docs/ui-mocks/，用 `scripts/test/ui-mock.mjs` 套到本机牌桌上看；网站不加载它们。
 
 ## 未发布 — 仓库整理（不改网站行为）
 

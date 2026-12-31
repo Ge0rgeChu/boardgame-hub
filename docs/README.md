@@ -13,6 +13,7 @@
 | [STATUS](STATUS.md) | 已完成、限制和下一步 |
 | [PLAY_COMFORT](PLAY_COMFORT.md) | 界面与操作体验的研究和验证 |
 | [UI_AUDIT](UI_AUDIT.md) | 四个游戏界面现状的测量和对照（界面整理的第一步） |
+| [UI_SYSTEM](UI_SYSTEM.md) | 界面规范方案：设计变量、共用组件、页面骨架和牌桌的两个方向（第二步） |
 | [ASSETS](ASSETS.md) | 插画、图集、字体、许可证和生成提示词 |
 | [i18n-glossary](i18n-glossary.md) | 中英文术语表 |
 
