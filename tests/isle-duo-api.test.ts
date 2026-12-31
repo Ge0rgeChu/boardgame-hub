@@ -261,6 +261,8 @@ async function step() {
     assert.notEqual(g.duo!.dice[0][0] + g.duo!.dice[0][1], g.duo!.dice[1][0] + g.duo!.dice[1][1]);
   if (g.phase === "discard") {
     for (const c of seats) {
+      // When both hands are over the limit, the first discard moves the revision on.
+      await get(c, code);
       const v = c.game!,
         owed = v.pendingDiscards[v.self];
       if (owed)
