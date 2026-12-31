@@ -272,7 +272,12 @@ export function useTableMotion(g: GameView) {
     } else {
       const event = fresh.at(-1)!;
       const { t, dev } = textNow.current;
-      const name = g.players[event.player]?.name || t("isle.ui.notice.player");
+      // A piece may belong to a neutral player of the two-player variant.
+      const name =
+        g.players[event.player]?.name ||
+        (g.duo && event.player >= g.players.length
+          ? t(`isle.neutral.${event.player}` as IsleTextKey)
+          : t("isle.ui.notice.player"));
       const text =
         event.type === "build"
           ? t(`isle.ui.notice.build.${event.kind}` as IsleTextKey, { name })

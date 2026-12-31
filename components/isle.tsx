@@ -28,6 +28,7 @@ import GameTable, { Lobby } from "./game-table";
 import Tutorial from "./tutorial";
 import SeafarersTutorial from "./seafarers-tutorial";
 import { Modal, Rules } from "./game-panels";
+import { DuoManual } from "./isle-duo";
 import { LanguageToggle } from "./language-toggle";
 import { useIsleText } from "./isle-text";
 import { useErrorText } from "@/lib/i18n/react";
@@ -63,7 +64,7 @@ export default function Isle({ onExit }: { onExit: () => void }) {
     [loading, setLoading] = useState(true);
   const [variant, setVariant] = useState<"base" | "sea">("base"),
     [scenario, setScenario] = useState<SeaScenario>("shores"),
-    [manual, setManual] = useState<"base" | "sea">("base");
+    [manual, setManual] = useState<"base" | "sea" | "duo">("base");
   const gameRef = useRef<GameView | null>(null),
     busyRef = useRef(false),
     soundRef = useRef(true),
@@ -358,7 +359,7 @@ export default function Isle({ onExit }: { onExit: () => void }) {
           <button
             aria-label={t("isle.ui.header.rules")}
             onClick={() => {
-              setManual(g?.sea || tutorial === "sea" ? "sea" : "base");
+              setManual(g?.sea || tutorial === "sea" ? "sea" : g?.capacity === 2 ? "duo" : "base");
               setModal("rules");
             }}
           >
@@ -410,7 +411,17 @@ export default function Isle({ onExit }: { onExit: () => void }) {
         g.phase === "lobby" ? (
           <Lobby g={g} send={send} busy={busy} onHome={goHome} />
         ) : (
-          <GameTable g={g} send={send} busy={busy} onHome={goHome} onAudioState={onAudioState} />
+          <GameTable
+            g={g}
+            send={send}
+            busy={busy}
+            onHome={goHome}
+            onAudioState={onAudioState}
+            onManual={() => {
+              setManual("duo");
+              setModal("rules");
+            }}
+          />
         )
       ) : (
         <>
@@ -545,7 +556,11 @@ export default function Isle({ onExit }: { onExit: () => void }) {
               <label>{t("isle.ui.form.mode")}</label>
               <RadioGroup
                 value={variant}
-                onValueChange={(v) => setVariant(v as "base" | "sea")}
+                onValueChange={(v) => {
+                  setVariant(v as "base" | "sea");
+                  // The two-player game is base Catan only.
+                  if (v === "sea" && capacity === "2") setCapacity("4");
+                }}
                 className="capacity-options"
               >
                 <label className={variant === "base" ? "chosen" : ""}>
@@ -560,11 +575,11 @@ export default function Isle({ onExit }: { onExit: () => void }) {
               {variant === "sea" && <ScenarioPicker value={scenario} onChange={setScenario} />}
               <label>{t("isle.ui.form.players")}</label>
               <RadioGroup
-                value={+capacity > 4 ? "paired" : "base"}
-                onValueChange={(v) => setCapacity(v === "paired" ? "6" : "4")}
+                value={capacity === "2" ? "duo" : +capacity > 4 ? "paired" : "base"}
+                onValueChange={(v) => setCapacity(v === "paired" ? "6" : v === "duo" ? "2" : "4")}
                 className="capacity-options"
               >
-                <label className={+capacity < 5 ? "chosen" : ""}>
+                <label className={+capacity > 2 && +capacity < 5 ? "chosen" : ""}>
                   <RadioGroupItem value="base" />
                   {t("isle.ui.form.baseSize")}
                 </label>
@@ -572,17 +587,27 @@ export default function Isle({ onExit }: { onExit: () => void }) {
                   <RadioGroupItem value="paired" />
                   {t("isle.ui.form.pairedSize")}
                 </label>
+                <label
+                  className={`duo-option${capacity === "2" ? " chosen" : ""}${variant === "sea" ? " unavailable" : ""}`}
+                  title={variant === "sea" ? t("isle.ui.form.duoBaseOnly") : undefined}
+                >
+                  <RadioGroupItem value="duo" disabled={variant === "sea"} />
+                  {t("isle.ui.form.duoSize")}
+                  {variant === "sea" && <small>{t("isle.ui.form.duoBaseOnly")}</small>}
+                </label>
               </RadioGroup>
               <p className="small-note">
                 {variant === "sea"
                   ? t("isle.ui.form.seaNote")
                   : +capacity > 4
                     ? t("isle.ui.form.pairedNote")
-                    : t("isle.ui.form.baseNote")}
+                    : capacity === "2"
+                      ? t("isle.ui.form.duoNote")
+                      : t("isle.ui.form.baseNote")}
               </p>
               <label>{t("isle.ui.form.size")}</label>
               <RadioGroup value={capacity} onValueChange={setCapacity} className="capacity-options">
-                {(+capacity > 4 ? ["5", "6"] : ["3", "4"]).map((n) => (
+                {(capacity === "2" ? ["2"] : +capacity > 4 ? ["5", "6"] : ["3", "4"]).map((n) => (
                   <label
                     key={n}
                     htmlFor={`capacity-${n}`}
@@ -607,7 +632,11 @@ export default function Isle({ onExit }: { onExit: () => void }) {
                 </span>
                 <span>
                   <CheckMark />
-                  {+capacity > 4 ? t("isle.ui.form.pairedRules") : t("isle.ui.form.baseRules")}
+                  {+capacity > 4
+                    ? t("isle.ui.form.pairedRules")
+                    : capacity === "2"
+                      ? t("isle.ui.form.duoRules")
+                      : t("isle.ui.form.baseRules")}
                 </span>
                 <span>
                   <CheckMark />
@@ -662,8 +691,11 @@ export default function Isle({ onExit }: { onExit: () => void }) {
           <button className={manual === "sea" ? "selected" : ""} onClick={() => setManual("sea")}>
             {t("isle.ui.form.sea")}
           </button>
+          <button className={manual === "duo" ? "selected" : ""} onClick={() => setManual("duo")}>
+            {t("isle.ui.manual.duo")}
+          </button>
         </div>
-        {manual === "sea" ? <SeaManual /> : <Rules />}
+        {manual === "sea" ? <SeaManual /> : manual === "duo" ? <DuoManual /> : <Rules />}
       </Modal>
       <Toaster
         position="top-center"

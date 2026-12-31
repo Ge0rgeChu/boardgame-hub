@@ -36,7 +36,7 @@
   },
   "create/capacity": {
     "status": 400,
-    "error": "请选择 3–6 人房间。",
+    "error": "请选择 2–6 人房间。",
     "code": null
   },
   "create/scenario": {

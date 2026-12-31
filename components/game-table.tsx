@@ -75,12 +75,24 @@ import {
   canAfford,
   COST,
   pieceCount,
+  duoNeutralSpots,
   type Action,
   type GameView,
 } from "@/lib/game";
 import BoardViewport from "./board-viewport";
 import Board, { ResourceIcon } from "./board";
 import { Modal, TradePanel, DevPanel, DiscardPanel, Cost, ResourceChips } from "./game-panels";
+import {
+  DuoIntro,
+  DuoLegend,
+  DuoTokens,
+  DuoTurn,
+  ForcedReturnPanel,
+  NeutralChoice,
+  NEUTRAL_COLORS,
+  NEUTRAL_MARKS,
+} from "./isle-duo";
+import { DUO_NEUTRALS } from "@/lib/isle/duo";
 export { Dice } from "./table-motion";
 export async function copyInvite(code: string, lang: "zh" | "en" = "zh") {
   const { t } = isleText(lang);
@@ -109,8 +121,9 @@ export function Lobby({
     clock = useLobbyClock(g, send, busy),
     { t, lang } = useIsleText(),
     [level, setLevel] = useState<BotLevel>("medium"),
+    duo = g.capacity === 2,
     // AI players cover the 3–4 player base game only.
-    canAddBot = host && g.capacity <= 4 && !g.sea,
+    canAddBot = host && g.capacity >= 3 && g.capacity <= 4 && !g.sea,
     botTag = (bot: BotLevel) => t("isle.ui.bot.tag", { level: t(`isle.bot.${bot}`) });
   return (
     <section className="room-lobby">
@@ -139,7 +152,9 @@ export function Lobby({
             ? t("isle.ui.lobby.mode.paired")
             : g.sea
               ? t("isle.ui.lobby.mode.sea")
-              : t("isle.ui.lobby.mode.base")}
+              : duo
+                ? t("isle.ui.lobby.mode.duo")
+                : t("isle.ui.lobby.mode.base")}
         </p>
         <SeaStatus g={g} />
         <LobbyClock g={g} state={clock} busy={busy} />
@@ -236,7 +251,7 @@ export function Lobby({
             disabled={
               busy ||
               clock.pending ||
-              g.players.length < (g.capacity > 4 ? 5 : 3) ||
+              g.players.length < (g.capacity > 4 ? 5 : duo ? 2 : 3) ||
               !g.players.every((p) => p.id === g.host || p.ready)
             }
             onClick={() => send({ type: "start" })}
@@ -259,7 +274,9 @@ export function Lobby({
             ? t("isle.ui.lobby.clockPending")
             : g.capacity > 4
               ? t("isle.ui.lobby.pairedNote")
-              : t("isle.ui.lobby.baseNote")}
+              : duo
+                ? t("isle.ui.lobby.duoNote")
+                : t("isle.ui.lobby.baseNote")}
           {canAddBot && g.players.length < g.capacity && t("isle.ui.lobby.botNote")}
           {t("isle.ui.lobby.seatNote")}
         </p>
@@ -297,6 +314,7 @@ export default function GameTable({
   onHome,
   guide,
   onAudioState,
+  onManual,
 }: {
   g: GameView;
   send: (a: Action) => Promise<boolean>;
@@ -304,6 +322,8 @@ export default function GameTable({
   onHome: () => void;
   onAudioState?: (g: GameView | null, blocked?: boolean) => void;
   guide?: { action?: Action; instruction: string };
+  /** Opens the manual; used by the two-player rules summary. */
+  onManual?: () => void;
 }) {
   const tableRef = useRef<HTMLDivElement>(null),
     motion = useTableMotion(g);
@@ -353,18 +373,37 @@ export default function GameTable({
   const [portAt, setPortAt] = useState<number | null>(null),
     [portIndex, setPortIndex] = useState(0);
   const portPhase = ["setup-port", "place-port"].includes(g.phase);
+  // Two-player variant: the piece owed to a neutral player, and every spot it may take.
+  const neutral = myTurn && g.phase === "neutral-build" ? g.duo?.pending : undefined,
+    neutralSpots = neutral ? duoNeutralSpots(g, neutral.kind) : [];
+  const [neutralAt, setNeutralAt] = useState<number | null>(null),
+    [intro, setIntro] = useState(false);
+  useEffect(() => {
+    if (!g.duo || guide) return;
+    try {
+      if (!localStorage.getItem("isle-duo-intro")) setIntro(true);
+    } catch {}
+  }, [!!g.duo, !!guide]);
+  const closeIntro = () => {
+    setIntro(false);
+    try {
+      localStorage.setItem("isle-duo-intro", "1");
+    } catch {}
+  };
   const mode = myTurn
     ? portPhase
       ? "place-port"
-      : g.phase === "setup-settlement"
-        ? "settlement"
-        : g.phase === "setup-road" || g.phase === "free-roads"
-          ? g.sea
-            ? routeKind
-            : "road"
-          : g.phase === "main"
-            ? build
-            : null
+      : neutral
+        ? "neutral"
+        : g.phase === "setup-settlement"
+          ? "settlement"
+          : g.phase === "setup-road" || g.phase === "free-roads"
+            ? g.sea
+              ? routeKind
+              : "road"
+            : g.phase === "main"
+              ? build
+              : null
     : null;
   const vertices =
     !blocked && myTurn
@@ -372,22 +411,30 @@ export default function GameTable({
         ? legalSettlements(g, g.self, g.phase === "setup-settlement")
         : mode === "city"
           ? legalCities(g, g.self)
-          : []
+          : neutral?.kind === "settlement"
+            ? [...new Set(neutralSpots.map((s) => s.at))]
+            : []
       : [];
   const edges = blocked
     ? []
     : mode === "place-port"
       ? legalPortEdges(g, g.phase === "setup-port" ? undefined : g.self)
-      : mode === "road"
-        ? legalRoads(g, g.self, g.phase === "setup-road" ? g.setupVertex : undefined)
-        : mode === "ship"
-          ? legalShips(g, g.self, g.phase === "setup-road" ? g.setupVertex : undefined)
-          : mode === "move-ship"
-            ? moveFrom === null
-              ? movableShips(g, g.self, g.turn)
-              : shipDestinations(g, g.self, moveFrom, g.turn)
-            : [];
+      : neutral?.kind === "road"
+        ? [...new Set(neutralSpots.map((s) => s.at))]
+        : mode === "road"
+          ? legalRoads(g, g.self, g.phase === "setup-road" ? g.setupVertex : undefined)
+          : mode === "ship"
+            ? legalShips(g, g.self, g.phase === "setup-road" ? g.setupVertex : undefined)
+            : mode === "move-ship"
+              ? moveFrom === null
+                ? movableShips(g, g.self, g.turn)
+                : shipDestinations(g, g.self, moveFrom, g.turn)
+              : [];
   const colors = g.players.map((p) => PLAYERS[p.color]);
+  // Neutral players own board pieces under their own numbers, after the seats.
+  if (g.duo) DUO_NEUTRALS.forEach((owner, i) => (colors[owner] = NEUTRAL_COLORS[i]));
+  const ownerName = (owner: number) =>
+    g.players[owner]?.name ?? t(`isle.neutral.${owner}` as IsleTextKey);
   const instruction = rolling
     ? t("isle.ui.instr.rolling")
     : motion.stage === "settled"
@@ -402,33 +449,47 @@ export default function GameTable({
               ? waitingText(g, lang)
               : portPhase
                 ? t("isle.ui.instr.port")
-                : g.phase === "setup-settlement"
-                  ? t("isle.ui.instr.settlement")
-                  : g.phase === "setup-road"
-                    ? g.sea
-                      ? t("isle.ui.instr.setupRouteSea")
-                      : t("isle.ui.instr.setupRoad")
-                    : g.phase === "robber"
-                      ? pirate
-                        ? t("isle.ui.instr.pirate")
-                        : t("isle.ui.instr.robber")
-                      : g.phase === "steal"
-                        ? g.sea?.scenario === "pirates"
-                          ? t("isle.ui.instr.stealAny")
-                          : advanced(g)?.clothTheft
-                            ? t("isle.ui.instr.stealCloth")
-                            : t("isle.ui.instr.steal")
-                        : g.phase === "free-roads"
-                          ? t(g.sea ? "isle.ui.instr.freeRoutes" : "isle.ui.instr.freeRoads", {
-                              count: g.freeRoads,
-                            })
-                          : g.phase === "roll"
-                            ? t("isle.ui.instr.roll")
-                            : build
-                              ? t("isle.ui.instr.build")
-                              : extra
-                                ? t("isle.ui.instr.extra")
-                                : t("isle.ui.instr.main");
+                : neutral
+                  ? t(
+                      neutral.kind === "road"
+                        ? "isle.ui.duo.instr.neutralRoad"
+                        : "isle.ui.duo.instr.neutralSettlement",
+                    )
+                  : g.phase === "forced-return"
+                    ? t("isle.ui.duo.instr.forced")
+                    : g.phase === "setup-settlement"
+                      ? t("isle.ui.instr.settlement")
+                      : g.phase === "setup-road"
+                        ? g.sea
+                          ? t("isle.ui.instr.setupRouteSea")
+                          : t("isle.ui.instr.setupRoad")
+                        : g.phase === "robber"
+                          ? pirate
+                            ? t("isle.ui.instr.pirate")
+                            : t("isle.ui.instr.robber")
+                          : g.phase === "steal"
+                            ? g.sea?.scenario === "pirates"
+                              ? t("isle.ui.instr.stealAny")
+                              : advanced(g)?.clothTheft
+                                ? t("isle.ui.instr.stealCloth")
+                                : t("isle.ui.instr.steal")
+                            : g.phase === "free-roads"
+                              ? t(g.sea ? "isle.ui.instr.freeRoutes" : "isle.ui.instr.freeRoads", {
+                                  count: g.freeRoads,
+                                })
+                              : g.phase === "roll"
+                                ? g.duo
+                                  ? t(
+                                      g.duo.rolls
+                                        ? "isle.ui.duo.instr.roll2"
+                                        : "isle.ui.duo.instr.roll1",
+                                    )
+                                  : t("isle.ui.instr.roll")
+                                : build
+                                  ? t("isle.ui.instr.build")
+                                  : extra
+                                    ? t("isle.ui.instr.extra")
+                                    : t("isle.ui.instr.main");
   useEffect(() => {
     setChoice(null);
     setBuild(null);
@@ -437,6 +498,7 @@ export default function GameTable({
     setPirate(false);
     setPortAt(null);
     setPortIndex(0);
+    setNeutralAt(null);
   }, [g.phase, g.current, g.code]);
   const candidate = choice && choice.kind === mode ? choice : null;
   const choiceValid =
@@ -463,6 +525,14 @@ export default function GameTable({
     });
   }
   const place = async (type: string, at: number) => {
+    if (mode === "neutral") {
+      // One step: the piece is built where it was clicked. Only a spot that suits both
+      // neutral players needs a second choice.
+      const owners = neutralSpots.filter((s) => s.at === at).map((s) => s.owner);
+      if (owners.length > 1) setNeutralAt(at);
+      else if (owners.length) await send({ type: "neutral-build", at, neutral: owners[0] });
+      return;
+    }
     if (mode === "place-port") {
       setPortAt(at);
       revealTarget(".sea-port-placement");
@@ -499,6 +569,11 @@ export default function GameTable({
         ? { ...guide.action, at: guide.action.from }
         : guide.action
       : undefined;
+  // Bring the island into view when a neutral piece has to be placed on it.
+  const neutralKind = neutral?.kind;
+  useEffect(() => {
+    if (neutralKind) revealTarget(".game-board-viewport");
+  }, [neutralKind, g.revision]);
   const afford = (kind: string) =>
     g.phase === "main" && myTurn && canAfford(me.hand!, COST[kind]) && !blocked;
   return (
@@ -553,7 +628,7 @@ export default function GameTable({
                 <DiceReadout
                   values={motion.roll?.dice || g.dice}
                   rolling={rolling}
-                  previous={g.phase === "roll"}
+                  previous={g.phase === "roll" && !g.duo}
                 />
               </>
             ) : (
@@ -590,7 +665,7 @@ export default function GameTable({
                 onClick={rollDice}
               >
                 <Dices size={18} />
-                {t("isle.ui.roll")}
+                {g.duo ? t("isle.ui.duo.rollButton", { n: g.duo.rolls + 1 }) : t("isle.ui.roll")}
               </button>
             ) : myTurn && g.phase === "main" ? (
               <button
@@ -611,6 +686,7 @@ export default function GameTable({
         </div>
         <SeaStatus g={g} />
         <PairedTurn g={g} />
+        <DuoTurn g={g} send={send} blocked={blocked} hideLast={presentingDice} />
         <TurnClock g={g} />
         {g.sea && myTurn && ["setup-road", "free-roads"].includes(g.phase) && (
           <div className="sea-action-choices" aria-label={t("isle.ui.route.choose")}>
@@ -695,7 +771,7 @@ export default function GameTable({
                   key={`dice-${motion.roll.id}`}
                   values={motion.roll.dice}
                   rolling={rolling}
-                  name={g.players[motion.roll.player].name}
+                  name={ownerName(motion.roll.player)}
                   hasHarvest={motion.roll.harvest.length > 0}
                 />
               )}
@@ -720,18 +796,21 @@ export default function GameTable({
             edgeLabel={
               mode === "place-port"
                 ? t("isle.ui.edge.port")
-                : mode === "ship"
-                  ? t("isle.ui.edge.ship")
-                  : mode === "move-ship"
-                    ? moveFrom === null
-                      ? t("isle.ui.edge.moveShip")
-                      : t("isle.ui.edge.shipTarget")
-                    : t("isle.ui.edge.road")
+                : mode === "neutral"
+                  ? t("isle.ui.duo.edge.neutral")
+                  : mode === "ship"
+                    ? t("isle.ui.edge.ship")
+                    : mode === "move-ship"
+                      ? moveFrom === null
+                        ? t("isle.ui.edge.moveShip")
+                        : t("isle.ui.edge.shipTarget")
+                      : t("isle.ui.edge.road")
             }
             board={g.board}
             buildings={g.buildings}
             roads={g.roads}
             colors={colors}
+            marks={g.duo ? NEUTRAL_MARKS : undefined}
             robber={g.robber}
             legalVertices={vertices}
             legalEdges={edges}
@@ -764,6 +843,14 @@ export default function GameTable({
           {instruction}
           {build && <button onClick={() => setBuild(null)}>{t("isle.ui.cancel")}</button>}
         </div>
+        {neutralAt !== null && neutral && (
+          <NeutralChoice
+            owners={neutralSpots.filter((s) => s.at === neutralAt).map((s) => s.owner)}
+            busy={blocked}
+            onPick={(owner) => send({ type: "neutral-build", at: neutralAt, neutral: owner })}
+            onCancel={() => setNeutralAt(null)}
+          />
+        )}
         {g.phase === "steal" && myTurn && (
           <div className="victim-options">
             {advanced(g)?.clothTheft &&
@@ -1097,10 +1184,12 @@ export default function GameTable({
                   <Route size={12} />
                   {p.roadLength}
                 </span>
+                <DuoTokens g={g} seat={i} />
               </div>
             </div>
           ))}
         </div>
+        <DuoLegend g={g} />
         <div className="awards">
           {!["cloth", "pirates"].includes(g.sea?.scenario ?? "") && (
             <div>
@@ -1108,9 +1197,7 @@ export default function GameTable({
               <span>
                 {g.sea ? t("isle.ui.award.longestRoute") : t("isle.ui.award.longestRoad")}
                 <small>
-                  {g.longest === null
-                    ? t("isle.ui.award.roadUnclaimed")
-                    : g.players[g.longest].name}
+                  {g.longest === null ? t("isle.ui.award.roadUnclaimed") : ownerName(g.longest)}
                 </small>
               </span>
               <b>+2</b>
@@ -1224,6 +1311,34 @@ export default function GameTable({
           g={g}
           send={send}
           busy={blocked}
+        />
+      </Modal>
+      <Modal
+        open={!presenting && g.phase === "forced-return" && myTurn}
+        onClose={() => {}}
+        title={t("isle.ui.duo.return.title")}
+        description={t("isle.ui.duo.return.text")}
+        wide
+        locked
+      >
+        <TurnClock g={g} />
+        <ForcedReturnPanel key={`${g.turn}-${g.revision}`} g={g} send={send} busy={blocked} />
+      </Modal>
+      <Modal
+        open={intro && !!g.duo && !finished}
+        onClose={closeIntro}
+        title={t("isle.ui.duo.intro.title")}
+        description={t("isle.ui.duo.intro.text")}
+      >
+        <DuoIntro
+          onClose={closeIntro}
+          onManual={
+            onManual &&
+            (() => {
+              closeIntro();
+              onManual();
+            })
+          }
         />
       </Modal>
       <Modal

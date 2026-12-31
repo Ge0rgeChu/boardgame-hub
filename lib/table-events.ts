@@ -40,7 +40,7 @@ export function publicHarvest(before: Game, after: Game, total: number): Harvest
     if (tile.number !== total || tile.id === after.robber || !isResource(tile.resource)) continue;
     for (const vertex of tile.vertices) {
       const building = after.buildings[vertex];
-      if (!building) continue;
+      if (!building || !remaining[building.owner]) continue;
       const amount = Math.min(building.level, remaining[building.owner][tile.resource]);
       if (amount) {
         harvest.push({ tile: tile.id, player: building.owner, resource: tile.resource, amount });
@@ -93,15 +93,21 @@ export function appendTableEvent(before: Game, after: Game, action: Action, play
       kind: action.type as "road" | "ship" | "settlement" | "city",
       at: action.at,
     };
-  else if (action.type === "play-dev") {
+  else if (action.type === "neutral-build" && action.at !== undefined && before.duo?.pending) {
+    // Two-player variant: the piece belongs to a neutral player, not to the seat that placed it.
+    const kind = before.duo.pending.kind,
+      owner = kind === "road" ? after.roads[action.at] : after.buildings[action.at]?.owner;
+    if (owner !== undefined) event = { id, type: "build", player: owner, kind, at: action.at };
+  } else if (action.type === "play-dev") {
     const card = before.players[player].dev.find((c) => c.id === action.cardId);
     if (card) event = { id, type: "card", player, kind: card.kind };
   } else if (action.type === "development") event = { id, type: "purchase", player };
-  else if (action.type === "bank" || action.type === "accept")
+  else if (action.type === "bank" || action.type === "accept" || action.type === "duo-return")
     event = { id, type: "trade", player };
   else if (["pirate", "move-ship", "gold-choice"].includes(action.type))
     event = { id, type: action.type as "pirate" | "move-ship" | "gold-choice", player };
-  else if (action.type === "robber") event = { id, type: "robber", player };
+  else if (action.type === "robber" || action.type === "duo-robber-home")
+    event = { id, type: "robber", player };
   if (action.type === "gold-choice" && before.sea?.goldSources?.[player]?.length) {
     const left = { ...action.cards },
       harvest: Harvest[] = [];

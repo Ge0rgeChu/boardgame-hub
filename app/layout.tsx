@@ -18,6 +18,7 @@ import "./typography.css";
 import "./seafarers.css";
 import "./avalon.css";
 import "./avalon-art.css";
+import "./isle-duo.css"; // Two-player ISLE only
 import "./shell.css"; // Shared header, gutter and footer; keep last
 
 // A saved choice (cookie) wins; otherwise English.

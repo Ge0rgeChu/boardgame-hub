@@ -108,9 +108,11 @@ export async function POST(req: Request) {
     if (body.operation === "create") {
       const name = typeof body.name === "string" ? body.name.trim() : "";
       if (!name || name.length > 16) return fail("api.nameLength", 400);
-      if (![3, 4, 5, 6].includes(body.capacity)) return fail("isle.api.capacity", 400);
+      if (![2, 3, 4, 5, 6].includes(body.capacity)) return fail("isle.api.capacity", 400);
       if (body.scenario !== undefined && !isSeaScenario(body.scenario))
         return fail("isle.api.scenario", 400);
+      // The two-player variant is base Catan only.
+      if (body.capacity === 2 && body.scenario !== undefined) return fail("isle.api.duoBase", 400);
       const turnSeconds = body.turnSeconds ?? 120,
         stepSeconds = body.stepSeconds ?? 60;
       if (!validClockSettings(turnSeconds, stepSeconds)) return fail("isle.api.clock", 400);

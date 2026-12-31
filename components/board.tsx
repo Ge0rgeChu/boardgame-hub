@@ -56,6 +56,7 @@ export default function Board({
   buildings = {},
   roads = {},
   colors = PLAYERS,
+  marks,
   robber = -1,
   legalVertices = [],
   legalEdges = [],
@@ -79,6 +80,8 @@ export default function Board({
   buildings?: Record<number, Building>;
   roads?: Record<number, number>;
   colors?: string[];
+  /** Owner number → dots drawn on that owner's pieces (the two-player neutral players). */
+  marks?: Record<number, number>;
   robber?: number;
   legalVertices?: number[];
   legalEdges?: number[];
@@ -599,6 +602,21 @@ export default function Board({
                   strokeWidth="2"
                   strokeLinecap="round"
                 />
+                {marks?.[p] &&
+                  Array.from({ length: marks[p] }, (_, i) => {
+                    // Dots along the middle of the road, spaced on its own direction.
+                    const offset = (i - (marks[p] - 1) / 2) * 9,
+                      length = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+                    return (
+                      <circle
+                        key={i}
+                        className="duo-piece-mark"
+                        cx={(a.x + b.x) / 2 + ((b.x - a.x) / length) * offset}
+                        cy={(a.y + b.y) / 2 + ((b.y - a.y) / length) * offset}
+                        r="2.3"
+                      />
+                    );
+                  })}
               </g>
             );
           })}
@@ -698,6 +716,16 @@ export default function Board({
                   stroke="#fff4d2"
                   strokeWidth={1.7}
                 />
+                {marks?.[b.owner] &&
+                  Array.from({ length: marks[b.owner] }, (_, i) => (
+                    <circle
+                      key={i}
+                      className="duo-piece-mark"
+                      cx={(i - (marks[b.owner] - 1) / 2) * 6}
+                      cy="1.5"
+                      r="2"
+                    />
+                  ))}
                 <title>
                   {b.level === 2 ? tx("isle.ui.piece.city") : tx("isle.ui.piece.settlement")}
                 </title>

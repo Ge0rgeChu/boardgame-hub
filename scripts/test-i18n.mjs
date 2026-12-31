@@ -44,8 +44,8 @@ const PATCHES = {
       `const [variant, setVariant] = useState<"base" | "sea">(${O("isleVariant", '"base"')})`,
     ],
     [
-      '[manual, setManual] = useState<"base" | "sea">("base")',
-      `[manual, setManual] = useState<"base" | "sea">(${O("isleManual", '"base"')})`,
+      '[manual, setManual] = useState<"base" | "sea" | "duo">("base")',
+      `[manual, setManual] = useState<"base" | "sea" | "duo">(${O("isleManual", '"base"')})`,
     ],
   ],
   "components/rulebook.tsx": [

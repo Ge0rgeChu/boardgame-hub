@@ -135,6 +135,12 @@ Sources: CATAN base game, CATAN: Seafarers and the 5-6 Player Extension rules, c
 | 灯塔 | Lighthouse | Proposed | Wonder |
 | 大图书馆 | Great Library | Proposed | Wonder |
 | 你 / 海风 / 松林 / 星野 / 麦浪 / 潮汐 | You / Breeze / Pine / Star / Wheat / Tide | Site | Tutorial practice players |
+| 双人版 | two-player game | Site | Catan for Two, from Traders & Barbarians |
+| 中立方 | neutral player | Official | Catan for Two |
+| 中立甲 / 中立乙 | Neutral A / Neutral B | Site | The two neutral players |
+| 交易币 | trade token | Official | Catan for Two |
+| 强制交易 | Forced Trade | Official | Trade-token action |
+| 替中立方建造 | building for a neutral player | Site | The free neutral road or settlement |
 
 ## World Tour
 

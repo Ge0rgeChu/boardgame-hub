@@ -13,7 +13,7 @@ A website for playing board games online with friends. One player creates a room
 | Game | Players | What's included |
 | --- | --- | --- |
 | ROUND TABLE (Avalon) | 5-10 | Classic and optional roles, secret votes, quests and the assassination |
-| ISLE (Catan) | 3-6 | Base game, paired turns for 5-6 players, nine Seafarers scenarios |
+| ISLE (Catan) | 2-6 | Base game, the two-player variant, paired turns for 5-6 players, nine Seafarers scenarios |
 | WORLD TOUR (Monopoly-style) | 2-6 | Original map, Chance and Fate cards, a small set of items |
 | Sanguosha | 2-10 | The classic 25 generals: identity mode, three-general 1v1, Dou Dizhu, 2v2 and 3v3 |
 
