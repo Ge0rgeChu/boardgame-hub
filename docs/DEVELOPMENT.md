@@ -29,10 +29,10 @@
 - `components/`：顶层是大厅和共用的小组件，`ui/` 是随仓库维护的 shadcn 组件。
 - `lib/`：顶层是共用工具（子路径、随机数、轮询、存储、音效）和 `i18n/`。`lib/isle/` 里 `game.ts` 是 ISLE 规则，`seafarers*.ts` 是航海家，`ai/` 是 AI 玩家。
 - `tests/`：顶层是跨游戏的套件，`i18n/` 是翻译画面的夹具，`browser/` 是浏览器检查脚本。
-- `scripts/`：顶层是安装、构建、字体和发布工具；`scripts/test/` 是测试运行器，`npm test` 运行 `scripts/test/test-all.mjs`。
+- `scripts/`：顶层是字体、图片和 qixuanchu.com 发布工具；`scripts/test/` 是测试运行器，`npm test` 运行 `scripts/test/test-all.mjs`。
+- `sites/`：Sites 托管用的安装、构建脚本和构建插件，`npm run install:ci`、`dev`、`build`、`start` 都从这里启动，说明见 [sites/README.md](../sites/README.md)。
 - `public/`：运行时图片与字体。`db/`、`drizzle/`：数据库结构及版本化 SQL。
 - `docs/`：开发文档，索引见 [docs/README.md](README.md)。
-- `build/`、`vendor/`：随仓库维护的构建插件和样式，保留许可证。
 
 `components/isle/game-panels.tsx` 的 `Modal` 和 `components/isle/table-motion.tsx` 的 `DicePair` 目前也被其他游戏引用，等界面整理时再移到共用位置。
 

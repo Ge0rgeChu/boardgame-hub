@@ -11,6 +11,8 @@ const eslintConfig = defineConfig([
     ".next/**",
     "out/**",
     "build/**",
+    // Vendored from @openai/sites-vite-plugin.
+    "sites/sites-vite-plugin.ts",
     "next-env.d.ts",
   ]),
   {

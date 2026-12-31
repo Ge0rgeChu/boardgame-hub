@@ -32,7 +32,7 @@ function run(args, env = {}) {
   if (result.status !== 0) process.exit(result.status ?? 1);
 }
 
-if (!flags.includes("--skip-build")) run(["scripts/run-framework.mjs", "build"], { HUB_BASE_PATH: basePath });
+if (!flags.includes("--skip-build")) run(["sites/run-framework.mjs", "build"], { HUB_BASE_PATH: basePath });
 
 // The build puts hashed bundles under dist/client/<basePath> but copies
 // public/ to dist/client itself. The Worker only receives <basePath>/*, so
