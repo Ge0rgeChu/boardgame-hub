@@ -3,6 +3,7 @@ import { legalShips, goldPlayer, land } from "./seafarers";
 import {
   applyAction,
   addLog,
+  duoNeutralSpots,
   handCount,
   legalRoads,
   legalSettlements,
@@ -172,6 +173,29 @@ export function advanceExpiredGame(original: Game, now = Date.now(), random = se
       );
     }
     addLog(g, "isle.log.roadsTimeout", { name: owner });
+  } else if (group === "neutral-build") {
+    // Two-player variant: place the owed neutral piece on a random legal spot.
+    const spots = duoNeutralSpots(g, g.duo!.pending!.kind),
+      spot = spots[randomIndex(spots.length, random)];
+    perform({ type: "neutral-build", at: spot.at, neutral: spot.owner });
+    addLog(g, "isle.log.neutralTimeout", { name: owner });
+  } else if (group === "forced-return") {
+    // Two-player variant: give back two random cards to finish the forced trade.
+    const hand = { ...g.players[g.current].hand },
+      cards = blankHand();
+    for (let i = 0; i < 2; i++) {
+      let n = randomIndex(handCount(hand), random);
+      for (const r of RESOURCES) {
+        if (n < hand[r]) {
+          hand[r]--;
+          cards[r]++;
+          break;
+        }
+        n -= hand[r];
+      }
+    }
+    perform({ type: "duo-return", cards });
+    addLog(g, "isle.log.duoReturnTimeout", { name: owner });
   } else if (g.phase === "roll") {
     perform({ type: "roll" });
     if (g.clock) {

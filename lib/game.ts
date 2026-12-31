@@ -54,6 +54,16 @@ import {
 import type { RefParams } from "./i18n/core";
 import { isleError, isleLine, type IsleKey } from "./isle/messages";
 import { isBotLevel, type BotLevel } from "./isle/ai/types";
+import {
+  DUO_DEV_BETWEEN_ROLLS,
+  DUO_KNIGHT_TOKENS,
+  DUO_NEUTRALS,
+  DUO_TOKEN_START,
+  duoNeutralStarts,
+  duoSupply,
+  duoTokenGain,
+  type DuoState,
+} from "./isle/duo";
 export type DevKind = "knight" | "roads" | "plenty" | "monopoly" | "vp";
 export const DEV_LABEL: Record<DevKind, string> = {
   knight: "骑士",
@@ -104,7 +114,9 @@ export type Phase =
   | "gold-choice"
   | "setup-port"
   | "place-port"
-  | "roll-resolution";
+  | "roll-resolution"
+  | "neutral-build"
+  | "forced-return";
 /** A table log line. k and p (added later) rebuild the text in another language. */
 export type LogLine = { id: number; text: string; k?: string; p?: RefParams };
 /** Pacing and own-turn memory for AI seats; server-only, never projected. */
@@ -119,6 +131,8 @@ export type BotSchedule = {
 };
 export type Game = {
   ai?: BotSchedule;
+  /** Two-player variant only; see lib/isle/duo.ts. */
+  duo?: DuoState;
   production?: Harvest[];
   sea?: SeaState;
   paired?: { primary: number; stage: 1 | 2 };
@@ -181,6 +195,8 @@ export type Action = {
   playerId?: string;
   text?: string;
   level?: string;
+  /** Which neutral player a `neutral-build` piece is for, when a spot suits both. */
+  neutral?: number;
 };
 export function createPlayer(key: string, name: string, color = 0): Player {
   return {
@@ -391,7 +407,10 @@ export function updateAwards(g: Game) {
     advanced(g)?.villages || advanced(g)?.forts
       ? null
       : awardHolder(
-          g.players.map((_, p) => roadLength(g, p)),
+          // A neutral player can hold the Longest Road, so its roads are counted too.
+          [...g.players.map((_, p) => p), ...(g.duo ? DUO_NEUTRALS : [])].map((p) =>
+            roadLength(g, p),
+          ),
           g.longest,
           5,
         );
@@ -439,7 +458,8 @@ export function produce(g: Game, sum: number) {
     if (!isResource(t.resource)) continue;
     for (const v of t.vertices) {
       const b = g.buildings[v];
-      if (b) owed[b.owner][t.resource] += b.level;
+      // Neutral settlements (two-player variant) never receive resources.
+      if (b && owed[b.owner]) owed[b.owner][t.resource] += b.level;
     }
   }
   for (const r of RESOURCES) {
@@ -464,7 +484,7 @@ export function produce(g: Game, sum: number) {
     if (t.number !== sum || t.id === g.robber || !isResource(t.resource)) continue;
     for (const v of t.vertices) {
       const b = g.buildings[v];
-      if (!b) continue;
+      if (!b || !remaining[b.owner]) continue;
       const amount = Math.min(b.level, remaining[b.owner][t.resource]);
       if (amount) {
         g.production.push({ tile: t.id, player: b.owner, resource: t.resource, amount });
@@ -474,8 +494,10 @@ export function produce(g: Game, sum: number) {
   }
 }
 function resolveDice(g: Game, sum: number) {
+  // Two-player variant: after the first of the two rolls, play returns to the second roll.
+  const again = g.duo?.rolls === 1;
   if (sum === 7) {
-    g.resumePhase = "main";
+    g.resumePhase = again ? "roll" : "main";
     for (let i = 0; i < g.players.length; i++) {
       const n = handCount(g.players[i].hand);
       if (n > 7) g.pendingDiscards[i] = Math.floor(n / 2);
@@ -488,8 +510,46 @@ function resolveDice(g: Game, sum: number) {
   } else {
     produce(g, sum);
     produceCloth(g, sum);
-    g.phase = "main";
+    g.phase = again ? "roll" : "main";
   }
+}
+/** Seat `p`'s price for a trade-token action: 1 when not ahead on visible points, else 2. */
+export function duoActionCost(g: Pick<Game, "buildings" | "longest" | "army">, p: number) {
+  return publicPoints(g, p) <= publicPoints(g, 1 - p) ? 1 : 2;
+}
+/** Every place the current neutral piece could go, for either neutral player. */
+export function duoNeutralSpots(
+  g: import("./seafarers").SeaPosition,
+  kind: "road" | "settlement",
+): { owner: number; at: number }[] {
+  return DUO_NEUTRALS.flatMap((owner) =>
+    (kind === "road" ? legalRoads(g, owner) : legalSettlements(g, owner)).map((at) => ({
+      owner,
+      at,
+    })),
+  );
+}
+/**
+ * Two-player variant: the current player just built a road or settlement, so a neutral
+ * player gets one too. A settlement with no legal spot becomes a road; when nothing
+ * fits (or the pieces ran out), the build is skipped so the turn can never stall.
+ */
+function oweNeutral(g: Game, built: "road" | "settlement") {
+  if (!g.duo || g.phase === "finished") return;
+  const kind = built === "settlement" && !duoNeutralSpots(g, "settlement").length ? "road" : built;
+  if (!duoNeutralSpots(g, kind).length) {
+    addLog(g, "isle.log.neutralSkipped");
+    return;
+  }
+  g.duo.pending = { kind, resume: g.phase as "roll" | "main" | "free-roads" };
+  g.phase = "neutral-build";
+}
+function gainTokens(g: Game, p: number, vertex: number) {
+  if (!g.duo) return;
+  const count = Math.min(duoTokenGain(g.board, vertex), duoSupply(g.duo));
+  if (!count) return;
+  g.duo.tokens[p] += count;
+  addLog(g, "isle.log.duoTokens", { name: g.players[p].name, count });
 }
 function finishRobber(g: Game) {
   g.victims = [];
@@ -575,7 +635,7 @@ function applyGameAction(original: Game, actor: string, a: Action, random = secu
     }
     if (a.type === "add-bot") {
       requireRule(actor === g.host, "isle.err.botHost");
-      requireRule(g.capacity <= 4 && !g.sea, "isle.err.botBaseOnly");
+      requireRule(g.capacity >= 3 && g.capacity <= 4 && !g.sea, "isle.err.botBaseOnly");
       requireRule(isBotLevel(a.level), "isle.err.botLevel");
       requireRule(g.players.length < g.capacity, "isle.err.botFull");
       let n = 1;
@@ -592,16 +652,21 @@ function applyGameAction(original: Game, actor: string, a: Action, random = secu
       return g;
     }
     requireRule(a.type === "start" && g.host === actor, "isle.err.waitHost");
+    const duo = g.capacity === 2;
     requireRule(
-      g.players.length >= (g.capacity > 4 ? 5 : 3) && g.players.length <= g.capacity,
-      g.capacity > 4 ? "isle.err.playersExtension" : "isle.err.playersBase",
+      g.players.length >= (g.capacity > 4 ? 5 : duo ? 2 : 3) && g.players.length <= g.capacity,
+      g.capacity > 4
+        ? "isle.err.playersExtension"
+        : duo
+          ? "isle.err.playersDuo"
+          : "isle.err.playersBase",
     );
     requireRule(
       g.players.every((x) => x.id === g.host || x.ready),
       "isle.err.notReady",
     );
     requireRule(
-      !g.players.some((x) => x.bot) || (g.capacity <= 4 && !g.sea),
+      !g.players.some((x) => x.bot) || (g.capacity >= 3 && g.capacity <= 4 && !g.sea),
       "isle.err.botBaseOnly",
     );
     if (g.sea && g.capacity === 4 && g.players.length === 3)
@@ -612,6 +677,14 @@ function applyGameAction(original: Game, actor: string, a: Action, random = secu
     if (g.capacity > 4) g.paired = { primary: 0, stage: 1 };
     startAdvanced(g);
     addLog(g, "isle.log.seatsShuffled", { name: g.players[0].name });
+    if (duo && !g.sea) {
+      // The two neutral players start with one settlement each and no road.
+      duoNeutralStarts(g.board).forEach((vertex, i) => {
+        g.buildings[vertex] = { owner: DUO_NEUTRALS[i], level: 1 };
+      });
+      g.duo = { tokens: g.players.map(() => DUO_TOKEN_START), rolls: 0, dice: [] };
+      addLog(g, "isle.log.duoStart", { count: DUO_TOKEN_START });
+    }
     return g;
   }
   requireRule(g.phase !== "finished", "isle.err.finished");
@@ -708,6 +781,103 @@ function applyGameAction(original: Game, actor: string, a: Action, random = secu
     return g;
   }
   requireRule(p === g.current, "isle.err.notYourTurn");
+  if (a.type === "neutral-build") {
+    const duo = g.duo,
+      pending = duo?.pending;
+    requireRule(duo && pending && g.phase === "neutral-build", "isle.err.duoNoNeutral");
+    const fits = duoNeutralSpots(g, pending.kind).filter(
+      (s) => s.at === a.at && (a.neutral === undefined || s.owner === a.neutral),
+    );
+    requireRule(
+      fits.length,
+      pending.kind === "road" ? "isle.err.roadHere" : "isle.err.settlementHere",
+    );
+    requireRule(fits.length === 1, "isle.err.duoWhichNeutral");
+    const { owner, at } = fits[0];
+    if (pending.kind === "road") g.roads[at] = owner;
+    else g.buildings[at] = { owner, level: 1 };
+    addLog(g, pending.kind === "road" ? "isle.log.neutralRoad" : "isle.log.neutralSettlement", {
+      name: me.name,
+      neutral: { k: `isle.neutral.${owner}` },
+    });
+    delete duo.pending;
+    g.phase = pending.resume;
+    // The neutral road may have taken the last spot for the second free road.
+    if (g.phase === "free-roads" && (!g.freeRoads || !legalRoads(g, p).length)) {
+      g.freeRoads = 0;
+      g.phase = g.resumePhase;
+    }
+    updateAwards(g);
+    checkWin(g);
+    return g;
+  }
+  if (a.type === "duo-return") {
+    const duo = g.duo;
+    requireRule(duo?.forced && g.phase === "forced-return", "isle.err.duoNoReturn");
+    const cards = validateHand(a.cards);
+    requireRule(handCount(cards) === 2, "isle.err.duoReturnCount");
+    requireRule(canAfford(me.hand, cards), "isle.err.handShort");
+    transfer(me.hand, g.players[1 - p].hand, cards);
+    delete duo.forced;
+    g.phase = g.resumePhase;
+    addLog(g, "isle.log.duoReturned", { name: me.name, victim: g.players[1 - p].name });
+    return g;
+  }
+  if (["duo-forced-trade", "duo-robber-home", "duo-sell-knight"].includes(a.type)) {
+    const duo = g.duo;
+    requireRule(duo, "isle.err.impossible");
+    // Before the first roll or in the action phase; never between the two rolls.
+    requireRule(
+      g.phase === "main" || (g.phase === "roll" && duo.rolls === 0),
+      "isle.err.duoTokenTime",
+    );
+    if (a.type === "duo-sell-knight") {
+      requireRule(!duo.knightSold, "isle.err.duoKnightOnce");
+      requireRule(me.knights > 0, "isle.err.duoNoKnight");
+      const count = Math.min(DUO_KNIGHT_TOKENS, duoSupply(duo));
+      requireRule(count > 0, "isle.err.duoNoSupply");
+      me.knights--;
+      duo.tokens[p] += count;
+      duo.knightSold = true;
+      // The holder sets Largest Army aside; it then goes only to a sole leader with 3 or
+      // more, so a tie after the discard leaves it with nobody.
+      if (g.army === p) g.army = null;
+      updateAwards(g);
+      addLog(g, "isle.log.duoKnightSold", { name: me.name, count });
+      return g;
+    }
+    requireRule(!duo.spent, "isle.err.duoTokenOnce");
+    const cost = duoActionCost(g, p);
+    if (duo.tokens[p] < cost) throw isleError("isle.err.duoTokenShort", { cost });
+    if (a.type === "duo-robber-home") {
+      const desert = g.board.tiles.find((t) => t.resource === "desert")!.id;
+      requireRule(g.robber !== desert, "isle.err.duoRobberHome");
+      g.robber = desert;
+      addLog(g, "isle.log.duoRobberHome", { name: me.name, cost });
+    } else {
+      const victim = g.players[1 - p],
+        count = Math.min(2, handCount(victim.hand));
+      requireRule(count > 0, "isle.err.duoForcedEmpty");
+      // Two cards must go back, and they may include the ones just drawn.
+      requireRule(handCount(me.hand) + count >= 2, "isle.err.duoForcedShort");
+      const taken: Resource[] = [];
+      for (let i = 0; i < count; i++) {
+        const cards = RESOURCES.flatMap((r) => Array(victim.hand[r]).fill(r) as Resource[]),
+          r = cards[randomIndex(cards.length, random)];
+        transfer(victim.hand, me.hand, { [r]: 1 });
+        taken.push(r);
+      }
+      duo.forced = { taken };
+      g.resumePhase = g.phase;
+      g.phase = "forced-return";
+      g.offers = [];
+      // The log names the count only; which cards moved stays between the two players.
+      addLog(g, "isle.log.duoForced", { name: me.name, victim: victim.name, cost, count });
+    }
+    duo.tokens[p] -= cost;
+    duo.spent = true;
+    return g;
+  }
   if (g.phase === "setup-port" || g.phase === "place-port") {
     const ad = advanced(g)!,
       setup = g.phase === "setup-port",
@@ -744,6 +914,7 @@ function applyGameAction(original: Game, actor: string, a: Action, random = secu
     g.buildings[a.at] = { owner: p, level: 1 };
     seaSettlement(g, p, a.at, true);
     g.setupVertex = a.at;
+    gainTokens(g, p, a.at);
     if (g.setupStep >= g.players.length * (advanced(g)?.villages ? 2 : 1)) {
       for (const tid of g.board.vertices[a.at].tiles) {
         const r = g.board.tiles[tid].resource;
@@ -794,10 +965,26 @@ function applyGameAction(original: Game, actor: string, a: Action, random = secu
   if (a.type === "roll") {
     requireRule(g.phase === "roll" && !g.rolled, "isle.err.rolled");
     g.production = [];
-    g.dice = rollDice(random);
-    g.rolled = true;
+    const duo = g.duo,
+      first = duo?.rolls === 1 ? duo.dice[0][0] + duo.dice[0][1] : 0;
+    // Two-player variant: the second roll is thrown again until its total differs.
+    do g.dice = rollDice(random);
+    while (g.dice[0] + g.dice[1] === first);
     const sum = g.dice[0] + g.dice[1];
-    addLog(g, "isle.log.rolled", { name: me.name, sum, dice: g.dice.join(" + ") });
+    if (duo) {
+      duo.rolls = first ? 2 : 1;
+      duo.dice = [...duo.dice, [...g.dice]];
+      g.rolled = duo.rolls === 2;
+      addLog(g, "isle.log.duoRolled", {
+        name: me.name,
+        nth: duo.rolls,
+        sum,
+        dice: g.dice.join(" + "),
+      });
+    } else {
+      g.rolled = true;
+      addLog(g, "isle.log.rolled", { name: me.name, sum, dice: g.dice.join(" + ") });
+    }
     moveFleet(g, random);
     if (advanced(g)?.forts && Object.keys(g.sea!.pendingGold).length) {
       advanced(g)!.pendingRoll = sum;
@@ -844,7 +1031,8 @@ function applyGameAction(original: Game, actor: string, a: Action, random = secu
       ...new Set(
         g.board.tiles[g.robber].vertices
           .map((v) => g.buildings[v]?.owner)
-          .filter((n): n is number => n !== undefined && n !== p),
+          // Only seated players can be robbed; neutral settlements hold no cards.
+          .filter((n): n is number => n !== undefined && n !== p && !!g.players[n]),
       ),
     ];
     addLog(g, "isle.log.robberMoved", { name: me.name });
@@ -885,6 +1073,10 @@ function applyGameAction(original: Game, actor: string, a: Action, random = secu
   }
   if (a.type === "play-dev") {
     requireRule(["roll", "main"].includes(g.phase) && !g.devPlayed, "isle.err.oneDev");
+    requireRule(
+      DUO_DEV_BETWEEN_ROLLS || !(g.duo?.rolls === 1 && g.phase === "roll"),
+      "isle.err.duoDevBetween",
+    );
     const index = me.dev.findIndex((c) => c.id === a.cardId),
       card = me.dev[index];
     requireRule(card && card.kind !== "vp" && card.bought < g.turn, "isle.err.devNotNow");
@@ -949,6 +1141,7 @@ function applyGameAction(original: Game, actor: string, a: Action, random = secu
       g.phase = g.resumePhase;
     updateAwards(g);
     checkWin(g);
+    if (a.type === "road") oweNeutral(g, "road");
     return g;
   }
   requireRule(g.phase === "main", "isle.err.finishStep");
@@ -1040,8 +1233,10 @@ function applyGameAction(original: Game, actor: string, a: Action, random = secu
               : "isle.log.built.road",
       { name: me.name },
     );
+    if (a.type === "settlement") gainTokens(g, p, a.at!);
     updateAwards(g);
     checkWin(g);
+    if (a.type === "road" || a.type === "settlement") oweNeutral(g, a.type);
     return g;
   }
   if (a.type === "bank") {
@@ -1091,6 +1286,7 @@ function applyGameAction(original: Game, actor: string, a: Action, random = secu
     g.dice = [];
     g.offers = [];
     g.pendingDiscards = {};
+    if (g.duo) g.duo = { tokens: g.duo.tokens, rolls: 0, dice: [] };
     checkWin(g);
     return g;
   }
@@ -1137,6 +1333,27 @@ export function projectGame(g: Game, actor: string) {
   return {
     sea: publicSea(g.sea),
     paired: g.paired,
+    duo: g.duo
+      ? {
+          tokens: g.duo.tokens,
+          supply: duoSupply(g.duo),
+          rolls: g.duo.rolls,
+          dice: g.duo.dice,
+          spent: !!g.duo.spent,
+          knightSold: !!g.duo.knightSold,
+          pending: g.duo.pending,
+          /** What a trade-token action costs the viewer right now. */
+          cost: duoActionCost(g, self),
+          // Only the two traders may see which cards a forced trade drew.
+          forced: g.duo.forced ? { taken: self < 2 ? g.duo.forced.taken : null } : undefined,
+          neutrals: DUO_NEUTRALS.map((owner) => ({
+            owner,
+            roadLength: roadLength(g, owner),
+            roads: pieceCount(g, owner, "road"),
+            settlements: pieceCount(g, owner, "settlement"),
+          })),
+        }
+      : undefined,
     serverNow: Date.now(),
     turnSeconds: g.turnSeconds ?? 0,
     stepSeconds: g.stepSeconds ?? 60,
