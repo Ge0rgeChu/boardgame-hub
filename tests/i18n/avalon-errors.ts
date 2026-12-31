@@ -1,5 +1,5 @@
 // Collects every message the Avalon engine can throw, by scenario.
-import { apply, create, player, roleDeck, type Action, type Game } from "../../lib/avalon/game";
+import { apply, create, player, roleDeck, type Action, type Game } from "../../src/lib/avalon/game";
 
 const fixed = () => 0.42;
 function seated(n = 5) {

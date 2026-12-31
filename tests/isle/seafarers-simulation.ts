@@ -1,7 +1,13 @@
-import { initSeafarers, legalShips, goldPlayer, land, seaTarget } from "../../lib/isle/seafarers";
-import type { SeaScenario } from "../../lib/isle/seafarers-maps";
+import {
+  initSeafarers,
+  legalShips,
+  goldPlayer,
+  land,
+  seaTarget,
+} from "../../src/lib/isle/seafarers";
+import type { SeaScenario } from "../../src/lib/isle/seafarers-maps";
 import assert from "node:assert/strict";
-import { seeded, RESOURCES, blankHand, type Resource } from "../../lib/isle/board";
+import { seeded, RESOURCES, blankHand, type Resource } from "../../src/lib/isle/board";
 import {
   createGame,
   createPlayer,
@@ -16,7 +22,7 @@ import {
   totalPoints,
   type Game,
   type Action,
-} from "../../lib/isle/game";
+} from "../../src/lib/isle/game";
 export function chooseSeaAction(g: Game, random = seeded(1)): { action: Action; player: number } {
   const p = g.current,
     me = g.players[p];

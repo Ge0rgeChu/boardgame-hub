@@ -1,17 +1,17 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { RESOURCES } from "../../lib/isle/board";
-import { projectGame, type Game } from "../../lib/isle/game";
-import { advanced } from "../../lib/isle/seafarers-advanced";
-import { SEA_SCENARIOS } from "../../lib/isle/seafarers-maps";
-import { guideMove, applyGuideAction } from "../../lib/isle/tutorial-guide";
+import { RESOURCES } from "../../src/lib/isle/board";
+import { projectGame, type Game } from "../../src/lib/isle/game";
+import { advanced } from "../../src/lib/isle/seafarers-advanced";
+import { SEA_SCENARIOS } from "../../src/lib/isle/seafarers-maps";
+import { guideMove, applyGuideAction } from "../../src/lib/isle/tutorial-guide";
 import {
   SEA_LESSON_IDS,
   SEA_LESSONS,
   buildSeaLesson,
   legacySeaLesson,
   seaLessonSaveKey,
-} from "../../lib/isle/seafarers-tutorial";
+} from "../../src/lib/isle/seafarers-tutorial";
 
 function invariant(game: Game) {
   for (const resource of RESOURCES) {

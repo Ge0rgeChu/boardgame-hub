@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { legalRoads, legalSettlements, type Action, type GameView } from "../../lib/isle/game";
+import { legalRoads, legalSettlements, type Action, type GameView } from "../../src/lib/isle/game";
 
 // Real HTTP against an owned local server: ISLE_TEST_ORIGIN=http://localhost:4335
 const base = process.env.ISLE_TEST_ORIGIN || "http://localhost:5173";

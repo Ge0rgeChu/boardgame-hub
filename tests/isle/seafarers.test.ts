@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { makeSeaBoard, SEA_SCENARIOS, type SeaScenario } from "../../lib/isle/seafarers-maps";
+import { makeSeaBoard, SEA_SCENARIOS, type SeaScenario } from "../../src/lib/isle/seafarers-maps";
 import {
   initSeafarers,
   legalShips,
@@ -13,7 +13,7 @@ import {
   land,
   discover,
   enterGold,
-} from "../../lib/isle/seafarers";
+} from "../../src/lib/isle/seafarers";
 import {
   createGame,
   createPlayer,
@@ -28,11 +28,11 @@ import {
   COST,
   type Game,
   type Action,
-} from "../../lib/isle/game";
-import { seeded, RESOURCES, blankHand } from "../../lib/isle/board";
-import { advanceExpiredGame, syncClock } from "../../lib/isle/turn-clock";
-import { buildSeaTutorialGuide } from "../../lib/isle/seafarers-guide";
-import { applyGuideAction, guideMove } from "../../lib/isle/tutorial-guide";
+} from "../../src/lib/isle/game";
+import { seeded, RESOURCES, blankHand } from "../../src/lib/isle/board";
+import { advanceExpiredGame, syncClock } from "../../src/lib/isle/turn-clock";
+import { buildSeaTutorialGuide } from "../../src/lib/isle/seafarers-guide";
+import { applyGuideAction, guideMove } from "../../src/lib/isle/tutorial-guide";
 const scenarios = ["shores", "islands", "fog", "desert"] as const;
 function game(s: SeaScenario = "shores", n = 3) {
   const random = seeded(9300 + n),

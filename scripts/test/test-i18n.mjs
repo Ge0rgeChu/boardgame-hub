@@ -26,14 +26,14 @@ const inlineModal = {
 // must apply exactly once, so changing one of these lines fails the tests loudly.
 const O = (name, fallback) => `(globalThis as any).__i18n?.${name} ?? ${fallback}`;
 const PATCHES = {
-  "components/isle/game-panels.tsx": [
+  "src/components/isle/game-panels.tsx": [
     ["export function Modal({", "export function Modal__dialog({"],
     [
       null,
       `\nexport function Modal({ open, title, description, children }: { open: boolean; title: string; description?: string; children: React.ReactNode; [k: string]: unknown }) {\n  return open ? (<div data-modal><h2>{title}</h2><p>{description || title}</p>{children}</div>) : null;\n}\n`,
     ],
   ],
-  "components/isle/isle.tsx": [
+  "src/components/isle/isle.tsx": [
     ['[modal, setModal] = useState("")', `[modal, setModal] = useState(${O("isleModal", '""')})`],
     [
       "[loading, setLoading] = useState(true)",
@@ -48,28 +48,28 @@ const PATCHES = {
       `[manual, setManual] = useState<"base" | "sea" | "duo">(${O("isleManual", '"base"')})`,
     ],
   ],
-  "components/isle/rulebook.tsx": [
+  "src/components/isle/rulebook.tsx": [
     [
       "const [page, setPage] = useState(0),",
       `const [page, setPage] = useState(${O("rulePage", "0")}),`,
     ],
   ],
-  "components/isle/seafarers.tsx": [
+  "src/components/isle/seafarers.tsx": [
     [
       "const [section, setSection] = useState(0),",
       `const [section, setSection] = useState(${O("seaSection", "0")}),`,
     ],
   ],
-  "components/isle/game-table.tsx": [
+  "src/components/isle/game-table.tsx": [
     [
       '[dialog, setDialog] = useState(""),',
       `[dialog, setDialog] = useState(${O("tableDialog", '""')}),`,
     ],
   ],
-  "components/isle/tutorial.tsx": [
+  "src/components/isle/tutorial.tsx": [
     [null, "\nexport { taskFor as __taskFor, friendSays as __friendSays };\n"],
   ],
-  "components/world/app.tsx": [
+  "src/components/world/app.tsx": [
     [
       "const [g, setG] = useState<View | null>(null),",
       `const [g, setG] = useState<View | null>(${O("worldView", "null")}),`,
@@ -83,13 +83,13 @@ const PATCHES = {
       `[loading, setLoading] = useState(${O("worldLoading", "true")});`,
     ],
   ],
-  "components/world/table.tsx": [
+  "src/components/world/table.tsx": [
     [
       "[trade, setTrade] = useState(false),",
       `[trade, setTrade] = useState(${O("worldTrade", "false")}),`,
     ],
   ],
-  "components/world/jail-table.tsx": [
+  "src/components/world/jail-table.tsx": [
     [
       "[card, setCard] = useState<string | null>(null),",
       `[card, setCard] = useState<string | null>(${O("worldCard", "null")}),`,
@@ -99,7 +99,7 @@ const PATCHES = {
       `[trade, setTrade] = useState(${O("worldTrade", "false")}),`,
     ],
   ],
-  "components/sanguosha/online.tsx": [
+  "src/components/sanguosha/online.tsx": [
     [
       "const [teamDetails, setTeamDetails] = useState(false);",
       `const [teamDetails, setTeamDetails] = useState(${O("sgsTeam", "false")});`,
@@ -162,7 +162,7 @@ const PATCHES = {
       `[suitChoice, setSuitChoice] = useState<"spade" | "club" | "heart" | "diamond" | null>(${O("sgsSuit", "null")});`,
     ],
   ],
-  "components/sanguosha/preview.tsx": [
+  "src/components/sanguosha/preview.tsx": [
     [
       "const [state, dispatch] = useReducer(previewReducer, undefined, createPreview);",
       `const [state, dispatch] = useReducer(previewReducer, undefined, () => ${O("previewState", "createPreview()")});`,
@@ -189,13 +189,13 @@ const PATCHES = {
     ],
   ],
   // Manual tabs are picked by position, so the patch survives renaming the tab values.
-  "components/world/manual.tsx": [
+  "src/components/world/manual.tsx": [
     [
       'const [tab, setTab] = useState("rules"),',
       `const [tab, setTab] = useState(["rules", "cards", "properties"][${O("manualTab", "0")}]),`,
     ],
   ],
-  "components/world/balanced-manual.tsx": [
+  "src/components/world/balanced-manual.tsx": [
     [
       'const [tab, setTab] = useState("rules"),',
       `const [tab, setTab] = useState(["rules", "events", "items", "properties"][${O("manualTab", "0")}]),`,
@@ -205,7 +205,7 @@ const PATCHES = {
       `[deck, setDeck] = useState(${O("manualDeck", '"all"')});`,
     ],
   ],
-  "components/world/jail-manual.tsx": [
+  "src/components/world/jail-manual.tsx": [
     [
       'const [tab, setTab] = useState("rules"),',
       `const [tab, setTab] = useState(["rules", "items", "properties"][${O("manualTab", "0")}]),`,
@@ -215,7 +215,7 @@ const PATCHES = {
       `[deck, setDeck] = useState(${O("manualDeck", '"all"')});`,
     ],
   ],
-  "components/world/tutorial.tsx": [
+  "src/components/world/tutorial.tsx": [
     [
       "[index, setIndex] = useState(0),",
       `[index, setIndex] = useState(${O("tutorialIndex", "0")}),`,

@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { RESOURCES, blankHand, seeded, type Resource } from "../../lib/isle/board";
+import { RESOURCES, blankHand, seeded, type Resource } from "../../src/lib/isle/board";
 import {
   duoNeutralSpots,
   legalRoads,
@@ -7,7 +7,7 @@ import {
   type Action,
   type Game,
   type GameView,
-} from "../../lib/isle/game";
+} from "../../src/lib/isle/game";
 import { chooseAction } from "./simulation";
 
 // Two people, two separate cookies, a whole two-player game over real HTTP against an

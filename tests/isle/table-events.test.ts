@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createGame, createPlayer, applyAction, projectGame } from "../../lib/isle/game";
-import { seeded, type Resource } from "../../lib/isle/board";
+import { createGame, createPlayer, applyAction, projectGame } from "../../src/lib/isle/game";
+import { seeded, type Resource } from "../../src/lib/isle/board";
 function scene() {
   const g = createGame("ANIM2345", createPlayer("a", "A"), 3, seeded(27));
   g.players.push(createPlayer("b", "B", 1), createPlayer("c", "C", 2));

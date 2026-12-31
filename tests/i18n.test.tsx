@@ -12,36 +12,36 @@ import {
   type Msg,
   type Ref,
   type RefParams,
-} from "../lib/i18n/core";
-import { isle } from "../lib/isle/messages";
-import { isleUi } from "../lib/isle/ui";
-import { isleBook } from "../lib/isle/book";
-import { isleTutorial } from "../lib/isle/tutorial";
-import { LangProvider } from "../lib/i18n/react";
-import { common } from "../lib/i18n/common";
-import { avalon } from "../lib/avalon/messages";
-import { hall } from "../components/game-hall";
+} from "../src/lib/i18n/core";
+import { isle } from "../src/lib/isle/messages";
+import { isleUi } from "../src/lib/isle/ui";
+import { isleBook } from "../src/lib/isle/book";
+import { isleTutorial } from "../src/lib/isle/tutorial";
+import { LangProvider } from "../src/lib/i18n/react";
+import { common } from "../src/lib/i18n/common";
+import { avalon } from "../src/lib/avalon/messages";
+import { hall } from "../src/components/game-hall";
 import { renderAvalon } from "./i18n/avalon-scenarios";
 import { collectAvalonErrors } from "./i18n/avalon-errors";
 import { renderCatan } from "./i18n/catan-scenarios";
 import { summarize, traceCatan, type CatanTrace } from "./i18n/catan-trace";
 import { renderWorld } from "./i18n/world-scenarios";
-import { world, WORLD_BUNDLES } from "../lib/world/messages";
-import { worldCards } from "../lib/world/card-text";
-import { worldUi } from "../lib/world/ui";
-import { worldBook } from "../lib/world/book";
-import { worldTutorial } from "../lib/world/tutorial-text";
+import { world, WORLD_BUNDLES } from "../src/lib/world/messages";
+import { worldCards } from "../src/lib/world/card-text";
+import { worldUi } from "../src/lib/world/ui";
+import { worldBook } from "../src/lib/world/book";
+import { worldTutorial } from "../src/lib/world/tutorial-text";
 import { summarize as summarizeWorld, traceWorld, type WorldTrace } from "./i18n/world-trace";
 import { renderSanguosha } from "./i18n/sanguosha-scenarios";
-import { sgsNames } from "../lib/sanguosha/names";
-import { logText, sgs, sgsError } from "../lib/sanguosha/messages";
-import { eventLines, eventText, shownText } from "../lib/sanguosha/view-text";
-import { createGame as createSgsGame } from "../lib/sanguosha/engine";
-import { sgsPrompts } from "../lib/sanguosha/prompts";
-import { GAME_MODES, modeLabel, modeText, teamLabel } from "../lib/sanguosha/mode-info";
-import { describePublicCue } from "../lib/sanguosha/presentation-playback";
-import { cardName } from "../lib/sanguosha/prompts";
-import type { PublicCardCue } from "../lib/sanguosha/presentation";
+import { sgsNames } from "../src/lib/sanguosha/names";
+import { logText, sgs, sgsError } from "../src/lib/sanguosha/messages";
+import { eventLines, eventText, shownText } from "../src/lib/sanguosha/view-text";
+import { createGame as createSgsGame } from "../src/lib/sanguosha/engine";
+import { sgsPrompts } from "../src/lib/sanguosha/prompts";
+import { GAME_MODES, modeLabel, modeText, teamLabel } from "../src/lib/sanguosha/mode-info";
+import { describePublicCue } from "../src/lib/sanguosha/presentation-playback";
+import { cardName } from "../src/lib/sanguosha/prompts";
+import type { PublicCardCue } from "../src/lib/sanguosha/presentation";
 import {
   summarize as summarizeSanguosha,
   traceSanguosha,

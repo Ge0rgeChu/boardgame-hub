@@ -5,18 +5,21 @@
   "engines": {
     "node": ">=22.13.0"
   },
+  "prettier": {
+    "printWidth": 100
+  },
   "scripts": {
     "install:ci": "node sites/install-ci.mjs",
     "dev": "node sites/run-framework.mjs dev",
     "build": "node sites/run-framework.mjs build",
     "start": "node --import ./sites/sites-env.mjs ./node_modules/wrangler/bin/wrangler.js dev --config dist/server/wrangler.json --local --persist-to .wrangler/state --ip 127.0.0.1 --inspector-port 0",
     "lint": "eslint . --ignore-pattern dist --ignore-pattern .next",
-    "db:generate": "drizzle-kit generate",
+    "db:generate": "drizzle-kit generate --config scripts/drizzle.config.ts",
     "typecheck": "tsc --noEmit",
     "test": "node scripts/test/test-all.mjs",
     "db:init:local": "node --import ./sites/sites-env.mjs ./node_modules/wrangler/bin/wrangler.js d1 execute DB --local --config dist/server/wrangler.json --persist-to .wrangler/state --file drizzle/0000_moaning_bullseye.sql",
-    "format": "prettier --write app components lib tests",
-    "format:check": "prettier --check app components lib tests"
+    "format": "prettier --write src tests",
+    "format:check": "prettier --check src tests"
   },
   "dependencies": {
     "@base-ui/react": "^1.7.0",

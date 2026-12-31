@@ -9,13 +9,13 @@ import {
   rent,
   type Game,
   type Action,
-} from "../../lib/world/game";
-import { JAIL_CARDS, jailCard } from "../../lib/world/jail-cards";
-import { tickJail, score, validateCard } from "../../lib/world/jail";
-import { startingNotes, change } from "../../lib/world/banknotes";
-import { SPACES } from "../../lib/world/data";
-import { jailLessons } from "../../lib/world/jail-guide";
-import { stepLesson, resolvedMove, matchesLessonAction } from "../../lib/world/tutorial";
+} from "../../src/lib/world/game";
+import { JAIL_CARDS, jailCard } from "../../src/lib/world/jail-cards";
+import { tickJail, score, validateCard } from "../../src/lib/world/jail";
+import { startingNotes, change } from "../../src/lib/world/banknotes";
+import { SPACES } from "../../src/lib/world/data";
+import { jailLessons } from "../../src/lib/world/jail-guide";
+import { stepLesson, resolvedMove, matchesLessonAction } from "../../src/lib/world/tutorial";
 const rng = (values = [1, 2]) => {
   let i = 0;
   return () => (values[i++ % values.length] - 0.5) / 6;

@@ -1,6 +1,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { applyAction, assertConservation, createGame, project } from "../../lib/sanguosha/engine";
+import {
+  applyAction,
+  assertConservation,
+  createGame,
+  project,
+} from "../../src/lib/sanguosha/engine";
 import {
   fixture,
   give,

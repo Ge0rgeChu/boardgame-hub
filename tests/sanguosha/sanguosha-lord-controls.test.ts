@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { project, type Game } from "../../lib/sanguosha/engine";
-import { selection } from "../../lib/sanguosha/controls";
+import { project, type Game } from "../../src/lib/sanguosha/engine";
+import { selection } from "../../src/lib/sanguosha/controls";
 import { fixture, give, equip } from "./sanguosha-fixtures";
 
 function helperWindow(g: Game, actor: string, need: "slash" | "jink") {

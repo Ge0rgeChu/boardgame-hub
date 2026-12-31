@@ -13,13 +13,13 @@ import {
   type Action,
   type Game,
   type View,
-} from "../../lib/world/game";
-import { balancedLessons } from "../../lib/world/balanced-guide";
-import { stepLesson } from "../../lib/world/tutorial";
-import WorldApp from "../../components/world/app";
-import WorldTable from "../../components/world/table";
-import WorldManual from "../../components/world/manual";
-import WorldTutorial from "../../components/world/tutorial";
+} from "../../src/lib/world/game";
+import { balancedLessons } from "../../src/lib/world/balanced-guide";
+import { stepLesson } from "../../src/lib/world/tutorial";
+import WorldApp from "../../src/components/world/app";
+import WorldTable from "../../src/components/world/table";
+import WorldManual from "../../src/components/world/manual";
+import WorldTutorial from "../../src/components/world/tutorial";
 import { classicBot, itemBot } from "./world-trace";
 
 type Wrap = (node: ReactNode) => ReactNode;

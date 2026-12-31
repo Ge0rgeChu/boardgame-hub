@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { legalRoads, legalSettlements, type GameView } from "../../lib/isle/game";
+import { legalRoads, legalSettlements, type GameView } from "../../src/lib/isle/game";
 const base = process.env.ISLE_TEST_ORIGIN || "http://localhost:5174";
 if (!/^http:\/\/(localhost|127\.0\.0\.1):\d+(\/[a-z0-9-]+)?$/.test(base))
   throw Error("Use a local preview for integration tests.");

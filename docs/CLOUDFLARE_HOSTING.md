@@ -12,7 +12,7 @@
 ## 怎么挂在子路径下
 
 - `HUB_BASE_PATH=/boardgame` 在构建时设置框架的 basePath；不设时构建结果和以前一样（Sites 用的就是不设的构建）。
-- 源码里所有站内绝对地址（`/api/...`、图片、字体、页面链接）都经过 `lib/base-path.ts` 的 `withBase()`；`tests/base-path.test.ts` 会拦住新写的裸地址。
+- 源码里所有站内绝对地址（`/api/...`、图片、字体、页面链接）都经过 `src/lib/base-path.ts` 的 `withBase()`；`tests/base-path.test.ts` 会拦住新写的裸地址。
 - 座位 cookie `isle_guest` 和语言 cookie `lang` 的 Path 跟随挂载路径，所以 qixuanchu.com 上的其他应用（/cs、/trip、/testCV 和主页）收不到它们。
 - Worker 路由只有一条：`qixuanchu.com/boardgame*`。不要拆成 `/boardgame` 和 `/boardgame/*` 两条：精确路由不匹配 `/boardgame?game=isle&room=...`，邀请链接会落到个人主页。代价是 `/boardgameXYZ` 这类地址也进 Worker，返回 404。
 - 个人主页（Pages 项目 `qixuan-chu-portfolio`）和其他 Worker 的路由都没有改。
@@ -22,15 +22,15 @@
 前提：本机 `wrangler login` 已登录这个 Cloudflare 账号。仓库里没有任何凭证。
 
 ```
-node scripts/deploy-cloudflare.mjs deploy/qixuanchu.json --dry-run   # 只构建和打包
-node scripts/deploy-cloudflare.mjs deploy/qixuanchu.json             # 构建并发布
+node scripts/deploy-cloudflare.mjs scripts/deploy/qixuanchu.json --dry-run   # 只构建和打包
+node scripts/deploy-cloudflare.mjs scripts/deploy/qixuanchu.json             # 构建并发布
 ```
 
 脚本做四件事：带 `HUB_BASE_PATH` 构建；把 `public/` 的文件挪到 `dist/client/boardgame/` 下（Worker 只收得到这个前缀）；修正并校验样式表里的 `url()`；用生成的配置加上 Worker 名、路由和真实 D1 运行 `wrangler deploy`。
 
 关于第三步：vinext 1.0.0-beta.5 在 basePath 下会把样式表里对 `public/` 文件的引用写成 `/boardgame/_next/static/<文件>`，那里并没有文件，字体和纸纹会 404。脚本把它们改回 `/boardgame/<文件>`，并要求每个本地 `url()` 都能在构建产物里找到，否则中止发布。升级 vinext 后如果这个问题消失，这一步只剩校验。
 
-发布目标写在 `deploy/qixuanchu.json`。数据库只有一张 `rooms` 表，建库时执行过一次 `drizzle/0000_moaning_bullseye.sql`。以后如果改表结构，要对两个数据库分别迁移。
+发布目标写在 `scripts/deploy/qixuanchu.json`。数据库只有一张 `rooms` 表，建库时执行过一次 `drizzle/0000_moaning_bullseye.sql`。以后如果改表结构，要对两个数据库分别迁移。
 
 发布后至少检查：`/boardgame`、`/boardgame?game=isle`、`/boardgame/sanguosha` 返回棋牌室而不是个人主页；线上 JS、CSS、字体和构建逐字节一致；新开一个房间能创建、加入、同步；qixuanchu.com 的主页和其他子路径照常。
 
@@ -69,7 +69,7 @@ node scripts/deploy-cloudflare.mjs deploy/qixuanchu.json             # 构建并
 ### 2026-12-27：首次上线
 
 - 源码：分支 `george/qixuanchu-host`，应用构建自提交 `031a85c`（基于 main `22ef155`，即 PR #50 和 #51 合并后）。第一次发布用了两条路由，发现邀请链接不匹配后改为一条通配路由重新发布同一份构建；改路由的脚本提交是 `6944ae4`。
-- Worker `qixuan-boardgame`，当前版本 `74c051ff-541c-4e08-9c16-f22f11a9e4e3`（第一次发布是 `1af588ad-be34-439b-bc08-e02567cd82cb`）。D1 `qixuan-boardgame`（ENAM），ID 见 `deploy/qixuanchu.json`。
+- Worker `qixuan-boardgame`，当前版本 `74c051ff-541c-4e08-9c16-f22f11a9e4e3`（第一次发布是 `1af588ad-be34-439b-bc08-e02567cd82cb`）。D1 `qixuan-boardgame`（ENAM），ID 见 `scripts/deploy/qixuanchu.json`。
 - 上传 129 个静态文件，Worker 压缩后 838 KiB。
 - 分支经 PR #52 在 2026-12-28（UTC）合并进 main，合并提交 `1d74a65`，文件树与分支头 `172b276` 相同。合并后没有重新发布，线上仍是上面的 Worker 版本。
 - 验证范围见 [TESTING](TESTING.md) 的同日条目。

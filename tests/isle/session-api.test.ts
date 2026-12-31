@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";
 import { existsSync } from "node:fs";
-import { applyAction, legalSettlements, legalRoads, type Game } from "../../lib/isle/game";
-import { syncClock } from "../../lib/isle/turn-clock";
-import { seeded, RESOURCES } from "../../lib/isle/board";
+import { applyAction, legalSettlements, legalRoads, type Game } from "../../src/lib/isle/game";
+import { syncClock } from "../../src/lib/isle/turn-clock";
+import { seeded, RESOURCES } from "../../src/lib/isle/board";
 const origin = process.env.ISLE_TEST_ORIGIN || "http://localhost:5174";
 if (!["localhost", "127.0.0.1"].includes(new URL(origin).hostname)) throw Error("Local test only");
 const path =

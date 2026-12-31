@@ -26,7 +26,7 @@
 | 历史文本不足以支持可靠事件播放 | `Game.events` 是最多80条的中文字符串，投影原样返回；无事件ID、类型、来源/目标、牌语义和因果键，且“摸牌”只记动作，不记数量 | 不解析中文日志驱动动画。新增明确的展示契约；旧文本继续供人阅读 |
 | 视觉测试尚未进入可重复自动门禁 | 现有 tests 中未找到 motion hook、事件消费/去重或轨迹计算的专门测试；之前浏览器证据记录在 TESTING，属于手工/本地验收 | 把纯事件计划与 DOM 渲染分开，给去重、跳修订、隐私、降级建立可重复测试；保留少量真实浏览器轨迹验收 |
 
-定位入口：`components/sanguosha/table-motion.ts` 的 `Snapshot`、revision guard、`origin` 和 publicCards 循环；`components/sanguosha/table-presentation.tsx` 的 `TableCenter`；`lib/sanguosha/engine.ts` 的 `note()`、`respond()`、普通装备分支和 `project()`。桌面公开牌宽46px（`play-table.css`），主牌名隐藏，不能指望扩大闪光弥补上下文缺失。
+定位入口：`src/components/sanguosha/table-motion.ts` 的 `Snapshot`、revision guard、`origin` 和 publicCards 循环；`src/components/sanguosha/table-presentation.tsx` 的 `TableCenter`；`src/lib/sanguosha/engine.ts` 的 `note()`、`respond()`、普通装备分支和 `project()`。桌面公开牌宽46px（`play-table.css`），主牌名隐藏，不能指望扩大闪光弥补上下文缺失。
 
 ## 本次真实内存复现
 

@@ -1,7 +1,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { applyAction, assertConservation, project, type Game } from "../../lib/sanguosha/engine";
-import { PRESENTATION_LIMIT, projectPresentation } from "../../lib/sanguosha/presentation";
+import {
+  applyAction,
+  assertConservation,
+  project,
+  type Game,
+} from "../../src/lib/sanguosha/engine";
+import { PRESENTATION_LIMIT, projectPresentation } from "../../src/lib/sanguosha/presentation";
 import { act, equip, fixture, give, nullPass } from "./sanguosha-fixtures";
 
 const center = (g: Game) => {

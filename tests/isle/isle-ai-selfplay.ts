@@ -1,8 +1,14 @@
 import assert from "node:assert/strict";
-import { RESOURCES, seeded } from "../../lib/isle/board";
-import { applyAction, createGame, createPlayer, totalPoints, type Game } from "../../lib/isle/game";
-import { advanceRoom, pendingBot } from "../../lib/isle/bots";
-import type { BotLevel } from "../../lib/isle/ai";
+import { RESOURCES, seeded } from "../../src/lib/isle/board";
+import {
+  applyAction,
+  createGame,
+  createPlayer,
+  totalPoints,
+  type Game,
+} from "../../src/lib/isle/game";
+import { advanceRoom, pendingBot } from "../../src/lib/isle/bots";
+import type { BotLevel } from "../../src/lib/isle/ai";
 
 export type SelfPlayGame = {
   seed: number;

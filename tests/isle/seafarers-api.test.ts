@@ -1,6 +1,6 @@
-import { legalShips, goldPlayer, land } from "../../lib/isle/seafarers";
+import { legalShips, goldPlayer, land } from "../../src/lib/isle/seafarers";
 import assert from "node:assert/strict";
-import { legalRoads, legalSettlements, type GameView } from "../../lib/isle/game";
+import { legalRoads, legalSettlements, type GameView } from "../../src/lib/isle/game";
 const base = process.env.ISLE_TEST_ORIGIN || "http://localhost:5174";
 if (!/^http:\/\/(localhost|127\.0\.0\.1):\d+(\/[a-z0-9-]+)?$/.test(base))
   throw Error("Use a local preview for integration tests.");
@@ -173,7 +173,7 @@ for (const n of [3, 6]) {
   );
 }
 
-import { legalPortEdges, legalRobberTiles } from "../../lib/isle/seafarers-advanced";
+import { legalPortEdges, legalRobberTiles } from "../../src/lib/isle/seafarers-advanced";
 for (const scenario of ["tribes", "cloth", "pirates", "wonders", "world"])
   for (const n of [3, 6]) {
     const cs: Client[] = Array.from({ length: n }, () => ({ cookie: "" }));

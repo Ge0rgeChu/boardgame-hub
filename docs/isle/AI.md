@@ -6,7 +6,7 @@
 
 ## 1. AI 要处理的决策点
 
-来源是 `lib/isle/game.ts` 的 `applyGameAction` 与 `docs/GAME_RULES.md`。基础版里 AI 会遇到的每个决策点如下，后面三档各自的做法见第 5 节。
+来源是 `src/lib/isle/game.ts` 的 `applyGameAction` 与 `docs/GAME_RULES.md`。基础版里 AI 会遇到的每个决策点如下，后面三档各自的做法见第 5 节。
 
 | 阶段 | 谁决策 | 动作 | 说明 |
 | --- | --- | --- | --- |
@@ -49,7 +49,7 @@
 - **规则引擎**：`applyAction`、`applyTimedAction`、`advanceExpiredGame` 原样复用。AI 的每个动作都经过它们校验。
 - **合法位置**：`legalSettlements`、`legalRoads`、`legalCities`、`legalRobberTiles`、`tradeRate`、`roadLength` 本来就接受投影形状的参数，AI 直接调用。
 - **`tests/isle/simulation.ts` 的 `chooseAction`**：是自动对局驱动，但它读完整 `Game`（垄断和偷牌看了别人的手牌），不能当 AI 用。只沿用了它的结构思路。它本身保留不动，继续作为规则回归。
-- **教程的“模拟朋友”**：是 `lib/isle/tutorial-guide.ts` 里写死的脚本动作和固定骰点，没有决策逻辑，不复用。教程不经过 AI 代码，行为不变。
+- **教程的“模拟朋友”**：是 `src/lib/isle/tutorial-guide.ts` 里写死的脚本动作和固定骰点，没有决策逻辑，不复用。教程不经过 AI 代码，行为不变。
 
 用原驱动跑 40 局观察到的问题，是三档设计的出发点：平均每人修 10.7 条路（几乎修满）、只有 1.2 座城市、手牌最多攒到 14 张、发展卡买空牌堆、先手座位赢 17/40。也就是：乱修路、不存钱升城、不防 7 点。
 
@@ -57,9 +57,9 @@
 
 AI 只能拿到它自己座位的投影，和真人在那个座位看到的一样。
 
-- 类型：`lib/isle/ai/types.ts` 的 `AiView` 是带品牌的 `GameView`。决策函数只接受 `AiView`，把完整 `Game` 传进去无法通过类型检查。
-- 唯一入口：`lib/isle/bots.ts` 的 `botView(g, playerId)` 调用 `projectGame`。服务端状态到 AI 之间没有第二条路。
-- AI 目录（`lib/isle/ai/`）不引入 `Game`、`projectGame`、`applyAction`、存储或计时模块，有测试扫描 import 保证。
+- 类型：`src/lib/isle/ai/types.ts` 的 `AiView` 是带品牌的 `GameView`。决策函数只接受 `AiView`，把完整 `Game` 传进去无法通过类型检查。
+- 唯一入口：`src/lib/isle/bots.ts` 的 `botView(g, playerId)` 调用 `projectGame`。服务端状态到 AI 之间没有第二条路。
+- AI 目录（`src/lib/isle/ai/`）不引入 `Game`、`projectGame`、`applyAction`、存储或计时模块，有测试扫描 import 保证。
 - 决策是纯函数：`decideBotAction(view, ctx)`，`ctx` 里只有难度、随机数源和两个关于自己的标记（本回合是否已报价、计时是否到期）。
 - 测试：在两局完整对局的每一步，把对手手牌构成、对手发展卡种类和牌堆顺序全部重排（公开数量不变），断言两边投影相同、三档的决策完全相同。
 
@@ -247,7 +247,7 @@ AI 只能拿到它自己座位的投影，和真人在那个座位看到的一�
 
 ## 12. 双人版里的 AI
 
-双人版的规则见 [isle/DUO](DUO.md)。双人房间只有两个座位，所以实际出现的是一名真人对一个 AI；AI 对 AI 只在自对弈里出现。AI 仍然只通过 `botView` 拿到自己座位的投影，决策代码在 `lib/isle/ai/duo.ts` 和三档各自的文件里。
+双人版的规则见 [isle/DUO](DUO.md)。双人房间只有两个座位，所以实际出现的是一名真人对一个 AI；AI 对 AI 只在自对弈里出现。AI 仍然只通过 `botView` 拿到自己座位的投影，决策代码在 `src/lib/isle/ai/duo.ts` 和三档各自的文件里。
 
 ### 新的决策点
 

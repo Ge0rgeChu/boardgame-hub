@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import type { PublicCardCue } from "../../lib/sanguosha/presentation";
+import type { PublicCardCue } from "../../src/lib/sanguosha/presentation";
 import {
   describePublicCue,
   latestPublicCue,
@@ -8,7 +8,7 @@ import {
   presentationTiming,
   MAX_PRESENTATION_BATCH,
   type PlaybackInput,
-} from "../../lib/sanguosha/presentation-playback";
+} from "../../src/lib/sanguosha/presentation-playback";
 
 const cue = (sequence: number, kind: PublicCardCue["kind"] = "play"): PublicCardCue => ({
   sequence,

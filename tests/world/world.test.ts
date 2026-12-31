@@ -11,9 +11,9 @@ import {
   complete,
   type Game,
   type Action,
-} from "../../lib/world/game";
-import { SPACES, CARDS, GROUPS } from "../../lib/world/data";
-import { lessons, stepLesson, diceRng, matchesLessonAction } from "../../lib/world/tutorial";
+} from "../../src/lib/world/game";
+import { SPACES, CARDS, GROUPS } from "../../src/lib/world/data";
+import { lessons, stepLesson, diceRng, matchesLessonAction } from "../../src/lib/world/tutorial";
 function game(n = 3) {
   const g = create("WTEST2345", player("secret-0", "甲"), n, () => 0.4);
   for (let i = 1; i < n; i++)

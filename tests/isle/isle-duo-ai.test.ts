@@ -7,7 +7,7 @@ import {
   shuffled,
   type Hand,
   type Resource,
-} from "../../lib/isle/board";
+} from "../../src/lib/isle/board";
 import {
   applyAction,
   createGame,
@@ -22,11 +22,11 @@ import {
   type Action,
   type DevKind,
   type Game,
-} from "../../lib/isle/game";
-import { DUO_NEUTRALS, duoSupply } from "../../lib/isle/duo";
-import { BOT_LEVELS, decideBotAction, safeAction, type BotLevel } from "../../lib/isle/ai";
-import { advanceRoom, applyRoomAction, botView, pendingBot } from "../../lib/isle/bots";
-import { syncClock } from "../../lib/isle/turn-clock";
+} from "../../src/lib/isle/game";
+import { DUO_NEUTRALS, duoSupply } from "../../src/lib/isle/duo";
+import { BOT_LEVELS, decideBotAction, safeAction, type BotLevel } from "../../src/lib/isle/ai";
+import { advanceRoom, applyRoomAction, botView, pendingBot } from "../../src/lib/isle/bots";
+import { syncClock } from "../../src/lib/isle/turn-clock";
 import { playGame, summarize } from "./isle-ai-selfplay";
 
 const [NA, NB] = DUO_NEUTRALS;

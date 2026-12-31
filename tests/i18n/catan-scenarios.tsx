@@ -3,7 +3,7 @@
 // scripts/test/test-i18n.mjs, which set the starting state of a few screens.
 import type { ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { seeded } from "../../lib/isle/board";
+import { seeded } from "../../src/lib/isle/board";
 import {
   applyAction,
   createGame,
@@ -11,22 +11,22 @@ import {
   projectGame,
   type Action,
   type Game,
-} from "../../lib/isle/game";
-import { applyTimedAction } from "../../lib/isle/turn-clock";
-import { initSeafarers } from "../../lib/isle/seafarers";
-import { SEA_SCENARIOS, type SeaScenario } from "../../lib/isle/seafarers-maps";
-import { legalPortEdges } from "../../lib/isle/seafarers-advanced";
-import { buildTutorialGuide, guideMove, type GuideScene } from "../../lib/isle/tutorial-guide";
-import { buildPairedTutorialGuide } from "../../lib/isle/paired-guide";
-import { buildSeaLesson, SEA_LESSON_IDS } from "../../lib/isle/seafarers-tutorial";
+} from "../../src/lib/isle/game";
+import { applyTimedAction } from "../../src/lib/isle/turn-clock";
+import { initSeafarers } from "../../src/lib/isle/seafarers";
+import { SEA_SCENARIOS, type SeaScenario } from "../../src/lib/isle/seafarers-maps";
+import { legalPortEdges } from "../../src/lib/isle/seafarers-advanced";
+import { buildTutorialGuide, guideMove, type GuideScene } from "../../src/lib/isle/tutorial-guide";
+import { buildPairedTutorialGuide } from "../../src/lib/isle/paired-guide";
+import { buildSeaLesson, SEA_LESSON_IDS } from "../../src/lib/isle/seafarers-tutorial";
 import { chooseAction } from "../isle/simulation";
 import { chooseSeaAction } from "../isle/seafarers-simulation";
-import Isle from "../../components/isle/isle";
-import Rules from "../../components/isle/rulebook";
-import { SeaManual, ScenarioPicker } from "../../components/isle/seafarers";
-import GameTable, { Lobby } from "../../components/isle/game-table";
-import Tutorial, * as tutorialModule from "../../components/isle/tutorial";
-import SeafarersTutorial from "../../components/isle/seafarers-tutorial";
+import Isle from "../../src/components/isle/isle";
+import Rules from "../../src/components/isle/rulebook";
+import { SeaManual, ScenarioPicker } from "../../src/components/isle/seafarers";
+import GameTable, { Lobby } from "../../src/components/isle/game-table";
+import Tutorial, * as tutorialModule from "../../src/components/isle/tutorial";
+import SeafarersTutorial from "../../src/components/isle/seafarers-tutorial";
 
 type Wrap = (node: ReactNode) => ReactNode;
 type Overrides = {

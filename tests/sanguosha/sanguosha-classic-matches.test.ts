@@ -7,9 +7,9 @@ import {
   project,
   assertConservation,
   type Game,
-} from "../../lib/sanguosha/engine";
-import { ENABLED_GENERALS } from "../../lib/sanguosha/skills";
-import { applyTimeout } from "../../lib/sanguosha/timeout";
+} from "../../src/lib/sanguosha/engine";
+import { ENABLED_GENERALS } from "../../src/lib/sanguosha/skills";
+import { applyTimeout } from "../../src/lib/sanguosha/timeout";
 import {
   randomSource,
   checkPrivacy,

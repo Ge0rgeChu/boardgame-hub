@@ -6,7 +6,7 @@ import {
   createGame,
   project,
   type Game,
-} from "../../lib/sanguosha/engine";
+} from "../../src/lib/sanguosha/engine";
 import {
   act,
   equip,

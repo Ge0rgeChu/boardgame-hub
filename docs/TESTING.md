@@ -1,5 +1,18 @@
 # 测试与验收
 
+## 2026-12-31：根目录收拾和 src/ 布局（只移动文件，未发布）
+
+`app`、`components`、`lib`、`db` 收进 `src/`，`@/` 改指 `src/`；几个零散的根目录文件移进 `.github/`、`docs/`、`scripts/` 和 `sites/`。
+
+实际跑过的：
+
+- `tsc --noEmit`、`prettier --check`、`npm test` 九组共 756 项，0 失败；字体 `--check-split` 通过；`npm run db:generate` 报告没有结构变化。
+- 根路径构建成功。和移动前的构建比，208 个文件里 120 个逐字节相同；把文件名里的哈希和构建 ID 抹掉后再比，187 个内容相同。剩下 21 个是清单和引用了其他块的入口文件，抽看的两个里只有块的文件名和预加载列表的顺序不同。这一项比上一次整理弱：上次是逐字节相同，这次是靠测试和下面的检查确认行为。
+- `/boardgame` 子路径构建（`--dry-run`，不部署）成功。
+- 本机根路径构建上逐个运行：`test-api`、`test-isle-ai-api`、`test-paired-api`、`test-seafarers-api`、`test-isle-duo-api`、`test-world-api`、`test-avalon-api`、`test-room-sync-browser` 通过。`test-avalon-api` 紧跟在另一项后面运行时碰到一次“worker restarted mid-request”，单独重跑通过，和以前记录的现象一样。
+
+没有做：三国杀的 HTTP 和浏览器检查这次没有重跑（由 CI 的浏览器门禁覆盖）；Sites 托管环境没有验证；没有部署。
+
 ## 2026-12-31：仓库整理（只移动文件，未发布）
 
 卡坦岛的界面和规则文件移进 `components/isle/`、`lib/isle/`，测试按游戏分目录，测试运行器移进 `scripts/test/`。文件名和内容不变，只改了导入路径和文档里的路径。

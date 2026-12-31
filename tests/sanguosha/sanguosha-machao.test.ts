@@ -6,8 +6,8 @@ import {
   createGame,
   distance,
   project,
-} from "../../lib/sanguosha/engine";
-import { selection } from "../../lib/sanguosha/controls";
+} from "../../src/lib/sanguosha/engine";
+import { selection } from "../../src/lib/sanguosha/controls";
 import { act, equip, fixture, give, nullPass, seats, top } from "./sanguosha-fixtures";
 const setup = () => {
   const g = fixture();
