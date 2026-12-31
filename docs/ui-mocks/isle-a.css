@@ -1,0 +1,72 @@
+/* Catan table, direction A: the layout stays as it is; the page moves onto paper and the
+   controls take the shared sizes. Mock only: it overrides the site's styles from outside. */
+body,
+.isle-app.in-game {
+  background: var(--ui-paper) !important;
+  color: var(--ui-ink) !important;
+}
+.isle-app.in-game .ocean-backdrop {
+  display: none !important;
+}
+
+/* Top bar: ink on paper with a hairline, as on the hub. */
+.isle-app.in-game .topbar.game-header {
+  background: var(--ui-paper) !important;
+  border-bottom: 1px solid var(--ui-line) !important;
+  box-shadow: none !important;
+  color: var(--ui-ink) !important;
+}
+.isle-app.in-game .topbar.game-header :is(button, a, span, small, strong, label, svg) {
+  color: var(--ui-ink) !important;
+}
+
+/* The board keeps its sea; only its frame becomes a printed plate on the page. */
+.isle-app.in-game .board-frame {
+  border: 1px solid var(--ui-ink) !important;
+  border-radius: var(--ui-radius-control) !important;
+  box-shadow: var(--ui-shadow-card) !important;
+}
+
+/* Everything around the board is paper. */
+.isle-app.in-game :is(.turn-strip, .hand-area, .table-sidebar, .instruction-bar, .isle-harvest-receipt) {
+  background: var(--ui-surface) !important;
+  border: 1px solid var(--ui-line) !important;
+  border-radius: var(--ui-radius-control) !important;
+  box-shadow: var(--ui-shadow-card) !important;
+  color: var(--ui-ink) !important;
+}
+.isle-app.in-game :is(.instruction-bar, .isle-harvest-receipt) :is(p, span, summary, strong, small, svg) {
+  color: var(--ui-ink) !important;
+}
+.isle-app.in-game .instruction-bar {
+  border-left: 3px solid var(--ui-accent) !important;
+}
+.isle-app.in-game .player-card.active {
+  background: var(--ui-sunk) !important;
+}
+
+/* Buttons take the shared heights. */
+.isle-app.in-game :is(.primary, .secondary) {
+  min-height: var(--ui-height-control) !important;
+  border-radius: var(--ui-radius-control) !important;
+  font-size: var(--ui-text-small) !important;
+}
+.isle-app.in-game .build-button {
+  background: var(--ui-surface) !important;
+  border: 1px solid var(--ui-line-strong) !important;
+  border-radius: var(--ui-radius-control) !important;
+}
+.isle-app.in-game .build-button:disabled {
+  background: var(--ui-sunk) !important;
+  border-color: var(--ui-line) !important;
+}
+.isle-app.in-game .build-button:disabled * {
+  color: var(--ui-ink-muted) !important;
+  opacity: 1 !important;
+}
+.isle-app.in-game .build-availability {
+  font-size: var(--ui-text-caption) !important;
+}
+.isle-app.in-game .mobile-player-rail :is(span, strong, small, b) {
+  color: var(--ui-ink) !important;
+}
