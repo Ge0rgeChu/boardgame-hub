@@ -34,6 +34,16 @@ import {
   type Piece,
   type Vec,
 } from "./analysis";
+import {
+  bestNeutral,
+  canForce,
+  canRobberHome,
+  canSellKnight,
+  duoTokens,
+  duoWindow,
+  randomNeutral,
+  returnKeeping,
+} from "./duo";
 import type { AiContext, AiView } from "./types";
 
 const NO_BANK = [99, 99, 99, 99, 99];
@@ -111,11 +121,43 @@ function robberTile(view: AiView) {
     let score = 0;
     for (const v of tile.vertices) {
       const b = view.buildings[v];
-      if (b && b.owner !== view.self)
+      // Neutral settlements of the two-player variant produce nothing, so blocking them is pointless.
+      if (b && b.owner !== view.self && view.players[b.owner])
         score += (PIPS[tile.number] ?? 0) * b.level * (b.owner === leader ? 3 : 1);
     }
     return score + (victimsOn(view, t).some((v) => view.players[v].handCount) ? 0.5 : 0);
   })!;
+}
+
+/** Two-player variant: a trade-token action or a knight to cash in, by simple rules. */
+function tokenMove(view: AiView, hand: Vec): Action | null {
+  if (!duoWindow(view)) return null;
+  const me = view.self,
+    foe = view.players[1 - me],
+    tile = view.board.tiles[view.robber];
+  if (robberOnMe(view) && canRobberHome(view)) {
+    // Worth a token when the robber blocks a real share of its income.
+    const blocked = tile.vertices.reduce(
+      (n, v) =>
+        n + (view.buildings[v]?.owner === me ? view.buildings[v].level * PIPS[tile.number] : 0),
+      0,
+    );
+    if (blocked >= 3) return { type: "duo-robber-home" };
+  }
+  const goal = targets(view).find((t) => !affordable(hand, t.cost, NO_BANK));
+  if (canForce(view) && goal && foe.handCount >= 2 && duoTokens(view) - view.duo!.cost >= 1) {
+    // Swap two cards the next build does not need for two of the opponent's.
+    const spare = hand.reduce((n, c, i) => n + Math.max(0, c - goal.cost[i]), 0);
+    if (spare >= 2) return { type: "duo-forced-trade" };
+  }
+  if (
+    canSellKnight(view) &&
+    view.army !== me &&
+    duoTokens(view) < 2 &&
+    Math.max(3, foe.knights + 1) - view.players[me].knights >= 2
+  )
+    return { type: "duo-sell-knight" };
+  return null;
 }
 
 /**
@@ -144,7 +186,12 @@ export function decideMedium(view: AiView, ctx: AiContext): Action | null {
         !!goal &&
         after.every((n) => n >= 0) &&
         view.players[offer.from].points < 8 &&
-        missing(after, goal.cost) < missing(hand, goal.cost);
+        missing(after, goal.cost) < missing(hand, goal.cost) &&
+        // With a single opponent the trade must clearly favour this seat: it finishes
+        // the build, or brings in more cards than it costs, and never feeds a leader.
+        (!view.duo ||
+          (view.players[offer.from].points <= view.players[me].points &&
+            (missing(after, goal.cost) === 0 || sum(after) > sum(hand))));
     return { type: ok ? "accept" : "reject", offerId: offer.id };
   }
   if (view.current !== me) return null;
@@ -170,6 +217,12 @@ export function decideMedium(view: AiView, ctx: AiContext): Action | null {
       at: goal?.path[0] ?? roadToward(view, edges, (v) => mediumSpotScore(view, v, owned)),
     };
   }
+  if (view.phase === "neutral-build")
+    return ctx.plain
+      ? randomNeutral(view, ctx.random)
+      : bestNeutral(view, 2, (v) => mediumSpotScore(view, v) / 8);
+  if (view.phase === "forced-return")
+    return returnKeeping(hand, targets(view)[0]?.cost ?? COSTS.city);
   if (view.phase === "robber") return { type: "robber", at: robberTile(view) };
   if (view.phase === "steal") {
     const leader = leaderOf(view);
@@ -188,12 +241,14 @@ export function decideMedium(view: AiView, ctx: AiContext): Action | null {
     knight = cards.find((c) => c.kind === "knight");
   if (view.phase === "roll") {
     if (knight && robberOnMe(view)) return { type: "play-dev", cardId: knight.id };
-    return { type: "roll" };
+    return (ctx.hurry || ctx.plain ? null : tokenMove(view, hand)) ?? { type: "roll" };
   }
   if (view.phase !== "main") return null;
   const own = view.offers.find((o) => o.from === me);
   if (own) return { type: "cancel-offer", offerId: own.id };
   if (ctx.hurry) return { type: "end" };
+  const spend = knight || ctx.plain ? null : tokenMove(view, hand);
+  if (spend) return spend;
   const list = targets(view),
     goal = list.find((t) => !affordable(hand, t.cost, NO_BANK));
   // Development cards are played as soon as they are useful; no timing beyond that.

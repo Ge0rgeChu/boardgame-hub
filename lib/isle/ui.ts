@@ -129,7 +129,7 @@ export const isleUi = bundle(
       "移动强盗：把强盗直接送回沙漠，不偷牌。强盗已经在沙漠时不能用。",
     "isle.ui.duo.book.other.title": "其他",
     "isle.ui.duo.book.other.text":
-      "两位玩家之间仍然可以正常交易，也可以和银行、港口交易。双人版只支持基础卡坦，暂时不能加入 AI。",
+      "两位玩家之间仍然可以正常交易，也可以和银行、港口交易。双人版只支持基础卡坦。房主可以让 AI 坐在空座位上，一个人也能开局；AI 只在交易对自己明显有利时才会答应。",
 
     // Lobby
     "isle.ui.lobby.title": "等待开局",
@@ -839,7 +839,7 @@ export const isleUi = bundle(
       "Move the robber: send it straight back to the desert without stealing. It can't be used while the robber is already there.",
     "isle.ui.duo.book.other.title": "Everything else",
     "isle.ui.duo.book.other.text":
-      "The two players can still trade with each other, with the bank and at harbors. The two-player game is base Catan only, and AI players can't join it yet.",
+      "The two players can still trade with each other, with the bank and at harbors. The two-player game is base Catan only. The host can seat an AI player in the open seat, so one person can play; the AI accepts a trade only when it clearly gains from it.",
 
     "isle.ui.lobby.title": "Waiting to start",
     "isle.ui.lobby.code": "Room code",

@@ -35,6 +35,9 @@ const TURN_PHASES = [
   "robber",
   "steal",
   "free-roads",
+  // Two-player variant: the forced steps of the seat whose turn it is.
+  "neutral-build",
+  "forced-return",
 ];
 const recipients = (g: Game, o: Game["offers"][number]) =>
   g.players
@@ -106,6 +109,8 @@ export type BotOptions = {
   random?: () => number;
   /** The AI's own choices. */
   aiRandom?: () => number;
+  /** Self-play only: extra decision context for a seat, used to compare variants. */
+  context?: (seat: number) => { plain?: boolean };
   /** Called when the rules engine refused an AI's move and the safe default was used. */
   onIllegal?: (info: { level: string; phase: string; action: string; error: string }) => void;
 };
@@ -126,7 +131,13 @@ function botStep(
     next: Game | undefined,
     error = "no move";
   try {
-    action = decideBotAction(view, { level: player.bot!, random: aiRandom, hurry, offered });
+    action = decideBotAction(view, {
+      level: player.bot!,
+      random: aiRandom,
+      hurry,
+      offered,
+      ...opts.context?.(seat),
+    });
     if (action) next = applyTimedAction(g, player.id, action, now, random);
   } catch (e) {
     error = e instanceof Error ? e.message : "unknown";

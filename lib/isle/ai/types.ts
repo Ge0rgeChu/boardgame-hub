@@ -22,4 +22,10 @@ export type AiContext = {
   offered?: boolean;
   /** The turn clock has run out: answer forced choices, then end the turn. */
   hurry?: boolean;
+  /**
+   * Self-play only: play the two-player variant without its optional moves (trade
+   * tokens, trading in knights) and place neutral pieces at random. It measures what
+   * those decisions are worth; no room ever sets it.
+   */
+  plain?: boolean;
 };

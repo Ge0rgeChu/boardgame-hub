@@ -635,7 +635,7 @@ function applyGameAction(original: Game, actor: string, a: Action, random = secu
     }
     if (a.type === "add-bot") {
       requireRule(actor === g.host, "isle.err.botHost");
-      requireRule(g.capacity >= 3 && g.capacity <= 4 && !g.sea, "isle.err.botBaseOnly");
+      requireRule(g.capacity <= 4 && !g.sea, "isle.err.botBaseOnly");
       requireRule(isBotLevel(a.level), "isle.err.botLevel");
       requireRule(g.players.length < g.capacity, "isle.err.botFull");
       let n = 1;
@@ -666,7 +666,7 @@ function applyGameAction(original: Game, actor: string, a: Action, random = secu
       "isle.err.notReady",
     );
     requireRule(
-      !g.players.some((x) => x.bot) || (g.capacity >= 3 && g.capacity <= 4 && !g.sea),
+      !g.players.some((x) => x.bot) || (g.capacity <= 4 && !g.sea),
       "isle.err.botBaseOnly",
     );
     if (g.sea && g.capacity === 4 && g.players.length === 3)
