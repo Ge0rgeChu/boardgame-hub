@@ -10,8 +10,6 @@ import {
   LoaderCircle,
   RotateCcw,
   Users,
-  Wifi,
-  WifiOff,
 } from "lucide-react";
 import { Toaster, toast } from "sonner";
 import { PLAYER_COLORS, TOKENS } from "@/lib/world/data";
@@ -21,6 +19,9 @@ import { world } from "@/lib/world/messages";
 import { worldCards, type WorldCardKey } from "@/lib/world/card-text";
 import { worldUi } from "@/lib/world/ui";
 import { LanguageToggle } from "../language-toggle";
+import { Brand, ConnectionStatus, TopBar, TopLink } from "../shared/top-bar";
+import { UiButton } from "../shared/ui-button";
+import { EntryHero, EntryLink, PageFooter } from "../shared/entry";
 import { startRoomPolling } from "@/lib/room-poll";
 import type { View, Action } from "@/lib/world/game";
 import WorldTable from "./table";
@@ -231,31 +232,31 @@ export default function WorldApp({ onExit }: { onExit: () => void }) {
     }
   }
   return (
-    <main className={`world-app ${g || tutorial ? "at-table" : "at-entry"}`}>
-      <header className="world-header game-header">
-        <button className="world-brand game-brand" onClick={home}>
-          <Globe2 size={27} />
-          <strong>{t("world.ui.app.brand")}</strong>
-          <span>{t("world.ui.app.edition")}</span>
-        </button>
-        <div className="game-actions">
-          {g && (
-            <span className={`world-connection ${online ? "" : "offline"}`}>
-              {online ? <Wifi size={14} /> : <WifiOff size={14} />}
-              <small>{online ? t("world.ui.app.online") : t("world.ui.app.reconnecting")}</small>
-            </span>
-          )}
-          <button aria-label={t("world.ui.app.manual")} onClick={() => setModal("manual")}>
-            <BookOpen size={16} />
-            <span>{t("world.ui.app.manual")}</span>
-          </button>
-          <button aria-label={t("world.ui.app.hall")} onClick={onExit}>
-            <ArrowLeft size={16} />
-            <span>{t("world.ui.app.hall")}</span>
-          </button>
-          <LanguageToggle />
-        </div>
-      </header>
+    <main className={`world-app ${g || tutorial ? "at-table" : "at-entry ui-page"}`}>
+      <TopBar
+        brand={
+          <Brand
+            icon={<Globe2 size={27} />}
+            name={t("world.ui.app.brand")}
+            note={t("world.ui.app.edition")}
+            onClick={home}
+          />
+        }
+      >
+        {g && (
+          <ConnectionStatus
+            online={online}
+            text={online ? t("world.ui.app.online") : t("world.ui.app.reconnecting")}
+          />
+        )}
+        <TopLink
+          icon={<BookOpen size={17} />}
+          label={t("world.ui.app.manual")}
+          onClick={() => setModal("manual")}
+        />
+        <TopLink icon={<ArrowLeft size={16} />} label={t("world.ui.app.hall")} onClick={onExit} />
+        <LanguageToggle />
+      </TopBar>
       {loading ? (
         <div className="loading-room">
           <LoaderCircle className="spinner" />
@@ -383,62 +384,64 @@ export default function WorldApp({ onExit }: { onExit: () => void }) {
           </>
         )
       ) : (
-        <section className="world-welcome">
-          <div className="world-welcome-art">
-            <PrintArt
-              art="world"
-              alt={t("world.ui.app.welcomeArtAlt")}
-              sizes="(max-width: 650px) calc(100vw - 40px), (max-width: 900px) calc((100vw - 88px) / 2), (max-width: 1256px) calc(56.4vw - 31.6px), 677px"
-              fetchPriority="high"
-              loading="eager"
-            />
-          </div>
-          <div className="world-welcome-copy">
-            <span className="world-eyebrow">{t("world.ui.app.eyebrow")}</span>
-            <h1>{t("world.ui.app.brand")}</h1>
-            <p>{t("world.ui.app.tagline")}</p>
-            <div className="world-welcome-buttons">
-              <button
-                className="primary"
-                onClick={() => {
-                  setError("");
-                  setModal("create");
-                }}
-              >
-                <Users size={18} />
-                {t("world.ui.app.create")}
-              </button>
-              <button
-                className="secondary"
-                onClick={() => {
-                  setError("");
-                  setModal("join");
-                }}
-              >
-                {t("world.ui.app.joinWithCode")}
-              </button>
-              <button className="world-learn" onClick={() => setTutorial(true)}>
-                <BookOpen size={20} />
-                <span>
-                  {t("world.ui.app.tutorial")}
-                  <b>{t("world.ui.app.tutorialNote")}</b>
-                </span>
-              </button>
-              {last && (
-                <button className="resume-button" onClick={() => void load(last, true)}>
-                  <RotateCcw size={14} />
-                  {t("world.ui.app.resume")}
-                  <span>{last}</span>
-                </button>
-              )}
+        <>
+          <EntryHero
+            kicker={t("world.ui.app.eyebrow")}
+            title={t("world.ui.app.brand")}
+            intro={t("world.ui.app.tagline")}
+            note={`${t("world.ui.app.factPlayers")} · ${t("world.ui.app.factCards")}`}
+            art={
+              <div className="world-welcome-art">
+                <PrintArt
+                  art="world"
+                  alt={t("world.ui.app.welcomeArtAlt")}
+                  sizes="(max-width: 999px) calc(100vw - 48px), (max-width: 1256px) calc(100vw - 528px), 728px"
+                  fetchPriority="high"
+                  loading="eager"
+                />
+              </div>
+            }
+          >
+            <UiButton
+              kind="primary"
+              size="prominent"
+              onClick={() => {
+                setError("");
+                setModal("create");
+              }}
+            >
+              <Users size={19} />
+              {t("world.ui.app.create")}
+            </UiButton>
+            <UiButton
+              size="prominent"
+              onClick={() => {
+                setError("");
+                setModal("join");
+              }}
+            >
+              {t("world.ui.app.joinWithCode")}
+            </UiButton>
+            {last && (
+              <UiButton kind="quiet" onClick={() => void load(last, true)}>
+                <RotateCcw size={15} />
+                {t("world.ui.app.resume")} {last}
+              </UiButton>
+            )}
+            <div className="ui-entry-links">
+              <EntryLink
+                icon={<BookOpen size={20} />}
+                title={t("world.ui.app.tutorial")}
+                note={t("world.ui.app.tutorialNote")}
+                onClick={() => setTutorial(true)}
+              />
             </div>
-            <div className="world-facts">
-              <span>{t("world.ui.app.factPlayers")}</span>
-              <i />
-              <span>{t("world.ui.app.factCards")}</span>
-            </div>
-          </div>
-        </section>
+          </EntryHero>
+          <PageFooter>
+            <span>{t("world.ui.app.footerInvite")}</span>
+            <button onClick={() => setModal("manual")}>{t("world.ui.app.footerCredit")}</button>
+          </PageFooter>
+        </>
       )}
       {g && !online && (
         <div className="connection-notice" role="status">
@@ -531,10 +534,6 @@ export default function WorldApp({ onExit }: { onExit: () => void }) {
         <WorldManual classic={!!g && !g.j} legacy={g?.j?.version === 1} />
       </Modal>
       <Toaster position="top-center" theme="dark" richColors closeButton />
-      <footer className="world-footer game-footer">
-        <span>{t("world.ui.app.footerInvite")}</span>
-        <button onClick={() => setModal("manual")}>{t("world.ui.app.footerCredit")}</button>
-      </footer>
     </main>
   );
 }

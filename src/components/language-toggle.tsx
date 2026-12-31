@@ -14,7 +14,7 @@ export function LanguageToggle() {
     t = useT(common);
   if (!choosable) return null;
   return (
-    <div className="lang-toggle" role="group" aria-label={t("lang.label")}>
+    <div className="ui-lang" role="group" aria-label={t("lang.label")}>
       {OPTIONS.map((o) => (
         <button
           key={o.lang}

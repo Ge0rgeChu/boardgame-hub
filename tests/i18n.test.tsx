@@ -174,7 +174,7 @@ test("API error codes resolve in both languages", () => {
   assert.ok(new MessageError("k", undefined, "文本") instanceof Error);
 });
 
-const TOGGLE = /<div class="lang-toggle"[^>]*>(?:<button[^>]*>[^<]*<\/button>)*<\/div>/g;
+const TOGGLE = /<div class="ui-lang"[^>]*>(?:<button[^>]*>[^<]*<\/button>)*<\/div>/g;
 
 // The engine trace plays 33 seeded games; it is shared by the tests below.
 let catanTrace: CatanTrace | undefined;

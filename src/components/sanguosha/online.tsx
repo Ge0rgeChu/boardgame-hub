@@ -37,6 +37,9 @@ import { useErrorText, useLang, useT } from "@/lib/i18n/react";
 import { SGS_BUNDLES } from "@/lib/sanguosha/messages";
 import { eventLines } from "@/lib/sanguosha/view-text";
 import { LanguageToggle } from "../language-toggle";
+import { Brand, TopBar, TopLink } from "../shared/top-bar";
+import { UiButton } from "../shared/ui-button";
+import { EntryHero, EntryLink, PageFooter } from "../shared/entry";
 import { sgsUi, type SgsUiKey } from "@/lib/sanguosha/ui";
 import { useNames } from "./use-names";
 import { RoleArtLabel } from "./art-labels";
@@ -1156,28 +1159,27 @@ export default function Sanguosha() {
   return (
     <main
       data-room-revision={room?.revision}
-      className={`sgs-shell sg-online${g && me && room?.phase !== "selecting" ? " sg-at-table sg-playing" : ""}`}
+      className={`sgs-shell sg-online${g && me && room?.phase !== "selecting" ? " sg-at-table sg-playing" : ""}${room ? "" : " ui-page"}`}
     >
-      <header className="sgs-top game-header">
-        <button className="game-brand" onClick={home} aria-label={t("sgs.ui.homeAria")}>
-          <Swords size={27} />
-          <strong>{t("sgs.ui.title")}</strong>
-          <span>
-            {room ? modeLabel(room.mode, room.playerCount, lang) : t("sgs.ui.classicModes")}
-          </span>
-        </button>
-        <div className="game-actions">
-          <button onClick={() => setHelp(true)}>
-            <BookOpen size={17} />
-            <span>{t("sgs.ui.rulesShort")}</span>
-          </button>
-          <a href={withBase("/")}>
-            <ArrowLeft size={16} />
-            <span>{t("sgs.ui.hall")}</span>
-          </a>
-          <LanguageToggle />
-        </div>
-      </header>
+      <TopBar
+        brand={
+          <Brand
+            icon={<Swords size={27} />}
+            name={t("sgs.ui.title")}
+            note={room ? modeLabel(room.mode, room.playerCount, lang) : t("sgs.ui.classicModes")}
+            label={t("sgs.ui.homeAria")}
+            onClick={home}
+          />
+        }
+      >
+        <TopLink
+          icon={<BookOpen size={17} />}
+          label={t("sgs.ui.rulesShort")}
+          onClick={() => setHelp(true)}
+        />
+        <TopLink icon={<ArrowLeft size={16} />} label={t("sgs.ui.hall")} href={withBase("/")} />
+        <LanguageToggle />
+      </TopBar>
       <div className="sg-feedback" aria-live="polite">
         {error && <p role="alert">{error}</p>}
         {notice && <p>{notice}</p>}
@@ -1185,78 +1187,82 @@ export default function Sanguosha() {
       </div>
       {!room ? (
         <>
-          <section className="sg-entry">
-            <div className="sg-entry-copy">
-              <p className="sgs-eyebrow">{t("sgs.ui.home.eyebrow")}</p>
-              <h1>{t("sgs.ui.title")}</h1>
-              <p className="sg-intro">
-                {t("sgs.ui.home.intro", { count: ENABLED_GENERALS.length })}
-              </p>
-              <label className="sg-field">
-                {t("sgs.ui.home.nickname")}
-                <input
-                  value={name}
-                  maxLength={16}
-                  onChange={(e) => setName(e.target.value)}
-                  placeholder={t("sgs.ui.home.nicknamePlaceholder")}
-                />
-              </label>
-              <ModeSettings
-                value={newSettings}
-                disabled={busy}
-                onChange={(s) => setNewSettings((v) => ({ ...v, ...s }))}
-              />
-              <button
-                className="sg-primary sg-wide"
-                disabled={busy || !name.trim()}
-                onClick={() => void send({ operation: "create", name, ...newSettings })}
-              >
-                <Users size={18} />
-                {t("sgs.ui.home.create", { count: newSettings.playerCount })}
-              </button>
-              <div className="sg-join">
-                <input
-                  aria-label={t("sgs.ui.home.code")}
-                  value={code}
-                  maxLength={12}
-                  onChange={(e) => setCode(e.target.value.toUpperCase())}
-                  placeholder={t("sgs.ui.home.codePlaceholder")}
-                />
-                <button
-                  disabled={busy || !code || !name.trim()}
-                  onClick={() => void send({ operation: "join", code, name })}
-                >
-                  {t("sgs.ui.home.join")}
-                </button>
+          <EntryHero
+            kicker={t("sgs.ui.home.eyebrow")}
+            title={t("sgs.ui.title")}
+            intro={t("sgs.ui.home.intro", { count: ENABLED_GENERALS.length })}
+            note={t("sgs.ui.home.note")}
+            art={
+              <div className="sg-entry-portraits" aria-hidden="true">
+                {["guanyu", "sunquan", "lvbu"].map((id) => (
+                  <img key={id} src={general(id)!.image} alt="" />
+                ))}
               </div>
-              {saved && (
-                <button
-                  className="sg-wide"
-                  disabled={busy}
-                  onClick={() => void send({ operation: "join", code: saved, name })}
-                >
-                  {t("sgs.ui.home.resume", { code: saved })}
-                </button>
-              )}
-              <a className="sg-learn" href={withBase("/sanguosha-preview")}>
-                <BookOpen size={20} />
-                <span>
-                  {t("sgs.ui.home.gallery")}
-                  <small>{t("sgs.ui.home.galleryNote", { count: ENABLED_GENERALS.length })}</small>
-                </span>
-              </a>
-              <p className="sg-muted">{t("sgs.ui.home.note")}</p>
+            }
+          >
+            <label className="ui-field">
+              {t("sgs.ui.home.nickname")}
+              <input
+                value={name}
+                maxLength={16}
+                onChange={(e) => setName(e.target.value)}
+                placeholder={t("sgs.ui.home.nicknamePlaceholder")}
+              />
+            </label>
+            <ModeSettings
+              value={newSettings}
+              disabled={busy}
+              onChange={(s) => setNewSettings((v) => ({ ...v, ...s }))}
+            />
+            <UiButton
+              kind="primary"
+              size="prominent"
+              data-entry="create"
+              disabled={busy || !name.trim()}
+              onClick={() => void send({ operation: "create", name, ...newSettings })}
+            >
+              <Users size={19} />
+              {t("sgs.ui.home.create", { count: newSettings.playerCount })}
+            </UiButton>
+            <div className="ui-inline-field">
+              <input
+                aria-label={t("sgs.ui.home.code")}
+                value={code}
+                maxLength={12}
+                onChange={(e) => setCode(e.target.value.toUpperCase())}
+                placeholder={t("sgs.ui.home.codePlaceholder")}
+              />
+              <UiButton
+                data-entry="join"
+                disabled={busy || !code || !name.trim()}
+                onClick={() => void send({ operation: "join", code, name })}
+              >
+                {t("sgs.ui.home.join")}
+              </UiButton>
             </div>
-            <div className="sg-entry-portraits" aria-hidden="true">
-              {["guanyu", "sunquan", "lvbu"].map((id) => (
-                <img key={id} src={general(id)!.image} alt="" />
-              ))}
+            {saved && (
+              <UiButton
+                kind="quiet"
+                data-entry="resume"
+                disabled={busy}
+                onClick={() => void send({ operation: "join", code: saved, name })}
+              >
+                {t("sgs.ui.home.resume", { code: saved })}
+              </UiButton>
+            )}
+            <div className="ui-entry-links">
+              <EntryLink
+                icon={<BookOpen size={20} />}
+                title={t("sgs.ui.home.gallery")}
+                note={t("sgs.ui.home.galleryNote", { count: ENABLED_GENERALS.length })}
+                href={withBase("/sanguosha-preview")}
+              />
             </div>
-          </section>
-          <footer className="game-footer">
+          </EntryHero>
+          <PageFooter>
             <span>{t("sgs.ui.home.invite")}</span>
             <span>{t("sgs.ui.home.unofficial")}</span>
-          </footer>
+          </PageFooter>
         </>
       ) : (
         <>

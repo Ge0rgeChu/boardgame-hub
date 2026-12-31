@@ -19,7 +19,8 @@ import "./seafarers.css";
 import "./avalon.css";
 import "./avalon-art.css";
 import "./isle-duo.css"; // Two-player ISLE only
-import "./shell.css"; // Shared header, gutter and footer; keep last
+import "./shell.css"; // Shared gutter, dialogs and hub shelf from before the UI system
+import "./ui.css"; // Design variables and shared components; keep last
 
 // A saved choice (cookie) wins; otherwise English.
 async function requestLang() {

@@ -9,8 +9,6 @@ import {
   ArrowLeft,
   LogOut,
   RotateCcw,
-  Wifi,
-  WifiOff,
   LoaderCircle,
 } from "lucide-react";
 import { Toaster, toast } from "sonner";
@@ -23,6 +21,9 @@ import { playTableCue } from "@/lib/audio-tones";
 import { startRoomPolling } from "@/lib/room-poll";
 import { PrintArt } from "../print-art";
 import { LanguageToggle } from "../language-toggle";
+import { Brand, ConnectionStatus, TopBar, TopLink } from "../shared/top-bar";
+import { UiButton } from "../shared/ui-button";
+import { EntryHero, EntryLink, PageFooter } from "../shared/entry";
 import { avalon, type AvalonKey } from "@/lib/avalon/messages";
 import { common } from "@/lib/i18n/common";
 import type { Bundle, Params } from "@/lib/i18n/core";
@@ -284,39 +285,43 @@ export default function Avalon({ onExit }: { onExit: () => void }) {
     setEntry(mode);
   };
   return (
-    <main className={`av-app ${g || tutorial ? "at-table" : "at-entry"}`} onPointerDown={unlock}>
-      <header className="av-header game-header">
-        <button
-          className="av-brand game-brand"
-          aria-label={t("avalon.home")}
-          disabled={busy || loading}
-          onClick={home}
-        >
-          <Shield size={27} />
-          <strong>{t("avalon.name")}</strong>
-          <span>{t("avalon.edition")}</span>
-        </button>
-        <div className="av-header-actions top-actions game-actions">
-          {g && (
-            <span className={"av-connection" + (!online ? " offline" : "")}>
-              {online ? <Wifi size={15} /> : <WifiOff size={15} />}
-              <span>{online ? t("avalon.online") : t("avalon.reconnecting")}</span>
-            </span>
-          )}
-          <button onClick={() => setManual(true)}>
-            <BookOpen size={17} />
-            <span>{t("avalon.rules")}</span>
-          </button>
-          <button
+    <main
+      className={`av-app ${g || tutorial ? "at-table" : "at-entry ui-page"}`}
+      onPointerDown={unlock}
+    >
+      <TopBar
+        brand={
+          <Brand
+            icon={<Shield size={27} />}
+            name={t("avalon.name")}
+            note={t("avalon.edition")}
+            label={t("avalon.home")}
             disabled={busy || loading}
-            onClick={() => {
-              home();
-              onExit();
-            }}
-          >
-            <ArrowLeft size={16} />
-            <span>{t("avalon.hall")}</span>
-          </button>
+            onClick={home}
+          />
+        }
+      >
+        {g && (
+          <ConnectionStatus
+            online={online}
+            text={online ? t("avalon.online") : t("avalon.reconnecting")}
+          />
+        )}
+        <TopLink
+          icon={<BookOpen size={17} />}
+          label={t("avalon.rules")}
+          onClick={() => setManual(true)}
+        />
+        <TopLink
+          icon={<ArrowLeft size={16} />}
+          label={t("avalon.hall")}
+          disabled={busy || loading}
+          onClick={() => {
+            home();
+            onExit();
+          }}
+        />
+        <>
           <SoundToggle
             enabled={sound}
             onChange={(v) => {
@@ -327,8 +332,8 @@ export default function Avalon({ onExit }: { onExit: () => void }) {
             }}
           />
           <LanguageToggle />
-        </div>
-      </header>
+        </>
+      </TopBar>
       {loading ? (
         <div className="loading-room">
           <LoaderCircle className="spinner" />
@@ -351,57 +356,56 @@ export default function Avalon({ onExit }: { onExit: () => void }) {
           )}
           {!g ? (
             <>
-              <section className="av-welcome">
-                <div className="av-welcome-copy">
-                  <span className="av-eyebrow">{t("avalon.welcome.eyebrow")}</span>
-                  <h1>{t("avalon.name")}</h1>
-                  <p>{t("avalon.welcome.text")}</p>
-                  <div className="av-welcome-buttons">
-                    <button className="primary" onClick={() => openEntry("create")}>
-                      <Users size={18} />
-                      {t("avalon.welcome.create")}
-                    </button>
-                    <button className="secondary" onClick={() => openEntry("join")}>
-                      {t("avalon.welcome.join")}
-                    </button>
-                    <button className="av-learn" onClick={() => setTutorial(true)}>
-                      <BookOpen size={20} />
-                      <span>
-                        {t("avalon.welcome.tutorial")}
-                        <small>{t("avalon.welcome.tutorialNote")}</small>
-                      </span>
-                    </button>
-                    {last && (
-                      <button className="av-resume" onClick={() => void load(last)}>
-                        <RotateCcw size={16} />
-                        {t("avalon.welcome.resume")}
-                        <span>{last}</span>
-                      </button>
-                    )}
-                  </div>
-                  <p className="av-entry-note">{t("avalon.welcome.note")}</p>
+              <EntryHero
+                kicker={t("avalon.welcome.eyebrow")}
+                title={t("avalon.name")}
+                intro={t("avalon.welcome.text")}
+                note={t("avalon.welcome.note")}
+                art={
+                  <figure className="av-welcome-print">
+                    <div className="av-print-mat">
+                      <PrintArt
+                        className="av-welcome-art"
+                        art="avalon"
+                        alt={t("avalon.welcome.alt")}
+                        sizes="(max-width: 999px) calc(100vw - 48px), (max-width: 1256px) calc(100vw - 528px), 728px"
+                        fetchPriority="high"
+                        loading="eager"
+                      />
+                    </div>
+                    <figcaption>
+                      <span>AVALON · THE ROUND TABLE</span>
+                      <span>{t("avalon.welcome.caption")}</span>
+                    </figcaption>
+                  </figure>
+                }
+              >
+                <UiButton kind="primary" size="prominent" onClick={() => openEntry("create")}>
+                  <Users size={19} />
+                  {t("avalon.welcome.create")}
+                </UiButton>
+                <UiButton size="prominent" onClick={() => openEntry("join")}>
+                  {t("avalon.welcome.join")}
+                </UiButton>
+                {last && (
+                  <UiButton kind="quiet" onClick={() => void load(last)}>
+                    <RotateCcw size={15} />
+                    {t("avalon.welcome.resume")} {last}
+                  </UiButton>
+                )}
+                <div className="ui-entry-links">
+                  <EntryLink
+                    icon={<BookOpen size={20} />}
+                    title={t("avalon.welcome.tutorial")}
+                    note={t("avalon.welcome.tutorialNote")}
+                    onClick={() => setTutorial(true)}
+                  />
                 </div>
-                <figure className="av-welcome-print">
-                  <div className="av-print-mat">
-                    <PrintArt
-                      className="av-welcome-art"
-                      art="avalon"
-                      alt={t("avalon.welcome.alt")}
-                      sizes="(max-width: 650px) calc(100vw - 58px), (max-width: 850px) calc((100vw - 124px) / 2), (max-width: 1256px) calc(56.4vw - 57.6px), 651px"
-                      fetchPriority="high"
-                      loading="eager"
-                    />
-                  </div>
-                  <figcaption>
-                    <span>AVALON · THE ROUND TABLE</span>
-                    <span>{t("avalon.welcome.caption")}</span>
-                  </figcaption>
-                </figure>
-              </section>
-              <footer className="game-footer">
+              </EntryHero>
+              <PageFooter>
                 <span>{t("avalon.footer.invite")}</span>
                 <button onClick={() => setManual(true)}>{t("avalon.footer.rules")}</button>
-              </footer>
+              </PageFooter>
             </>
           ) : (
             <>

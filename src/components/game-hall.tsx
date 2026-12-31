@@ -4,6 +4,9 @@ import { lazy, Suspense, useEffect, useState } from "react";
 import { BookOpen, Dices, Users } from "lucide-react";
 import { PrintArt } from "./print-art";
 import { LanguageToggle } from "./language-toggle";
+import { Brand, TopBar } from "./shared/top-bar";
+import { UiButton } from "./shared/ui-button";
+import { PageFooter } from "./shared/entry";
 import { bundle } from "@/lib/i18n/core";
 import { useLang, useT } from "@/lib/i18n/react";
 
@@ -159,19 +162,11 @@ export default function GameHall() {
       </Suspense>
     );
   return (
-    <main className="game-hall print-hall">
-      <header className="hall-header">
-        <div className="hall-brand">
-          <span aria-hidden="true">
-            <Dices size={25} />
-          </span>
-          <h1>{t("brand.title")}</h1>
-        </div>
-        <div className="hall-header-end">
-          <p className="hall-access">{t("access")}</p>
-          <LanguageToggle />
-        </div>
-      </header>
+    <main className="game-hall print-hall ui-page">
+      <TopBar brand={<Brand icon={<Dices size={27} />} name={t("brand.title")} heading />}>
+        <span className="ui-topbar-note">{t("access")}</span>
+        <LanguageToggle />
+      </TopBar>
       <div className="hall-section-heading">
         <h2>{t("choose.title")}</h2>
         <span>
@@ -213,7 +208,9 @@ export default function GameHall() {
               {note(game)}
               <div className="hall-game-bottom">
                 <span>{t(`${game}.detail`)}</span>
-                <button onClick={() => choose(game)}>{t("play")}</button>
+                <UiButton kind="primary" block onClick={() => choose(game)}>
+                  {t("play")}
+                </UiButton>
               </div>
             </div>
           </article>
@@ -249,21 +246,23 @@ export default function GameHall() {
             {note("sanguosha")}
             <div className="hall-game-bottom">
               <span>{t("sanguosha.detail")}</span>
-              <button
+              <UiButton
+                kind="primary"
+                block
                 onClick={() => {
                   location.href = withBase("/sanguosha");
                 }}
               >
                 {t("play")}
-              </button>
+              </UiButton>
             </div>
           </div>
         </article>
       </section>
-      <footer className="hall-footer">
-        <p>{t("invite")}</p>
+      <PageFooter>
+        <span>{t("invite")}</span>
         <span>{t("credit")}</span>
-      </footer>
+      </PageFooter>
     </main>
   );
 }

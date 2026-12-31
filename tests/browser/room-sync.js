@@ -154,7 +154,7 @@ async (page, { base, runId, baseline = false }) => {
       if (!baseline && recovered >= 750) throw Error(`${game}: reconnect waited ${recovered}ms`);
 
       // Leave the local view, then deliver both wake events: no old room may return.
-      await observer.locator(".game-brand").first().click();
+      await observer.locator(".ui-brand").first().click();
       await observer.waitForTimeout(100);
       const leftReads = await observer.evaluate(() => window.__syncGate.reads.length);
       await observer.evaluate(() => {
