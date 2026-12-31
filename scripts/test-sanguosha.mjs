@@ -3,7 +3,7 @@ import { readdirSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 await build({
   stdin: {
-    contents: readdirSync("tests").filter(name => /^sanguosha.*\.test\.ts$/.test(name)).sort().map(name => `import "./tests/${name}";`).join(""),
+    contents: readdirSync("tests/sanguosha").filter(name => /^sanguosha.*\.test\.ts$/.test(name)).sort().map(name => `import "./tests/sanguosha/${name}";`).join(""),
     resolveDir: process.cwd(),
     loader: "ts",
   },

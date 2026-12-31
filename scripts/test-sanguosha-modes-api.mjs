@@ -22,7 +22,7 @@ const origin = base.origin,
   bundled = await build({
     stdin: {
       contents:
-        'export {chooseAction,randomSource} from "./tests/sanguosha-match-driver"; export {createDeck} from "./lib/sanguosha/deck";',
+        'export {chooseAction,randomSource} from "./tests/sanguosha/sanguosha-match-driver"; export {createDeck} from "./lib/sanguosha/deck";',
       resolveDir: root,
       loader: "ts",
     },

@@ -8,8 +8,8 @@ import { legalPortEdges } from "../../lib/isle/seafarers-advanced";
 import { advanceExpiredGame, applyTimedAction } from "../../lib/isle/turn-clock";
 import { initSeafarers } from "../../lib/isle/seafarers";
 import { SEA_SCENARIOS, type SeaScenario } from "../../lib/isle/seafarers-maps";
-import { chooseAction } from "../simulation";
-import { chooseSeaAction } from "../seafarers-simulation";
+import { chooseAction } from "../isle/simulation";
+import { chooseSeaAction } from "../isle/seafarers-simulation";
 
 export type LogEntry = { id: number; text: string; [extra: string]: unknown };
 export type CatanTrace = {

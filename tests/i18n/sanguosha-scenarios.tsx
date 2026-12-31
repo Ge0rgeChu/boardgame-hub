@@ -28,7 +28,7 @@ import {
 } from "../../lib/sanguosha/preview";
 import Sanguosha from "../../components/sanguosha/online";
 import Preview from "../../components/sanguosha/preview";
-import { randomSource, chooseAction, type Controller } from "../sanguosha-match-driver";
+import { randomSource, chooseAction, type Controller } from "../sanguosha/sanguosha-match-driver";
 
 type Wrap = (node: ReactNode) => ReactNode;
 type Overrides = Record<string, unknown>;
