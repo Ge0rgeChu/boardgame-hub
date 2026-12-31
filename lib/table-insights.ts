@@ -57,6 +57,8 @@ export function waitingText(g: GameView, lang: Lang = "zh") {
     "setup-road",
     "robber",
     "steal",
+    "neutral-build",
+    "forced-return",
   ];
   const step =
     g.phase === "main"

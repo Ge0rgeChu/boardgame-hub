@@ -1,0 +1,200 @@
+/*
+ * Two-player ISLE (Catan for Two). Every selector here is specific to that variant:
+ * nothing in this file applies to 3–6 player tables.
+ * The strip reuses .paired-turn, the legend sits in the sidebar, and the forced-trade
+ * dialog reuses the discard panel, so only the pieces below are new.
+ */
+:root {
+  /* Neutral player A's pieces: bare pale wood, clearly not a seat colour. */
+  --duo-neutral-a: #d9d3c3;
+  /* Neutral player B's pieces: bare slate, darker than A. */
+  --duo-neutral-b: #8d979a;
+  /* Dots stamped on neutral pieces and legend swatches (one for A, two for B). */
+  --duo-mark: #1d3338;
+  /* Trade tokens on the dark table strip: the brass already used for table labels. */
+  --duo-token: #e6c691;
+}
+
+/* Dots on neutral roads and settlements, so they are not told apart by colour alone. */
+.duo-piece-mark {
+  fill: var(--duo-mark);
+  pointer-events: none;
+}
+
+/* Roll 1 / roll 2 markers inside the existing two-cell strip. */
+.duo-turn .paired-turn-roles > div.duo-rolled {
+  opacity: 1;
+}
+.duo-turn .paired-turn-roles i {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.duo-roll-result {
+  font-variant-numeric: tabular-nums;
+}
+.duo-roll-result em {
+  font-style: normal;
+  font-weight: 700;
+  color: var(--duo-token);
+}
+
+/* Trade tokens and their actions. */
+.duo-tokens {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid color-mix(in srgb, currentColor 20%, transparent);
+}
+.duo-token-count {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.duo-token-count > svg {
+  color: var(--duo-token);
+}
+.duo-token-count > span {
+  opacity: 0.86;
+}
+.duo-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-left: auto;
+}
+.duo-action {
+  height: auto;
+  min-height: 44px;
+  padding: 6px 12px;
+  text-align: left;
+}
+.duo-action > span {
+  display: grid;
+  gap: 1px;
+  font-size: 13px;
+  line-height: 1.35;
+}
+.duo-action small {
+  font-size: 11px;
+  font-weight: 400;
+  opacity: 0.82;
+  white-space: normal;
+}
+
+/* Sidebar: token count on a player card, and the neutral legend. */
+.duo-player-tokens .duo-token-icon {
+  margin-right: 1px;
+}
+.duo-legend {
+  margin: 14px 0 4px;
+  padding-top: 12px;
+  border-top: 1px solid var(--print-line);
+  font-size: 13px;
+}
+.duo-legend h3 {
+  margin: 0 0 6px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--print-muted);
+}
+.duo-legend > div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 0;
+}
+.duo-legend strong {
+  white-space: nowrap;
+}
+.duo-legend small,
+.duo-legend-road,
+.duo-legend p {
+  font-size: 12px;
+  color: var(--print-muted);
+}
+.duo-legend-road {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+.duo-legend p {
+  margin: 6px 0 0;
+  line-height: 1.65;
+}
+.duo-swatch {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 14px;
+  border: 1px solid var(--duo-mark);
+  border-radius: 3px;
+  background: var(--player-color);
+}
+.duo-pips {
+  display: inline-flex;
+  gap: 3px;
+}
+.duo-pips i {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--duo-mark);
+}
+
+/* Choosing between the two neutral players for one spot. */
+.duo-neutral-choice {
+  align-items: center;
+}
+.duo-neutral-choice > span:first-child {
+  font-size: 14px;
+}
+
+/* First-visit rules summary. */
+.duo-intro ol {
+  display: grid;
+  gap: 10px;
+  margin: 0 0 20px;
+  padding-left: 1.4em;
+  list-style: decimal;
+  font-size: 15px;
+  line-height: 1.75;
+}
+.duo-intro-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+/* Create form: the third table size sits on its own row. */
+.capacity-options > label.duo-option {
+  grid-column: 1 / -1;
+}
+.capacity-options > label.duo-option.unavailable {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.capacity-options > label.duo-option small {
+  font-size: 12px;
+}
+
+@media (max-width: 720px) {
+  .duo-actions {
+    width: 100%;
+    margin-left: 0;
+  }
+  .duo-action {
+    flex: 1 1 150px;
+  }
+}

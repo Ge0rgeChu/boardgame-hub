@@ -48,7 +48,7 @@ export const hall = bundle(
     "world.detail": "48 张事件 · 8 种普通道具",
     "isle.title": "卡坦岛",
     "isle.edition": "海屿棋局",
-    "isle.players": "3–6 人",
+    "isle.players": "2–6 人",
     "isle.alt": "卡坦岛的森林、麦田与海岸",
     "isle.description": "用手里的资源交换所需，修路、建村庄。选好落脚点，率先拿到 10 分。",
     "isle.detail": "基础版 / 5–6 人扩展",
@@ -87,7 +87,7 @@ export const hall = bundle(
     "world.detail": "48 event cards · 8 standard items",
     "isle.title": "Catan",
     "isle.edition": "ISLE",
-    "isle.players": "3–6 players",
+    "isle.players": "2–6 players",
     "isle.alt": "Forests, wheat fields and coastline of Catan",
     "isle.description":
       "Trade for the resources you need and build roads and settlements. Pick good starting spots and be the first to reach 10 points.",

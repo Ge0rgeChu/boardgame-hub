@@ -244,11 +244,15 @@ export function TurnClock({ g }: { g: GameView }) {
         ? t("isle.ui.clock.label.robber")
         : c.key === "free-roads"
           ? t("isle.ui.clock.label.freeRoads")
-          : c.key.startsWith("setup")
-            ? t("isle.ui.clock.label.setup")
-            : g.paired?.stage === 2
-              ? t("isle.ui.clock.label.extra")
-              : t("isle.ui.clock.label.turn");
+          : c.key === "neutral-build"
+            ? t("isle.ui.clock.label.neutral")
+            : c.key === "forced-return"
+              ? t("isle.ui.clock.label.forced")
+              : c.key.startsWith("setup")
+                ? t("isle.ui.clock.label.setup")
+                : g.paired?.stage === 2
+                  ? t("isle.ui.clock.label.extra")
+                  : t("isle.ui.clock.label.turn");
   const text = waiting
     ? t("isle.ui.clock.paused")
     : left === 0
