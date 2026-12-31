@@ -1,5 +1,10 @@
 # 变更记录
 
+## 2026-12-31 — ISLE 双人版对 AI 上线 qixuanchu.com/boardgame
+
+- PR #55 合并进 main，并发布到 qixuanchu.com/boardgame。内容就是下面“ISLE 双人版可以对 AI”一节。
+- Sites 原站没有发布。发布记录见 docs/CLOUDFLARE_HOSTING.md。
+
 ## 未发布 — ISLE 双人版可以对 AI
 
 - 双人房间的房主可以给空座位添加 AI（简单、中等、困难），一个人就能开局。
