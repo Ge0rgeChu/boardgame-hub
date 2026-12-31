@@ -51,7 +51,7 @@ node scripts/deploy-cloudflare.mjs deploy/qixuanchu.json             # 构建并
 ### 2026-12-31：ISLE 双人版第二阶段（真人对 AI）
 
 - 源码：main `9d34585`（PR #55 的合并提交），文件树 `f2c3a3f`，和通过 CI 的分支头 `6466637` 相同。从这个提交的干净检出运行发布脚本。
-- Worker `qixuan-boardgame` 版本 `37f51de2-8bd4-451e-8d9a-c3220ea028ea`，2026-12-31 06:28 UTC 生效。上一个版本是同一天早些时候的 `0d660dac-91eb-4e67-a6d0-c408e622ed5f`（只有真人对真人的双人版），回退用 `wrangler rollback --name qixuan-boardgame`。
+- Worker `qixuan-boardgame` 版本 `37f51de2-8bd4-451e-8d9a-c3220ea028ea`，2026-12-31 06:27 UTC 生效。上一个版本是同一天早些时候的 `0d660dac-91eb-4e67-a6d0-c408e622ed5f`（只有真人对真人的双人版），回退用 `wrangler rollback --name qixuan-boardgame`。
 - 上传 129 个静态文件（11 个新文件，118 个不变），Worker 压缩后 859 KiB，启动 23 毫秒。路由、数据库和其他设置没有改，没有迁移，原有房间保留。
 - 回退到上一个版本后，双人房间不能再添加 AI；已经开局的“真人对 AI”双人房间里，AI 不认识两个新步骤，轮到它替中立方建造或还牌时会停住（开了计时的靠超时默认动作继续）。真人对真人的双人房间和其他人数的房间不受影响。
 - Sites 原站没有发布，它上面没有双人版。
