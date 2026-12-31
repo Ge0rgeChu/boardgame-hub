@@ -8,6 +8,7 @@
 - 卡坦岛的界面和规则文件移进 components/isle/ 和 lib/isle/，和另外三个游戏的放法一致；测试按游戏分到 tests/isle/、tests/world/、tests/avalon/、tests/sanguosha/；测试运行器移进 scripts/test/。文件名不变，`npm test` 等命令不变，单独运行某个检查时路径变成 `node scripts/test/test-*.mjs`。
 - Sites 托管用的安装、构建脚本、构建插件和没用上的登录辅助收进 sites/；`.openai/hosting.json` 留在原处。npm 命令不变。
 - 删掉了没人引用的模板文件：vendor/ 的样式表、examples/d1/ 和 db/index.ts。
+- 补上 Sites v42 到 v45 四次发布的记录（docs/DEPLOYMENT.md 和 docs/TESTING.md）。这四份记录当时各开了一个 PR（#34、#36、#38、#40），一直没有合并。
 
 ## 2026-12-31 — ISLE 双人版对 AI 上线 qixuanchu.com/boardgame
 
@@ -96,7 +97,7 @@
 - 合法目标用边框和文字标明；借刀/离间显示目标顺序与角色，取消首目标会清除后续链。
 - 桌面平铺完整手牌，统一到一个近手牌操作区；拆牌、五谷、反间、观星和遗计均先选择再确认。
 - 出闪/杀、无懈、求桃及发动型技能使用具体提示；独立查看牌面、武将和身份。Enter确认有效选择，Escape只取消本地选择。
-- 保留原图、纸张、规则、计时、动画、私有投影和旧房间；无服务端、API、数据库或依赖变更。尚未合并/发布，验证边界见TESTING。
+- 保留原图、纸张、规则、计时、动画、私有投影和旧房间；无服务端、API、数据库或依赖变更。已随PR #37合并并发布，生产验收和回退边界见DEPLOYMENT。
 
 ## 2026-10-28 — Sites v43：全站游玩舒适度
 

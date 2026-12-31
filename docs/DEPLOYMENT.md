@@ -200,6 +200,65 @@ GitHub `Ge0rgeChu/boardgame-hub` 是维护入口，main 保存审阅后的源码
 - 发布归档 `sites-release/outputs/classic-label-v41.tar.gz`；本地SHA256 `a347e50120760e78c3888da96bd875e37f834a7ba488c4cde78a2aef3bedb64a`，平台content hash `e7a5d135866587170521860042ef0613d6261646a11a26fa824fd27dfc74606b`；旧构建保留 `outputs/dist-before-v41`。
 - 回退基线Sites v40 / `a3a6a46ac45b195347416a42229835eb5bfaedf1`，继续使用同一DB。本批没有新增保存字段。
 
+## 2026-10-28 发布：三国杀牌桌动画（Sites v42）
+
+- PR #33经记录/源码树/归档哈希/准确提交CI复核后合并为 `634f568339a30a73a8e7b61b243469d738e14a1f`，源分支保留。PR #31同步最新main，解决五份文档重叠并保留v41经典版名称和完整历史；未覆盖新名称或发布记录。
+- 复核发现手机手牌横滑后使用旧坐标的问题，真实本地复现180px错误横移，修复提交 `d4b409c9460c02df10402618d3662d4807bb0bcc`。PR CI `40653249493` SUCCESS后，PR #31合并为 `7fbb4d248d420a0168e10e60fcfad8a07c3ca433`，源分支保留；main CI `40653568337`同样SUCCESS。本地main已同步。
+- Sites源码 `38cfa81eab969bc3a77c912c9194e73784946e58`，与上述GitHub合并源码完整tree相同：`055a84697fe51bfbcae8a53380b8f73a0093e64a`，保留两边各自Git历史。
+- Version `appgprj_6ab34b72a1548191ac91622a58183484~appgver_0caeb2a8e07881918d0d145450dfe9ea`；Deployment `appgdep_6ae1aba279208191a64ab486bf671916` 于04:00:42 EDT（08:00:42 UTC）返回`succeeded`。
+- 原公开网址、项目ID、public audience、DB绑定及环境修订0保持不变。新增已确认收牌、补位、公开落牌、体力变化及响应提示；仅使用既有投影，不延迟提交，不推测隐藏手牌。没有规则/API/SQL/存档变更、迁移、重建、清空或真实玩家房间编辑。
+- 本地类型/格式、495项现有测试和最终生产构建通过。两场独立会话HTTP完整对局79/92步通过；实际浏览器重新验证受伤/回血、两张收牌、恢复/重复同步不重播、减少动画取消与后续动作。180px横滑复现修复；390px末尾出牌使scrollLeft从294缩到234时公开牌仍只动画一次，无页面溢出。
+- 生产28个JS/CSS逐字节匹配发布构建；新房默认不限时、五/三候选、私有手牌、重连、重复请求去重及过期修订拒绝通过。一个真实浏览器页面加四个隔离请求会话完成选将，当前行动者通过实际页面出杀，观测到一次公开落牌动画；1440/390px截图已检查，手机宽度390且标题仍为经典版五人身份局。
+- 旧三游戏六席座次/身份/房主检查，以及阿瓦隆逐人发言、越权/提前投票拒绝、重复交接、重连和选队后直接投票通过。生产仅使用新建验收房；未执行生产完整三国杀对局、五个页面同步完整实战或所有旧房间逐一前后比对。
+- 发布归档 `sites-release/outputs/motion-v42.tar.gz`；本地SHA256 `905728f8fbeae9fc02dbf0e5be095184c0bb454b6146873b2fe7102101894402`，平台content hash `b566f47c320f09f503ddb734e20398cdf0364641ee6d1418858d26d6629f5009`；旧构建保留 `outputs/dist-before-v42`。
+- 回退基线Sites v41 / `a88957e3196eeb31a83b58efc3986d5c88f32ac0`，继续保留同一DB。本批没有新增保存字段。
+
+## 2026-10-28 发布：全站桌面游玩舒适度（Sites v43）
+
+- 用户明确授权本轮试改上线并保留可回退版本。PR #35以普通merge commit `2a8d55c16d737e012a4b4ecf94b041de6c4407d4`合并，源分支保留；受检head `280d4db07201d3389c657e77c603de0403e2bde9`。PR Checks `40657567509`与main Checks `40658321999`均SUCCESS，本地main已快进。
+- Sites源码 `e9151570d8286ecdb15f9b52f159ed35a39efc3b`，完整tree与GitHub合并源码均为 `b5d651231a3c3a26d38a77e4fe9b5d901cd3d234`；官方workflow保留Sites自身历史。原`.openai/hosting.json`项目ID、`d1=DB`和`r2=null`保持原样。
+- Version `appgprj_6ab34b72a1548191ac91622a58183484~appgver_10c09ec681a08191a25e6481a839c8d5`；Deployment `appgdep_6ae1b5628c048191a0be9adffbe29d7e`，平台于2026-10-28 **04:42:18 EDT**（08:42:18 UTC）返回`succeeded`。环境修订0，仍为原public站点[棋牌室](https://isle-friends-table.q-chu.chatgpt.site/)。
+- 大厅四游戏等位排列、共用弹窗/焦点/补字、阿瓦隆行动提前、World全图高度适配、卡坦建造联动、三国杀近手牌提示/确认及客户端请求恢复上线。无引擎、服务端API、SQL、保存格式或依赖变更，没有迁移、重建或清空DB。
+- 本轮发布副本重新通过typecheck、496项测试、格式及官方生产构建；发布前完整本地交互、两局HTTP和20尺寸检查见TESTING，不把历史测试当成本轮重跑。线上28个JS/CSS加4个字体共32个资源逐字节匹配发布构建。
+- 生产新命名三国杀房`S9Y65Q7BN`经五个隔离页面验证五/三候选、候选不重叠、手牌/身份隐私、近手牌真实制衡（revision+1、换一张且仍6张）、焦点跳转、pagehide收起身份、显式恢复和1366/390px牌桌。三款旧游戏六席新房保持座次/房主/身份映射，阿瓦隆六次发言、越权/提前动作拒绝、重复去重、重连与直接投票通过；线上教学的桌面/手机操作及秘密确认也通过。精确范围见TESTING。
+- 仅使用新建验收房和浏览器内教学，未操作已有玩家房间、未执行逐房前后比对或生产完整三国杀对局。不把五隔离页面验收等同五名真人从开局到胜负。
+- 发布归档`sites-release/outputs/play-comfort-v43.tar.gz`；本地压缩包SHA256 `cd19fc9efd0036e1853609d9f8d98a1fd99a0acdbdeff30057511029279047c6`，平台tar content hash `d833300119f2a4773fa5b16a7958b4b5619b11b00872538179adb015ba49d875`，186文件。旧构建保留`outputs/dist-before-v43`，未将凭证写入文件。
+
+### 本轮已核实的回退路径
+
+- 最近可用基线为Sites **v42**，不是更早不兼容新技能状态的版本。其archive-backed saved version在发布前通过原生工具确认仍存在：`appgprj_6ab34b72a1548191ac91622a58183484~appgver_0caeb2a8e07881918d0d145450dfe9ea`；Sites源码 `38cfa81eab969bc3a77c912c9194e73784946e58`，完整tree `055a84697fe51bfbcae8a53380b8f73a0093e64a`，原成功deployment `appgdep_6ae1aba279208191a64ab486bf671916`。v42完整发布记录另在PR #34。
+- 回退时对同一project调用官方`sites_deploy_site_version`并传上述v42 version_id，复用已保存发布包，保留当前环境、同一DB及所有房间；若平台不再提供该版本，可用保留的源码/归档重新发布。不得为回退删除、覆盖或重建rooms。
+- 本地v42归档`sites-release/outputs/motion-v42.tar.gz`仍存在，SHA256 `905728f8fbeae9fc02dbf0e5be095184c0bb454b6146873b2fe7102101894402`；本轮已经实际核对。
+- v43没有新增引擎或保存字段，v42可继续读取当前房间。**回退的是网页代码，不是对局时间：已发生的出牌、投票等操作不会倒回，房间保留最新状态。** 本轮只验证回退条件，没有为了测试而实际切回v42。
+
+## 2026-10-28 发布：三国杀出牌交互（Sites v44）
+
+- PR #37按预期head`0e4603b9f458439bcdf24895077bcc569d9a9953`正常merge，GitHub main为`c7f3c0d7aa55fb67170d8ca0d0c5f2f23798d406`；保留源分支，本地main已拉取。PR Checks40667451380和main Checks40728833532均SUCCESS。
+- Sites源码`72f9c0f9fcf38ddf02ff9b6747e9cb48a6b61508`；与合并GitHub源码完整tree相同：`64b508aa4e2f52228bcab3298f70fef06dfb1898`，保留Sites自己的Git历史。
+- Version `appgprj_6ab34b72a1548191ac91622a58183484~appgver_1d4dd7766d80819181058a64f0c3d566`；Deployment `appgdep_6ae226ffd71c819190839d1f2d12d93d`于12:47:07 EDT（16:47:07 UTC）原生返回`succeeded`。原网址https://isle-friends-table.q-chu.chatgpt.site、项目、public audience、DB绑定及环境修订0均保持。
+- 单牌点击替换、技能费用多选、可用性/目标原因、显式转换、统一近手牌确认、特殊候选及独立详情上线。无引擎/API/SQL/存档/依赖或原画变更，没有迁移、清空或重建数据库，没有编辑既有玩家房间。
+- 发布副本重新通过类型检查、514项测试（344三国杀＋170其他）、Windows格式:auto及官方build。首次helper不能直接启动Windows npm.cmd；改用node运行npm CLI重试后成功，未改应用源码或检查标准。
+- 生产28个JS/CSS和4个字体逐字节匹配本次构建；大厅和四入口×1440/1366/1024/390共20组合无整页横溢或pageerror。共用创建弹窗聚焦与Escape返回通过。
+- 仅在命名新房`SYPERCFYM` / 出牌v44上线核验运行五个隔离真实页面：主公五候选、其余各三私有候选且不重叠；只见本人手牌/身份。真实制衡点击选择不提交，最终确认仅revision+1；正常出杀后由隔离对手实际出闪，响应也仅revision+1。灰闪检查保留原选杀；刷新显式恢复手牌一致。
+- 生产1366×768牌桌页面高768px、操作区底728px；390px手牌可横滑、操作区粘底且无整页横溢。截图实际查看。没有生产完整对局、每个技能的生产逐项验收、跨品牌浏览器认证或旧房间逐一前后比较；本地13类窗口与完整HTTP对局证据仍按TESTING所记范围。
+- 发布归档`sites-release/outputs/sanguosha-play-flow-v44.tar.gz`，本地SHA256`4c8c11ad43cc82db7602554f5b89f377b355e5f651450999767daa58a7b7c69b`；平台tar content hash`64172d06861010807868086104423afd95308f86a9c53822e0034656323cde3a`，186文件。旧构建保留`outputs/dist-before-v44`。
+- 回退基线Sites v43：`appgprj_6ab34b72a1548191ac91622a58183484~appgver_10c09ec681a08191a25e6481a839c8d5` / source`e9151570d8286ecdb15f9b52f159ed35a39efc3b`，tree`b5d651231a3c3a26d38a77e4fe9b5d901cd3d234`。本次已重新确认该保存版本包含归档，且本地v43压缩包SHA256与先前记录一致。无保存格式改动，可在同一项目/DB恢复旧界面；代码回退不撤销已经执行的出牌，不能清空房间。没有实际执行回退。
+
+## 2026-10-28 发布：三国杀公开动作与表现基础（Sites v45）
+
+- PR #39按预期head`5ea0ddf11053cd369520c30c88dff90c218b1aad`正常merge，GitHub main`5e3a1976a51f1a4684fb8f12ae776fef4701b376`，源分支保留，本地main已拉取。PR标准Checks40751889090与Linux Chrome browser40751888912均SUCCESS；实际main Checks40769032997同样SUCCESS。
+- Sites源码`a725835cfb0db11825529d40920f5d6074e914f0`，完整tree与合并GitHub源码一致：`3788987c8e3330e7f5d90bc0b56206b3c3947a1e`。保留Sites自身历史，没有覆盖成GitHub历史。
+- Version `appgprj_6ab34b72a1548191ac91622a58183484~appgver_3ea95eb247908191bc4bfa1b0f95f2b5`；Deployment `appgdep_6ae2646ef6108191aa38e690b0e72378`于17:09:15 EDT（21:09:15 UTC）原生返回`succeeded`。原网址https://isle-friends-table.q-chu.chatgpt.site、项目、public audience、DB绑定与环境修订0保持不变。
+- 新增可选、有界16项的`game.presentation`公开展示字段，逐字段白名单，只含已公开使用/响应/装备及牌面副本；客户端独立演出，不改经典规则、动作输入、SQL、房间版本或原画/依赖。没有数据库迁移、清空、重建或真实玩家房间编辑。字段缺失为空，不把动画当权威结果。
+- 发布前额外用真正v44引擎完成内存兼容续局：旧v5无字段→新版出杀→v44接续出闪→新版再装备，全部牌区守恒；v44投影忽略新字段。该结果不是生产旧房间测试。
+- 发布副本重新通过typecheck、540项测试（370三国杀＋170其他）、Windows format:auto及官方build。此前两局完整HTTP80/81步与8次动作浏览器门禁按TESTING记录，不视为本轮生产完整对局。Linux浏览器CI实际验证正常动画、重复/恢复、速度/关闭、离线和提交成功但响应丢失。
+- 本轮生产28个JS/CSS和4个字体逐字节匹配发布构建；大厅和四入口×1440/1366/1024/390共20组无整页横溢/pageerror，创建弹窗聚焦与Escape返回通过。
+- 仅命名新房`SYNGVC3DN` / 动作验收名“出牌v45上线核验”运行五隔离真实页面：五/三私有候选不重叠，只见本人手牌/身份，制衡先本地选择再确认恰revision+1。真实装备900ms；快速出杀440ms；隔离对手出闪800ms、快速观察者响应440ms，均记录真实`Element.animate`且调用原生方法。没有用模拟服务器结果代替真实动作。
+- 关闭运动后仍显示最近公开动作；刷新显式恢复没有历史flight，偏好off保留、手牌一致。1366×768页面高768px/操作区底728px；390px局部手牌横滑且无整页横溢。两张截图已查看，其中桌面实际捕获响应牌飞行和公开角色连线。
+- 没有生产完整对局、所有技能逐项演出、Firefox/WebKit或读屏认证、真实用户性能统计，也没有逐间读取旧玩家房间做前后比较。后续专业体验路线仍在推进，不能因首批演出上线宣布全部毕业。
+- 发布包`sites-release/outputs/sanguosha-motion-v45.tar.gz`，本地SHA256`78ad676145ad6a4dcfc2893758162fd3478e3715be2c8a8ef9a7d8cb7657da1f`；平台tar hash`84c3cebad5c6728626fa3d8bd1becb9cd67aa9a6918dece8cfadfe819c3ec39b`，186文件。旧构建保留`outputs/dist-before-v45`。
+- 回退基线v44：`appgprj_6ab34b72a1548191ac91622a58183484~appgver_1d4dd7766d80819181058a64f0c3d566` / source`72f9c0f9fcf38ddf02ff9b6747e9cb48a6b61508`，tree`64b508aa4e2f52228bcab3298f70fef06dfb1898`。本轮原生工具重新确认其归档存在，本地v44包hash`4c8c11ad43cc82db7602554f5b89f377b355e5f651450999767daa58a7b7c69b`匹配。可在同一项目/DB恢复旧界面与引擎；代码回退不撤销玩家已经执行的动作，不得清理房间。未实际执行回退。
+
 ## 2026-10-28 发布：三国杀人数与独立玩法（Sites v46）
 
 - PR #41在最终head `3b278eab4a167fbd0c0386c3ef5ed783f1e72e31`通过后正常merge为`651395980d57cb170839d49f552e528401545a48`；源分支保留，本地main已拉取。PR Checks `40780950909`、Linux Chrome `40780950904`和合并后main Checks `40781469550`均SUCCESS。
