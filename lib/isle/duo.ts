@@ -3,7 +3,7 @@ import type { Board, Resource } from "../board";
 /**
  * Two-player ISLE ("Catan for Two"): state that only a two-player room has.
  * Rooms saved before this variant, and every other table size, have no such field.
- * Rules and sources are in docs/ISLE_DUO.md.
+ * Rules and sources are in docs/isle/DUO.md.
  */
 export type DuoState = {
   /** Trade tokens held by each seat. The supply is whatever is left of the 20. */

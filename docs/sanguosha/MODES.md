@@ -1,6 +1,6 @@
 # 三国杀人数与玩法
 
-本页描述当前源码的玩法契约。实际是否上线、版本与验收分别见STATUS、DEPLOYMENT和TESTING。[来源审计](research/SANGUOSHA_PLAYER_MODES_SOURCES.md)区分官方明文、版本差异、实战交叉资料和数字实现约定。仍使用经典25将、标准牌和原画，不冒充全客户端、全部扩展或赛事认证复刻。
+本页描述当前源码的玩法契约。实际是否上线、版本与验收分别见STATUS、DEPLOYMENT和TESTING。[来源审计](research/PLAYER_MODES_SOURCES.md)区分官方明文、版本差异、实战交叉资料和数字实现约定。仍使用经典25将、标准牌和原画，不冒充全客户端、全部扩展或赛事认证复刻。
 
 ## 开房与版本
 

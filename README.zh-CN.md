@@ -17,11 +17,11 @@
 
 全站界面与操作体验的第一轮研究、试改及验证边界见[游玩舒适度](docs/PLAY_COMFORT.md)。
 
-三国杀正式游玩体验的一手研究、现状审计、分阶段出口和首批公开动作原型见[研究与路线](docs/SANGUOSHA_PROFESSIONAL_ROADMAP.md)；未发布原型与线上版本分别记录。
+三国杀正式游玩体验的一手研究、现状审计、分阶段出口和首批公开动作原型见[研究与路线](docs/sanguosha/PROFESSIONAL_ROADMAP.md)；未发布原型与线上版本分别记录。
 
 这是非官方桌游改编，现有三款游戏的插画为本项目生成；三国杀原版数字素材另见[素材来源](docs/ASSETS.md)。大富翁保留部分自定义规则，卡坦地图也有数字版布局差异，详见[规则边界](docs/GAME_RULES.md)。阿瓦隆的语音沟通由玩家自行安排。
 
-`/sanguosha` 的当前源码提供五种独立真人玩法，沿用经典25将与原画；具体版本、人数、隐私和保存契约见[玩法规则](docs/SANGUOSHA_MODES.md)。实际线上版本与未发布增量见当前进度和发布记录。
+`/sanguosha` 的当前源码提供五种独立真人玩法，沿用经典25将与原画；具体版本、人数、隐私和保存契约见[玩法规则](docs/sanguosha/MODES.md)。实际线上版本与未发布增量见当前进度和发布记录。
 
 ## 本地启动
 
@@ -54,7 +54,7 @@ GitHub Actions 在提交到 main 或创建 PR 时执行上述检查。网站发�
 | [架构](docs/ARCHITECTURE.md) | 浏览器 → API → 规则引擎 → D1，隐私与并发 |
 | [测试](docs/TESTING.md) | 规则套件、HTTP 检查、人工验收 |
 | [规则](docs/GAME_RULES.md) | 三款游戏的范围、自定义规则和旧房间兼容 |
-| [三国杀开发](docs/SANGUOSHA.md) | 经典25将、人数与独立玩法、规则和房间维护 |
+| [三国杀开发](docs/sanguosha/README.md) | 经典25将、人数与独立玩法、规则和房间维护 |
 | [发布](docs/DEPLOYMENT.md) | GitHub 与 Sites 的关系、验收和回退 |
 | [进度](docs/STATUS.md) | 已完成、限制、下一步优先级 |
 | [变更记录](CHANGELOG.md) | 按功能归纳的历史及后续维护入口 |
