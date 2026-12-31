@@ -12,7 +12,7 @@ export interface PlayingCard {
 export type RandomIndex = (size: number) => number;
 export const RULESET = "classic-standard-turn-skills-v5";
 // Factual card inventory, independently represented by suit/rank groups.
-// Sources and edition decisions: docs/SANGUOSHA_RULES.md.
+// Sources and edition decisions: docs/sanguosha/RULES.md.
 const inventory: [string, string, string, string, string][] = [
   ["slash", "7 8 8 9 9 10 10", "10 10 11", "2 3 4 5 6 7 8 8 9 9 10 10 11 11", "6 7 8 9 10 13"],
   ["jink", "", "2 2 13", "", "2 2 3 4 5 6 7 8 9 10 11 11"],

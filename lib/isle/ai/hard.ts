@@ -49,7 +49,7 @@ import {
 import { roadToward } from "./medium";
 import type { AiContext, AiView } from "./types";
 
-/** Tunable constants. Self-play results for these values are in docs/ISLE_AI.md. */
+/** Tunable constants. Self-play results for these values are in docs/isle/AI.md. */
 export const HARD = {
   /** Value kept per own turn of waiting. */
   gamma: 0.88,
@@ -79,7 +79,7 @@ export const HARD = {
   sellKnight: 2,
   /**
    * Values used in place of the ones above at a two-player table, fitted by two-player
-   * self-play (docs/ISLE_AI.md). Roads are worth paying for early there: each one also
+   * self-play (docs/isle/AI.md). Roads are worth paying for early there: each one also
    * places a neutral road, and the race for corners is head to head.
    */
   duo: { prepay: 0.35, cardsPerPoint: 16 },
@@ -394,7 +394,7 @@ class Model {
 
 /**
  * Opening weights fitted by logistic regression on 4,000 four-seat hard-level games
- * with varied openings (see docs/ISLE_AI.md): the log-odds of winning per pip of each
+ * with varied openings (see docs/isle/AI.md): the log-odds of winning per pip of each
  * resource, per resource type covered, and for the two pairings that pay for builds.
  */
 const OPENING = {

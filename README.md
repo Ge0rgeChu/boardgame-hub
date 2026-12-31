@@ -2,7 +2,7 @@ English · [简体中文](README.zh-CN.md)
 
 # Boardgame Hub
 
-![The hub page with Avalon, a Monopoly-style world tour, Catan and Sanguosha](docs/assets/hub-screenshot.webp)
+![The hub page with four games: Avalon, World Tour, Catan and Sanguosha](docs/assets/hub-screenshot.webp)
 
 A website for playing board games online with friends. One player creates a room and shares the link or room code, and everyone else joins with a nickname. There is no sign-up.
 
@@ -21,7 +21,7 @@ Avalon, Catan and the Monopoly-style game have interactive tutorials, and every 
 
 ## Languages
 
-The site is in English and Chinese. It opens in English and remembers the choice you make with the EN / 中文 switch. The hub and Avalon are fully translated. Catan, the Monopoly-style game and Sanguosha are still in Chinese only, and the hub says so on their cards.
+The site is in English and Chinese. It opens in English and remembers the choice you make with the EN / 中文 switch. The hub and all four games are available in both languages.
 
 ## Rooms and hidden information
 
@@ -57,7 +57,7 @@ npm test
 npm run build
 ```
 
-Pushing to GitHub does not publish the site; publishing is a separate step. The developer docs in [docs/](docs/) and [CONTRIBUTING.md](CONTRIBUTING.md) are in Chinese.
+Pushing to GitHub does not publish the site; publishing is a separate step. [CONTRIBUTING.md](CONTRIBUTING.md) and [SECURITY.md](SECURITY.md) are in English and Chinese. The developer docs in [docs/](docs/) are in Chinese.
 
 ## Assets
 
