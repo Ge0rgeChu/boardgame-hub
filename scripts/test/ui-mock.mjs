@@ -73,7 +73,7 @@ async function visit(context, state, sheet) {
       localStorage.setItem("sgs-name", "Ada");
     }, states[state].code);
     await page.reload({ waitUntil: "load" });
-    await page.locator("button.sg-wide:not(.sg-primary)").click();
+    await page.locator("[data-entry=resume]").click();
   }
   await page.evaluate(() => document.fonts.ready);
   await page.waitForTimeout(1500);

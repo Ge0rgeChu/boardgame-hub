@@ -61,7 +61,6 @@ const ENTRY = { hub: "/", avalon: "/?game=avalon", world: "/?game=world", isle: 
 const roomUrl = (game, code) => (game === "sanguosha" ? `/sanguosha?room=${code}` : `/?game=${game}&room=${code}`);
 const RULES = /^(玩法手册|规则速查|Rules|How to play|Quick rules)$/;
 const JOIN = /^(加入房间|Join room)$/;
-const TUTORIAL = { avalon: ".av-learn", world: ".world-learn", isle: ".tutorial-link", sanguosha: "a.sg-learn" };
 // A well-formed code that no room has, so the join request reaches the server and is refused.
 const MISSING = { avalon: "A22222222", world: "W22222222", isle: "22222222", sanguosha: "S22222222" };
 const settle = async (page, ms = 900) => {
@@ -82,7 +81,7 @@ function scenes(game) {
       url: ENTRY[game],
       note: inline ? "The create form is part of the entry page." : "",
       steps: async (page) => {
-        if (!inline) await page.locator("button.primary").first().click();
+        if (!inline) await page.locator(".ui-entry .ui-button[data-kind=primary]").click();
         if (!inline) await dialog(page).waitFor();
       },
     },
@@ -91,7 +90,7 @@ function scenes(game) {
       url: ENTRY[game],
       note: inline ? "The join form is part of the entry page." : "",
       steps: async (page) => {
-        if (!inline) await page.locator("button.secondary").first().click();
+        if (!inline) await page.locator(".ui-entry .ui-button[data-kind=secondary]").first().click();
         if (!inline) await dialog(page).waitFor();
       },
     },
@@ -105,7 +104,7 @@ function scenes(game) {
           await page.locator("input").nth(1).fill(MISSING[game]);
           await page.getByRole("button", { name: JOIN }).click();
         } else {
-          await page.locator("button.secondary").first().click();
+          await page.locator(".ui-entry .ui-button[data-kind=secondary]").first().click();
           await dialog(page).waitFor();
           await dialog(page).locator("input").nth(0).fill("Ada");
           await dialog(page).locator("input").nth(1).fill(MISSING[game]);
@@ -127,7 +126,7 @@ function scenes(game) {
       url: ENTRY[game],
       note: game === "sanguosha" ? "Sanguosha has no tutorial; this is its card gallery." : "",
       steps: async (page) => {
-        await page.locator(TUTORIAL[game]).first().click();
+        await page.locator(".ui-entry-link").first().click();
         await page.waitForLoadState("load");
         await page.waitForTimeout(1500);
       },
@@ -142,7 +141,7 @@ function scenes(game) {
       localStorage.setItem("sgs-name", "Ada");
     }, code);
     await page.reload({ waitUntil: "load" });
-    await page.locator("button.sg-wide:not(.sg-primary)").click();
+    await page.locator("[data-entry=resume]").click();
     await page.waitForTimeout(1500);
   };
   const forget = async (page) => page.evaluate(() => localStorage.removeItem("sgs-room")).catch(() => {});
@@ -221,16 +220,16 @@ function measure() {
     const group = el.closest("[role=group][aria-label]");
     if (group && /语言|language/i.test(group.getAttribute("aria-label")) && tag === "button") return "language";
     if (role === "switch" && /音效|sound/i.test(name)) return "sound";
-    if (/(^|\s)game-brand(\s|$)/.test(cls)) return "brand";
+    if (/(^|\s)ui-brand(\s|$)/.test(cls)) return "brand";
     if (/^(关闭|close)/i.test(name) && el.closest("[role=dialog]")) return "dialogClose";
     if (tag === "select" || role === "combobox") return "select";
     if (tag === "textarea" || (tag === "input" && !/^(radio|checkbox|range|hidden|button|submit)$/.test(el.type))) return "input";
     if (/^(radio|checkbox|switch)$/.test(role) || (tag === "input" && /^(radio|checkbox)$/.test(el.type))) return "toggle";
     if (role === "tab") return "tab";
     if (!(el instanceof HTMLElement)) return "graphic";
-    if (!el.closest("[role=dialog]") && r.top < 80 && r.height <= 60) return "topBar";
-    if (/(^|\s)(primary|sg-primary)(\s|$)/.test(cls)) return "primary";
-    if (/(^|\s)(secondary|sg-secondary)(\s|$)/.test(cls)) return "secondary";
+    if (el.closest(".ui-topbar")) return "topBar";
+    if (el.dataset.kind === "primary" || /(^|\s)(primary|sg-primary)(\s|$)/.test(cls)) return "primary";
+    if (el.dataset.kind === "secondary" || /(^|\s)(secondary|sg-secondary)(\s|$)/.test(cls)) return "secondary";
     return tag === "a" ? "link" : "button";
   };
 
@@ -335,7 +334,7 @@ function measure() {
       scrolls: doc.scrollHeight > innerHeight + 1,
       scrollbar: innerWidth - doc.clientWidth,
       // Plain geometry, so it is still known while a dialog hides the page from assistive tech.
-      brandLeft: Math.round((document.querySelector(".game-brand")?.getBoundingClientRect().left ?? -1) * 10) / 10,
+      brandLeft: Math.round((document.querySelector(".ui-brand")?.getBoundingClientRect().left ?? -1) * 10) / 10,
       background: hex(getComputedStyle(document.body).backgroundColor),
       title: document.title,
     },

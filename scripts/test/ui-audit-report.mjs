@@ -30,7 +30,7 @@ const ROWS = [
   ["Entry: second button", "entry", (c) => c.kind === "secondary" || (c.kind === "button" && /^(加入房间|Join room)$/.test(c.name))],
   ["Create: name field", "create", (c) => c.kind === "input"],
   ["Create: select", "create", (c) => c.kind === "select"],
-  ["Create: submit", "create", (c) => c.kind === "primary" && (c.inDialog || /sg-primary/.test(c.cls))],
+  ["Create: submit", "create", (c) => c.kind === "primary"],
   ["Join: code field", "join", (c, i, all) => c.kind === "input" && all.filter((x) => x.kind === "input").indexOf(c) === 1],
   ["Dialog close", "create", (c) => c.kind === "dialogClose"],
 ];
