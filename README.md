@@ -57,7 +57,7 @@ npm test
 npm run build
 ```
 
-Pushing to GitHub does not publish the site; publishing is a separate step. The developer docs in [docs/](docs/) and [CONTRIBUTING.md](CONTRIBUTING.md) are in Chinese.
+Pushing to GitHub does not publish the site; publishing is a separate step. [CONTRIBUTING.md](CONTRIBUTING.md) and [SECURITY.md](SECURITY.md) are in English and Chinese. The developer docs in [docs/](docs/) are in Chinese.
 
 ## Assets
 

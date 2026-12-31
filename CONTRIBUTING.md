@@ -1,25 +1,28 @@
-# 维护与贡献
+English · [简体中文](CONTRIBUTING.zh-CN.md)
 
-先读 [README](README.zh-CN.md)、[架构](docs/ARCHITECTURE.md) 和受影响游戏的[规则边界](docs/GAME_RULES.md)。使用 Issue 描述复现步骤或目标，再开小范围分支。
+# Contributing
+
+Read the [README](README.md), the [architecture notes](docs/ARCHITECTURE.md) and the [rules scope](docs/GAME_RULES.md) of the game you are changing first. Most of the developer docs are in Chinese. Open an issue with the steps to reproduce or the goal, then work on a small branch.
 
 ```sh
 git switch main
 git pull --ff-only
 git switch -c george/short-description
-# 修改源码、测试及相关文档
+# change the source, the tests and the related docs
+npm run format:check
 npm run typecheck
 npm test
 npm run build
 git diff --check
-git add <具体文件>
+git add <specific files>
 git commit -m "Fix ..."
 git push -u origin george/short-description
 ```
 
-以上 origin 指从 GitHub 克隆的仓库；旧开发目录的 GitHub 远端叫 github。先用 `git remote -v` 确认。创建 PR 到 main，说明用户可见问题、变化、测试和兼容影响。合并后再按[发布说明](docs/DEPLOYMENT.md)上线。
+In a fresh clone the GitHub remote is `origin`. In the older development folder it is called `github`, so check with `git remote -v` first. Open a pull request against `main` and describe the problem players saw, what changed, the tests you ran and any effect on compatibility. After the merge, release by following the [deployment notes](docs/DEPLOYMENT.md). Pushing to GitHub does not publish the site.
 
-不要把规则修复与大规模格式化混在一个 PR。修改保存状态时必须考虑进行中的旧房间；修改私密字段时检查每位玩家的响应。修改教程时通过真实动作校验，不能只替换静态文字。新中文文案可触发字体子集更新，方法见 public/fonts/README.md。
+Keep rule fixes and large reformatting in separate pull requests. When you change saved state, account for rooms that are already in progress. When you change a private field, check what every player receives. When you change a tutorial, check it by playing the real actions, not only by replacing the text. New Chinese text can require a font subset update; see [public/fonts/README.md](public/fonts/README.md).
 
-文档分工：README 管入口，STATUS 管当前范围和待办，CHANGELOG 管变化，DEPLOYMENT 管实际发布。不要向 README 连续追加重复的验收历史。必要的规则取舍写入 GAME_RULES，精确实现仍以代码和测试为准。
+Each document has one job. The README is the entry point, STATUS covers the current scope and open work, CHANGELOG covers changes, and DEPLOYMENT covers actual releases. Do not keep appending test history to the README. Record rule decisions in GAME_RULES; the code and tests remain the exact reference.
 
-勿提交数据库、cookie、凭证、截图中的私人信息、node_modules、dist 或本机绝对路径。保留第三方许可证；未授权的官方插画和规则 PDF 不加入仓库。
+Do not commit databases, cookies, credentials, screenshots that show private information, `node_modules`, `dist` or absolute paths from your machine. Keep third-party licences. Do not add official artwork or rulebook PDFs that you have no permission to distribute.

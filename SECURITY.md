@@ -1,9 +1,11 @@
-# 安全与私密信息
+English · [简体中文](SECURITY.zh-CN.md)
 
-请私下联系仓库维护者报告会泄露身份、手牌、cookie 或允许越权操作的问题。提供脱敏复现步骤、受影响提交和预期行为；不要在 Issue 粘贴真实房间完整状态、请求 cookie 或访问令牌。
+# Security and private information
 
-客户端只应得到自己的私密信息。服务端必须验证身份、行动阶段和目标，并通过 revision 原子写入和动作回执防止重复执行。任何新公共事件、日志或投影字段都要检查是否泄密。
+Report privately to the repository maintainer any problem that leaks a role, a hand or a cookie, or that lets a player act as someone else. Include steps to reproduce with private details removed, the affected commit and the behaviour you expected. Do not paste a real room's full state, request cookies or access tokens into an issue.
 
-生产凭证不写入源码。`.openai/hosting.json` 的项目 ID 和逻辑 DB 绑定不是密钥；`.env*`、`.wrangler` 和本地执行配置被忽略。GitHub 为私有不代表可以提交秘密。发现凭证误入历史时先撤销/轮换，再协调清理历史。
+A client should receive only its own private information. The server must check the player's identity, the phase and the target of every action. It saves state atomically against the room's revision and uses action receipts so that an action cannot run twice. Check every new public event, log entry and projected field for leaks.
 
-当前自动检查不是专业安全审计，也没有证明任意并发负载下的可用性。
+Production credentials are never written into the source. The project ID and logical database binding in `.openai/hosting.json` and the Worker and database names in `deploy/qixuanchu.json` are not secrets. `.env*`, `.wrangler` and local execution profiles are ignored by Git. This repository is public, so anything committed is visible to everyone. If a credential enters the history, revoke or rotate it first, then coordinate cleaning the history.
+
+The automated checks are not a professional security audit, and they do not prove availability under arbitrary concurrent load.
