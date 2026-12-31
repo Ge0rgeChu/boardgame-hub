@@ -2,7 +2,7 @@
 
 基础卡坦岛的两人玩法，规则取自官方《Traders & Barbarians》扩展里的 Catan for Two 变体。这份文档写三件事：规则是从哪里核对的，网站是怎么实现的，哪些地方是网站自己的取舍。第一阶段是真人对真人；第二阶段让三档 AI 学会了双人规则，房主可以让 AI 坐在空座位上，AI 的做法和自对弈数据见 [ISLE_AI](ISLE_AI.md) 第 12 节。
 
-状态：第一阶段（真人对真人）2026-12-31（UTC）已发布到 qixuanchu.com/boardgame。第二阶段（真人对 AI）在分支 `george/isle-duo-ai`，未发布。Sites 原站两个阶段都没有发布。实际跑过的检查见 [TESTING](TESTING.md)。
+状态：两个阶段都在 2026-12-31（UTC）发布到了 qixuanchu.com/boardgame。Sites 原站没有发布双人版。实际跑过的检查见 [TESTING](TESTING.md)。
 
 ## 规则来源
 
