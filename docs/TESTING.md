@@ -1,5 +1,25 @@
 # 测试与验收
 
+## 2026-12-31：仓库整理（只移动文件，未发布）
+
+卡坦岛的界面和规则文件移进 `components/isle/`、`lib/isle/`，测试按游戏分目录，测试运行器移进 `scripts/test/`。文件名和内容不变，只改了导入路径和文档里的路径。
+
+实际跑过的：
+
+- `tsc --noEmit`、`prettier --check`、`npm test` 九组共 756 项，0 失败（移动前也是 756 项）。i18n 套件把四个游戏的画面和保存的摘要逐一比对，全部一致。
+- 根路径构建：移动前后各构建一次，208 个文件里 180 个逐字节相同。剩下 28 个是每次构建都会变的（构建 ID、清单，以及带构建 ID 的几个入口块）；同一份代码连续构建两次，变的也是这 28 个。
+- `/boardgame` 子路径构建（`deploy-cloudflare.mjs --dry-run`，不部署）：同样的比较，209 个文件里 181 个相同，其余 28 个同上。
+- 字体：`subset-fonts.py --check-split` 通过。
+- 本机根路径构建上的 HTTP 检查，逐个运行：`test-api`、`test-isle-ai-api`、`test-paired-api`、`test-seafarers-api`、`test-session-api`、`test-isle-duo-api`、`test-isle-duo-ai-api`、`test-world-api`、`test-avalon-api` 通过；`test-sanguosha-modes-api` 在 `start-sanguosha-qa.mjs` 起的服务上 13 局全部完成。
+- 浏览器：`test-room-sync-browser` 通过。
+
+两项没有通过，都在移动前的构建（`9d34585`）上用同样的步骤复现，和这次整理无关：
+
+- `test-sanguosha-api` 停在跨来源检查之后的那次读取。原因在本地运行时：接口没读请求体就返回 403 或 415 时，同一个测试进程的下一个请求收不到响应；请求体为空或接口读过请求体就没有这个问题。`test-sanguosha-modes-api` 的输出里早已注明不对这一步下结论。没有在线上验证过。
+- `test-jail-api` 假设第 N 个加入的人坐第 N 个座位，而开局会随机排座，所以它时过时不过（移动前 4 次全失败，移动后 4 次过 2 次）。
+
+没有做：三国杀和卡坦岛的长时间浏览器对局没有重跑；没有部署。
+
 ## 2026-12-31：ISLE 双人版对 AI 发布到 qixuanchu.com/boardgame
 
 发布前：PR #55 的三项 CI（Checks、Font subset contract、Sanguosha browser gate）在分支头 `6466637` 上通过；合并提交 `9d34585` 的文件树和它相同。
