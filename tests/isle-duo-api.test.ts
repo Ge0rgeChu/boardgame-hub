@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import { RESOURCES, blankHand, seeded, type Resource } from "../lib/board";
 import {
   duoNeutralSpots,
-  handCount,
   legalRoads,
   legalSettlements,
   type Action,
