@@ -21,6 +21,7 @@ import "./avalon-art.css";
 import "./isle-duo.css"; // Two-player ISLE only
 import "./isle-table.css"; // The Catan table on the shared table skeleton
 import "./world-table.css"; // The World Tour table on the shared table skeleton
+import "./avalon-table.css"; // The Avalon table on the shared table skeleton
 import "./shell.css"; // Shared gutter, dialogs and hub shelf from before the UI system
 import "./ui.css"; // Design variables and shared components; keep last
 

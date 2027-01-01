@@ -259,12 +259,12 @@
   transform: translateX(18px);
 }
 
-/* At a table on the shared skeleton the top bar lines up with the table's own inset. The two
-   tables that have not moved yet keep their old margins until they do. */
-:root :is(.isle-app.in-game, .world-app.at-table) {
+/* At a table on the shared skeleton the top bar lines up with the table's own inset. The one
+   table that has not moved yet keeps its old margins until it does. */
+:root :is(.isle-app.in-game, .world-app.at-table, .av-app.at-table) {
   --ui-topbar-inset: var(--ui-table-inset);
 }
-:root :is(.av-app.at-table, .sgs-shell:not(.ui-page)) {
+:root .sgs-shell:not(.ui-page) {
   --ui-topbar-inset: 0px;
 }
 
