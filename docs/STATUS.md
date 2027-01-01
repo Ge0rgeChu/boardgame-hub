@@ -2,11 +2,15 @@
 
 最后整理：2026-11-04。Sites v48已发布本轮流畅度与加载优化；PR #45仍开放未合并，线上使用其通过三项CI的受检功能提交。原网址、数据库、房间及全部规则保留；具体研究、实测范围与来源分别见PLAY_COMFORT、TESTING及DEPLOYMENT。
 
+## 已上线 qixuanchu.com：界面整理第三小步之一，卡坦岛牌桌（PR #68，已合并）
+
+卡坦岛牌桌换成共用的牌桌骨架：上面是回合状态，中间是棋盘，手牌、建造、交易和掷骰或结束回合固定在底部，玩家、记录和聊天在右栏。1440×900、1920×1080 和 1024×768 下整张牌桌在一屏之内，不用滚动。只改界面，规则、接口、存档和私密投影没有变。PR #68 在 2027-01-01（UTC）合并进 main（`0a75a1b`），同一天发布到 https://qixuanchu.com/boardgame ，发布记录在 [CLOUDFLARE_HOSTING](CLOUDFLARE_HOSTING.md)，验证范围在 [TESTING](TESTING.md)。Sites 原站没有发布。
+
+界面整理还剩：大富翁、阿瓦隆、三国杀三个牌桌（各一个分支），然后是手册、教学、结算和报错。方案和每一步的数字在 [UI_SYSTEM](UI_SYSTEM.md)。
+
 ## 已上线 qixuanchu.com：界面整理第一、第二小步（PR #65、#66，已合并）
 
 四个游戏的顶栏、入口页、建房和加入弹窗、等待页换成同一套组件；三国杀改成弹窗并支持链接直接回座位；等待页离开前都先确认。只改界面，规则、接口、存档和私密投影没有变。PR #66 在 2027-01-01（UTC）合并进 main（`e41e1f0`），同一天发布到 https://qixuanchu.com/boardgame ，发布记录在 [CLOUDFLARE_HOSTING](CLOUDFLARE_HOSTING.md)。Sites 原站没有发布。
-
-界面整理还剩两步：四个牌桌（卡坦岛、大富翁、阿瓦隆、三国杀，各一个分支），然后是手册、教学、结算和报错。方案和每一步的数字在 [UI_SYSTEM](UI_SYSTEM.md)。
 
 ## 已上线 qixuanchu.com：ISLE 双人版，第二阶段真人对 AI（PR #55，已合并）
 
