@@ -275,17 +275,6 @@ h1 {
 .isle-dialog p {
   margin-top: 0;
 }
-.entry-form {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  margin-top: 10px;
-}
-.entry-form > label {
-  font-size: 14px;
-  color: #d1ddcf;
-  margin-top: 5px;
-}
 input {
   border: 1px solid #507168;
   background: #0c2d33;
@@ -297,32 +286,6 @@ input {
 input::placeholder {
   color: #829b95;
   font-size: 14px;
-}
-.code-input {
-  font-family: var(--table-code);
-  font-size: 23px;
-  letter-spacing: 4px;
-}
-.capacity-options {
-  grid-template-columns: 1fr 1fr;
-  gap: 12px !important;
-}
-.capacity-options > label {
-  display: flex;
-  gap: 12px;
-  align-items: center;
-  justify-content: center;
-  border: 1px solid #4e6b62;
-  padding: 19px 12px;
-  border-radius: 9px;
-  cursor: pointer;
-  font-size: 15px;
-  color: #b6c9bd;
-}
-.capacity-options > label.chosen {
-  border-color: #e6c37b;
-  background: #e6c37b10;
-  color: #f2dfb4;
 }
 .setup-options {
   display: flex;
@@ -447,89 +410,6 @@ input::placeholder {
   box-shadow: none;
 }
 /* Waiting room */
-.room-lobby {
-  max-width: 1320px;
-  margin: auto;
-  display: grid;
-  grid-template-columns: 370px 1fr;
-  gap: 65px;
-  padding: 35px 5% 50px;
-  align-items: center;
-}
-.lobby-panel .eyebrow {
-  margin: 20px 0 14px;
-}
-.lobby-panel h1 {
-  font-size: 38px;
-  line-height: 1.5;
-  margin-bottom: 22px;
-}
-.back-button {
-  color: #8fac9e;
-  font-size: 12px;
-}
-.invite-card {
-  background: #ffffff06;
-  border: 1px solid #68877655;
-  border-radius: 11px;
-  padding: 16px 20px;
-}
-.invite-card > span {
-  font-size: 12px;
-  color: #94afa4;
-}
-.invite-card > button {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  width: 100%;
-  font: 28px var(--table-serif);
-  letter-spacing: 4px;
-  color: #ebd298;
-  background: none;
-  border: 0;
-  padding: 10px 0;
-}
-.invite-card p {
-  margin: 3px 0 0;
-  color: #a1b7ab;
-  font-size: 12px;
-}
-.seats {
-  display: flex;
-  flex-direction: column;
-  gap: 9px;
-  margin: 21px 0;
-}
-.seat {
-  display: flex;
-  align-items: center;
-  gap: 13px;
-  border: 1px solid #76988635;
-  background: #aec9a206;
-  border-radius: 9px;
-  padding: 12px 14px;
-  min-height: 67px;
-}
-.seat > div {
-  flex: 1;
-}
-.seat strong {
-  font-size: 15px;
-  font-weight: 500;
-  display: block;
-}
-.seat strong small {
-  color: #abc3b4;
-  font-size: 12px;
-  margin-left: 5px;
-}
-.seat > div > span {
-  display: block;
-  color: #93ada0;
-  font-size: 12px;
-  margin-top: 3px;
-}
 .avatar {
   display: flex;
   width: 39px;
@@ -549,39 +429,6 @@ input::placeholder {
   height: 32px;
   font-size: 14px;
   border-radius: 10px;
-}
-.avatar.vacant {
-  background: none;
-  border: 1px dashed #678473;
-  color: #6e9282;
-}
-.empty-seat {
-  border-style: dashed;
-  background: none;
-  color: #809c8d;
-}
-.ready-icon {
-  color: #b5c87e;
-}
-.lobby-island {
-  min-width: 0;
-}
-.lobby-rule-note {
-  margin: 20px auto;
-  max-width: 430px;
-  display: flex;
-  gap: 15px;
-  color: #99b3a5;
-}
-.lobby-rule-note svg {
-  flex: none;
-  color: #c8b989;
-  margin-top: 4px;
-}
-.lobby-rule-note p {
-  margin: 0;
-  font-size: 14px;
-  line-height: 1.85;
 }
 /* Playing table */
 .game-layout {
@@ -1546,10 +1393,6 @@ input::placeholder {
   .resource-card {
     padding: 10px;
   }
-  .room-lobby {
-    grid-template-columns: 330px 1fr;
-    gap: 25px;
-  }
   .tutorial-shell {
     grid-template-columns: 290px 1fr;
     gap: 20px;
@@ -1594,20 +1437,6 @@ input::placeholder {
   }
   .game-board-viewport {
     height: 470px;
-  }
-  .room-lobby {
-    gap: 15px;
-    padding: 25px 25px;
-    grid-template-columns: 300px 1fr;
-  }
-  .lobby-island .board-kicker {
-    display: none;
-  }
-  .lobby-panel h1 {
-    font-size: 30px;
-  }
-  .lobby-rule-note {
-    font-size: 12px;
   }
   .tutorial-shell {
     grid-template-columns: 270px 1fr;
@@ -1794,39 +1623,6 @@ input::placeholder {
   .player-main small {
     font-size: 10px;
   }
-  .room-lobby {
-    display: flex;
-    flex-direction: column-reverse;
-    padding: 15px 24px 30px;
-    gap: 10px;
-  }
-  .lobby-island {
-    max-width: 360px;
-  }
-  .lobby-island .island-board {
-    max-height: 240px;
-  }
-  .lobby-rule-note {
-    display: none;
-  }
-  .lobby-panel {
-    width: 100%;
-  }
-  .lobby-panel h1 {
-    font-size: 30px;
-  }
-  .lobby-panel h1 br {
-    display: none;
-  }
-  .lobby-panel .eyebrow {
-    display: none;
-  }
-  .back-button {
-    margin-bottom: 10px;
-  }
-  .invite-card > button {
-    font-size: 28px;
-  }
   .tutorial-shell {
     display: flex;
     flex-direction: column-reverse;
@@ -2010,10 +1806,6 @@ input::placeholder {
   padding: 12px;
   font-size: 13px;
   color: #efd5a5;
-}
-.lobby-mode-label {
-  color: #e6c691;
-  font-size: 13px;
 }
 .expansion-rules-table {
   width: 100%;

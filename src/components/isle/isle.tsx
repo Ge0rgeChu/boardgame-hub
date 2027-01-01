@@ -5,7 +5,6 @@ import { SEA_SCENARIOS, type SeaScenario } from "@/lib/isle/seafarers-maps";
 import { useState, useEffect, useRef, useCallback } from "react";
 import { Users, BookOpen, Hexagon, ArrowLeft, RotateCcw, LoaderCircle } from "lucide-react";
 import { Toaster, toast } from "sonner";
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { SoundToggle } from "../sound-toggle";
 import { ClockFields } from "./turn-clock";
 import { useTableAudio } from "./table-audio";
@@ -18,11 +17,13 @@ import { type GameView, type Action } from "@/lib/isle/game";
 import GameTable, { Lobby } from "./game-table";
 import Tutorial from "./tutorial";
 import SeafarersTutorial from "./seafarers-tutorial";
-import { Modal, Rules } from "./game-panels";
+import { Rules } from "./game-panels";
+import { Modal } from "../shared/modal";
 import { DuoManual } from "./isle-duo";
 import { LanguageToggle } from "../language-toggle";
 import { Brand, ConnectionStatus, TopBar, TopLink } from "../shared/top-bar";
 import { UiButton } from "../shared/ui-button";
+import { ChoiceField, FieldHint, FormFooter, FormNotice, TextField } from "../shared/form";
 import { EntryHero, EntryLink, PageFooter } from "../shared/entry";
 import { useIsleText } from "./isle-text";
 import { useErrorText } from "@/lib/i18n/react";
@@ -328,8 +329,8 @@ export default function Isle({ onExit }: { onExit: () => void }) {
     return () => lifecycle.abort();
   }, []);
   return (
-    <main className={`isle-app ${g || tutorial ? "in-game" : "ui-page"}`}>
-      <OceanBackdrop />
+    <main className={`isle-app ${tutorial || (g && g.phase !== "lobby") ? "in-game" : "ui-page"}`}>
+      {(tutorial || g?.phase !== "lobby") && <OceanBackdrop />}
       <TopBar
         brand={
           <Brand
@@ -496,15 +497,14 @@ export default function Isle({ onExit }: { onExit: () => void }) {
         description={modal === "create" ? t("isle.ui.form.createText") : t("isle.ui.form.joinText")}
       >
         <form
-          className="entry-form"
+          className="ui-form"
           onSubmit={(e) => {
             e.preventDefault();
             enter(modal === "create" ? "create" : "join");
           }}
         >
-          <label htmlFor="nickname">{t("isle.ui.form.nickname")}</label>
-          <input
-            id="nickname"
+          <TextField
+            label={t("isle.ui.form.nickname")}
             autoComplete="nickname"
             maxLength={16}
             placeholder={t("isle.ui.form.nicknamePlaceholder")}
@@ -513,65 +513,46 @@ export default function Isle({ onExit }: { onExit: () => void }) {
             required
           />
           {modal === "join" ? (
-            <>
-              <label htmlFor="room-code">{t("isle.ui.lobby.code")}</label>
-              <input
-                id="room-code"
-                className="code-input"
-                placeholder={t("isle.ui.form.codePlaceholder")}
-                autoComplete="off"
-                maxLength={12}
-                value={code}
-                onChange={(e) => setCode(e.target.value.toUpperCase())}
-                required
-              />
-            </>
+            <TextField
+              label={t("isle.ui.lobby.code")}
+              code
+              placeholder={t("isle.ui.form.codePlaceholder")}
+              maxLength={12}
+              value={code}
+              onChange={(e) => setCode(e.target.value.toUpperCase())}
+              required
+            />
           ) : (
             <>
-              <label>{t("isle.ui.form.mode")}</label>
-              <RadioGroup
+              <ChoiceField
+                label={t("isle.ui.form.mode")}
+                name="isle-variant"
                 value={variant}
-                onValueChange={(v) => {
-                  setVariant(v as "base" | "sea");
+                onChange={(v) => {
+                  setVariant(v);
                   // The two-player game is base Catan only.
                   if (v === "sea" && capacity === "2") setCapacity("4");
                 }}
-                className="capacity-options"
-              >
-                <label className={variant === "base" ? "chosen" : ""}>
-                  <RadioGroupItem value="base" />
-                  {t("isle.ui.form.base")}
-                </label>
-                <label className={variant === "sea" ? "chosen" : ""}>
-                  <RadioGroupItem value="sea" />
-                  {t("isle.ui.form.sea")}
-                </label>
-              </RadioGroup>
+                options={[
+                  { value: "base", label: t("isle.ui.form.base") },
+                  { value: "sea", label: t("isle.ui.form.sea") },
+                ]}
+              />
               {variant === "sea" && <ScenarioPicker value={scenario} onChange={setScenario} />}
-              <label>{t("isle.ui.form.players")}</label>
-              <RadioGroup
-                value={capacity === "2" ? "duo" : +capacity > 4 ? "paired" : "base"}
-                onValueChange={(v) => setCapacity(v === "paired" ? "6" : v === "duo" ? "2" : "4")}
-                className="capacity-options"
-              >
-                <label className={+capacity > 2 && +capacity < 5 ? "chosen" : ""}>
-                  <RadioGroupItem value="base" />
-                  {t("isle.ui.form.baseSize")}
-                </label>
-                <label className={+capacity > 4 ? "chosen" : ""}>
-                  <RadioGroupItem value="paired" />
-                  {t("isle.ui.form.pairedSize")}
-                </label>
-                <label
-                  className={`duo-option${capacity === "2" ? " chosen" : ""}${variant === "sea" ? " unavailable" : ""}`}
-                  title={variant === "sea" ? t("isle.ui.form.duoBaseOnly") : undefined}
-                >
-                  <RadioGroupItem value="duo" disabled={variant === "sea"} />
-                  {t("isle.ui.form.duoSize")}
-                  {variant === "sea" && <small>{t("isle.ui.form.duoBaseOnly")}</small>}
-                </label>
-              </RadioGroup>
-              <p className="small-note">
+              <ChoiceField
+                label={t("isle.ui.form.size")}
+                name="isle-seats"
+                value={capacity}
+                onChange={setCapacity}
+                columns={5}
+                options={["2", "3", "4", "5", "6"].map((n) => ({
+                  value: n,
+                  label: t("isle.ui.form.seats", { count: n }),
+                  disabled: n === "2" && variant === "sea",
+                  note: n === "2" && variant === "sea" ? t("isle.ui.form.duoBaseOnly") : undefined,
+                }))}
+              />
+              <FieldHint>
                 {variant === "sea"
                   ? t("isle.ui.form.seaNote")
                   : +capacity > 4
@@ -579,21 +560,7 @@ export default function Isle({ onExit }: { onExit: () => void }) {
                     : capacity === "2"
                       ? t("isle.ui.form.duoNote")
                       : t("isle.ui.form.baseNote")}
-              </p>
-              <label>{t("isle.ui.form.size")}</label>
-              <RadioGroup value={capacity} onValueChange={setCapacity} className="capacity-options">
-                {(capacity === "2" ? ["2"] : +capacity > 4 ? ["5", "6"] : ["3", "4"]).map((n) => (
-                  <label
-                    key={n}
-                    htmlFor={`capacity-${n}`}
-                    className={capacity === n ? "chosen" : ""}
-                  >
-                    <RadioGroupItem value={n} id={`capacity-${n}`} />
-                    <Users size={19} />
-                    {t("isle.ui.form.seats", { count: n })}
-                  </label>
-                ))}
-              </RadioGroup>
+              </FieldHint>
               <ClockFields
                 turn={turnSeconds}
                 step={stepSeconds}
@@ -626,29 +593,29 @@ export default function Isle({ onExit }: { onExit: () => void }) {
               </div>
             </>
           )}
-          {error && (
-            <p className="form-error" role="alert">
-              {error}
-            </p>
-          )}
-          <button
-            className="primary"
-            disabled={
-              busy ||
-              !name.trim() ||
-              (modal === "create" && !validClockSettings(turnSeconds, stepSeconds)) ||
-              (modal === "join" && code.replace(/\s|-/g, "").length !== 8)
-            }
-            type="submit"
-          >
-            {busy
-              ? t("isle.ui.form.preparing")
-              : modal === "create"
-                ? t("isle.ui.form.create")
-                : t("isle.ui.form.join")}
-            {busy ? <LoaderCircle className="spinner" size={18} /> : null}
-          </button>
-          <p className="small-note">{t("isle.ui.form.note")}</p>
+          <FieldHint>{t("isle.ui.form.note")}</FieldHint>
+          {error && <FormNotice>{error}</FormNotice>}
+          <FormFooter>
+            <UiButton
+              type="submit"
+              kind="primary"
+              size="prominent"
+              block
+              disabled={
+                busy ||
+                !name.trim() ||
+                (modal === "create" && !validClockSettings(turnSeconds, stepSeconds)) ||
+                (modal === "join" && code.replace(/\s|-/g, "").length !== 8)
+              }
+            >
+              {busy
+                ? t("isle.ui.form.preparing")
+                : modal === "create"
+                  ? t("isle.ui.form.create")
+                  : t("isle.ui.form.join")}
+              {busy ? <LoaderCircle className="spinner" size={18} /> : null}
+            </UiButton>
+          </FormFooter>
         </form>
       </Modal>
       <Modal

@@ -65,11 +65,7 @@ async (page, config) => {
       await pages[i].setViewportSize({ width: 1366, height: 768 });
       await pages[i].goto(base + "/sanguosha?room=" + code);
       await pages[i].locator("body").ariaSnapshot();
-      await pages[i]
-        .getByRole("textbox", { name: "你的昵称", exact: true })
-        .fill(`Timer-${runId}-${i}`);
-      await pages[i].getByRole("button", { name: "加入房间", exact: true }).click();
-      await pages[i].getByRole("heading", { name: "等朋友入座", exact: true }).waitFor();
+      await pages[i].getByRole("heading", { name: "等待开局", exact: true }).waitFor();
     }
     for (let i = 0; i < 5; i++) await act(i, { type: "ready", ready: true });
     const started = await act(0, { type: "start" });
@@ -152,7 +148,6 @@ async (page, config) => {
     await pages[lord].setViewportSize({ width: 390, height: 844 });
     await pages[lord].reload();
     await pages[lord].locator("body").ariaSnapshot();
-    await pages[lord].getByRole("button", { name: /回到上次棋桌/ }).click();
     await pages[lord].locator(".sg-request-dock").waitFor();
     const restored = await read(lord);
     if (

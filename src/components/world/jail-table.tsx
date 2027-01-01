@@ -67,7 +67,7 @@ import type { Game } from "@/lib/world/game";
 import type { Guide } from "./table";
 import WorldBoard, { SpaceIcon, TokenIcon } from "./board";
 import WorldBoardViewport from "./board-viewport";
-import { Modal } from "../isle/game-panels";
+import { Modal } from "../shared/modal";
 import { CountdownSeconds } from "../countdown-seconds";
 import { useErrorText, useT } from "@/lib/i18n/react";
 import type { Bundle } from "@/lib/i18n/core";

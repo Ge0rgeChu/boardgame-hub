@@ -35,6 +35,7 @@ async (page, config) => {
         return result.room;
       };
       await pages[0].goto(base + "/sanguosha");
+      await pages[0].getByRole("button", { name: "创建房间", exact: true }).click();
       await pages[0].getByLabel("玩法", { exact: true }).selectOption(mode);
       if (mode === "identity")
         await pages[0].getByLabel("人数", { exact: true }).selectOption(String(count));
@@ -91,15 +92,15 @@ async (page, config) => {
       }
       for (let i = 1; i < count; i++) await act(i, { type: "ready", ready: true });
       await pages[0].waitForFunction((count) => {
-        const seats = [...document.querySelectorAll(".sg-lobby li")];
+        const seats = [...document.querySelectorAll(".ui-seat:not([data-empty])")];
         return (
           seats.length === count &&
           seats
-            .filter((s) => !s.textContent.includes("（你）"))
+            .filter((s) => !s.querySelector(".ui-seat-name small")?.textContent.includes("你"))
             .every((s) => s.textContent.includes("已准备"))
         );
       }, count);
-      await clickAction(0, pages[0].getByRole("button", { name: "准备", exact: true }));
+      await clickAction(0, pages[0].locator("[data-lobby=ready]"));
       await clickAction(0, pages[0].getByRole("button", { name: "开始选将", exact: true }));
       const views = await Promise.all(contexts.map((_, i) => read(i))),
         byId = new Map(views.map((v, i) => [v.you, i]));
@@ -245,8 +246,8 @@ async (page, config) => {
           fullPage: true,
         });
       }
+      // The address keeps the room code, so a reload goes straight back to the seat.
       await pages[0].reload();
-      await pages[0].getByRole("button", { name: new RegExp("回到上次棋桌") }).click();
       await pages[0].locator(".sg-card-table").waitFor();
       check((await read(0)).you === views[0].you, "Restore changed seat");
       results.push({ mode, count, code, selections, handoff, dims, restore: true });

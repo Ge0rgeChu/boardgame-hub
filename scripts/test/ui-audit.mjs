@@ -60,7 +60,6 @@ for (const g of roomGames) {
 const ENTRY = { hub: "/", avalon: "/?game=avalon", world: "/?game=world", isle: "/?game=isle", sanguosha: "/sanguosha" };
 const roomUrl = (game, code) => (game === "sanguosha" ? `/sanguosha?room=${code}` : `/?game=${game}&room=${code}`);
 const RULES = /^(玩法手册|规则速查|Rules|How to play|Quick rules)$/;
-const JOIN = /^(加入房间|Join room)$/;
 // A well-formed code that no room has, so the join request reaches the server and is refused.
 const MISSING = { avalon: "A22222222", world: "W22222222", isle: "22222222", sanguosha: "S22222222" };
 const settle = async (page, ms = 900) => {
@@ -73,25 +72,22 @@ const dialog = (page) => page.locator("[role=dialog]").first();
 function scenes(game) {
   if (game === "hub") return [{ id: "entry", url: ENTRY.hub }];
   const s = states[game];
-  const inline = game === "sanguosha"; // its create and join forms sit on the entry page
   const list = [
     { id: "entry", url: ENTRY[game] },
     {
       id: "create",
       url: ENTRY[game],
-      note: inline ? "The create form is part of the entry page." : "",
       steps: async (page) => {
-        if (!inline) await page.locator(".ui-entry .ui-button[data-kind=primary]").click();
-        if (!inline) await dialog(page).waitFor();
+        await page.locator(".ui-entry .ui-button[data-kind=primary]").click();
+        await dialog(page).waitFor();
       },
     },
     {
       id: "join",
       url: ENTRY[game],
-      note: inline ? "The join form is part of the entry page." : "",
       steps: async (page) => {
-        if (!inline) await page.locator(".ui-entry .ui-button[data-kind=secondary]").first().click();
-        if (!inline) await dialog(page).waitFor();
+        await page.locator(".ui-entry .ui-button[data-kind=secondary]").first().click();
+        await dialog(page).waitFor();
       },
     },
     {
@@ -99,17 +95,11 @@ function scenes(game) {
       url: ENTRY[game],
       note: "Joining with a room code that does not exist.",
       steps: async (page) => {
-        if (inline) {
-          await page.locator("input").nth(0).fill("Ada");
-          await page.locator("input").nth(1).fill(MISSING[game]);
-          await page.getByRole("button", { name: JOIN }).click();
-        } else {
-          await page.locator(".ui-entry .ui-button[data-kind=secondary]").first().click();
-          await dialog(page).waitFor();
-          await dialog(page).locator("input").nth(0).fill("Ada");
-          await dialog(page).locator("input").nth(1).fill(MISSING[game]);
-          await dialog(page).locator("button.primary").click();
-        }
+        await page.locator(".ui-entry .ui-button[data-kind=secondary]").first().click();
+        await dialog(page).waitFor();
+        await dialog(page).locator("input").nth(0).fill("Ada");
+        await dialog(page).locator("input").nth(1).fill(MISSING[game]);
+        await dialog(page).locator("button[type=submit]").click();
         await page.waitForTimeout(1200);
       },
     },
@@ -132,42 +122,18 @@ function scenes(game) {
       },
     },
   ];
-  // The other three games reopen a seat from the room link. Sanguosha shows its entry page and
-  // offers a "resume" button for the room this browser last sat in, so the audit clicks that.
-  const reopen = async (page, code) => {
-    if (game !== "sanguosha") return;
-    await page.evaluate((room) => {
-      localStorage.setItem("sgs-room", room);
-      localStorage.setItem("sgs-name", "Ada");
-    }, code);
-    await page.reload({ waitUntil: "load" });
-    await page.locator("[data-entry=resume]").click();
-    await page.waitForTimeout(1500);
-  };
-  const forget = async (page) => page.evaluate(() => localStorage.removeItem("sgs-room")).catch(() => {});
   for (const id of ["lobby", "myTurn", "waiting", "forced", "result"])
-    list.push({
-      id,
-      url: roomUrl(game, s[id].code),
-      cookie: s[id].cookie,
-      note: s.notes[id],
-      steps: (page) => reopen(page, s[id].code),
-      after: forget,
-    });
+    list.push({ id, url: roomUrl(game, s[id].code), cookie: s[id].cookie, note: s.notes[id] });
   list.push({
     id: "offline",
     url: roomUrl(game, s.myTurn.code),
     cookie: s.myTurn.cookie,
     note: "The turn screen three seconds after the browser goes offline.",
     steps: async (page) => {
-      await reopen(page, s.myTurn.code);
       await page.context().setOffline(true);
       await page.waitForTimeout(3000);
     },
-    after: async (page) => {
-      await page.context().setOffline(false);
-      await forget(page);
-    },
+    after: async (page) => page.context().setOffline(false),
   });
   return list;
 }

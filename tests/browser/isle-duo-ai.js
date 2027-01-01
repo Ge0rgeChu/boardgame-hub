@@ -67,14 +67,15 @@ async (page, { base, runId, evidence, minutes = 25, level = "hard" }) => {
     await host.page.goto(`${base}/?game=isle`);
     await host.page.getByRole("button", { name: "创建房间" }).first().click();
     await host.page.getByPlaceholder("输入昵称").fill(`甲方${runId.slice(0, 3)}`);
-    await host.page.locator("label.duo-option").click();
-    if ((await host.page.locator("#capacity-2").count()) !== 1)
+    await host.page.locator('input[name="isle-seats"][value="2"]').check();
+    if (!(await host.page.locator('input[name="isle-seats"][value="2"]').isChecked()))
       throw Error("The create form does not offer a 2-seat room");
-    await host.page.locator("form.entry-form button[type=submit]").click();
-    await host.page.locator(".room-lobby").waitFor();
+    await host.page.locator("form.ui-form button[type=submit]").click();
+    await host.page.locator(".ui-lobby").waitFor();
     const code = host.view.code;
-    if ((await host.page.locator(".seat").count()) !== 2) throw Error("Lobby should have 2 seats");
-    if (!(await host.page.locator(".lobby-mode-label").innerText()).includes("双人版"))
+    if ((await host.page.locator(".ui-seat").count()) !== 2)
+      throw Error("Lobby should have 2 seats");
+    if (!(await host.page.locator(".ui-lobby-head p").innerText()).includes("双人版"))
       throw Error("Lobby does not say it is the two-player game");
     if (!(await host.page.getByRole("button", { name: /开始游戏/ }).isDisabled()))
       throw Error("Start is enabled with one player");
@@ -84,21 +85,22 @@ async (page, { base, runId, evidence, minutes = 25, level = "hard" }) => {
     await host.page.locator(".seat-bot select").selectOption(level);
     await host.page.locator(".seat-bot button").click();
     await host.page.waitForFunction(
-      () => document.querySelectorAll(".seat:not(.empty-seat)").length === 2,
+      () => document.querySelectorAll(".ui-seat:not([data-empty])").length === 2,
     );
-    const tags = await host.page.locator(".seat:not(.empty-seat) > div > span").allTextContents();
+    const tags = await host.page
+      .locator(".ui-seat:not([data-empty]) .ui-seat-state")
+      .allTextContents();
     if (!tags.includes(`AI · ${LABEL[level]}`)) throw Error(`Missing lobby tag: ${tags}`);
     if (await host.page.locator(".seat-bot").count()) throw Error("A full room still offers AI");
     // The second window carries the same seat cookie.
     await guest.context.addCookies(await host.context.cookies());
     await guest.page.goto(`${base}/?game=isle&room=${code}`);
-    await guest.page.locator(".room-lobby").waitFor();
+    await guest.page.locator(".ui-lobby").waitFor();
     await shot(host, "lobby-desktop");
     await shot(guest, "lobby-mobile");
     const start = host.page.getByRole("button", { name: /开始游戏/ });
     await start.click();
-    for (const s of seats)
-      await s.page.waitForFunction(() => !document.querySelector(".room-lobby"));
+    for (const s of seats) await s.page.waitForFunction(() => !document.querySelector(".ui-lobby"));
     // First visit: the short rules summary, on both screens.
     for (const s of seats) {
       await s.page.locator(".duo-intro").waitFor();

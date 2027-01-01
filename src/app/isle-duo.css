@@ -178,16 +178,6 @@
 }
 
 /* Create form: the third table size sits on its own row. */
-.capacity-options > label.duo-option {
-  grid-column: 1 / -1;
-}
-.capacity-options > label.duo-option.unavailable {
-  opacity: 0.55;
-  cursor: not-allowed;
-}
-.capacity-options > label.duo-option small {
-  font-size: 12px;
-}
 
 @media (max-width: 720px) {
   .duo-actions {

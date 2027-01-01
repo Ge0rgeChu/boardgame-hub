@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import { UiButton } from "../shared/ui-button";
 import { Check, Clock3, LoaderCircle, Timer } from "lucide-react";
 import { Switch } from "../ui/switch";
 import { Progress } from "../ui/progress";
@@ -185,13 +186,13 @@ export function LobbyClock({
                   )}
                 </span>
                 {failed && valid && (
-                  <button className="secondary compact" disabled={busy || saving} onClick={retry}>
+                  <UiButton size="compact" disabled={busy || saving} onClick={retry}>
                     {t("isle.ui.clock.retry")}
-                  </button>
+                  </UiButton>
                 )}
-                <button className="text-button" disabled={busy || saving} onClick={reset}>
+                <UiButton kind="quiet" size="compact" disabled={busy || saving} onClick={reset}>
                   {t("isle.ui.clock.undo")}
-                </button>
+                </UiButton>
               </>
             ) : (
               <span>

@@ -55,20 +55,20 @@ export function renderAvalon(wrap: Wrap) {
   // Lobby: host and guest, valid and invalid role settings, timers.
   const lobby = seated(5);
   out["lobby/host-partial"] = html(
-    <Lobby g={project(lobby, lobby.host)} send={noop} busy={false} />,
+    <Lobby g={project(lobby, lobby.host)} send={noop} busy={false} onLeave={() => {}} />,
   );
   out["lobby/guest-partial"] = html(
-    <Lobby g={project(lobby, lobby.players[1].id)} send={noop} busy={false} />,
+    <Lobby g={project(lobby, lobby.players[1].id)} send={noop} busy={false} onLeave={() => {}} />,
   );
   for (const n of [5, 7, 10]) {
     const full = seated(n);
     full.players[1].ready = true;
     full.discussionSeconds = n === 7 ? 120 : 0;
     out[`lobby/full-${n}-host`] = html(
-      <Lobby g={project(full, full.host)} send={noop} busy={false} />,
+      <Lobby g={project(full, full.host)} send={noop} busy={false} onLeave={() => {}} />,
     );
     out[`lobby/full-${n}-guest`] = html(
-      <Lobby g={project(full, full.players[1].id)} send={noop} busy={false} />,
+      <Lobby g={project(full, full.players[1].id)} send={noop} busy={false} onLeave={() => {}} />,
     );
   }
 

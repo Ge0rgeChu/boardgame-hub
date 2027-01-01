@@ -66,15 +66,6 @@ async function visit(context, state, sheet) {
     } catch {}
   });
   await page.goto(url(states[state].code), { waitUntil: "load" });
-  if (game === "sanguosha") {
-    // Sanguosha reopens a seat through its "resume" button.
-    await page.evaluate((room) => {
-      localStorage.setItem("sgs-room", room);
-      localStorage.setItem("sgs-name", "Ada");
-    }, states[state].code);
-    await page.reload({ waitUntil: "load" });
-    await page.locator("[data-entry=resume]").click();
-  }
   await page.evaluate(() => document.fonts.ready);
   await page.waitForTimeout(1500);
   return page;

@@ -1,7 +1,7 @@
 "use client";
 import { withBase } from "@/lib/base-path";
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
-import { ArrowLeft, BookOpen, Swords, Users } from "lucide-react";
+import { ArrowLeft, BookOpen, RotateCcw, Swords, Users } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -40,6 +40,10 @@ import { LanguageToggle } from "../language-toggle";
 import { Brand, TopBar, TopLink } from "../shared/top-bar";
 import { UiButton } from "../shared/ui-button";
 import { EntryHero, EntryLink, PageFooter } from "../shared/entry";
+import { CheckField, FormFooter, FormNotice, SelectField, TextField } from "../shared/form";
+import { LobbyBlock, LobbyPage, ReadyButton, Seat, SeatList, StartButton } from "../shared/lobby";
+import { common } from "@/lib/i18n/common";
+import { Modal } from "../shared/modal";
 import { sgsUi, type SgsUiKey } from "@/lib/sanguosha/ui";
 import { useNames } from "./use-names";
 import { RoleArtLabel } from "./art-labels";
@@ -158,6 +162,7 @@ function promptText(g: View, name: (id?: string) => string, t: UiT, n: Names) {
 }
 export default function Sanguosha() {
   const t = useT(sgsUi),
+    tc = useT(common),
     n = useNames(),
     { lang } = useLang(),
     errorText = useErrorText(SGS_BUNDLES);
@@ -176,6 +181,7 @@ export default function Sanguosha() {
   const [aoeDirection, setAoeDirection] = useState<"clockwise" | "counterclockwise">("clockwise");
   const [motionSpeed, setMotionSpeed] = useState<PresentationSpeed>("normal");
   const [initialized, setInitialized] = useState(false);
+  const [entry, setEntry] = useState<"" | "create" | "join">("");
   const [clockOffset, setClockOffset] = useState(0);
   const [room, setRoom] = useState<RoomView | null>(null),
     [name, setName] = useState(""),
@@ -186,8 +192,7 @@ export default function Sanguosha() {
     [notice, setNotice] = useState(""),
     [offline, setOffline] = useState(false),
     [showIdentity, setShowIdentity] = useState(false),
-    [help, setHelp] = useState(false),
-    [leave, setLeave] = useState(false);
+    [help, setHelp] = useState(false);
   const [cards, setCards] = useState<string[]>([]),
     [targets, setTargets] = useState<string[]>([]),
     [mode, setMode] = useState<Mode>("normal"),
@@ -211,6 +216,7 @@ export default function Sanguosha() {
     current.current = r;
     setClockOffset(r.serverNow - Date.now());
     setRoom(r);
+    setEntry("");
     setOffline(false);
     localStorage.setItem("sgs-room", r.code);
     setSaved(r.code);
@@ -224,8 +230,12 @@ export default function Sanguosha() {
       setMotionSpeed(storedMotion);
     setName(localStorage.getItem("sgs-name") || "");
     setSaved(localStorage.getItem("sgs-room") || "");
-    setCode(new URL(location.href).searchParams.get("room") || "");
+    const linked = new URL(location.href).searchParams.get("room") || "";
+    setCode(linked);
     setInitialized(true);
+    // A room link goes straight back to the seat this browser holds, as in the other games.
+    if (linked) void reopen(linked);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   useEffect(() => {
     const hideIdentity = () => setShowIdentity(false);
@@ -299,7 +309,6 @@ export default function Sanguosha() {
     current.current = null;
     setRoom(null);
     setShowIdentity(false);
-    setLeave(false);
     setError("");
     const u = new URL(location.href);
     u.searchParams.delete("room");
@@ -346,6 +355,52 @@ export default function Sanguosha() {
     } finally {
       pending.current = false;
       setBusy(false);
+    }
+  }
+  /**
+   * Returns to a seat this browser already holds. It is a plain read, so nothing is written.
+   * Someone who is not seated yet gets the join dialog with the code filled in.
+   */
+  async function reopen(target: string) {
+    if (pending.current) return;
+    pending.current = true;
+    setBusy(true);
+    setError("");
+    const version = epoch.current;
+    try {
+      const res = await fetch(withBase(`/api/sanguosha?code=${encodeURIComponent(target)}`), {
+          cache: "no-store",
+          signal: AbortSignal.timeout(15000),
+        }),
+        data = (await res.json()) as { room?: RoomView; error?: string };
+      if (epoch.current !== version) return;
+      if (res.ok && data.room) return accept(data.room);
+      if (res.status === 401) {
+        setCode(target);
+        setEntry("join");
+        return;
+      }
+      if (res.status === 404) {
+        localStorage.removeItem("sgs-room");
+        setSaved("");
+      }
+      setError(errorText(data, t("sgs.ui.error.restore")));
+    } catch {
+      if (epoch.current === version) setError(t("sgs.ui.error.restore"));
+    } finally {
+      pending.current = false;
+      setBusy(false);
+    }
+  }
+  async function copyInvite() {
+    if (!room) return;
+    try {
+      const u = new URL(withBase("/sanguosha"), location.href);
+      u.searchParams.set("room", room.code);
+      await navigator.clipboard.writeText(u.href);
+      setNotice(t("sgs.ui.room.copied"));
+    } catch {
+      setNotice(t("sgs.ui.room.inviteManual", { code: room.code }));
     }
   }
   function act(action: RoomAction, silent = false) {
@@ -1159,7 +1214,7 @@ export default function Sanguosha() {
   return (
     <main
       data-room-revision={room?.revision}
-      className={`sgs-shell sg-online${g && me && room?.phase !== "selecting" ? " sg-at-table sg-playing" : ""}${room ? "" : " ui-page"}`}
+      className={`sgs-shell sg-online${g && me && room?.phase !== "selecting" ? " sg-at-table sg-playing" : ""}${!room || room.phase === "lobby" ? " ui-page" : ""}`}
     >
       <TopBar
         brand={
@@ -1181,7 +1236,7 @@ export default function Sanguosha() {
         <LanguageToggle />
       </TopBar>
       <div className="sg-feedback" aria-live="polite">
-        {error && <p role="alert">{error}</p>}
+        {error && !entry && <p role="alert">{error}</p>}
         {notice && <p>{notice}</p>}
         {offline && <p role="status">{t("sgs.ui.reconnecting")}</p>}
       </div>
@@ -1200,53 +1255,34 @@ export default function Sanguosha() {
               </div>
             }
           >
-            <label className="ui-field">
-              {t("sgs.ui.home.nickname")}
-              <input
-                value={name}
-                maxLength={16}
-                onChange={(e) => setName(e.target.value)}
-                placeholder={t("sgs.ui.home.nicknamePlaceholder")}
-              />
-            </label>
-            <ModeSettings
-              value={newSettings}
-              disabled={busy}
-              onChange={(s) => setNewSettings((v) => ({ ...v, ...s }))}
-            />
             <UiButton
               kind="primary"
               size="prominent"
-              data-entry="create"
-              disabled={busy || !name.trim()}
-              onClick={() => void send({ operation: "create", name, ...newSettings })}
+              onClick={() => {
+                setError("");
+                setEntry("create");
+              }}
             >
               <Users size={19} />
-              {t("sgs.ui.home.create", { count: newSettings.playerCount })}
+              {t("sgs.ui.home.createRoom")}
             </UiButton>
-            <div className="ui-inline-field">
-              <input
-                aria-label={t("sgs.ui.home.code")}
-                value={code}
-                maxLength={12}
-                onChange={(e) => setCode(e.target.value.toUpperCase())}
-                placeholder={t("sgs.ui.home.codePlaceholder")}
-              />
-              <UiButton
-                data-entry="join"
-                disabled={busy || !code || !name.trim()}
-                onClick={() => void send({ operation: "join", code, name })}
-              >
-                {t("sgs.ui.home.join")}
-              </UiButton>
-            </div>
+            <UiButton
+              size="prominent"
+              onClick={() => {
+                setError("");
+                setEntry("join");
+              }}
+            >
+              {t("sgs.ui.home.joinWithCode")}
+            </UiButton>
             {saved && (
               <UiButton
                 kind="quiet"
                 data-entry="resume"
                 disabled={busy}
-                onClick={() => void send({ operation: "join", code: saved, name })}
+                onClick={() => void reopen(saved)}
               >
+                <RotateCcw size={15} />
                 {t("sgs.ui.home.resume", { code: saved })}
               </UiButton>
             )}
@@ -1259,11 +1295,197 @@ export default function Sanguosha() {
               />
             </div>
           </EntryHero>
+          <Modal
+            open={!!entry}
+            onClose={() => {
+              setEntry("");
+              setError("");
+            }}
+            locked={busy}
+            title={entry === "join" ? t("sgs.ui.home.join") : t("sgs.ui.home.createRoom")}
+            description={entry === "join" ? t("sgs.ui.home.joinNote") : undefined}
+          >
+            <form
+              className="ui-form"
+              onSubmit={(e) => {
+                e.preventDefault();
+                void send(
+                  entry === "join"
+                    ? { operation: "join", code, name }
+                    : { operation: "create", name, ...newSettings },
+                );
+              }}
+            >
+              <TextField
+                label={t("sgs.ui.home.nickname")}
+                autoFocus
+                value={name}
+                maxLength={16}
+                disabled={busy}
+                onChange={(e) => setName(e.target.value)}
+                placeholder={t("sgs.ui.home.nicknamePlaceholder")}
+              />
+              {entry === "join" ? (
+                <TextField
+                  label={t("sgs.ui.home.code")}
+                  code
+                  value={code}
+                  maxLength={12}
+                  disabled={busy}
+                  onChange={(e) => setCode(e.target.value.toUpperCase().replace(/\s|-/g, ""))}
+                  placeholder={t("sgs.ui.home.codePlaceholder")}
+                />
+              ) : (
+                <ModeSettings
+                  value={newSettings}
+                  disabled={busy}
+                  onChange={(s) => setNewSettings((v) => ({ ...v, ...s }))}
+                />
+              )}
+              {error && <FormNotice>{error}</FormNotice>}
+              <FormFooter>
+                <UiButton
+                  type="submit"
+                  kind="primary"
+                  size="prominent"
+                  block
+                  disabled={
+                    busy || !name.trim() || (entry === "join" && !/^S[A-HJ-NP-Z2-9]{8}$/.test(code))
+                  }
+                >
+                  {entry === "join"
+                    ? t("sgs.ui.home.join")
+                    : t("sgs.ui.home.create", { count: newSettings.playerCount })}
+                </UiButton>
+              </FormFooter>
+            </form>
+          </Modal>
           <PageFooter>
             <span>{t("sgs.ui.home.invite")}</span>
             <span>{t("sgs.ui.home.unofficial")}</span>
           </PageFooter>
         </>
+      ) : room.phase === "lobby" ? (
+        <LobbyPage
+          lead={
+            <>
+              {modeText(room.mode, lang).name} ·{" "}
+              {room.mode === "three-v-three"
+                ? t("sgs.ui.room.noLightning")
+                : room.includeEx
+                  ? t("sgs.ui.room.withEx")
+                  : t("sgs.ui.room.standard")}
+              {room.turnSeconds ? t("sgs.ui.room.timeLimit", { count: room.turnSeconds }) : ""}
+            </>
+          }
+          code={room.code}
+          onCopy={() => void copyInvite()}
+          onLeave={() => act({ type: "leave" })}
+          busy={busy}
+          note={
+            <>
+              {t("sgs.ui.room.allReady", { count: room.playerCount })}
+              {room.mode === "two-v-two" || room.mode === "three-v-three"
+                ? t("sgs.ui.room.pickTeams")
+                : t("sgs.ui.room.randomSeats")}
+            </>
+          }
+          actions={
+            <>
+              <ReadyButton
+                ready={!!seat?.ready}
+                disabled={busy}
+                onClick={() => act({ type: "ready", ready: !seat?.ready })}
+              />
+              {room.host === room.you && (
+                <StartButton
+                  label={t("sgs.ui.room.start")}
+                  disabled={
+                    busy ||
+                    room.players.length !== room.playerCount ||
+                    room.players.some((s) => !s.ready)
+                  }
+                  onClick={() => act({ type: "start" })}
+                />
+              )}
+            </>
+          }
+          side={
+            <LobbyBlock title={tc("lobby.settings")}>
+              {room.host === room.you ? (
+                <>
+                  <ModeSettings
+                    value={{
+                      mode: room.mode,
+                      playerCount: room.playerCount,
+                      dualRenegade: room.dualRenegade,
+                    }}
+                    disabled={busy}
+                    onChange={(s) => act({ type: "settings", ...s })}
+                  />
+                  <SelectField
+                    label={t("sgs.ui.room.timeLimitLabel")}
+                    value={room.turnSeconds}
+                    disabled={busy}
+                    onChange={(e) => act({ type: "settings", turnSeconds: Number(e.target.value) })}
+                  >
+                    <option value={0}>{t("sgs.ui.room.noLimit")}</option>
+                    {[30, 60, 90].map((sec) => (
+                      <option key={sec} value={sec}>
+                        {t("sgs.ui.room.seconds", { count: sec })}
+                      </option>
+                    ))}
+                  </SelectField>
+                  <CheckField
+                    label={t("sgs.ui.room.ex")}
+                    checked={room.includeEx}
+                    disabled={busy}
+                    onChange={(e) => act({ type: "settings", includeEx: e.target.checked })}
+                  />
+                </>
+              ) : (
+                <p>
+                  {modeText(room.mode, lang).edition} · {modeText(room.mode, lang).summary}
+                </p>
+              )}
+              <p>
+                {room.turnSeconds
+                  ? t("sgs.ui.room.timed", { count: room.turnSeconds })
+                  : t("sgs.ui.room.untimed")}
+              </p>
+            </LobbyBlock>
+          }
+        >
+          <SeatList taken={room.players.length} total={room.playerCount}>
+            {Array.from({ length: room.playerCount }, (_, i) => {
+              const s = room.players[i];
+              return s ? (
+                <Seat
+                  key={s.id}
+                  mark={i + 1}
+                  name={s.name}
+                  you={s.id === room.you}
+                  host={s.id === room.host}
+                  ready={s.ready}
+                  state={s.team ? teamLabel(room.mode, s.team, false, lang) : undefined}
+                />
+              ) : (
+                <Seat key={i} mark={i + 1} />
+              );
+            })}
+          </SeatList>
+          {(room.mode === "two-v-two" || room.mode === "three-v-three") && (
+            <SelectField
+              label={t("sgs.ui.room.myTeam")}
+              value={seat?.team ?? "warm"}
+              disabled={busy}
+              onChange={(e) => act({ type: "team", team: e.target.value as "warm" | "cool" })}
+            >
+              <option value="warm">{t("sgs.ui.room.warm")}</option>
+              <option value="cool">{t("sgs.ui.room.cool")}</option>
+            </SelectField>
+          )}
+        </LobbyPage>
       ) : (
         <>
           <div className="sg-roombar">
@@ -1278,388 +1500,255 @@ export default function Sanguosha() {
                   : t("sgs.ui.room.standard")}
               {room.turnSeconds ? t("sgs.ui.room.timeLimit", { count: room.turnSeconds }) : ""}
             </span>
-            <button
-              onClick={async () => {
-                try {
-                  const u = new URL(withBase("/sanguosha"), location.href);
-                  u.searchParams.set("room", room.code);
-                  await navigator.clipboard.writeText(u.href);
-                  setNotice(t("sgs.ui.room.copied"));
-                } catch {
-                  setNotice(t("sgs.ui.room.inviteManual", { code: room.code }));
-                }
-              }}
-            >
-              {t("sgs.ui.room.copy")}
-            </button>
-            <button
-              disabled={busy}
-              onClick={() => (room.phase === "lobby" ? setLeave(true) : home())}
-            >
-              {room.phase === "lobby" ? t("sgs.ui.room.leave") : t("sgs.ui.room.homeKeepSeat")}
+            <button onClick={() => void copyInvite()}>{t("sgs.ui.room.copy")}</button>
+            <button disabled={busy} onClick={home}>
+              {t("sgs.ui.room.homeKeepSeat")}
             </button>
           </div>
-          {room.phase === "lobby" ? (
-            <section className="sg-paper">
-              <h1>{t("sgs.ui.room.waitFriends")}</h1>
-              <p>
-                {t("sgs.ui.room.allReady", { count: room.playerCount })}
-                {room.mode === "two-v-two" || room.mode === "three-v-three"
-                  ? t("sgs.ui.room.pickTeams")
-                  : t("sgs.ui.room.randomSeats")}
-              </p>
-              <p>
-                {modeText(room.mode, lang).edition} · {modeText(room.mode, lang).summary}
-              </p>
-              <p className="sg-muted">
-                {room.turnSeconds
-                  ? t("sgs.ui.room.timed", { count: room.turnSeconds })
-                  : t("sgs.ui.room.untimed")}
-              </p>
-              <ol className="sg-lobby">
-                {room.players.map((s) => (
-                  <li key={s.id}>
-                    <strong>
-                      {s.name}
-                      {s.id === room.you ? t("sgs.ui.select.you") : ""}
-                    </strong>
-                    <span>
-                      {s.id === room.host ? t("sgs.ui.room.host") : ""}
-                      {s.ready ? t("sgs.ui.room.ready") : t("sgs.ui.room.notReady")}
-                      {s.team ? ` · ${teamLabel(room.mode, s.team, false, lang)}` : ""}
-                    </span>
-                  </li>
-                ))}
-              </ol>
-              <div className="sg-buttons">
-                {(room.mode === "two-v-two" || room.mode === "three-v-three") && (
-                  <label>
-                    {t("sgs.ui.room.myTeam")}
-                    <select
-                      value={seat?.team ?? "warm"}
-                      disabled={busy}
-                      onChange={(e) =>
-                        act({ type: "team", team: e.target.value as "warm" | "cool" })
-                      }
-                    >
-                      <option value="warm">{t("sgs.ui.room.warm")}</option>
-                      <option value="cool">{t("sgs.ui.room.cool")}</option>
-                    </select>
-                  </label>
-                )}
-                <button disabled={busy} onClick={() => act({ type: "ready", ready: !seat?.ready })}>
-                  {seat?.ready ? t("sgs.ui.room.unready") : t("sgs.ui.room.readyUp")}
-                </button>
-                {room.host === room.you && (
-                  <>
-                    <ModeSettings
-                      value={{
-                        mode: room.mode,
-                        playerCount: room.playerCount,
-                        dualRenegade: room.dualRenegade,
-                      }}
-                      disabled={busy}
-                      onChange={(s) => act({ type: "settings", ...s })}
-                    />
-                    <label>
-                      {t("sgs.ui.room.timeLimitLabel")}
-                      <select
-                        value={room.turnSeconds}
-                        disabled={busy}
-                        onChange={(e) =>
-                          act({ type: "settings", turnSeconds: Number(e.target.value) })
-                        }
-                      >
-                        <option value={0}>{t("sgs.ui.room.noLimit")}</option>
-                        {[30, 60, 90].map((sec) => (
-                          <option key={sec} value={sec}>
-                            {t("sgs.ui.room.seconds", { count: sec })}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                    <label>
-                      <input
-                        type="checkbox"
-                        checked={room.includeEx}
-                        disabled={busy}
-                        onChange={(e) => act({ type: "settings", includeEx: e.target.checked })}
-                      />
-                      {t("sgs.ui.room.ex")}
-                    </label>
-                    <button
-                      className="sg-primary"
-                      disabled={
-                        busy ||
-                        room.players.length !== room.playerCount ||
-                        room.players.some((s) => !s.ready)
-                      }
-                      onClick={() => act({ type: "start" })}
-                    >
-                      {t("sgs.ui.room.start")}
-                    </button>
-                  </>
-                )}
-              </div>
-            </section>
-          ) : (
-            <>
-              <div className="sg-statusbar">
-                <label className="sg-motion-setting">
-                  {t("sgs.ui.table.motion")}
-                  <select
-                    aria-label={t("sgs.ui.table.motionAria")}
-                    value={motionSpeed}
-                    onChange={(event) => {
-                      const value = event.target.value as PresentationSpeed;
-                      setMotionSpeed(value);
-                      localStorage.setItem("sgs-motion", value);
-                    }}
-                  >
-                    <option value="normal">{t("sgs.ui.table.motionNormal")}</option>
-                    <option value="fast">{t("sgs.ui.table.motionFast")}</option>
-                    <option value="off">{t("sgs.ui.table.motionOff")}</option>
-                  </select>
-                </label>
-                <button onClick={() => setShowIdentity((v) => !v)}>
-                  {showIdentity ? t("sgs.ui.table.hideRole") : t("sgs.ui.table.showRole")}
-                </button>
+          <div className="sg-statusbar">
+            <label className="sg-motion-setting">
+              {t("sgs.ui.table.motion")}
+              <select
+                aria-label={t("sgs.ui.table.motionAria")}
+                value={motionSpeed}
+                onChange={(event) => {
+                  const value = event.target.value as PresentationSpeed;
+                  setMotionSpeed(value);
+                  localStorage.setItem("sgs-motion", value);
+                }}
+              >
+                <option value="normal">{t("sgs.ui.table.motionNormal")}</option>
+                <option value="fast">{t("sgs.ui.table.motionFast")}</option>
+                <option value="off">{t("sgs.ui.table.motionOff")}</option>
+              </select>
+            </label>
+            <button onClick={() => setShowIdentity((v) => !v)}>
+              {showIdentity ? t("sgs.ui.table.hideRole") : t("sgs.ui.table.showRole")}
+            </button>
 
-                {room.mode === "identity" ? (
-                  <span>
-                    {t("sgs.ui.table.lord")}
-                    {playerName(room.players.find((s) => s.role === "lord")?.id)}
-                  </span>
-                ) : (
-                  <span>{ownModeLabel}</span>
-                )}
-                {room.mode === "two-v-two" && g?.teamHand && (
-                  <button onClick={() => setTeamDetails(true)}>
-                    {t("sgs.ui.table.teamHands")}
-                  </button>
-                )}
-                {room.mode === "duel" && g?.modeState && (
-                  <span>
-                    {t("sgs.ui.table.reserves")}
-                    {Object.entries(g.modeState.remaining ?? {})
-                      .map(([id, count]) =>
-                        t("sgs.ui.table.reserveCount", { name: playerName(id), count }),
-                      )
-                      .join(" · ")}
-                    {g.modeState.reserves?.[room.you]?.length
-                      ? t("sgs.ui.table.myReserves", {
-                          names: g.modeState.reserves[room.you]
-                            .map((id) => n.generalOr(id))
-                            .join(" → "),
-                        })
-                      : ""}
-                  </span>
-                )}
-                <RoomTimer
-                  code={room.code}
-                  revision={room.revision}
-                  deadline={room.deadline ?? null}
-                  clockOffset={clockOffset}
-                  waitingOnMe={waitingOnMe}
-                  label={
-                    waitingOnMe
-                      ? t("sgs.ui.table.yourTime")
-                      : room.phase === "selecting"
-                        ? t("sgs.ui.table.waitingSelect")
-                        : t("sgs.ui.table.waitingFor", { name: playerName(p?.actor ?? g?.turn) })
-                  }
-                  busy={busy}
-                  timeoutHistoryRef={timedOut}
-                  onTimeout={() => act({ type: "timeout" }, true)}
-                />
-              </div>
-              {room.phase === "selecting" ? (
-                <ModeSelection
-                  room={room}
-                  act={act}
-                  busy={busy || offline}
-                  descriptions={skillText}
-                />
-              ) : g && me ? (
-                <div
-                  className={`sg-card-table sg-play-surface${room.playerCount > 5 ? " sg-many-seats" : ""}`}
-                  ref={tableRef}
-                  onKeyDown={tableKeys}
-                  data-revision={room.revision}
-                  data-motion-speed={motionSpeed}
-                  data-player-count={room.playerCount}
+            {room.mode === "identity" ? (
+              <span>
+                {t("sgs.ui.table.lord")}
+                {playerName(room.players.find((s) => s.role === "lord")?.id)}
+              </span>
+            ) : (
+              <span>{ownModeLabel}</span>
+            )}
+            {room.mode === "two-v-two" && g?.teamHand && (
+              <button onClick={() => setTeamDetails(true)}>{t("sgs.ui.table.teamHands")}</button>
+            )}
+            {room.mode === "duel" && g?.modeState && (
+              <span>
+                {t("sgs.ui.table.reserves")}
+                {Object.entries(g.modeState.remaining ?? {})
+                  .map(([id, count]) =>
+                    t("sgs.ui.table.reserveCount", { name: playerName(id), count }),
+                  )
+                  .join(" · ")}
+                {g.modeState.reserves?.[room.you]?.length
+                  ? t("sgs.ui.table.myReserves", {
+                      names: g.modeState.reserves[room.you]
+                        .map((id) => n.generalOr(id))
+                        .join(" → "),
+                    })
+                  : ""}
+              </span>
+            )}
+            <RoomTimer
+              code={room.code}
+              revision={room.revision}
+              deadline={room.deadline ?? null}
+              clockOffset={clockOffset}
+              waitingOnMe={waitingOnMe}
+              label={
+                waitingOnMe
+                  ? t("sgs.ui.table.yourTime")
+                  : room.phase === "selecting"
+                    ? t("sgs.ui.table.waitingSelect")
+                    : t("sgs.ui.table.waitingFor", { name: playerName(p?.actor ?? g?.turn) })
+              }
+              busy={busy}
+              timeoutHistoryRef={timedOut}
+              onTimeout={() => act({ type: "timeout" }, true)}
+            />
+          </div>
+          {room.phase === "selecting" ? (
+            <ModeSelection room={room} act={act} busy={busy || offline} descriptions={skillText} />
+          ) : g && me ? (
+            <div
+              className={`sg-card-table sg-play-surface${room.playerCount > 5 ? " sg-many-seats" : ""}`}
+              ref={tableRef}
+              onKeyDown={tableKeys}
+              data-revision={room.revision}
+              data-motion-speed={motionSpeed}
+              data-player-count={room.playerCount}
+            >
+              <PresentationLayer
+                room={room}
+                tableRef={tableRef}
+                handLayoutKey={JSON.stringify([
+                  cards,
+                  targets,
+                  mode,
+                  inspectId,
+                  inspectReason,
+                  showIdentity,
+                  error,
+                  notice,
+                ])}
+                speed={motionSpeed}
+                connected={!offline}
+              />
+              <section className="sg-opponents" aria-label={t("sgs.ui.table.seatsAria")}>
+                {g.players.filter((s) => s.id !== room.you).map(renderPlayer)}
+              </section>
+              <p className="sg-seat-scroll-hint">{t("sgs.ui.table.scrollHint")}</p>
+              <TableCenter
+                game={g}
+                actorName={playerName(p?.actor ?? g.turn)}
+                contextCard={contextCard}
+                summary={
+                  g.presentation?.events?.length ? <PresentationSummary room={room} /> : undefined
+                }
+                onInspect={(card) => {
+                  setInspectId(card.id);
+                  setInspectReason("");
+                  setCardDetails(true);
+                }}
+              />
+              <section className="sg-personal-mat" aria-label={t("sgs.ui.table.matAria")}>
+                {renderPlayer(me)}
+                <section
+                  className="sg-hand-panel"
+                  aria-label={t("sgs.ui.table.handAria")}
+                  tabIndex={-1}
                 >
-                  <PresentationLayer
-                    room={room}
-                    tableRef={tableRef}
-                    handLayoutKey={JSON.stringify([
-                      cards,
-                      targets,
-                      mode,
-                      inspectId,
-                      inspectReason,
-                      showIdentity,
-                      error,
-                      notice,
-                    ])}
-                    speed={motionSpeed}
-                    connected={!offline}
-                  />
-                  <section className="sg-opponents" aria-label={t("sgs.ui.table.seatsAria")}>
-                    {g.players.filter((s) => s.id !== room.you).map(renderPlayer)}
-                  </section>
-                  <p className="sg-seat-scroll-hint">{t("sgs.ui.table.scrollHint")}</p>
-                  <TableCenter
-                    game={g}
-                    actorName={playerName(p?.actor ?? g.turn)}
-                    contextCard={contextCard}
-                    summary={
-                      g.presentation?.events?.length ? (
-                        <PresentationSummary room={room} />
-                      ) : undefined
-                    }
-                    onInspect={(card) => {
-                      setInspectId(card.id);
-                      setInspectReason("");
-                      setCardDetails(true);
-                    }}
-                  />
-                  <section className="sg-personal-mat" aria-label={t("sgs.ui.table.matAria")}>
-                    {renderPlayer(me)}
-                    <section
-                      className="sg-hand-panel"
-                      aria-label={t("sgs.ui.table.handAria")}
-                      tabIndex={-1}
-                    >
-                      <div className="sg-hand-heading">
-                        <h2>
-                          {t("sgs.ui.table.hand")}{" "}
-                          <span>{t("sgs.ui.table.handCount", { count: me.handCount })}</span>
-                        </h2>
-                        <small>{t("sgs.ui.table.handTip")}</small>
-                      </div>
-                      <div className="sg-card-readout" role="status">
-                        {inspectedCard ? (
-                          <>
-                            <strong>{cardName(inspectedCard.name)}</strong>
-                            <span>
-                              {inspectReason ||
-                                (cardById(inspectedCard.name) && n.cardText(inspectedCard.name))}
-                            </span>
-                            <button onClick={() => setCardDetails(true)}>
-                              {t("sgs.ui.table.viewCard")}
-                            </button>
-                          </>
-                        ) : (
-                          <span>
-                            {myAction ? t("sgs.ui.table.litCards") : t("sgs.ui.table.waitView")}
+                  <div className="sg-hand-heading">
+                    <h2>
+                      {t("sgs.ui.table.hand")}{" "}
+                      <span>{t("sgs.ui.table.handCount", { count: me.handCount })}</span>
+                    </h2>
+                    <small>{t("sgs.ui.table.handTip")}</small>
+                  </div>
+                  <div className="sg-card-readout" role="status">
+                    {inspectedCard ? (
+                      <>
+                        <strong>{cardName(inspectedCard.name)}</strong>
+                        <span>
+                          {inspectReason ||
+                            (cardById(inspectedCard.name) && n.cardText(inspectedCard.name))}
+                        </span>
+                        <button onClick={() => setCardDetails(true)}>
+                          {t("sgs.ui.table.viewCard")}
+                        </button>
+                      </>
+                    ) : (
+                      <span>
+                        {myAction ? t("sgs.ui.table.litCards") : t("sgs.ui.table.waitView")}
+                      </span>
+                    )}
+                    {inspectedCard &&
+                      inspectedState?.alternatives?.map((alt) => (
+                        <button
+                          key={alt.mode}
+                          onClick={() => chooseAlternative(alt.mode, inspectedCard.id)}
+                        >
+                          {t("sgs.ui.table.useAs", { name: alt.label })}
+                        </button>
+                      ))}
+                  </div>
+                  <div className="sg-hand sg-hand-fan">
+                    {me.handCount === 0 && (
+                      <span className="sg-empty-hand">{t("sgs.ui.table.noHand")}</span>
+                    )}
+                    {me.hand?.map((c, index) => (
+                      <button
+                        key={c.id}
+                        data-hand-card={c.id}
+                        style={
+                          {
+                            "--card-index": index,
+                            "--card-tilt": `${(index - (me.handCount - 1) / 2) * Math.min(2, 14 / Math.max(1, me.handCount))}deg`,
+                          } as import("react").CSSProperties
+                        }
+                        disabled={busy || offline}
+                        data-playable={
+                          demand?.cardZone !== "pool" && handStates.get(c.id)?.selectable
+                            ? "true"
+                            : "false"
+                        }
+                        data-alternative={!!handStates.get(c.id)?.alternatives?.length}
+                        title={
+                          handStates.get(c.id)?.reason || (cardById(c.name) && n.cardText(c.name))
+                        }
+                        onFocus={() => {
+                          setInspectId(c.id);
+                          setInspectReason(handStates.get(c.id)?.reason || "");
+                        }}
+                        onPointerEnter={() => {
+                          setInspectId(c.id);
+                          setInspectReason(handStates.get(c.id)?.reason || "");
+                        }}
+                        aria-label={t("sgs.ui.table.cardAria", {
+                          name: cardName(c.name),
+                          suit: c.suit,
+                          rank: c.rank,
+                          reason: handStates.get(c.id)?.reason || t("sgs.ui.table.viewThis"),
+                        })}
+                        aria-pressed={cards.includes(c.id)}
+                        onClick={() => {
+                          if (myAction && demand?.cardZone !== "pool") toggleCard(c.id);
+                          else {
+                            setInspectId(c.id);
+                            setInspectReason(
+                              myAction
+                                ? t("sgs.ui.table.poolOnly")
+                                : t("sgs.ui.table.waitOthersView"),
+                            );
+                          }
+                        }}
+                        onContextMenu={(event) => {
+                          event.preventDefault();
+                          setInspectId(c.id);
+                          setCardDetails(true);
+                        }}
+                      >
+                        <Art card={c} />
+                        {cards.includes(c.id) && (
+                          <span className="sg-picked">{t("sgs.ui.picked")}</span>
+                        )}
+                        {!cards.includes(c.id) && !handStates.get(c.id)?.selectable && (
+                          <span className="sg-card-state">
+                            {handStates.get(c.id)?.alternatives?.length
+                              ? t("sgs.ui.table.forSkill")
+                              : t("sgs.ui.table.unavailable")}
                           </span>
                         )}
-                        {inspectedCard &&
-                          inspectedState?.alternatives?.map((alt) => (
-                            <button
-                              key={alt.mode}
-                              onClick={() => chooseAlternative(alt.mode, inspectedCard.id)}
-                            >
-                              {t("sgs.ui.table.useAs", { name: alt.label })}
-                            </button>
-                          ))}
-                      </div>
-                      <div className="sg-hand sg-hand-fan">
-                        {me.handCount === 0 && (
-                          <span className="sg-empty-hand">{t("sgs.ui.table.noHand")}</span>
-                        )}
-                        {me.hand?.map((c, index) => (
-                          <button
-                            key={c.id}
-                            data-hand-card={c.id}
-                            style={
-                              {
-                                "--card-index": index,
-                                "--card-tilt": `${(index - (me.handCount - 1) / 2) * Math.min(2, 14 / Math.max(1, me.handCount))}deg`,
-                              } as import("react").CSSProperties
-                            }
-                            disabled={busy || offline}
-                            data-playable={
-                              demand?.cardZone !== "pool" && handStates.get(c.id)?.selectable
-                                ? "true"
-                                : "false"
-                            }
-                            data-alternative={!!handStates.get(c.id)?.alternatives?.length}
-                            title={
-                              handStates.get(c.id)?.reason ||
-                              (cardById(c.name) && n.cardText(c.name))
-                            }
-                            onFocus={() => {
-                              setInspectId(c.id);
-                              setInspectReason(handStates.get(c.id)?.reason || "");
-                            }}
-                            onPointerEnter={() => {
-                              setInspectId(c.id);
-                              setInspectReason(handStates.get(c.id)?.reason || "");
-                            }}
-                            aria-label={t("sgs.ui.table.cardAria", {
-                              name: cardName(c.name),
-                              suit: c.suit,
-                              rank: c.rank,
-                              reason: handStates.get(c.id)?.reason || t("sgs.ui.table.viewThis"),
-                            })}
-                            aria-pressed={cards.includes(c.id)}
-                            onClick={() => {
-                              if (myAction && demand?.cardZone !== "pool") toggleCard(c.id);
-                              else {
-                                setInspectId(c.id);
-                                setInspectReason(
-                                  myAction
-                                    ? t("sgs.ui.table.poolOnly")
-                                    : t("sgs.ui.table.waitOthersView"),
-                                );
-                              }
-                            }}
-                            onContextMenu={(event) => {
-                              event.preventDefault();
-                              setInspectId(c.id);
-                              setCardDetails(true);
-                            }}
-                          >
-                            <Art card={c} />
-                            {cards.includes(c.id) && (
-                              <span className="sg-picked">{t("sgs.ui.picked")}</span>
-                            )}
-                            {!cards.includes(c.id) && !handStates.get(c.id)?.selectable && (
-                              <span className="sg-card-state">
-                                {handStates.get(c.id)?.alternatives?.length
-                                  ? t("sgs.ui.table.forSkill")
-                                  : t("sgs.ui.table.unavailable")}
-                              </span>
-                            )}
-                          </button>
-                        ))}
-                      </div>
-                    </section>
-                  </section>
-                  {actionPanel}
-                  <details className="sg-paper sg-table-history">
-                    <summary>
-                      {t("sgs.ui.table.log", { deck: g.deckCount, discard: g.discard.length })}
-                    </summary>
-                    <ol>
-                      {eventLines(g, lang)
-                        .slice(-20)
-                        .map((e, i) => (
-                          <li key={i}>{e}</li>
-                        ))}
-                    </ol>
-                    <p>
-                      {t("sgs.ui.table.resolving")}
-                      {g.processing.map((c) => cardName(c.name)).join(t("sgs.ui.listSep")) ||
-                        t("sgs.ui.none")}
-                    </p>
-                  </details>
-                </div>
-              ) : null}
-            </>
-          )}
+                      </button>
+                    ))}
+                  </div>
+                </section>
+              </section>
+              {actionPanel}
+              <details className="sg-paper sg-table-history">
+                <summary>
+                  {t("sgs.ui.table.log", { deck: g.deckCount, discard: g.discard.length })}
+                </summary>
+                <ol>
+                  {eventLines(g, lang)
+                    .slice(-20)
+                    .map((e, i) => (
+                      <li key={i}>{e}</li>
+                    ))}
+                </ol>
+                <p>
+                  {t("sgs.ui.table.resolving")}
+                  {g.processing.map((c) => cardName(c.name)).join(t("sgs.ui.listSep")) ||
+                    t("sgs.ui.none")}
+                </p>
+              </details>
+            </div>
+          ) : null}
         </>
       )}
       <Dialog
@@ -1824,18 +1913,6 @@ export default function Sanguosha() {
           <a href={withBase("/sanguosha-preview")} target="_blank" rel="noreferrer">
             {t("sgs.ui.help.gallery")}
           </a>
-        </DialogContent>
-      </Dialog>
-      <Dialog open={leave} onOpenChange={setLeave}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>{t("sgs.ui.leave.title")}</DialogTitle>
-            <DialogDescription>{t("sgs.ui.leave.note")}</DialogDescription>
-          </DialogHeader>
-          <button disabled={busy} onClick={() => act({ type: "leave" })}>
-            {t("sgs.ui.leave.confirm")}
-          </button>
-          <button onClick={() => setLeave(false)}>{t("sgs.ui.leave.stay")}</button>
         </DialogContent>
       </Dialog>
     </main>

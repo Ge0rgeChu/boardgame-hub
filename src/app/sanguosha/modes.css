@@ -5,6 +5,10 @@
   margin: 14px 0;
   min-width: 0;
 }
+/* Inside a dialog form the form's own spacing applies. */
+.ui-form .sg-mode-settings {
+  margin: 0;
+}
 .sg-mode-settings label {
   display: flex;
   flex-direction: column;

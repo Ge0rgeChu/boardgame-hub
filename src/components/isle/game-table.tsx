@@ -48,9 +48,6 @@ import {
   Bot,
   Castle,
   Copy,
-  Check,
-  ChevronLeft,
-  Crown,
   Dices,
   Sailboat,
   Skull,
@@ -65,7 +62,7 @@ import {
 import { toast } from "sonner";
 import { useIsleText } from "./isle-text";
 import { isleText } from "@/lib/isle/text";
-import { useLang } from "@/lib/i18n/react";
+import { useT } from "@/lib/i18n/react";
 import { RESOURCES, COLOR, PLAYERS } from "@/lib/isle/board";
 import { BOT_LEVELS, type BotLevel } from "@/lib/isle/ai/types";
 import {
@@ -81,7 +78,12 @@ import {
 } from "@/lib/isle/game";
 import BoardViewport from "./board-viewport";
 import Board, { ResourceIcon } from "./board";
-import { Modal, TradePanel, DevPanel, DiscardPanel, Cost, ResourceChips } from "./game-panels";
+import { TradePanel, DevPanel, DiscardPanel, Cost, ResourceChips } from "./game-panels";
+import { Modal } from "../shared/modal";
+import { FieldHint } from "../shared/form";
+import { LobbyBlock, LobbyPage, ReadyButton, Seat, SeatList, StartButton } from "../shared/lobby";
+import { UiButton } from "../shared/ui-button";
+import { common } from "@/lib/i18n/common";
 import {
   DuoIntro,
   DuoLegend,
@@ -120,156 +122,33 @@ export function Lobby({
   const host = g.players[g.self].id === g.host,
     clock = useLobbyClock(g, send, busy),
     { t, lang } = useIsleText(),
+    tc = useT(common),
     [level, setLevel] = useState<BotLevel>("medium"),
     duo = g.capacity === 2,
     // AI players cover the base game for 2–4 players only.
     canAddBot = host && g.capacity <= 4 && !g.sea,
     botTag = (bot: BotLevel) => t("isle.ui.bot.tag", { level: t(`isle.bot.${bot}`) });
+  const me = g.players[g.self];
   return (
-    <section className="room-lobby">
-      <div className="lobby-panel">
-        <button className="text-button back-button" onClick={onHome}>
-          <ChevronLeft size={16} />
-          {t("isle.ui.backHome")}
-        </button>
-        <h1>{t("isle.ui.lobby.title")}</h1>
-        <div className="invite-card">
-          <span>{t("isle.ui.lobby.code")}</span>
-          <button onClick={() => copyInvite(g.code, lang)} aria-label={t("isle.ui.invite.copy")}>
-            {g.code.slice(0, 4)} {g.code.slice(4)}
-            <Copy size={18} />
-          </button>
-          <p>{t("isle.ui.lobby.inviteNote")}</p>
-        </div>
-        {g.previousResult && (
-          <details className="isle-previous-result">
-            <summary>{t("isle.ui.lobby.previous", { count: g.previousResult.turns })}</summary>
-            <ScoreCards rows={g.previousResult.players} />
-          </details>
-        )}
-        <p className="lobby-mode-label">
-          {g.capacity > 4
-            ? t("isle.ui.lobby.mode.paired")
-            : g.sea
-              ? t("isle.ui.lobby.mode.sea")
-              : duo
-                ? t("isle.ui.lobby.mode.duo")
-                : t("isle.ui.lobby.mode.base")}
-        </p>
-        <SeaStatus g={g} />
-        <LobbyClock g={g} state={clock} busy={busy} />
-        <div className="seats">
-          {Array.from({ length: g.capacity }, (_, i) => {
-            const p = g.players[i];
-            return (
-              <div className={`seat ${!p ? "empty-seat" : ""}`} key={i}>
-                {p ? (
-                  <>
-                    <span
-                      className="avatar"
-                      style={{ "--player-color": PLAYERS[p.color] } as React.CSSProperties}
-                    >
-                      {p.name[0]}
-                    </span>
-                    <div>
-                      <strong>
-                        {p.name}{" "}
-                        {i === g.self && p.name !== "你" && p.name !== t("isle.ui.you") && (
-                          <small>{t("isle.ui.you")}</small>
-                        )}
-                      </strong>
-                      <span>
-                        {p.id === g.host
-                          ? t("isle.ui.lobby.host")
-                          : p.bot
-                            ? botTag(p.bot)
-                            : p.ready
-                              ? t("isle.ui.lobby.ready")
-                              : t("isle.ui.lobby.notReady")}
-                      </span>
-                    </div>
-                    {p.id === g.host ? (
-                      <Crown size={18} className="gold" />
-                    ) : p.bot ? (
-                      <Bot size={18} className="ready-icon" />
-                    ) : p.ready ? (
-                      <Check size={18} className="ready-icon" />
-                    ) : null}
-                    {host && p.id !== g.host && (
-                      <button
-                        className="icon-button"
-                        aria-label={t("isle.ui.lobby.kick", { name: p.name })}
-                        onClick={() => send({ type: "kick", playerId: p.id })}
-                        disabled={busy}
-                      >
-                        <X size={16} />
-                      </button>
-                    )}
-                  </>
-                ) : (
-                  <>
-                    <span className="avatar vacant">
-                      <Users size={20} />
-                    </span>
-                    <div>
-                      <strong>{t("isle.ui.lobby.open")}</strong>
-                      <span>{t("isle.ui.lobby.share")}</span>
-                    </div>
-                    {canAddBot && (
-                      <div className="seat-bot">
-                        <select
-                          aria-label={t("isle.ui.lobby.botLevel")}
-                          value={level}
-                          onChange={(e) => setLevel(e.target.value as BotLevel)}
-                          disabled={busy}
-                        >
-                          {BOT_LEVELS.map((l) => (
-                            <option key={l} value={l}>
-                              {t(`isle.bot.${l}`)}
-                            </option>
-                          ))}
-                        </select>
-                        <button
-                          className="secondary"
-                          onClick={() => send({ type: "add-bot", level })}
-                          disabled={busy}
-                        >
-                          <Bot size={16} />
-                          {t("isle.ui.lobby.addBot")}
-                        </button>
-                      </div>
-                    )}
-                  </>
-                )}
-              </div>
-            );
-          })}
-        </div>
-        {host ? (
-          <button
-            className="primary"
-            disabled={
-              busy ||
-              clock.pending ||
-              g.players.length < (g.capacity > 4 ? 5 : duo ? 2 : 3) ||
-              !g.players.every((p) => p.id === g.host || p.ready)
-            }
-            onClick={() => send({ type: "start" })}
-          >
-            {t("isle.ui.lobby.start", { count: g.players.length })}
-            <ArrowRight size={20} />
-          </button>
-        ) : (
-          <button
-            className="primary"
-            disabled={busy}
-            onClick={() => send({ type: "ready", ready: !g.players[g.self].ready })}
-          >
-            {g.players[g.self].ready ? t("isle.ui.lobby.unready") : t("isle.ui.lobby.imReady")}
-            <Check size={20} />
-          </button>
-        )}
-        <p className={"small-note" + (clock.pending ? " isle-clock-start-note" : "")}>
+    <LobbyPage
+      lead={
+        g.capacity > 4
+          ? t("isle.ui.lobby.mode.paired")
+          : g.sea
+            ? t("isle.ui.lobby.mode.sea")
+            : duo
+              ? t("isle.ui.lobby.mode.duo")
+              : t("isle.ui.lobby.mode.base")
+      }
+      code={g.code}
+      codeText={`${g.code.slice(0, 4)} ${g.code.slice(4)}`}
+      onCopy={() => void copyInvite(g.code, lang)}
+      onLeave={async () => {
+        if (await send({ type: "leave" })) onHome();
+      }}
+      busy={busy}
+      note={
+        <span className={clock.pending ? "isle-clock-start-note" : undefined}>
           {clock.pending
             ? t("isle.ui.lobby.clockPending")
             : g.capacity > 4
@@ -277,34 +156,120 @@ export function Lobby({
               : duo
                 ? t("isle.ui.lobby.duoNote")
                 : t("isle.ui.lobby.baseNote")}
-          {canAddBot && g.players.length < g.capacity && t("isle.ui.lobby.botNote")}
-          {t("isle.ui.lobby.seatNote")}
-        </p>
-        <button
-          className="text-button muted"
-          disabled={busy}
-          onClick={async () => {
-            if (await send({ type: "leave" })) onHome();
-          }}
-        >
-          {t("isle.ui.lobby.leave")}
-        </button>
-      </div>
-      <div className="lobby-island">
-        <div className="board-kicker">
-          <span>{t("isle.ui.lobby.island")}</span>
-          <span>
-            {g.sea ? t("isle.ui.lobby.seaMap") : t("isle.ui.lobby.randomMap")} ·{" "}
-            {resolveRef([isle], lang, seaGoalRef(g))}
-          </span>
-        </div>
-        <Board board={g.board} robber={g.robber} sea={g.sea} />
-        <div className="lobby-rule-note">
-          <BookOpen size={21} />
-          <p>{t("isle.ui.lobby.tutorialNote")}</p>
-        </div>
-      </div>
-    </section>
+        </span>
+      }
+      actions={
+        host ? (
+          <StartButton
+            disabled={
+              busy ||
+              clock.pending ||
+              g.players.length < (g.capacity > 4 ? 5 : duo ? 2 : 3) ||
+              !g.players.every((p) => p.id === g.host || p.ready)
+            }
+            onClick={() => send({ type: "start" })}
+          />
+        ) : (
+          <ReadyButton
+            ready={me.ready}
+            disabled={busy}
+            onClick={() => send({ type: "ready", ready: !me.ready })}
+          />
+        )
+      }
+      side={
+        <>
+          <LobbyBlock title={tc("lobby.settings")}>
+            <SeaStatus g={g} />
+            <LobbyClock g={g} state={clock} busy={busy} />
+            {g.previousResult && (
+              <details className="isle-previous-result">
+                <summary>{t("isle.ui.lobby.previous", { count: g.previousResult.turns })}</summary>
+                <ScoreCards rows={g.previousResult.players} />
+              </details>
+            )}
+          </LobbyBlock>
+          <LobbyBlock title={t("isle.ui.lobby.island")} className="isle-lobby-board">
+            <p>
+              {g.sea ? t("isle.ui.lobby.seaMap") : t("isle.ui.lobby.randomMap")} ·{" "}
+              {resolveRef([isle], lang, seaGoalRef(g))}
+            </p>
+            <div className="island-stage">
+              <Board board={g.board} robber={g.robber} sea={g.sea} />
+            </div>
+            <p>{t("isle.ui.lobby.tutorialNote")}</p>
+          </LobbyBlock>
+        </>
+      }
+    >
+      <SeatList taken={g.players.length} total={g.capacity}>
+        {Array.from({ length: g.capacity }, (_, i) => {
+          const p = g.players[i];
+          return p ? (
+            <Seat
+              key={p.id}
+              mark={p.name[0]}
+              markStyle={{ "--player-color": PLAYERS[p.color] } as React.CSSProperties}
+              name={p.name}
+              you={i === g.self}
+              host={p.id === g.host}
+              ready={p.id === g.host || p.bot ? undefined : p.ready}
+              state={
+                p.bot ? (
+                  <>
+                    <Bot size={15} />
+                    {botTag(p.bot)}
+                  </>
+                ) : undefined
+              }
+            >
+              {host && p.id !== g.host && (
+                <UiButton
+                  kind="quiet"
+                  size="compact"
+                  aria-label={t("isle.ui.lobby.kick", { name: p.name })}
+                  onClick={() => send({ type: "kick", playerId: p.id })}
+                  disabled={busy}
+                >
+                  <X size={16} />
+                </UiButton>
+              )}
+            </Seat>
+          ) : (
+            <Seat key={i} mark={<Users size={18} />}>
+              {canAddBot && (
+                <div className="ui-seat-extra seat-bot">
+                  <select
+                    aria-label={t("isle.ui.lobby.botLevel")}
+                    value={level}
+                    onChange={(e) => setLevel(e.target.value as BotLevel)}
+                    disabled={busy}
+                  >
+                    {BOT_LEVELS.map((l) => (
+                      <option key={l} value={l}>
+                        {t(`isle.bot.${l}`)}
+                      </option>
+                    ))}
+                  </select>
+                  <UiButton
+                    size="compact"
+                    onClick={() => send({ type: "add-bot", level })}
+                    disabled={busy}
+                  >
+                    <Bot size={16} />
+                    {t("isle.ui.lobby.addBot")}
+                  </UiButton>
+                </div>
+              )}
+            </Seat>
+          );
+        })}
+      </SeatList>
+      <FieldHint>
+        {canAddBot && g.players.length < g.capacity && t("isle.ui.lobby.botNote")}
+        {t("isle.ui.lobby.seatNote")}
+      </FieldHint>
+    </LobbyPage>
   );
 }
 export default function GameTable({

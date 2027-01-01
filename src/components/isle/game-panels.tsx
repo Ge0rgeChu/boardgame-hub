@@ -14,7 +14,6 @@ import {
   Minus,
   Plus,
 } from "lucide-react";
-import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import {
   Select,
@@ -36,42 +35,6 @@ import {
 import { ResourceIcon } from "./board";
 import { useIsleText } from "./isle-text";
 import { rich } from "@/lib/i18n/react";
-export function Modal({
-  open,
-  onClose,
-  title,
-  description,
-  children,
-  wide = false,
-  locked = false,
-  className = "",
-}: {
-  open: boolean;
-  onClose: () => void;
-  title: string;
-  description?: string;
-  children: React.ReactNode;
-  wide?: boolean;
-  locked?: boolean;
-  className?: string;
-}) {
-  return (
-    <Dialog open={open} onOpenChange={(v) => !v && !locked && onClose()}>
-      <DialogContent
-        className={`isle-dialog ${wide ? "wide-dialog" : ""} ${className}`}
-        showCloseButton={!locked}
-        onEscapeKeyDown={(e) => locked && e.preventDefault()}
-        onInteractOutside={(e) => locked && e.preventDefault()}
-      >
-        <DialogTitle>{title}</DialogTitle>
-        <DialogDescription className={description ? undefined : "sr-only"}>
-          {description || title}
-        </DialogDescription>
-        {children}
-      </DialogContent>
-    </Dialog>
-  );
-}
 export function ResourceSelect({
   value,
   onChange,

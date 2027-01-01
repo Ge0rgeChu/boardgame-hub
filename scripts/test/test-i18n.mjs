@@ -8,7 +8,7 @@ import { readFile } from "node:fs/promises";
 const inlineModal = {
   name: "inline-modal",
   setup(b) {
-    b.onResolve({ filter: /^\.\.\/isle\/game-panels$/ }, (args) =>
+    b.onResolve({ filter: /^\.\.\/shared\/modal$/ }, (args) =>
       args.importer.includes(`${path.sep}components${path.sep}avalon${path.sep}`)
         ? { path: path.resolve("tests/i18n/modal-stub.tsx") }
         : undefined,
@@ -26,11 +26,17 @@ const inlineModal = {
 // must apply exactly once, so changing one of these lines fails the tests loudly.
 const O = (name, fallback) => `(globalThis as any).__i18n?.${name} ?? ${fallback}`;
 const PATCHES = {
-  "src/components/isle/game-panels.tsx": [
+  "src/components/shared/modal.tsx": [
     ["export function Modal({", "export function Modal__dialog({"],
     [
       null,
       `\nexport function Modal({ open, title, description, children }: { open: boolean; title: string; description?: string; children: React.ReactNode; [k: string]: unknown }) {\n  return open ? (<div data-modal><h2>{title}</h2><p>{description || title}</p>{children}</div>) : null;\n}\n`,
+    ],
+  ],
+  "src/components/shared/lobby.tsx": [
+    [
+      "const [confirming, setConfirming] = useState(false);",
+      `const [confirming, setConfirming] = useState(${O("lobbyLeave", "false")});`,
     ],
   ],
   "src/components/isle/isle.tsx": [
@@ -105,6 +111,10 @@ const PATCHES = {
       `const [teamDetails, setTeamDetails] = useState(${O("sgsTeam", "false")});`,
     ],
     [
+      'const [entry, setEntry] = useState<"" | "create" | "join">("");',
+      `const [entry, setEntry] = useState<"" | "create" | "join">(${O("sgsEntry", '""')});`,
+    ],
+    [
       "const [initialized, setInitialized] = useState(false);",
       `const [initialized, setInitialized] = useState(${O("sgsInit", "false")});`,
     ],
@@ -128,11 +138,7 @@ const PATCHES = {
       "[showIdentity, setShowIdentity] = useState(false),",
       `[showIdentity, setShowIdentity] = useState(${O("sgsIdentity", "false")}),`,
     ],
-    ["[help, setHelp] = useState(false),", `[help, setHelp] = useState(${O("sgsHelp", "false")}),`],
-    [
-      "[leave, setLeave] = useState(false);",
-      `[leave, setLeave] = useState(${O("sgsLeave", "false")});`,
-    ],
+    ["[help, setHelp] = useState(false);", `[help, setHelp] = useState(${O("sgsHelp", "false")});`],
     [
       "const [cards, setCards] = useState<string[]>([]),",
       `const [cards, setCards] = useState<string[]>(${O("sgsCards", "[]")}),`,

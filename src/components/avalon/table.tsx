@@ -26,7 +26,7 @@ import {
   type View,
   type Action,
 } from "@/lib/avalon/game";
-import { Modal } from "../isle/game-panels";
+import { Modal } from "../shared/modal";
 import { CountdownSeconds } from "../countdown-seconds";
 import { avalon } from "@/lib/avalon/messages";
 import { useT } from "@/lib/i18n/react";

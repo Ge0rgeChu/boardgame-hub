@@ -315,26 +315,6 @@
     animation: none;
   }
 }
-
-.room-lobby .sea-status {
-  flex-wrap: wrap;
-  align-items: flex-start;
-}
-.room-lobby .sea-status > div {
-  min-width: 180px;
-}
-.room-lobby .sea-status strong {
-  flex-wrap: wrap;
-  gap: 5px 10px;
-}
-.room-lobby .sea-status details,
-.room-lobby .sea-status details[open] {
-  flex: 0 0 100%;
-  max-width: none;
-}
-.room-lobby .sea-status details p {
-  margin-top: 10px;
-}
 .manual-dialog:has(.sea-manual) {
   display: flex;
   flex-direction: column;
@@ -895,4 +875,24 @@
     grid-template-columns: minmax(0, 1fr);
     gap: 12px;
   }
+}
+/* On the waiting page the sea scenario summary wraps inside the settings column. */
+.ui-lobby .sea-status {
+  flex-wrap: wrap;
+  align-items: flex-start;
+  margin: 0;
+}
+.ui-lobby .sea-status > div {
+  min-width: 180px;
+}
+.ui-lobby .sea-status strong {
+  flex-wrap: wrap;
+  gap: 5px 10px;
+}
+.ui-lobby .sea-status :is(details, details[open]) {
+  flex: 0 0 100%;
+  max-width: none;
+}
+.ui-lobby .sea-status details p {
+  margin-top: 10px;
 }

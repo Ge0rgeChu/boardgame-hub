@@ -64,19 +64,19 @@ async (page, { base, runId, evidence, levels = ["easy", "medium", "hard"], minut
     await table.goto(`${base}/?game=isle`);
     await table.getByRole("button", { name: "创建房间" }).first().click();
     await table.getByPlaceholder("输入昵称").fill(`真人${runId.slice(0, 4)}`);
-    await table.locator("form.entry-form button[type=submit]").click();
-    await table.locator(".room-lobby").waitFor();
-    const seated = () => table.locator(".seat:not(.empty-seat)").count();
+    await table.locator("form.ui-form button[type=submit]").click();
+    await table.locator(".ui-lobby").waitFor();
+    const seated = () => table.locator(".ui-seat:not([data-empty])").count();
     // The host fills every open seat through the real lobby controls.
     for (const [i, level] of levels.entries()) {
       await table.locator(".seat-bot select").first().selectOption(level);
       await table.locator(".seat-bot button").first().click();
       await table.waitForFunction(
-        (n) => document.querySelectorAll(".seat:not(.empty-seat)").length === n,
+        (n) => document.querySelectorAll(".ui-seat:not([data-empty])").length === n,
         i + 2,
       );
     }
-    const tags = await table.locator(".seat:not(.empty-seat) > div > span").allTextContents();
+    const tags = await table.locator(".ui-seat:not([data-empty]) .ui-seat-state").allTextContents();
     for (const level of levels)
       if (!tags.includes(`AI · ${LABEL[level]}`))
         throw Error(`Missing lobby tag for ${level}: ${tags}`);
@@ -86,7 +86,7 @@ async (page, { base, runId, evidence, levels = ["easy", "medium", "hard"], minut
     // Remove one AI before the start and seat another in its place.
     await table.getByRole("button", { name: "移除 AI 1" }).click();
     await table.waitForFunction(
-      (n) => document.querySelectorAll(".seat:not(.empty-seat)").length === n,
+      (n) => document.querySelectorAll(".ui-seat:not([data-empty])").length === n,
       levels.length,
     );
     if ((await table.locator(".seat-bot").count()) !== 1)
@@ -94,7 +94,7 @@ async (page, { base, runId, evidence, levels = ["easy", "medium", "hard"], minut
     await table.locator(".seat-bot select").first().selectOption(levels[0]);
     await table.locator(".seat-bot button").first().click();
     await table.waitForFunction(
-      (n) => document.querySelectorAll(".seat:not(.empty-seat)").length === n,
+      (n) => document.querySelectorAll(".ui-seat:not([data-empty])").length === n,
       levels.length + 1,
     );
     if ((await seated()) !== levels.length + 1) throw Error("Seat count after re-adding an AI");
@@ -107,10 +107,10 @@ async (page, { base, runId, evidence, levels = ["easy", "medium", "hard"], minut
     await mirror.addInitScript(quiet);
     watch(mirror);
     await mirror.goto(`${base}/?game=isle&room=${code}`);
-    await mirror.locator(".room-lobby").waitFor();
+    await mirror.locator(".ui-lobby").waitFor();
     await table.bringToFront();
     await table.getByRole("button", { name: /开始游戏/ }).click();
-    await table.waitForFunction(() => !document.querySelector(".room-lobby"));
+    await table.waitForFunction(() => !document.querySelector(".ui-lobby"));
 
     const post = async (action) => {
       stats.apiActions++;
@@ -222,8 +222,10 @@ async (page, { base, runId, evidence, levels = ["easy", "medium", "hard"], minut
     const resultTags = await table.locator(".isle-score-grid .bot-tag").allTextContents();
     if (resultTags.length !== levels.length) throw Error(`Result tags: ${resultTags}`);
     await table.getByRole("button", { name: "再来一局" }).click();
-    await table.locator(".room-lobby").waitFor();
-    const again = await table.locator(".seat:not(.empty-seat) > div > span").allTextContents();
+    await table.locator(".ui-lobby").waitFor();
+    const again = await table
+      .locator(".ui-seat:not([data-empty]) .ui-seat-state")
+      .allTextContents();
     for (const level of levels)
       if (!again.includes(`AI · ${LABEL[level]}`)) throw Error(`Rematch lost ${level}: ${again}`);
     await shot(table, "rematch-lobby");

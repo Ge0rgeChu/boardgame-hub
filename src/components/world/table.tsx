@@ -37,7 +37,7 @@ import { useWorldText } from "@/lib/world/view-text";
 import WorldBoard, { TokenIcon, SpaceIcon } from "./board";
 import JailTable from "./jail-table";
 
-import { Modal } from "../isle/game-panels";
+import { Modal } from "../shared/modal";
 export type Guide = { action: Action | null; waiting: boolean };
 type Props = {
   g: View;

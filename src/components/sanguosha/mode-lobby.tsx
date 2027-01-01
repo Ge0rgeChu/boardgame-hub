@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import { SelectField } from "../shared/form";
 import type { RoomAction, RoomSettings, RoomView } from "@/lib/sanguosha/room";
 import type { GameMode } from "@/lib/sanguosha/modes";
 import type { GeneralId } from "@/lib/sanguosha/skills";
@@ -23,60 +24,54 @@ export function ModeSettings({
   const { lang } = useLang();
   return (
     <div className="sg-mode-settings">
-      <label>
-        {t("sgs.ui.mode.setting")}
-        <select
-          aria-label={t("sgs.ui.mode.setting")}
+      <SelectField
+        label={t("sgs.ui.mode.setting")}
+        aria-label={t("sgs.ui.mode.setting")}
+        disabled={disabled}
+        value={value.mode}
+        onChange={(e) => {
+          const mode = e.target.value as GameMode;
+          onChange({
+            mode,
+            playerCount: mode === "identity" ? 5 : MODE_INFO[mode].players[0],
+            dualRenegade: false,
+          });
+        }}
+      >
+        {GAME_MODES.map((mode) => (
+          <option key={mode} value={mode}>
+            {modeText(mode, lang).name}
+          </option>
+        ))}
+      </SelectField>
+      {value.mode === "identity" && (
+        <SelectField
+          label={t("sgs.ui.mode.players")}
+          aria-label={t("sgs.ui.mode.players")}
           disabled={disabled}
-          value={value.mode}
-          onChange={(e) => {
-            const mode = e.target.value as GameMode;
-            onChange({
-              mode,
-              playerCount: mode === "identity" ? 5 : MODE_INFO[mode].players[0],
-              dualRenegade: false,
-            });
-          }}
+          value={value.playerCount}
+          onChange={(e) => onChange({ playerCount: Number(e.target.value), dualRenegade: false })}
         >
-          {GAME_MODES.map((mode) => (
-            <option key={mode} value={mode}>
-              {modeText(mode, lang).name}
+          {MODE_INFO.identity.players.map((n) => (
+            <option key={n} value={n}>
+              {t("sgs.ui.mode.playerCount", { count: n })}
             </option>
           ))}
-        </select>
-      </label>
-      {value.mode === "identity" && (
-        <label>
-          {t("sgs.ui.mode.players")}
-          <select
-            aria-label={t("sgs.ui.mode.players")}
-            disabled={disabled}
-            value={value.playerCount}
-            onChange={(e) => onChange({ playerCount: Number(e.target.value), dualRenegade: false })}
-          >
-            {MODE_INFO.identity.players.map((n) => (
-              <option key={n} value={n}>
-                {t("sgs.ui.mode.playerCount", { count: n })}
-              </option>
-            ))}
-          </select>
-        </label>
+        </SelectField>
       )}
       {value.mode === "identity" && [6, 8].includes(value.playerCount) && (
-        <label>
-          {t("sgs.ui.mode.spies")}
-          <select
-            aria-label={t("sgs.ui.mode.spies")}
-            value={value.dualRenegade ? "double" : "single"}
-            disabled={disabled}
-            onChange={(e) => onChange({ dualRenegade: e.target.value === "double" })}
-          >
-            <option value="single">{t("sgs.ui.mode.singleSpy")}</option>
-            <option value="double">{t("sgs.ui.mode.doubleSpy")}</option>
-          </select>
-        </label>
+        <SelectField
+          label={t("sgs.ui.mode.spies")}
+          aria-label={t("sgs.ui.mode.spies")}
+          value={value.dualRenegade ? "double" : "single"}
+          disabled={disabled}
+          onChange={(e) => onChange({ dualRenegade: e.target.value === "double" })}
+        >
+          <option value="single">{t("sgs.ui.mode.singleSpy")}</option>
+          <option value="double">{t("sgs.ui.mode.doubleSpy")}</option>
+        </SelectField>
       )}
-      <p className="sg-muted">
+      <p className="ui-field-hint">
         {modeText(value.mode, lang).edition} · {modeText(value.mode, lang).summary}
       </p>
     </div>

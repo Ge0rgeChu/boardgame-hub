@@ -100,7 +100,6 @@ export const avalon = bundle(
     "avalon.footer.invite": "创建房间后，把邀请链接发给朋友。",
     "avalon.footer.rules": "规则参考 The Resistance: Avalon · 非官方改编",
     "avalon.room.copy": "房间 {code} · 复制邀请",
-    "avalon.leave.room": "离开房间",
     "avalon.leave.table": "离开棋桌",
 
     // Create, join and leave dialogs
@@ -115,9 +114,7 @@ export const avalon = bundle(
     "avalon.entry.connecting": "正在连接…",
     "avalon.entry.create": "创建房间",
     "avalon.entry.join": "加入房间",
-    "avalon.leave.lobbyTitle": "离开等待房间？",
     "avalon.leave.tableTitle": "离开棋桌？",
-    "avalon.leave.lobbyText": "离开后释放你的座位；如果你是房主，将由下一位玩家接任。",
     "avalon.leave.finishedText": "返回阿瓦隆首页，仍可回到上次棋桌查看结果。",
     "avalon.leave.playingText":
       "你的座位和身份会保留，可以从首页回到上次棋桌。轮到你时，朋友仍需要等待你操作。",
@@ -125,18 +122,9 @@ export const avalon = bundle(
     "avalon.leave.stay": "留在房间",
 
     // Lobby
-    "avalon.lobby.room": "房间 {code}",
-    "avalon.lobby.title": "等待朋友入座",
     "avalon.lobby.shuffle": "开局随机排列座位，入房顺序不决定队长和发言顺序。",
-    "avalon.lobby.copy": "复制邀请链接",
-    "avalon.lobby.host": "房主",
-    "avalon.lobby.ready": "已准备",
-    "avalon.lobby.notReady": "未准备",
     "avalon.lobby.remove": "移除",
     "avalon.lobby.missing": "还差 {count} 位朋友。",
-    "avalon.lobby.start": "开始游戏",
-    "avalon.lobby.unready": "取消准备",
-    "avalon.lobby.imReady": "我准备好了",
     "avalon.lobby.setup": "本局配置 · {n} 人",
     "avalon.lobby.fixed": "梅林、刺客固定加入；剩余名额补普通角色。",
     "avalon.lobby.timer": "每人发言提示时长",
@@ -495,7 +483,6 @@ export const avalon = bundle(
     "avalon.footer.invite": "Create a room, then send the invite link to your friends.",
     "avalon.footer.rules": "Rules based on The Resistance: Avalon · Unofficial adaptation",
     "avalon.room.copy": "Room {code} · Copy invite",
-    "avalon.leave.room": "Leave room",
     "avalon.leave.table": "Leave table",
 
     "avalon.entry.createTitle": "Create an Avalon room",
@@ -509,10 +496,7 @@ export const avalon = bundle(
     "avalon.entry.connecting": "Connecting…",
     "avalon.entry.create": "Create room",
     "avalon.entry.join": "Join room",
-    "avalon.leave.lobbyTitle": "Leave the waiting room?",
     "avalon.leave.tableTitle": "Leave the table?",
-    "avalon.leave.lobbyText":
-      "Your seat will be freed. If you're the host, the next player takes over.",
     "avalon.leave.finishedText":
       "Go back to the Avalon home page. You can still return to your last table to see the result.",
     "avalon.leave.playingText":
@@ -520,22 +504,13 @@ export const avalon = bundle(
     "avalon.leave.confirm": "Leave",
     "avalon.leave.stay": "Stay",
 
-    "avalon.lobby.room": "Room {code}",
-    "avalon.lobby.title": "Waiting for friends to join",
     "avalon.lobby.shuffle":
       "Seats are shuffled when the game starts, so the order you join in doesn't decide the leader or the speaking order.",
-    "avalon.lobby.copy": "Copy invite link",
-    "avalon.lobby.host": "Host",
-    "avalon.lobby.ready": "Ready",
-    "avalon.lobby.notReady": "Not ready",
     "avalon.lobby.remove": "Remove",
     "avalon.lobby.missing": {
       one: "Waiting for 1 more player.",
       other: "Waiting for {count} more players.",
     },
-    "avalon.lobby.start": "Start game",
-    "avalon.lobby.unready": "I'm not ready",
-    "avalon.lobby.imReady": "I'm ready",
     "avalon.lobby.setup": "Game setup · {n} players",
     "avalon.lobby.fixed":
       "Merlin and the Assassin are always in. Other seats are filled with standard roles.",
