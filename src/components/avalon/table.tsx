@@ -16,6 +16,8 @@ import {
   Drama,
   Mic,
   ArrowRight,
+  Copy,
+  LogOut,
 } from "lucide-react";
 import {
   ROLES,
@@ -27,6 +29,7 @@ import {
   type Action,
 } from "@/lib/avalon/game";
 import { Modal } from "../shared/modal";
+import { UiButton } from "../shared/ui-button";
 import { CountdownSeconds } from "../countdown-seconds";
 import { avalon } from "@/lib/avalon/messages";
 import { useT } from "@/lib/i18n/react";
@@ -167,11 +170,19 @@ export function Table({
   send,
   busy,
   expected,
+  fit,
+  onCopy,
+  onLeave,
 }: {
   g: View;
   send: (a: Action) => Promise<boolean>;
   busy: boolean;
   expected?: Action;
+  /** A live room fills the window; the tutorial, with its lesson above, scrolls. */
+  fit?: boolean;
+  /** Copy the invite and leave the table; a tutorial has neither. */
+  onCopy?: () => void;
+  onLeave?: () => void;
 }) {
   const [identity, setIdentity] = useState(false),
     [team, setTeam] = useState<number[]>([]),
@@ -219,348 +230,156 @@ export function Table({
                 : g.phase === "finished"
                   ? reason
                   : t("avalon.hint.result");
-  const actionFirst = !["team", "assassinate"].includes(g.phase);
-  const actionPanel = (
-    <section className="av-actions" aria-label={t("avalon.actions.label")}>
-      {g.phase === "reveal" &&
-        (g.ack.includes(g.self) ? (
-          <p>
+  const finished = g.phase === "finished",
+    onTeam = g.team.includes(g.self),
+    lastVote = g.history.at(-1),
+    lastQuest = g.quests.at(-1);
+  // One line beside the buttons: what you are waiting for, or what the choice means.
+  const note =
+    g.phase === "reveal" ? (
+      g.ack.includes(g.self) && (
+        <>
+          <Lock />
+          {t("avalon.reveal.waiting")}
+        </>
+      )
+    ) : g.phase === "team" ? (
+      <>
+        {t("avalon.team.needBefore")}
+        <b>{t("avalon.team.needCount", { n: need })}</b>
+        {mine ? t("avalon.team.selected", { n: team.length }) : t("avalon.team.waiting")}
+        {t("avalon.team.needAfter")}
+      </>
+    ) : speaking && speaker !== null ? (
+      speaker !== g.self && t("avalon.speech.waitFor", { name: g.players[speaker].name })
+    ) : g.phase === "vote" ? (
+      <>
+        <span>{t("avalon.vote.team", { names: names(g.team) })}</span>
+        {submitted && (
+          <span>
             <Lock />
-            {t("avalon.reveal.waiting")}
-          </p>
-        ) : (
-          <button
-            className={"primary" + hi("ack")}
-            disabled={busy}
-            onClick={() => setIdentity(true)}
-          >
-            {t("avalon.reveal.check")}
-          </button>
-        ))}
-      {g.phase === "team" && (
-        <>
-          <p>
-            {t("avalon.team.needBefore")}
-            <b>{t("avalon.team.needCount", { n: need })}</b>
-            {mine ? t("avalon.team.selected", { n: team.length }) : t("avalon.team.waiting")}
-            {t("avalon.team.needAfter")}
-          </p>
-          {!g.orderedDiscussion && g.discussionSeconds > 0 && (
-            <div className="av-countdown" role="timer">
-              {t("avalon.count.discussion")}
-              <CountdownSeconds
-                key={g.discussionStarted + g.discussionSeconds * 1000}
-                deadline={g.discussionStarted + g.discussionSeconds * 1000}
-              />
-              {t("avalon.count.unit")}
-              <small>{t("avalon.count.noAction")}</small>
-            </div>
-          )}
-          {mine && (
-            <button
-              className={"primary" + hi("propose")}
-              disabled={busy || team.length !== need}
-              onClick={() => setConfirm({ type: "propose", team })}
-            >
-              {g.discussionBeforeTeam
-                ? t("avalon.team.proposeVote")
-                : g.orderedDiscussion
-                  ? t("avalon.team.proposeDiscuss")
-                  : t("avalon.team.submit")}
-            </button>
-          )}
-        </>
-      )}
-      {speaking && g.speech && speaker !== null && (
-        <section className="av-speech" aria-label={t("avalon.speech.label")}>
-          <div className="av-speech-current" role="status" aria-live="polite">
-            <span className="av-speech-token">
-              <Mic size={24} />
-            </span>
-            <div>
-              <small>
-                {t("avalon.speech.position", { n: g.speech.index + 1, total: g.capacity })}
-                {speaker === g.self ? t("avalon.speech.yourTurn") : t("avalon.speech.current")}
-              </small>
-              <h3>{t("avalon.speech.title", { name: g.players[speaker].name })}</h3>
-            </div>
-          </div>
-          <p>
-            {beforeTeam
-              ? t("avalon.speech.beforeTeam")
-              : t("avalon.speech.afterTeam", { names: names(g.team) })}
-          </p>
-          <ol className="av-speech-order" aria-label={t("avalon.speech.order")}>
-            {g.speech.order.map((seat, i) => (
-              <li
-                key={seat}
-                className={i < g.speech!.index ? "done" : i === g.speech!.index ? "current" : ""}
-                aria-current={i === g.speech!.index ? "step" : undefined}
-              >
-                <span>{i + 1}</span>
-                {g.players[seat].name}
-                <small>
-                  {i < g.speech!.index
-                    ? t("avalon.speech.done")
-                    : i === g.speech!.index
-                      ? t("avalon.speech.now")
-                      : t("avalon.speech.waiting")}
-                </small>
-              </li>
-            ))}
-          </ol>
-          {g.discussionSeconds > 0 && (
-            <div className="av-countdown" role="timer">
-              {t("avalon.count.speech")}
-              <CountdownSeconds
-                key={g.discussionStarted + g.discussionSeconds * 1000}
-                deadline={g.discussionStarted + g.discussionSeconds * 1000}
-              />
-              {t("avalon.count.unit")}
-              <small>{t("avalon.count.reminder")}</small>
-            </div>
-          )}
-          {speaker === g.self ? (
-            <button
-              className={"primary" + hi("end-speech")}
-              disabled={busy}
-              onClick={() => send({ type: "end-speech" })}
-            >
-              {t("avalon.speech.end")}
-              <ArrowRight size={18} />
-            </button>
-          ) : (
-            <p className="av-speech-wait">
-              {t("avalon.speech.waitFor", { name: g.players[speaker].name })}
-            </p>
-          )}
-          <p className="av-fine">
-            {nextSpeaker === null
-              ? beforeTeam
-                ? t("avalon.speech.lastBeforeTeam")
-                : t("avalon.speech.lastAfterTeam")
-              : t("avalon.speech.next", { name: g.players[nextSpeaker].name })}
-            {t("avalon.speech.voice")}
-          </p>
-        </section>
-      )}
-      {g.phase === "vote" && (
-        <>
-          <p>{t("avalon.vote.team", { names: names(g.team) })}</p>
-          {submitted ? (
-            <p className="av-sealed">
-              <Lock />
-              {t(g.ownChoice ? "avalon.vote.sealedApprove" : "avalon.vote.sealedReject", {
-                n: g.submitted.length,
-                total: g.capacity,
-              })}
-            </p>
-          ) : (
-            <div className="av-ballots">
-              <button
-                disabled={busy || (expected?.type === "vote" && expected.choice !== true)}
-                className={"av-ballot approve" + (expected?.choice === true ? hi("vote") : "")}
-                onClick={() => setConfirm({ type: "vote", choice: true })}
-              >
-                <Check />
-                {t("avalon.vote.approve")}
-              </button>
-              <button
-                disabled={busy || (expected?.type === "vote" && expected.choice !== false)}
-                className={"av-ballot reject" + (expected?.choice === false ? hi("vote") : "")}
-                onClick={() => setConfirm({ type: "vote", choice: false })}
-              >
-                <X />
-                {t("avalon.vote.reject")}
-              </button>
-            </div>
-          )}
-        </>
-      )}
-      {g.phase === "vote-result" && (
-        <div className="av-reveal" key={g.history.length}>
-          <h3>
-            {g.history.at(-1)!.approved ? t("avalon.result.approved") : t("avalon.result.rejected")}
-          </h3>
-          <div className="av-votes">
-            {g.history.at(-1)!.votes.map((yes, i) => (
-              <span
-                key={i}
-                className={yes ? "approve" : "reject"}
-                style={{ animationDelay: i * 0.07 + "s" }}
-              >
-                {yes ? <Check size={18} /> : <X size={18} />} {g.players[i].name}
-              </span>
-            ))}
-          </div>
-          {mine && (
-            <button
-              className={"primary" + hi("continue")}
-              disabled={busy}
-              onClick={() => send({ type: "continue" })}
-            >
-              {t("avalon.result.continue")}
-            </button>
-          )}
-        </div>
-      )}
-      {g.phase === "quest" && (
-        <>
-          {!g.team.includes(g.self) ? (
-            <p>
-              {t("avalon.quest.waitTeam", {
-                names: names(g.team),
-                n: g.submitted.length,
-                total: g.team.length,
-              })}
-            </p>
-          ) : submitted ? (
-            <p className="av-sealed">
-              <Lock />
-              {t("avalon.quest.sealed", { n: g.submitted.length, total: g.team.length })}
-            </p>
-          ) : (
-            <>
-              <p>
-                {threshold(g.capacity, quest) === 2
-                  ? t("avalon.quest.twoFails")
-                  : t("avalon.quest.oneFail")}
-              </p>
-              <div className="av-ballots">
-                <button
-                  className={"av-ballot approve" + (expected?.choice === true ? hi("quest") : "")}
-                  disabled={busy || (expected?.type === "quest" && expected.choice !== true)}
-                  onClick={() => setConfirm({ type: "quest", choice: true })}
-                >
-                  <Shield />
-                  {t("avalon.quest.playSuccess")}
-                </button>
-                <button
-                  className={"av-ballot reject" + (expected?.choice === false ? hi("quest") : "")}
-                  disabled={
-                    busy ||
-                    !ROLES[g.role!].evil ||
-                    (expected?.type === "quest" && expected.choice !== false)
-                  }
-                  onClick={() => setConfirm({ type: "quest", choice: false })}
-                >
-                  <Swords />
-                  {t("avalon.quest.playFail")}
-                  <small>
-                    {!ROLES[g.role!].evil
-                      ? t("avalon.quest.goodCannot")
-                      : t("avalon.quest.evilCan")}
-                  </small>
-                </button>
-              </div>
-            </>
-          )}
-        </>
-      )}
-      {["quest-result", "assassinate", "finished"].includes(g.phase) && g.quests.length > 0 && (
-        <div className="av-reveal">
-          <h3>
-            {t(
-              g.quests.at(-1)!.success ? "avalon.quest.resultSuccess" : "avalon.quest.resultFail",
-              {
-                n: g.quests.length,
-              },
-            )}
-          </h3>
-          <div className="av-result-cards">
-            {Array.from({ length: g.quests.at(-1)!.team.length }, (_, i) => {
-              const failed = i < g.quests.at(-1)!.fails;
-              return (
-                <span
-                  key={i}
-                  className={failed ? "failure" : "success"}
-                  style={{ animationDelay: i * 0.13 + "s" }}
-                >
-                  {failed ? <Swords /> : <Shield />}
-                  {failed ? t("avalon.card.fail") : t("avalon.card.success")}
-                </span>
-              );
+            {t(g.ownChoice ? "avalon.vote.sealedApprove" : "avalon.vote.sealedReject", {
+              n: g.submitted.length,
+              total: g.capacity,
             })}
-          </div>
-          <p>{t("avalon.quest.tally")}</p>
-          {g.phase === "quest-result" && mine && (
-            <button
-              className={"primary" + hi("continue")}
-              disabled={busy}
-              onClick={() => send({ type: "continue" })}
-            >
-              {t("avalon.result.continue")}
-            </button>
-          )}
-        </div>
-      )}
-      {g.phase === "assassinate" &&
-        (g.self === g.assassin ? (
-          <>
-            <p>{t("avalon.assassin.pick")}</p>
-            <button
-              className={"av-danger" + hi("assassinate")}
-              disabled={busy || target === null || target === g.self}
-              onClick={() => setConfirm({ type: "assassinate", target: target! })}
-            >
-              {target === null
-                ? t("avalon.assassin.accuseNone")
-                : t("avalon.assassin.accuse", { name: g.players[target].name })}
-            </button>
-          </>
-        ) : (
-          <p>{t("avalon.assassin.wait")}</p>
-        ))}
-      {g.phase === "finished" && (
+          </span>
+        )}
+      </>
+    ) : g.phase === "quest" ? (
+      !onTeam ? (
+        t("avalon.quest.waitTeam", {
+          names: names(g.team),
+          n: g.submitted.length,
+          total: g.team.length,
+        })
+      ) : submitted ? (
         <>
-          <p className="av-ending">
-            {reason}
-            {g.target !== null && t("avalon.finished.target", { name: g.players[g.target].name })}
-          </p>
+          <Lock />
+          {t("avalon.quest.sealed", { n: g.submitted.length, total: g.team.length })}
+        </>
+      ) : threshold(g.capacity, quest) === 2 ? (
+        t("avalon.quest.twoFails")
+      ) : (
+        t("avalon.quest.oneFail")
+      )
+    ) : g.phase === "assassinate" ? (
+      t(g.self === g.assassin ? "avalon.assassin.pick" : "avalon.assassin.wait")
+    ) : null;
+  const go = (type: "continue" | "end-speech", label: string, arrow = false) => (
+    <UiButton
+      kind="primary"
+      size="prominent"
+      className={hi(type).trim() || undefined}
+      disabled={busy}
+      onClick={() => send({ type })}
+    >
+      {label}
+      {arrow && <ArrowRight size={18} />}
+    </UiButton>
+  );
+  const ballot = (type: "vote" | "quest", choice: boolean, blocked = false) => (
+    <button
+      className={
+        "av-ballot " +
+        (choice ? "approve" : "reject") +
+        (expected?.choice === choice ? hi(type) : "")
+      }
+      disabled={busy || blocked || (expected?.type === type && expected.choice !== choice)}
+      onClick={() => setConfirm({ type, choice })}
+    >
+      {type === "vote" ? choice ? <Check /> : <X /> : choice ? <Shield /> : <Swords />}
+      <span>
+        {t(
+          type === "vote"
+            ? choice
+              ? "avalon.vote.approve"
+              : "avalon.vote.reject"
+            : choice
+              ? "avalon.quest.playSuccess"
+              : "avalon.quest.playFail",
+        )}
+        {type === "quest" && !choice && (
+          <small>
+            {!ROLES[g.role!].evil ? t("avalon.quest.goodCannot") : t("avalon.quest.evilCan")}
+          </small>
+        )}
+      </span>
+    </button>
+  );
+  const heading = (
+    <div>
+      <small>
+        {t("avalon.status.quest", {
+          n: Math.min(
+            quest + (["quest-result", "assassinate", "finished"].includes(g.phase) ? 0 : 1),
+            5,
+          ),
+          phase: t(`avalon.phase.${g.phase}`),
+        })}
+      </small>
+      <h2>
+        {finished
+          ? g.winner === "good"
+            ? t("avalon.title.goodWins")
+            : t("avalon.title.evilWins")
+          : g.phase === "assassinate"
+            ? t("avalon.title.merlin")
+            : t("avalon.title.council")}
+      </h2>
+    </div>
+  );
+  return (
+    <div className="ui-table av-table" data-fit={(fit && !finished) || undefined}>
+      {/* The same heading opens the table while it is played and the result once it is over. */}
+      {finished ? (
+        <section className="av-result">
+          <div className="av-status">
+            {heading}
+            <p className="av-ending">
+              {reason}
+              {g.target !== null && t("avalon.finished.target", { name: g.players[g.target].name })}
+            </p>
+          </div>
           {g.players[g.self].id === g.host && (
-            <button
-              className="primary"
+            <UiButton
+              kind="primary"
+              size="prominent"
               disabled={busy || !!expected}
               onClick={() => send({ type: "rematch" })}
             >
               {t("avalon.finished.rematch")}
-            </button>
+            </UiButton>
           )}
-        </>
-      )}
-    </section>
-  );
-  return (
-    <div className="av-table">
-      <section className="av-main">
-        <header className="av-status">
-          <div>
-            <small>
-              {t("avalon.status.quest", {
-                n: Math.min(
-                  quest + (["quest-result", "assassinate", "finished"].includes(g.phase) ? 0 : 1),
-                  5,
-                ),
-                phase: t(`avalon.phase.${g.phase}`),
-              })}
-            </small>
-            <h2>
-              {g.phase === "finished"
-                ? g.winner === "good"
-                  ? t("avalon.title.goodWins")
-                  : t("avalon.title.evilWins")
-                : g.phase === "assassinate"
-                  ? t("avalon.title.merlin")
-                  : t("avalon.title.council")}
-            </h2>
-            <p>{hint}</p>
-          </div>
-          <button className="av-private" onClick={() => setIdentity(true)}>
-            <Eye size={18} />
-            {t("avalon.private.button")}
-          </button>
+        </section>
+      ) : (
+        <header className="ui-table-status av-status">
+          {heading}
+          <p className="av-hint" role="status">
+            {hint}
+          </p>
         </header>
-        {actionFirst && actionPanel}
+      )}
+      <div className="ui-table-stage av-stage">
         <div className="av-quests" aria-label={t("avalon.quests.label")}>
           {SIZES[g.capacity].map((size, i) => {
             const q = g.quests[i];
@@ -669,9 +488,214 @@ export function Table({
             </button>
           ))}
         </div>
-        {!actionFirst && actionPanel}
-      </section>
-      <aside className="av-history">
+      </div>
+      <div className="ui-table-bottom">
+        <div className="ui-table-context">
+          {g.phase === "team" && !g.orderedDiscussion && g.discussionSeconds > 0 && (
+            <div className="av-countdown" role="timer">
+              {t("avalon.count.discussion")}
+              <CountdownSeconds
+                key={g.discussionStarted + g.discussionSeconds * 1000}
+                deadline={g.discussionStarted + g.discussionSeconds * 1000}
+              />
+              {t("avalon.count.unit")}
+              <small>{t("avalon.count.noAction")}</small>
+            </div>
+          )}
+          {speaking && g.speech && speaker !== null && (
+            <section className="av-speech" aria-label={t("avalon.speech.label")}>
+              <div className="av-speech-current" role="status" aria-live="polite">
+                <span className="av-speech-token">
+                  <Mic size={24} />
+                </span>
+                <div>
+                  <small>
+                    {t("avalon.speech.position", { n: g.speech.index + 1, total: g.capacity })}
+                    {speaker === g.self ? t("avalon.speech.yourTurn") : t("avalon.speech.current")}
+                  </small>
+                  <h3>{t("avalon.speech.title", { name: g.players[speaker].name })}</h3>
+                </div>
+              </div>
+              <p>
+                {beforeTeam
+                  ? t("avalon.speech.beforeTeam")
+                  : t("avalon.speech.afterTeam", { names: names(g.team) })}
+              </p>
+              <ol className="av-speech-order" aria-label={t("avalon.speech.order")}>
+                {g.speech.order.map((seat, i) => (
+                  <li
+                    key={seat}
+                    className={
+                      i < g.speech!.index ? "done" : i === g.speech!.index ? "current" : ""
+                    }
+                    aria-current={i === g.speech!.index ? "step" : undefined}
+                  >
+                    <span>{i + 1}</span>
+                    {g.players[seat].name}
+                    <small>
+                      {i < g.speech!.index
+                        ? t("avalon.speech.done")
+                        : i === g.speech!.index
+                          ? t("avalon.speech.now")
+                          : t("avalon.speech.waiting")}
+                    </small>
+                  </li>
+                ))}
+              </ol>
+              {g.discussionSeconds > 0 && (
+                <div className="av-countdown" role="timer">
+                  {t("avalon.count.speech")}
+                  <CountdownSeconds
+                    key={g.discussionStarted + g.discussionSeconds * 1000}
+                    deadline={g.discussionStarted + g.discussionSeconds * 1000}
+                  />
+                  {t("avalon.count.unit")}
+                  <small>{t("avalon.count.reminder")}</small>
+                </div>
+              )}
+              <p className="av-fine">
+                {nextSpeaker === null
+                  ? beforeTeam
+                    ? t("avalon.speech.lastBeforeTeam")
+                    : t("avalon.speech.lastAfterTeam")
+                  : t("avalon.speech.next", { name: g.players[nextSpeaker].name })}
+                {t("avalon.speech.voice")}
+              </p>
+            </section>
+          )}
+          {g.phase === "vote-result" && lastVote && (
+            <div className="av-reveal" key={g.history.length}>
+              <h3>
+                {g.history.at(-1)!.approved
+                  ? t("avalon.result.approved")
+                  : t("avalon.result.rejected")}
+              </h3>
+              <div className="av-votes">
+                {g.history.at(-1)!.votes.map((yes, i) => (
+                  <span
+                    key={i}
+                    className={yes ? "approve" : "reject"}
+                    style={{ animationDelay: i * 0.07 + "s" }}
+                  >
+                    {yes ? <Check size={18} /> : <X size={18} />} {g.players[i].name}
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
+          {["quest-result", "assassinate", "finished"].includes(g.phase) && lastQuest && (
+            <div className="av-reveal">
+              <h3>
+                {t(
+                  g.quests.at(-1)!.success
+                    ? "avalon.quest.resultSuccess"
+                    : "avalon.quest.resultFail",
+                  {
+                    n: g.quests.length,
+                  },
+                )}
+              </h3>
+              <div className="av-result-cards">
+                {Array.from({ length: g.quests.at(-1)!.team.length }, (_, i) => {
+                  const failed = i < g.quests.at(-1)!.fails;
+                  return (
+                    <span
+                      key={i}
+                      className={failed ? "failure" : "success"}
+                      style={{ animationDelay: i * 0.13 + "s" }}
+                    >
+                      {failed ? <Swords /> : <Shield />}
+                      {failed ? t("avalon.card.fail") : t("avalon.card.success")}
+                    </span>
+                  );
+                })}
+              </div>
+              <p>{t("avalon.quest.tally")}</p>
+            </div>
+          )}
+        </div>
+        <section className="ui-table-dock av-dock" aria-label={t("avalon.actions.label")}>
+          <UiButton className="av-private" onClick={() => setIdentity(true)}>
+            <Eye size={18} />
+            {t("avalon.private.button")}
+          </UiButton>
+          {note && <p className="av-dock-note">{note}</p>}
+          <div className="av-dock-turn">
+            {g.phase === "reveal" && !g.ack.includes(g.self) && (
+              <UiButton
+                kind="primary"
+                size="prominent"
+                className={hi("ack").trim() || undefined}
+                disabled={busy}
+                onClick={() => setIdentity(true)}
+              >
+                {t("avalon.reveal.check")}
+              </UiButton>
+            )}
+            {g.phase === "team" && mine && (
+              <UiButton
+                kind="primary"
+                size="prominent"
+                className={hi("propose").trim() || undefined}
+                disabled={busy || team.length !== need}
+                onClick={() => setConfirm({ type: "propose", team })}
+              >
+                {g.discussionBeforeTeam
+                  ? t("avalon.team.proposeVote")
+                  : g.orderedDiscussion
+                    ? t("avalon.team.proposeDiscuss")
+                    : t("avalon.team.submit")}
+              </UiButton>
+            )}
+            {speaking && speaker === g.self && go("end-speech", t("avalon.speech.end"), true)}
+            {g.phase === "vote" && !submitted && (
+              <>
+                {ballot("vote", true)}
+                {ballot("vote", false)}
+              </>
+            )}
+            {g.phase === "quest" && onTeam && !submitted && (
+              <>
+                {ballot("quest", true)}
+                {ballot("quest", false, !ROLES[g.role!].evil)}
+              </>
+            )}
+            {["vote-result", "quest-result"].includes(g.phase) &&
+              mine &&
+              go("continue", t("avalon.result.continue"))}
+            {g.phase === "assassinate" && g.self === g.assassin && (
+              <UiButton
+                kind="danger"
+                size="prominent"
+                className={hi("assassinate").trim() || undefined}
+                disabled={busy || target === null || target === g.self}
+                onClick={() => setConfirm({ type: "assassinate", target: target! })}
+              >
+                {target === null
+                  ? t("avalon.assassin.accuseNone")
+                  : t("avalon.assassin.accuse", { name: g.players[target].name })}
+              </UiButton>
+            )}
+          </div>
+        </section>
+      </div>
+      <aside className="ui-table-side av-history">
+        {(onCopy || onLeave) && (
+          <div className="av-roomline">
+            {onCopy && (
+              <UiButton kind="quiet" size="compact" onClick={onCopy}>
+                <Copy size={16} />
+                {t("avalon.room.copy", { code: g.code })}
+              </UiButton>
+            )}
+            {onLeave && (
+              <UiButton kind="quiet" size="compact" disabled={busy} onClick={onLeave}>
+                <LogOut size={16} />
+                {t("avalon.leave.table")}
+              </UiButton>
+            )}
+          </div>
+        )}
         <h3>
           <ScrollText size={20} />
           {t("avalon.history.title")}

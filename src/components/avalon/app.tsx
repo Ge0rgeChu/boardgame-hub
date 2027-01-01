@@ -1,16 +1,7 @@
 "use client";
 import { withBase } from "@/lib/base-path";
 import { useEffect, useRef, useState } from "react";
-import {
-  BookOpen,
-  Copy,
-  Users,
-  Shield,
-  ArrowLeft,
-  LogOut,
-  RotateCcw,
-  LoaderCircle,
-} from "lucide-react";
+import { BookOpen, Users, Shield, ArrowLeft, RotateCcw, LoaderCircle } from "lucide-react";
 import { Toaster, toast } from "sonner";
 import { roleDeck, apply, project, type Role, type View, type Action } from "@/lib/avalon/game";
 import { training } from "@/lib/avalon/tutorial";
@@ -421,19 +412,14 @@ export default function Avalon({ onExit }: { onExit: () => void }) {
               {g.phase === "lobby" ? (
                 <Lobby g={g} send={send} busy={busy} onLeave={() => void send({ type: "leave" })} />
               ) : (
-                <>
-                  <div className="av-roomline">
-                    <button onClick={() => void copyInvite(g.code, t)}>
-                      <Copy size={16} />
-                      {t("avalon.room.copy", { code: g.code })}
-                    </button>
-                    <button disabled={busy} onClick={() => setLeaving(true)}>
-                      <LogOut size={16} />
-                      {t("avalon.leave.table")}
-                    </button>
-                  </div>
-                  <Table g={g} send={send} busy={busy} />
-                </>
+                <Table
+                  g={g}
+                  send={send}
+                  busy={busy}
+                  fit
+                  onCopy={() => void copyInvite(g.code, t)}
+                  onLeave={() => setLeaving(true)}
+                />
               )}
             </>
           )}

@@ -1,0 +1,653 @@
+/* The Avalon table on the shared skeleton (ui.css): the quest and what to do now on top, the
+   quest track and the round table in the middle, your identity and this phase's buttons docked
+   at the bottom, the public record at the side. Everything uses the shared variables. */
+:root .av-app.at-table {
+  padding: 0;
+}
+:root .av-table {
+  font: var(--ui-weight-regular) var(--ui-text-body) / 1.5 var(--ui-font-sans);
+}
+/* The lesson above a tutorial table keeps the table's inset. */
+.av-tutorial > :not(.ui-table) {
+  margin-inline: var(--ui-table-inset);
+}
+.av-tutorial {
+  padding-top: var(--ui-space-4);
+}
+
+/* ---- Status: which quest, which phase, and what happens now. ------------------------------ */
+:root .av-status {
+  display: flex;
+  align-items: center;
+  gap: var(--ui-space-4);
+  min-height: 60px;
+}
+.av-status > div {
+  flex: none;
+  min-width: 0;
+}
+.av-status small {
+  display: block;
+  color: var(--ui-ink-muted);
+  font: var(--ui-weight-regular) var(--ui-text-caption) / 1.4 var(--ui-font-sans);
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+}
+.av-status h2 {
+  margin: 0;
+  color: var(--ui-ink);
+  font: var(--ui-weight-title) var(--ui-text-title) / 1.3 var(--ui-font-serif);
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+.av-hint {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  min-height: var(--ui-height-control);
+  margin: 0;
+  padding: var(--ui-space-1) var(--ui-space-3);
+  border-left: 3px solid var(--ui-highlight);
+  border-radius: var(--ui-radius-control);
+  background: var(--ui-sunk);
+  color: var(--ui-ink);
+  font: var(--ui-weight-regular) var(--ui-text-small) / 1.45 var(--ui-font-sans);
+}
+
+/* ---- Stage: five quests, the rejected-team count, and the seats. -------------------------- */
+:root .av-stage {
+  gap: var(--ui-space-3);
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+.av-quests {
+  flex: none;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: var(--ui-space-2);
+}
+.av-quests > div {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0 var(--ui-space-3);
+  min-height: 60px;
+  padding: var(--ui-space-2) var(--ui-space-3);
+  border: 1px solid var(--ui-line-strong);
+  border-radius: var(--ui-radius-control);
+  background: var(--ui-surface);
+  color: var(--ui-ink);
+}
+.av-quests > div > span {
+  grid-row: 1 / span 2;
+  min-width: 24px;
+  color: var(--ui-ink);
+  font: var(--ui-weight-title) var(--ui-text-large) / 1 var(--ui-font-serif);
+  text-align: center;
+}
+.av-quests strong {
+  overflow: hidden;
+  font: var(--ui-weight-title) var(--ui-text-body) / 1.35 var(--ui-font-sans);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.av-quests small {
+  overflow: hidden;
+  color: var(--ui-ink-muted);
+  font: var(--ui-weight-regular) var(--ui-text-caption) / 1.35 var(--ui-font-sans);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.av-quests > div.current {
+  border-color: var(--ui-ink);
+  background: #fbf5df;
+  box-shadow: inset 0 0 0 1px var(--ui-ink);
+}
+.av-quests > div.success {
+  border-color: var(--ui-positive);
+  background: #dcebe0;
+}
+.av-quests > div.failure {
+  border-color: var(--ui-accent);
+  background: #f1dfd8;
+}
+.av-app .av-quests :is(.success, .failure) {
+  color: var(--ui-ink);
+}
+.av-rejects {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ui-space-2);
+  color: var(--ui-ink);
+  font: var(--ui-weight-regular) var(--ui-text-small) / 1.4 var(--ui-font-sans);
+}
+.av-rejects i {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--ui-line-strong);
+  border-radius: var(--ui-radius-control);
+  background: var(--ui-surface);
+  font-style: normal;
+  font-variant-numeric: tabular-nums;
+}
+.av-rejects i.filled {
+  border-color: var(--ui-accent);
+  background: var(--ui-accent);
+  color: var(--ui-on-ink);
+}
+.av-rejects small {
+  color: var(--ui-ink-muted);
+  font-size: var(--ui-text-caption);
+}
+.av-seats {
+  position: relative;
+  isolation: isolate;
+  flex: 1 0 auto;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-auto-rows: minmax(96px, 150px);
+  align-content: center;
+  gap: var(--ui-space-3);
+  overflow: hidden;
+  padding: var(--ui-space-3) var(--ui-space-4) var(--ui-space-4);
+  border: 1px solid var(--ui-line-strong);
+  border-radius: var(--ui-radius-overlay);
+  background: var(--ui-sunk) url("/avalon-paper.svg");
+  box-shadow:
+    inset 0 0 0 4px var(--ui-paper),
+    inset 0 0 0 5px var(--ui-line);
+}
+.av-seats::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: url("/avalon-roundel.svg") center / 520px 520px no-repeat;
+  pointer-events: none;
+}
+.av-table-mark {
+  grid-column: 1 / -1;
+  align-self: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--ui-space-3);
+  height: 24px;
+  color: var(--ui-ink-muted);
+  font: var(--ui-weight-regular) var(--ui-text-small) / 1 var(--ui-font-serif);
+  letter-spacing: 0.16em;
+}
+.av-seats:has(.av-table-mark) {
+  grid-template-rows: 24px;
+}
+.av-table-mark > span:first-child,
+.av-table-mark > span:last-child {
+  width: 56px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--ui-line-strong));
+}
+.av-table-mark > span:last-child {
+  transform: rotate(180deg);
+}
+.av-seat {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--ui-space-1);
+  min-width: 0;
+  margin: 0;
+  padding: var(--ui-space-2) var(--ui-space-1);
+  border: 1px solid var(--ui-line-strong);
+  border-radius: var(--ui-radius-control);
+  background: var(--ui-surface);
+  box-shadow: none;
+  color: var(--ui-ink);
+  transition: border-color var(--ui-motion-press) var(--ui-ease);
+}
+.av-app .av-seat:disabled {
+  opacity: 1;
+  cursor: default;
+}
+.av-seat:not(:disabled):hover {
+  border-color: var(--ui-ink);
+  transform: none;
+}
+.av-seat-number {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--ui-line-strong);
+  border-radius: 50%;
+  background: var(--ui-sunk);
+  color: var(--ui-ink);
+  font: var(--ui-weight-title) var(--ui-text-title) / 1 var(--ui-font-serif);
+}
+.av-seat > svg {
+  position: absolute;
+  top: var(--ui-space-2);
+  right: var(--ui-space-2);
+  color: #9a772f;
+}
+.av-seat strong {
+  max-width: 100%;
+  overflow: hidden;
+  font: var(--ui-weight-title) var(--ui-text-body) / 1.35 var(--ui-font-sans);
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.av-seat small {
+  color: var(--ui-ink-muted);
+  font: var(--ui-weight-regular) var(--ui-text-caption) / 1.35 var(--ui-font-sans);
+}
+.av-seat.leader {
+  border-top: 3px solid #a88641;
+}
+.av-seat.on-team,
+.av-seat[aria-pressed="true"] {
+  border-color: var(--ui-ink);
+  background: #fff8e2;
+  box-shadow: inset 0 0 0 1px var(--ui-ink);
+}
+.av-seat.speaking {
+  border-color: var(--ui-accent);
+  background: var(--ui-notice);
+  box-shadow: inset 0 0 0 1px var(--ui-accent);
+}
+.av-seat.speaking small {
+  color: var(--ui-accent);
+  font-weight: var(--ui-weight-title);
+}
+.av-app .av-seat:focus-visible {
+  outline: 3px solid var(--ui-accent);
+  outline-offset: 2px;
+}
+
+/* ---- Context: who is speaking, and the cards just turned over. ---------------------------- */
+.av-speech {
+  display: grid;
+  gap: var(--ui-space-2);
+  min-width: 0;
+}
+.av-speech-current {
+  display: flex;
+  align-items: center;
+  gap: var(--ui-space-3);
+}
+.av-speech-token {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--ui-accent);
+  border-radius: var(--ui-radius-control);
+  background: var(--ui-notice);
+  color: var(--ui-accent);
+}
+.av-speech-current small,
+.av-speech .av-fine {
+  display: block;
+  margin: 0;
+  color: var(--ui-ink-muted);
+  font: var(--ui-weight-regular) var(--ui-text-caption) / 1.5 var(--ui-font-sans);
+}
+.av-speech h3,
+.av-reveal h3 {
+  margin: 0;
+  color: var(--ui-ink);
+  font: var(--ui-weight-title) var(--ui-text-title) / 1.35 var(--ui-font-serif);
+}
+.av-speech > p,
+.av-reveal > p {
+  margin: 0;
+  color: var(--ui-ink-muted);
+  font: var(--ui-weight-regular) var(--ui-text-small) / 1.6 var(--ui-font-sans);
+}
+.av-speech-order {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ui-space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.av-speech-order li {
+  display: flex;
+  align-items: center;
+  gap: var(--ui-space-2);
+  padding: 2px var(--ui-space-2);
+  border: 1px solid var(--ui-line);
+  border-radius: var(--ui-radius-control);
+  background: var(--ui-surface);
+  color: var(--ui-ink);
+  font-size: var(--ui-text-small);
+  overflow-wrap: anywhere;
+}
+.av-speech-order li > span {
+  color: var(--ui-ink-muted);
+  font-variant-numeric: tabular-nums;
+}
+.av-speech-order li small {
+  color: var(--ui-ink-muted);
+  font-size: var(--ui-text-caption);
+}
+.av-speech-order li.current {
+  border-color: var(--ui-accent);
+  background: var(--ui-notice);
+}
+.av-speech-order li.current small {
+  color: var(--ui-accent);
+  font-weight: var(--ui-weight-title);
+}
+.av-speech-order li.done {
+  background: var(--ui-sunk);
+  color: var(--ui-ink-muted);
+}
+.av-countdown {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--ui-space-1);
+  padding: var(--ui-space-2) var(--ui-space-3);
+  border-radius: var(--ui-radius-control);
+  background: var(--ui-sunk);
+  color: var(--ui-ink);
+  font: var(--ui-weight-title) var(--ui-text-small) / 1.4 var(--ui-font-sans);
+  font-variant-numeric: tabular-nums;
+}
+.av-countdown small {
+  flex-basis: 100%;
+  color: var(--ui-ink-muted);
+  font: var(--ui-weight-regular) var(--ui-text-caption) / 1.4 var(--ui-font-sans);
+}
+.av-reveal {
+  display: grid;
+  gap: var(--ui-space-2);
+  min-width: 0;
+}
+.av-votes,
+.av-result-cards {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ui-space-2);
+}
+.av-votes span {
+  display: flex;
+  align-items: center;
+  gap: var(--ui-space-1);
+  padding: var(--ui-space-1) var(--ui-space-2);
+  border: 1px solid currentColor;
+  border-radius: var(--ui-radius-control);
+  background: var(--ui-surface);
+  font: var(--ui-weight-strong) var(--ui-text-small) / 1.4 var(--ui-font-sans);
+  animation: av-flip 0.5s both;
+}
+.av-result-cards span {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--ui-space-2);
+  width: 72px;
+  height: 96px;
+  border: 1px solid currentColor;
+  border-radius: var(--ui-radius-control);
+  background: #fff7e3;
+  font: var(--ui-weight-title) var(--ui-text-small) / 1.3 var(--ui-font-serif);
+  animation: av-flip 0.6s both;
+}
+
+/* ---- Dock: your identity, what you are waiting for, and this phase's buttons. ------------- */
+:root .av-dock {
+  display: flex;
+  align-items: center;
+  gap: var(--ui-space-2) var(--ui-space-4);
+  min-height: 84px;
+}
+:root .av-private {
+  flex: none;
+}
+.av-dock-note {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: var(--ui-space-2);
+  min-width: 0;
+  margin: 0;
+  color: var(--ui-ink);
+  font: var(--ui-weight-regular) var(--ui-text-small) / 1.5 var(--ui-font-sans);
+}
+.av-dock-note {
+  flex-wrap: wrap;
+}
+.av-dock-note > span {
+  display: flex;
+  align-items: center;
+  gap: var(--ui-space-2);
+}
+.av-dock-note svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  color: var(--ui-ink-muted);
+}
+.av-dock-note b {
+  font-weight: var(--ui-weight-title);
+}
+.av-dock-turn {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--ui-space-3);
+  margin-left: auto;
+}
+.av-dock-turn:empty {
+  display: none;
+}
+/* The two cards you answer with: approve or reject, success or fail. */
+.av-app .av-ballot {
+  display: flex;
+  align-items: center;
+  gap: var(--ui-space-3);
+  min-width: 148px;
+  min-height: 60px;
+  margin: 0;
+  padding: var(--ui-space-2) var(--ui-space-4);
+  border: 3px double currentColor;
+  border-radius: var(--ui-radius-control);
+  background: #faf5e6 url("/avalon-paper.svg");
+  box-shadow: none;
+  font: var(--ui-weight-title) var(--ui-text-title) / 1.2 var(--ui-font-serif);
+  text-align: left;
+  transition: transform var(--ui-motion-press) var(--ui-ease);
+}
+.av-ballot > svg {
+  flex: none;
+  width: 28px;
+  height: 28px;
+}
+.av-ballot > span {
+  display: grid;
+  gap: 2px;
+}
+.av-ballot small {
+  font: var(--ui-weight-regular) var(--ui-text-caption) / 1.3 var(--ui-font-sans);
+}
+.av-ballot:hover:not(:disabled) {
+  transform: translateY(-2px);
+}
+.av-app .av-ballot:disabled {
+  border-color: var(--ui-line-strong);
+  background: var(--ui-sunk);
+  color: var(--ui-ink-muted);
+  opacity: 1;
+}
+
+/* ---- Side: the room, and everything that has been made public. ---------------------------- */
+:root .av-history {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ui-space-3);
+}
+:root .av-history > * {
+  flex: none;
+}
+.av-roomline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 var(--ui-space-3);
+  margin-top: calc(-1 * var(--ui-space-1));
+  padding-bottom: var(--ui-space-1);
+  border-bottom: 1px solid var(--ui-line);
+}
+:root .av-roomline .ui-button {
+  padding-inline: 0;
+}
+.av-history h3 {
+  display: flex;
+  align-items: center;
+  gap: var(--ui-space-2);
+  margin: 0;
+  color: var(--ui-ink);
+  font: var(--ui-weight-title) var(--ui-text-small) / 1.5 var(--ui-font-sans);
+  letter-spacing: 0.06em;
+}
+.av-history > p,
+.av-empty {
+  margin: 0;
+  color: var(--ui-ink-muted);
+  font: var(--ui-weight-regular) var(--ui-text-small) / 1.6 var(--ui-font-sans);
+}
+.av-history details {
+  padding-top: var(--ui-space-2);
+  border-top: 1px solid var(--ui-line);
+  color: var(--ui-ink);
+  font-size: var(--ui-text-small);
+}
+.av-history summary {
+  display: flex;
+  align-items: center;
+  min-height: var(--ui-height-compact);
+  font-weight: var(--ui-weight-title);
+  cursor: pointer;
+}
+.av-history details p {
+  margin: var(--ui-space-1) 0;
+  color: var(--ui-ink-muted);
+  line-height: 1.6;
+}
+.av-history-votes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ui-space-1);
+  margin: var(--ui-space-1) 0;
+}
+.av-history-votes span {
+  padding: 0 var(--ui-space-2);
+  border: 1px solid currentColor;
+  border-radius: var(--ui-radius-control);
+  font-size: var(--ui-text-caption);
+  line-height: 1.8;
+}
+
+/* ---- Result: who won and why, above everything else once the game is over. ---------------- */
+.av-result {
+  grid-area: result;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ui-space-3) var(--ui-space-5);
+  padding: var(--ui-space-5) var(--ui-table-inset);
+  border-bottom: 1px solid var(--ui-line);
+  background: var(--ui-surface);
+}
+.av-result > .av-status {
+  flex: 1 1 320px;
+  display: grid;
+  gap: var(--ui-space-1);
+  min-width: 0;
+}
+.av-result h2 {
+  font-size: var(--ui-text-large);
+  white-space: normal;
+}
+.av-ending {
+  margin: 0;
+  color: var(--ui-ink);
+  font: var(--ui-weight-regular) var(--ui-text-body) / 1.6 var(--ui-font-sans);
+}
+
+/* ---- An iPad on its side. ----------------------------------------------------------------- */
+@media (max-width: 1279px) {
+  .av-seats {
+    grid-auto-rows: minmax(88px, 132px);
+    gap: var(--ui-space-2);
+  }
+  .av-quests > div {
+    padding-inline: var(--ui-space-2);
+    gap: 0 var(--ui-space-2);
+  }
+  .av-ballot {
+    min-width: 128px;
+    padding-inline: var(--ui-space-3);
+  }
+}
+
+/* ---- Held upright, or any narrow window. -------------------------------------------------- */
+@media (max-width: 999px) {
+  :root .av-stage {
+    overflow: visible;
+  }
+  :root .av-dock {
+    flex-wrap: wrap;
+  }
+  .av-dock-turn {
+    flex: 1 1 100%;
+  }
+  .av-dock-turn > * {
+    flex: 1 1 0;
+  }
+  .av-ballot {
+    justify-content: center;
+  }
+}
+@media (max-width: 699px) {
+  :root .av-status {
+    flex-wrap: wrap;
+  }
+  .av-hint {
+    flex-basis: 100%;
+  }
+  .av-quests {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: var(--ui-space-1);
+  }
+  .av-quests > div {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    text-align: center;
+  }
+  .av-quests > div > span {
+    grid-row: auto;
+  }
+  .av-seats {
+    grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  }
+  :root .av-private {
+    flex: 1 1 100%;
+  }
+}
