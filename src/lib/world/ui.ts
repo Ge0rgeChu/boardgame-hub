@@ -26,7 +26,6 @@ export const worldUi = bundle(
     "world.ui.app.rules.classic": "经典规则",
     "world.ui.app.chooseToken": "选择棋子",
     "world.ui.app.ownBrowser": "每位朋友请使用自己的浏览器。对局开始后座位保留，刷新可继续。",
-    "world.ui.app.tableHeading": "世界巡游 · 好友棋桌",
     "world.ui.app.welcomeArtAlt": "世界巡游的港城街角版画",
     "world.ui.app.eyebrow": "世界巡游 · 2–6 人",
     "world.ui.app.tagline": "掷骰巡游，买地收租。翻开机会与命运，留一张道具应对意外。",
@@ -130,8 +129,7 @@ export const worldUi = bundle(
     "world.ui.table.you": "你",
     "world.ui.table.bankrupt": "已破产",
     "world.ui.table.mapArea": "棋盘区域",
-    "world.ui.table.mapTitle": "40 站 · 世界巡游",
-    "world.ui.table.fitWindow": "适应窗口",
+    "world.ui.table.players": "玩家",
     "world.ui.table.bank": "银行",
     "world.ui.table.auctionNotice": "拍卖中：所有人都可以出价，退出后本次不能再加入。",
     "world.ui.table.tapDeed": "点击地图上的地块，查看地契。",
@@ -476,7 +474,6 @@ export const worldUi = bundle(
     "world.ui.app.chooseToken": "Choose your token",
     "world.ui.app.ownBrowser":
       "Each friend should use their own browser. Once the game starts, seats are kept, so a refresh picks up where you left off.",
-    "world.ui.app.tableHeading": "World Tour · friends' table",
     "world.ui.app.welcomeArtAlt": "Print of a harbor-town street corner in World Tour",
     "world.ui.app.eyebrow": "Monopoly-style · 2–6 players",
     "world.ui.app.tagline":
@@ -585,8 +582,7 @@ export const worldUi = bundle(
     "world.ui.table.you": "You",
     "world.ui.table.bankrupt": "Bankrupt",
     "world.ui.table.mapArea": "Board area",
-    "world.ui.table.mapTitle": "40 spaces · World Tour",
-    "world.ui.table.fitWindow": "Fit to window",
+    "world.ui.table.players": "Players",
     "world.ui.table.bank": "Bank",
     "world.ui.table.auctionNotice":
       "Auction: everyone can bid. Once you drop out, you can't rejoin this auction.",

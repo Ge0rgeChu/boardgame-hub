@@ -73,17 +73,17 @@
   color: var(--ui-ink-muted);
   font-size: var(--ui-text-small);
 }
-:is(.turn-strip, .world-turnbar) .dice-readout,
-:is(.turn-strip, .world-turnbar) .dice-readout :is(small, i) {
+.turn-strip .dice-readout,
+.turn-strip .dice-readout :is(small, i) {
   color: var(--print-muted);
 }
-:is(.turn-strip, .world-turnbar) .dice-readout .ivory-result {
+.turn-strip .dice-readout .ivory-result {
   color: #374e54;
 }
-:is(.turn-strip, .world-turnbar) .dice-readout .amber-result {
+.turn-strip .dice-readout .amber-result {
   color: #98531c;
 }
-:is(.turn-strip, .world-turnbar) .dice-readout strong {
+.turn-strip .dice-readout strong {
   color: #7b4f1f;
 }
 .isle-table .ui-table-status > :not(.turn-strip) {
