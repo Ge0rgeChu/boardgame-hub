@@ -23,6 +23,15 @@ import { PrintArt } from "../print-art";
 import { LanguageToggle } from "../language-toggle";
 import { Brand, ConnectionStatus, TopBar, TopLink } from "../shared/top-bar";
 import { UiButton } from "../shared/ui-button";
+import {
+  CheckField,
+  FieldHint,
+  FormFooter,
+  FormNotice,
+  SelectField,
+  TextField,
+} from "../shared/form";
+import { LobbyBlock, LobbyPage, ReadyButton, Seat, SeatList, StartButton } from "../shared/lobby";
 import { EntryHero, EntryLink, PageFooter } from "../shared/entry";
 import { avalon, type AvalonKey } from "@/lib/avalon/messages";
 import { common } from "@/lib/i18n/common";
@@ -286,7 +295,7 @@ export default function Avalon({ onExit }: { onExit: () => void }) {
   };
   return (
     <main
-      className={`av-app ${g || tutorial ? "at-table" : "at-entry ui-page"}`}
+      className={`av-app ${tutorial || (g && g.phase !== "lobby") ? "at-table" : g ? "ui-page" : "at-entry ui-page"}`}
       onPointerDown={unlock}
     >
       <TopBar
@@ -409,20 +418,22 @@ export default function Avalon({ onExit }: { onExit: () => void }) {
             </>
           ) : (
             <>
-              <div className="av-roomline">
-                <button onClick={() => void copyInvite(g.code, t)}>
-                  <Copy size={16} />
-                  {t("avalon.room.copy", { code: g.code })}
-                </button>
-                <button disabled={busy} onClick={() => setLeaving(true)}>
-                  <LogOut size={16} />
-                  {g.phase === "lobby" ? t("avalon.leave.room") : t("avalon.leave.table")}
-                </button>
-              </div>
               {g.phase === "lobby" ? (
-                <Lobby g={g} send={send} busy={busy} />
+                <Lobby g={g} send={send} busy={busy} onLeave={() => setLeaving(true)} />
               ) : (
-                <Table g={g} send={send} busy={busy} />
+                <>
+                  <div className="av-roomline">
+                    <button onClick={() => void copyInvite(g.code, t)}>
+                      <Copy size={16} />
+                      {t("avalon.room.copy", { code: g.code })}
+                    </button>
+                    <button disabled={busy} onClick={() => setLeaving(true)}>
+                      <LogOut size={16} />
+                      {t("avalon.leave.table")}
+                    </button>
+                  </div>
+                  <Table g={g} send={send} busy={busy} />
+                </>
               )}
             </>
           )}
@@ -439,67 +450,63 @@ export default function Avalon({ onExit }: { onExit: () => void }) {
         className="av-entry-dialog"
       >
         <form
-          className="av-entry-form"
+          className="ui-form"
           onSubmit={(e) => {
             e.preventDefault();
             void request({ operation: entry, name, capacity, code });
           }}
         >
-          <label>
-            {t("avalon.entry.name")}
-            <input
-              autoFocus
-              maxLength={16}
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder={t("avalon.entry.namePlaceholder")}
-              disabled={busy}
-            />
-          </label>
+          <TextField
+            label={t("avalon.entry.name")}
+            autoFocus
+            maxLength={16}
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            placeholder={t("avalon.entry.namePlaceholder")}
+            disabled={busy}
+          />
           {entry === "create" ? (
-            <label>
-              {t("avalon.entry.capacity")}
-              <select
-                disabled={busy}
-                value={capacity}
-                onChange={(e) => setCapacity(+e.target.value)}
-              >
-                {[5, 6, 7, 8, 9, 10].map((n) => (
-                  <option key={n} value={n}>
-                    {t("avalon.entry.players", { n })}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <SelectField
+              label={t("avalon.entry.capacity")}
+              disabled={busy}
+              value={capacity}
+              onChange={(e) => setCapacity(+e.target.value)}
+            >
+              {[5, 6, 7, 8, 9, 10].map((n) => (
+                <option key={n} value={n}>
+                  {t("avalon.entry.players", { n })}
+                </option>
+              ))}
+            </SelectField>
           ) : (
-            <label>
-              {t("avalon.entry.code")}
-              <input
-                disabled={busy}
-                maxLength={12}
-                value={code}
-                onChange={(e) => setCode(e.target.value.toUpperCase().replace(/\s|-/g, ""))}
-                placeholder={t("avalon.entry.codePlaceholder")}
-              />
-            </label>
+            <TextField
+              label={t("avalon.entry.code")}
+              code
+              disabled={busy}
+              maxLength={12}
+              value={code}
+              onChange={(e) => setCode(e.target.value.toUpperCase().replace(/\s|-/g, ""))}
+              placeholder={t("avalon.entry.codePlaceholder")}
+            />
           )}
-          {error && (
-            <p className="av-form-error" role="alert">
-              {error}
-            </p>
-          )}
-          <button
-            className="primary"
-            disabled={
-              busy || !name.trim() || (entry === "join" && !/^A[A-HJ-NP-Z2-9]{8}$/.test(code))
-            }
-          >
-            {busy
-              ? t("avalon.entry.connecting")
-              : entry === "create"
-                ? t("avalon.entry.create")
-                : t("avalon.entry.join")}
-          </button>
+          {error && <FormNotice>{error}</FormNotice>}
+          <FormFooter>
+            <UiButton
+              type="submit"
+              kind="primary"
+              size="prominent"
+              block
+              disabled={
+                busy || !name.trim() || (entry === "join" && !/^A[A-HJ-NP-Z2-9]{8}$/.test(code))
+              }
+            >
+              {busy
+                ? t("avalon.entry.connecting")
+                : entry === "create"
+                  ? t("avalon.entry.create")
+                  : t("avalon.entry.join")}
+            </UiButton>
+          </FormFooter>
         </form>
       </Modal>
       <Modal
@@ -539,10 +546,12 @@ export function Lobby({
   g,
   send,
   busy,
+  onLeave,
 }: {
   g: View;
   send: (a: Action) => Promise<boolean>;
   busy: boolean;
+  onLeave: () => void;
 }) {
   const host = g.players[g.self].id === g.host,
     [options, setOptions] = useState(g.options),
@@ -563,42 +572,24 @@ export function Lobby({
   const roleList = (roles: Role[]) =>
       roles.map((r) => t(`avalon.role.${r}`)).join(t("avalon.list.sep")),
     timer = (n: number) => (n ? t("avalon.lobby.seconds", { n }) : t("avalon.lobby.noLimit"));
+  const me = g.players[g.self];
   return (
-    <section className="av-lobby">
-      <div>
-        <small>{t("avalon.lobby.room", { code: g.code })}</small>
-        <h2>{t("avalon.lobby.title")}</h2>
-        <p className="av-fine">{t("avalon.lobby.shuffle")}</p>
-        <button className="secondary" onClick={() => void copyInvite(g.code, t)}>
-          <Copy size={17} />
-          {t("avalon.lobby.copy")}
-        </button>
-        <div className="av-lobby-seats">
-          {g.players.map((p, i) => (
-            <div key={p.id}>
-              <span>{i + 1}</span>
-              <strong>{p.name}</strong>
-              <small>
-                {p.id === g.host
-                  ? t("avalon.lobby.host")
-                  : p.ready
-                    ? t("avalon.lobby.ready")
-                    : t("avalon.lobby.notReady")}
-              </small>
-              {host && p.id !== g.host && (
-                <button disabled={busy} onClick={() => send({ type: "kick", playerId: p.id })}>
-                  {t("avalon.lobby.remove")}
-                </button>
-              )}
-            </div>
-          ))}
-          {g.players.length < g.capacity && (
-            <p>{t("avalon.lobby.missing", { count: g.capacity - g.players.length })}</p>
-          )}
-        </div>
-        {host ? (
-          <button
-            className="primary"
+    <LobbyPage
+      lead={t("avalon.lobby.shuffle")}
+      code={g.code}
+      onCopy={() => void copyInvite(g.code, t)}
+      onLeave={onLeave}
+      busy={busy}
+      note={
+        g.players.length < g.capacity
+          ? t("avalon.lobby.missing", { count: g.capacity - g.players.length })
+          : host && dirty
+            ? t("avalon.lobby.unsaved")
+            : undefined
+      }
+      actions={
+        host ? (
+          <StartButton
             disabled={
               busy ||
               dirty ||
@@ -606,39 +597,32 @@ export function Lobby({
               !g.players.every((p) => p.id === g.host || p.ready)
             }
             onClick={() => send({ type: "start" })}
-          >
-            {t("avalon.lobby.start")}
-          </button>
+          />
         ) : (
-          <button
-            className="primary"
+          <ReadyButton
+            ready={me.ready}
             disabled={busy}
-            onClick={() => send({ type: "ready", ready: !g.players[g.self].ready })}
-          >
-            {g.players[g.self].ready ? t("avalon.lobby.unready") : t("avalon.lobby.imReady")}
-          </button>
-        )}
-      </div>
-      <div className="av-settings">
-        <h3>{t("avalon.lobby.setup", { n: g.capacity })}</h3>
-        <p>{t("avalon.lobby.fixed")}</p>
-        {choices.map((r) => (
-          <label key={r}>
-            <input
-              type="checkbox"
+            onClick={() => send({ type: "ready", ready: !me.ready })}
+          />
+        )
+      }
+      side={
+        <LobbyBlock title={t("avalon.lobby.setup", { n: g.capacity })}>
+          <p>{t("avalon.lobby.fixed")}</p>
+          {choices.map((r) => (
+            <CheckField
+              key={r}
+              label={t(`avalon.role.${r}`)}
+              note={t(`avalon.role.${r}.text`)}
               disabled={!host || busy}
               checked={options.includes(r)}
               onChange={(e) =>
                 setOptions(e.target.checked ? [...options, r] : options.filter((x) => x !== r))
               }
             />
-            <strong>{t(`avalon.role.${r}`)}</strong>
-            <span>{t(`avalon.role.${r}.text`)}</span>
-          </label>
-        ))}
-        <label>
-          {t("avalon.lobby.timer")}
-          <select
+          ))}
+          <SelectField
+            label={t("avalon.lobby.timer")}
             disabled={!host || busy}
             value={seconds}
             onChange={(e) => setSeconds(+e.target.value)}
@@ -648,30 +632,56 @@ export function Lobby({
                 {timer(n)}
               </option>
             ))}
-          </select>
-        </label>
-        <p className="av-fine">{t("avalon.lobby.timerNote")}</p>
-        {invalid && <p role="alert">{invalid}</p>}
-        {host && dirty && (
-          <>
-            <p>{t("avalon.lobby.unsaved")}</p>
-            <button
-              className="primary"
+          </SelectField>
+          <FieldHint>{t("avalon.lobby.timerNote")}</FieldHint>
+          {invalid && <FormNotice>{invalid}</FormNotice>}
+          {host && dirty && (
+            <UiButton
+              kind="primary"
               disabled={busy || !!invalid}
               onClick={() => send({ type: "configure", options, seconds })}
             >
               {t("avalon.lobby.save")}
-            </button>
-          </>
-        )}
-        <div className="av-config-summary">
-          {t("avalon.lobby.active", {
-            roles: roleList(roleDeck(g.capacity, g.options)),
-            timer: timer(g.discussionSeconds),
-          })}
-        </div>
-      </div>
-    </section>
+            </UiButton>
+          )}
+          <p className="ui-lobby-summary">
+            {t("avalon.lobby.active", {
+              roles: roleList(roleDeck(g.capacity, g.options)),
+              timer: timer(g.discussionSeconds),
+            })}
+          </p>
+        </LobbyBlock>
+      }
+    >
+      <SeatList taken={g.players.length} total={g.capacity}>
+        {Array.from({ length: g.capacity }, (_, i) => {
+          const p = g.players[i];
+          return p ? (
+            <Seat
+              key={p.id}
+              mark={i + 1}
+              name={p.name}
+              you={i === g.self}
+              host={p.id === g.host}
+              ready={p.id === g.host ? undefined : p.ready}
+            >
+              {host && p.id !== g.host && (
+                <UiButton
+                  kind="quiet"
+                  size="compact"
+                  disabled={busy}
+                  onClick={() => send({ type: "kick", playerId: p.id })}
+                >
+                  {t("avalon.lobby.remove")}
+                </UiButton>
+              )}
+            </Seat>
+          ) : (
+            <Seat key={i} mark={i + 1} />
+          );
+        })}
+      </SeatList>
+    </LobbyPage>
   );
 }
 function savedLesson() {

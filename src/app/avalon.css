@@ -74,12 +74,6 @@
   line-height: 1.8;
   color: #d3d6c8;
 }
-.av-entry-form {
-  padding: 36px;
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
 .av-app input,
 .av-app select {
   font: inherit;
@@ -114,43 +108,6 @@
   line-height: 1.8;
   color: #697773;
 }
-.av-lobby {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 32px;
-  background: #f3f0e2;
-  color: #28434a;
-  padding: 36px;
-  border-top: 4px solid #b69657;
-}
-.av-lobby h2 {
-  font-size: 32px;
-  margin: 12px 0 24px;
-}
-.av-lobby-seats {
-  margin: 24px 0;
-  display: grid;
-  gap: 8px;
-}
-.av-lobby-seats > div {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  border-bottom: 1px solid #b2bbae;
-  padding: 10px;
-}
-.av-lobby-seats strong {
-  flex: 1;
-}
-.av-lobby-seats span {
-  border: 1px solid #aaa780;
-  width: 30px;
-  height: 30px;
-  text-align: center;
-  line-height: 30px;
-  border-radius: 50%;
-}
-.av-lobby-seats button,
 .av-leave {
   border: 0;
   background: none;
@@ -158,35 +115,6 @@
 }
 .av-leave {
   margin-top: 12px;
-}
-.av-settings {
-  border-left: 1px solid #bdc2b0;
-  padding-left: 30px;
-}
-.av-settings > label {
-  margin: 18px 0;
-}
-.av-settings label:has(input[type="checkbox"]) {
-  grid-template-columns: 22px 1fr;
-  align-items: start;
-}
-.av-settings input[type="checkbox"] {
-  width: 20px;
-  min-height: 20px;
-  margin-top: 3px;
-  accent-color: #254a50;
-}
-.av-settings label span {
-  grid-column: 2;
-  font-size: 14px;
-  line-height: 1.7;
-  color: #5c706e;
-}
-.av-config-summary {
-  border-top: 1px solid #bcc3b5;
-  padding-top: 18px;
-  line-height: 1.9;
-  font-size: 14px;
 }
 .av-error {
   border: 1px solid #ca9b5d;
@@ -715,18 +643,6 @@
   .av-entry-art h2 {
     font-size: 26px;
   }
-  .av-entry-form {
-    padding: 24px;
-  }
-  .av-lobby {
-    grid-template-columns: 1fr;
-    padding: 22px;
-  }
-  .av-settings {
-    border-left: 0;
-    border-top: 1px solid #bbc1b0;
-    padding: 20px 0 0;
-  }
   .av-quests {
     gap: 4px;
   }
@@ -944,7 +860,6 @@
   border-radius: 4px;
 }
 .av-entry,
-.av-lobby,
 .av-status,
 .av-actions,
 .av-history,
@@ -958,7 +873,6 @@
 .av-entry {
   overflow: hidden;
 }
-.av-lobby,
 .av-status {
   border-top: 3px solid #dfbc72;
 }
@@ -1198,13 +1112,7 @@
   .av-private {
     min-height: 44px;
   }
-  .av-entry-form,
-  .av-settings,
   .av-status > div {
-    min-width: 0;
-  }
-  .av-lobby-seats strong {
-    overflow-wrap: anywhere;
     min-width: 0;
   }
   .av-manual th,
@@ -1255,33 +1163,6 @@
 }
 .av-roomline button {
   min-height: 44px;
-}
-.av-entry-dialog .av-entry-form {
-  padding: 0;
-  gap: 20px;
-}
-.av-entry-form label {
-  display: grid;
-  gap: 8px;
-  font-size: 14px;
-}
-.av-entry-form input,
-.av-entry-form select {
-  width: 100%;
-  min-height: 46px;
-  background: #fffdf5;
-  border: 1px solid #91a09a;
-  border-radius: 4px;
-  padding: 10px 12px;
-  color: var(--table-ink);
-  font: inherit;
-}
-.av-form-error {
-  padding: 12px;
-  background: #f3e6db;
-  color: #943e31;
-  font-size: 14px;
-  line-height: 1.7;
 }
 .av-leave-dialog p {
   line-height: 1.9;
