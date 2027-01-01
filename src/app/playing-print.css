@@ -640,16 +640,6 @@
   color: #923821;
   border-radius: 3px;
 }
-.isle-dialog .capacity-options > label {
-  border-color: #b1bdb2;
-  color: var(--print-muted);
-  border-radius: 3px;
-}
-.isle-dialog .capacity-options > label.chosen {
-  background: #e1e7d9;
-  color: var(--table-ink);
-  border-color: #566f62;
-}
 .isle-dialog .setup-options {
   color: var(--print-muted);
 }
@@ -773,16 +763,6 @@
   color: var(--print-muted);
   font-size: 14px;
 }
-.isle-dialog .isle-clock-settings,
-.isle-dialog .isle-time-inputs label {
-  background: transparent;
-  color: var(--table-ink);
-}
-.isle-dialog .isle-clock-settings p,
-.isle-dialog .isle-time-inputs span {
-  color: var(--print-muted);
-  font-size: 13px;
-}
 
 /* Illustrated development cards. Text is live type, never baked into the art. */
 .illustrated-card {
@@ -878,107 +858,27 @@
 }
 
 /* Both room lobbies. Seats remain coloured and readiness stays explicit. */
-.room-lobby,
-.world-lobby {
-  align-items: start;
-}
-.lobby-panel,
-.world-lobby-panel {
-  padding: 24px;
-  background: var(--table-paper);
-  border: 1px solid var(--print-line);
-  border-radius: 4px;
-  color: var(--table-ink);
-}
-:is(.lobby-panel, .world-lobby-panel) :is(.text-button, .back-button, .eyebrow, .small-note) {
-  color: var(--print-muted);
-}
-.lobby-panel .primary,
-.world-lobby-panel .primary {
-  background: var(--table-ink);
-  color: #fffdf3;
-}
-.lobby-panel .secondary,
-.world-lobby-panel .secondary {
-  color: var(--table-ink);
-  border-color: #a8b5a9;
-}
-.lobby-panel .lobby-mode-label {
-  color: #8b482d;
-  font-size: 14px;
-  margin-block: 12px 18px;
-}
-.invite-card,
-.world-invite {
-  background: #e7ebdf;
-  border-color: #b9c6b4;
-  border-radius: 3px;
-}
-.invite-card > button,
-.world-invite strong {
-  color: var(--table-ink);
-  font-family: var(--table-code);
-}
-.invite-card > span,
-.invite-card p,
-.world-invite p {
-  color: var(--print-muted);
-}
-.seat {
-  background: transparent;
-  border-color: #c5cec1;
-  border-radius: 3px;
-}
-.seat strong small,
-.seat > div > span,
-.empty-seat {
-  color: var(--print-muted);
-}
-.ready-icon {
-  color: #527239;
-}
-.lobby-panel .isle-clock-settings,
-.lobby-panel .isle-time-inputs label {
-  color: var(--table-ink);
-  background: #e6eadf;
-  border-color: #c0caba;
-}
-.lobby-panel .isle-clock-settings p,
-.lobby-panel .isle-time-inputs span,
-.lobby-panel .isle-lobby-clock small {
-  color: var(--print-muted);
-  font-size: 13px;
-}
-.lobby-panel input,
-.world-lobby-panel select {
-  background: #fffdf5;
-  color: var(--table-ink);
-  border-color: #b5c1af;
-}
 .isle-clock-summary {
   display: flex;
-  flex-direction: column;
-  gap: 6px;
-  margin-bottom: 12px;
-  padding: 12px;
-  background: #e6eadf;
-  border: 1px solid #b9c5b3;
-  border-radius: 3px;
+  flex-wrap: wrap;
+  gap: var(--ui-space-1) var(--ui-space-3);
+  padding: var(--ui-space-3);
+  border-radius: var(--ui-radius-control);
+  background: var(--ui-sunk);
   line-height: 1.6;
 }
 .isle-clock-summary strong,
 .isle-clock-summary span {
-  color: var(--table-ink);
-  font-size: 14px;
+  color: var(--ui-ink);
+  font-size: var(--ui-text-small);
 }
 .isle-clock-save-state {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 8px 14px;
-  margin: 10px 0;
-  color: #285548;
-  font-size: 14px;
+  gap: var(--ui-space-2) var(--ui-space-4);
+  color: var(--ui-positive);
+  font-size: var(--ui-text-small);
 }
 .isle-clock-save-state > span {
   display: flex;
@@ -987,18 +887,7 @@
   line-height: 1.7;
 }
 .isle-clock-save-state.pending {
-  color: #8b432b;
-}
-.isle-clock-save-state .secondary {
-  width: auto;
-  min-height: 40px;
-}
-.isle-clock-save-state .text-button {
-  min-height: 40px;
-  color: #8b432b;
-}
-.lobby-panel .isle-clock-start-note {
-  color: #8b432b;
+  color: var(--ui-accent);
 }
 .world-token-picker button {
   background: #e9ecdf;
@@ -1009,27 +898,6 @@
 .world-token-picker button.selected {
   border-color: #385c50;
   background: #d8e2cd;
-}
-.world-seats > div {
-  background: #e8eddf;
-  border-color: #bfccb6;
-  color: var(--table-ink);
-  border-radius: 3px;
-}
-.world-seats > div > span,
-.world-seats small {
-  color: var(--print-muted);
-}
-.world-lobby-panel > p,
-.world-lobby-panel .world-field,
-.world-invite small {
-  color: var(--print-muted);
-  font-size: 14px;
-  line-height: 1.7;
-}
-.world-seats strong {
-  color: var(--table-ink);
-  font-size: 14px;
 }
 .world-token-picker {
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -1067,18 +935,12 @@
   box-shadow: inset 0 0 0 1px #426657;
   background: #e1e9d8;
 }
-.world-seats .world-token-figure,
 .world-player > .world-token-figure,
 .world-turn-person > .world-token-figure {
   width: 42px;
   height: 42px;
   position: relative;
 }
-.world-seats > div > .world-token-figure {
-  display: block;
-  margin-left: 0;
-}
-.world-seats .world-token-figure:after,
 .world-player > .world-token-figure:after,
 .world-turn-person > .world-token-figure:after {
   content: "";
@@ -1154,13 +1016,6 @@
 }
 .paper-board .world-token.in-prison:after {
   z-index: 2;
-}
-.world-lobby-art img {
-  border-radius: 3px;
-}
-.world-lobby-art > span {
-  font-size: 13px;
-  letter-spacing: 0;
 }
 
 /* The World Tour board retains its physical 40-cell layout. */
@@ -1784,9 +1639,6 @@
   .world-guide-coach {
     position: static;
   }
-  .room-lobby {
-    gap: 25px;
-  }
 }
 @media (max-width: 600px) {
   .turn-strip {
@@ -1896,17 +1748,6 @@
   .paired-turn-roles small,
   .paired-turn p {
     font-size: 12px;
-  }
-  .lobby-panel,
-  .world-lobby-panel {
-    padding: 20px;
-    width: 100%;
-  }
-  .room-lobby {
-    padding: 20px 16px;
-  }
-  .world-lobby {
-    padding: 20px 16px;
   }
   .world-turnbar {
     padding: 12px;

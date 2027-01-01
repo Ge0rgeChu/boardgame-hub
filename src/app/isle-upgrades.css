@@ -363,46 +363,47 @@
     animation: none;
   }
 }
+/* The turn clock settings sit on paper: in the create dialog and on the waiting page. */
 .isle-clock-settings {
-  padding: 17px;
-  border: 1px solid #52756b;
-  border-radius: 12px;
-  background: #113b3c88;
-  margin: 18px 0;
-  color: #e9e4cf;
+  margin: 0;
+  padding: var(--ui-space-4);
+  border: 1px solid var(--ui-line);
+  border-radius: var(--ui-radius-overlay);
+  background: var(--ui-surface);
+  color: var(--ui-ink);
 }
 .isle-clock-toggle,
 .isle-clock-toggle > span {
   display: flex;
   align-items: center;
-  gap: 9px;
+  gap: var(--ui-space-2);
 }
 .isle-clock-toggle {
   justify-content: space-between;
-  font-size: 15px;
+  font-size: var(--ui-text-body);
 }
 .isle-time-inputs {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 16px;
-  margin: 17px 0 10px;
+  gap: var(--ui-space-4);
+  margin: var(--ui-space-4) 0 var(--ui-space-2);
 }
 .isle-time-inputs label {
   display: flex;
   flex-direction: column;
-  gap: 7px;
-  font-size: 14px;
+  gap: var(--ui-space-2);
   min-width: 0;
+  font-size: var(--ui-text-small);
 }
 .isle-time-inputs input {
   width: 100%;
-  min-height: 44px;
-  background: #0d3037;
-  color: #fff0c9;
-  border: 1px solid #7c9174;
-  border-radius: 8px;
-  padding: 8px 12px;
-  font-size: 19px;
+  height: var(--ui-height-control);
+  padding: 0 var(--ui-space-3);
+  border: 1px solid var(--ui-line-strong);
+  border-radius: var(--ui-radius-control);
+  background: var(--ui-surface);
+  color: var(--ui-ink);
+  font-size: var(--ui-text-title);
   font-variant-numeric: tabular-nums;
 }
 .isle-time-inputs input:disabled {
@@ -411,16 +412,29 @@
 .isle-time-inputs span,
 .isle-clock-settings p,
 .isle-lobby-clock > small {
-  font-size: 13px;
-  line-height: 1.7;
-  color: #b9cec3;
+  color: var(--ui-ink-muted);
+  font-size: var(--ui-text-small);
+  line-height: 1.6;
 }
 .isle-clock-settings p {
-  margin: 12px 0 0;
+  margin: var(--ui-space-3) 0 0;
 }
 .isle-lobby-clock > small {
   display: block;
-  margin-top: 8px;
+  margin-top: var(--ui-space-2);
+}
+.isle-lobby-clock {
+  display: grid;
+  gap: var(--ui-space-3);
+}
+.ui-lobby-dock .isle-clock-start-note {
+  color: var(--ui-accent);
+}
+/* The island on the waiting page: the printed sea panel of the entry page, at a glance size. */
+.isle-app .isle-lobby-board .island-stage {
+  width: 100%;
+  max-width: 340px;
+  margin-inline: 0;
 }
 .isle-turn-clock {
   padding: 13px 17px;
@@ -795,39 +809,6 @@
 }
 
 /* AI seats: lobby controls and the level tag beside a name */
-.empty-seat:has(.seat-bot) {
-  flex-wrap: wrap;
-}
-.seat > .seat-bot {
-  display: flex;
-  flex: 0 0 100%;
-  min-width: 0;
-  align-items: center;
-  gap: 8px;
-}
-.lobby-panel .seat-bot select {
-  flex: 1;
-  min-width: 0;
-  min-height: 36px;
-  padding: 6px 8px;
-  border: 1px solid #b5c1af;
-  border-radius: 3px;
-  background: #fffdf5;
-  color: var(--table-ink);
-  font-size: 13px;
-}
-.lobby-panel .seat-bot button {
-  display: inline-flex;
-  flex: none;
-  width: auto;
-  margin: 0;
-  align-items: center;
-  gap: 6px;
-  min-height: 36px;
-  padding: 6px 12px;
-  font-size: 13px;
-  white-space: nowrap;
-}
 .bot-tag {
   margin-left: 6px;
   padding: 1px 6px;

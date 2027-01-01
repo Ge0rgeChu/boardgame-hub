@@ -193,8 +193,7 @@ button:hover:not(:disabled) {
   background: #18392f;
 }
 .compact,
-.text-button,
-.entry-form > label {
+.text-button {
   font-size: 0.875rem;
 }
 .isle-dialog {
@@ -213,55 +212,18 @@ button:hover:not(:disabled) {
   line-height: 1.8;
   color: #c4d0ce;
 }
-.entry-form input,
-.entry-form select {
-  font-size: 1rem;
-  min-height: 48px;
-  border-radius: 5px;
-}
-.entry-form input::placeholder {
-  font-size: 0.875rem;
-}
-.entry-form .code-input {
-  font-family: var(--table-code);
-  font-size: 1.375rem;
-}
 .small-note,
 .setup-options {
   font-size: 0.8125rem;
   line-height: 1.8;
   color: #bdccc5;
 }
-.room-lobby .lobby-panel h1,
-.world-lobby-panel h1 {
-  font: 600 2.25rem/1.5 var(--table-serif);
-  margin-top: 20px;
-}
-.world-lobby-art {
-  border-radius: 4px;
-  overflow: hidden;
-}
-.world-lobby-art img {
-  filter: none;
-}
-.world-lobby-art:after {
-  display: none;
-}
 .world-field,
-.world-token-picker button span,
-.world-seats > div > span {
+.world-token-picker button span {
   font-size: 0.875rem;
 }
-.invite-card,
-.seat,
 .player-card {
   border-radius: 5px;
-}
-.invite-card > span,
-.invite-card p,
-.seat > div > span {
-  font-size: 0.8125rem;
-  line-height: 1.65;
 }
 .turn-owner small,
 .phase-pill,
