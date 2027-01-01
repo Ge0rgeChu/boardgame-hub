@@ -58,8 +58,6 @@ textarea {
   letter-spacing: 0.01em;
 }
 .book-section p,
-.world-rules p,
-.world-rules li,
 .world-manual p,
 .dev-card-copy p {
   letter-spacing: 0.015em;
@@ -79,26 +77,16 @@ textarea {
   font-family: var(--table-serif);
 }
 .player-score,
-.world-price strong,
 .world-current-rent > strong,
-.world-player div > span,
 .dice-readout,
 .dice-total,
-.world-dice > span,
 .counter output,
 .isle-discard-totals,
 .isle-discard-cards b,
-.jail-score-table,
-.world-money-input,
-.world-banknote-grid,
 .world-deed table,
 .isle-score-grid {
   font-family: var(--table-ui);
   font-variant-numeric: lining-nums tabular-nums;
-}
-.world-price strong {
-  font-weight: 650;
-  letter-spacing: -0.025em;
 }
 .guide-step-number,
 .world-guide-number {

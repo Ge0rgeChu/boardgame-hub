@@ -637,24 +637,6 @@
   box-shadow: inset 0 0 0 1px #426657;
   background: #e1e9d8;
 }
-.world-player > .world-token-figure,
-.world-turn-person > .world-token-figure {
-  width: 42px;
-  height: 42px;
-  position: relative;
-}
-.world-player > .world-token-figure:after,
-.world-turn-person > .world-token-figure:after {
-  content: "";
-  position: absolute;
-  left: 20%;
-  right: 20%;
-  height: 3px;
-  bottom: -3px;
-  background: var(--piece);
-  border: 1px solid #203c3b40;
-  border-radius: 2px;
-}
 .paper-board .world-token {
   width: var(--pawn-size, 4.6cqw);
   height: var(--pawn-size, 4.6cqw);
@@ -721,109 +703,10 @@
 }
 
 /* The World Tour board retains its physical 40-cell layout. */
-.world-turnbar {
-  background: var(--table-paper);
-  border: 1px solid var(--print-line);
-  border-radius: 4px;
-  color: var(--table-ink);
-  padding: 16px;
-}
-.world-turn-person small,
-.world-bank-stock,
-.jail-edition,
-.world-dice > span {
-  color: var(--print-muted);
-  font-size: 13px;
-}
-.world-player {
-  border-radius: 3px;
-  background: #f1f1e7;
-  box-shadow: none;
-  color: var(--table-ink);
-}
-.world-player.active {
-  background: #e2e9d9;
-  outline: 2px solid var(--piece);
-  outline-offset: -2px;
-}
-.world-player strong,
-.world-player > div > span {
-  color: var(--table-ink);
-}
-.world-player small {
-  color: var(--print-muted);
-  font-size: 12px;
-  line-height: 1.6;
-}
-.world-player > svg:first-child,
-.world-turn-person > svg {
-  box-sizing: content-box;
-  padding: 6px;
-  border-radius: 3px;
-  background: #2b4540;
-  color: var(--piece);
-}
-.world-action-panel,
-.world-offer {
-  background: var(--table-paper);
-  color: var(--table-ink);
-  border: 1px solid var(--print-line);
-  border-radius: 4px;
-  box-shadow: var(--table-shadow);
-}
-.world-action-panel .world-panel-label,
-.world-action-panel p,
-.world-action-panel small,
-.world-offer p,
-.world-offer small {
-  color: var(--print-muted);
-  font-size: 14px;
-  line-height: 1.85;
-}
-.world-action-panel .world-panel-label {
-  padding-bottom: 12px;
-  border-bottom: 1px solid var(--print-line);
-}
-.world-action-panel h3 {
-  font: 600 21px/1.5 var(--table-serif);
-  color: var(--table-ink);
-}
-.world-action-panel .primary,
-.world-offer .primary {
-  background: var(--table-ink);
-  color: #fffdf3;
-}
-.world-action-panel .secondary,
-.world-offer .secondary {
-  color: var(--table-ink);
-  border-color: #a8b7a9;
-  background: transparent;
-}
-.world-action-panel .world-trade-open {
-  color: #943d2a;
-  border-color: var(--print-line);
-}
-.world-price {
-  background: #e6ebdf;
-  border-color: var(--print-line);
-  border-radius: 3px;
-}
-.world-price strong {
-  color: var(--table-ink);
-  font-family: var(--table-serif);
-}
-.world-price span {
-  color: var(--print-muted);
-}
 .world-field input,
 .world-field select {
   border-radius: 3px;
   font-size: 16px;
-}
-.world-action-panel input {
-  background: #fffef8;
-  color: var(--table-ink);
-  border-color: #a8b8aa;
 }
 .world-deed {
   border-radius: 3px;
@@ -834,42 +717,6 @@
 }
 .world-current-rent {
   border-radius: 0;
-}
-.world-notice {
-  border-radius: 2px;
-  border: 0;
-  border-left: 3px solid #c6b278;
-  background: #294a41;
-  color: #e8ede0;
-  font-size: 14px;
-  line-height: 1.8;
-}
-.world-assets,
-.jail-hand {
-  border: 0;
-  border-top: 1px solid #6b8473;
-  border-radius: 0;
-}
-.world-section-heading h2 {
-  font-family: var(--table-serif);
-  font-size: 23px;
-}
-.world-asset-list > button {
-  border-radius: 3px;
-  box-shadow: none;
-}
-.world-bottom > section {
-  border: 1px solid #597565;
-  border-radius: 3px;
-  background: #203f34;
-}
-.world-bottom h3 {
-  font-size: 15px;
-}
-.world-empty {
-  font-size: 14px;
-  line-height: 1.8;
-  color: #bccbb9;
 }
 .world-trade-columns > section {
   background: #e7ecdf;
@@ -941,9 +788,6 @@
   border-top: 1px solid #c3cab6;
   color: #53634f;
 }
-.jail-card-en {
-  display: none;
-}
 .world-event-face.chance {
   --card-accent: #9a682b;
   background: #f5ebd1;
@@ -997,49 +841,9 @@
     animation: none;
   }
 }
-.jail-declared-card,
-.jail-stack {
-  background: #e3eadc;
-  border-color: #b5c3aa;
-  border-radius: 3px;
-  color: var(--table-ink);
-}
-.jail-declared-card > svg {
-  color: #96472e;
-}
-.jail-response > small {
-  display: block;
-  margin-top: 12px;
-}
-.jail-prison-stamp {
-  border-radius: 3px;
-  color: #923c2a;
-  border-color: #b4795c;
-}
 .jail-card-reason {
   color: #9b432d;
   background: #f1e0d3;
-}
-.jail-wallet {
-  border-radius: 3px;
-  background: #284a39;
-}
-.jail-note {
-  border-radius: 2px;
-  box-shadow: 0 2px 0 #0c201d;
-}
-.jail-results {
-  border-radius: 3px;
-  background: var(--table-paper);
-  color: var(--table-ink);
-}
-.jail-results th,
-.jail-results td {
-  font-size: 14px;
-  border-color: #c1cbb8;
-}
-.jail-results td {
-  font-variant-numeric: tabular-nums;
 }
 .result-winner-mark {
   display: inline-flex;
@@ -1327,26 +1131,6 @@
   .paired-turn-roles small,
   .paired-turn p {
     font-size: 12px;
-  }
-  .world-turnbar {
-    padding: 12px;
-    flex-wrap: wrap;
-    gap: 12px;
-  }
-  .world-turn-person strong {
-    font-size: 15px;
-  }
-  .world-turn-person small {
-    font-size: 12px;
-  }
-  .world-player {
-    padding: 10px 8px;
-  }
-  .world-player small {
-    font-size: 12px;
-  }
-  .world-action-panel h3 {
-    font-size: 20px;
   }
   .world-trade-columns {
     grid-template-columns: 1fr;
