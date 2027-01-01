@@ -11,7 +11,6 @@ import { useTableAudio } from "./table-audio";
 import { validClockSettings } from "@/lib/isle/clock-settings";
 import { startRoomPolling } from "@/lib/room-poll";
 import Board from "./board";
-import { OceanBackdrop } from "./table-motion";
 import { DEMO_BOARD } from "@/lib/isle/board";
 import { type GameView, type Action } from "@/lib/isle/game";
 import GameTable, { Lobby } from "./game-table";
@@ -330,7 +329,6 @@ export default function Isle({ onExit }: { onExit: () => void }) {
   }, []);
   return (
     <main className={`isle-app ${tutorial || (g && g.phase !== "lobby") ? "in-game" : "ui-page"}`}>
-      {(tutorial || g?.phase !== "lobby") && <OceanBackdrop />}
       <TopBar
         brand={
           <Brand

@@ -10,6 +10,7 @@ import {
   type ScoreRow,
 } from "@/lib/isle/table-insights";
 import { Cost } from "./cost-display";
+import { UiButton } from "../shared/ui-button";
 import { useIsleText } from "./isle-text";
 import type { IsleTextKey } from "@/lib/isle/text";
 import type { BotLevel } from "@/lib/isle/ai/types";
@@ -87,17 +88,18 @@ export function BuildPreview({
         </div>
       </div>
       <div className="isle-preview-actions">
-        <button
-          className={"primary compact" + (guided ? " guide-emphasis" : "")}
+        <UiButton
+          kind="primary"
+          className={guided ? "guide-emphasis" : undefined}
           disabled={busy || !valid}
           onClick={onConfirm}
         >
           {t("isle.ui.preview.confirm")}
           <House size={17} />
-        </button>
-        <button className="text-button" onClick={onCancel}>
+        </UiButton>
+        <UiButton kind="quiet" onClick={onCancel}>
           {t("isle.ui.preview.cancel")}
-        </button>
+        </UiButton>
         {!valid && !busy && <small>{t("isle.ui.preview.stale")}</small>}
       </div>
     </section>

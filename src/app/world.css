@@ -2092,3 +2092,17 @@
   width: 28px;
   height: 28px;
 }
+/* The turn dot, as it was before the Catan table moved to the shared skeleton. It goes when the
+   World Tour table moves too. */
+.world-app .breathing-dot {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #e6c37b;
+  animation: breathe 2s ease-in-out infinite;
+}
+.world-app .breathing-dot.dim {
+  background: #88a6a0;
+  animation: none;
+}

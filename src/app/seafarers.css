@@ -87,35 +87,6 @@
   cursor: pointer;
   white-space: nowrap;
 }
-.sea-action-choices {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
-  padding: 12px 4px;
-}
-.sea-action-choices .selected {
-  background: #27575c !important;
-  color: #fff7dc !important;
-}
-.sea-action-choices > span {
-  font-size: 14px;
-  color: #dfdfc7;
-}
-.sea-move-panel {
-  display: flex;
-  gap: 12px;
-  align-items: center;
-  flex-wrap: wrap;
-  background: #e8eee2;
-  color: #254c50;
-  border: 1px solid #96b6ad;
-  padding: 14px;
-}
-.sea-move-panel p {
-  flex: 1;
-  min-width: 220px;
-}
 .sea-gold-choice p {
   line-height: 1.8;
   color: #324e4b;
@@ -251,12 +222,6 @@
 .sea-move-button small {
   font-size: 12px;
 }
-.in-game .build-toolbar:has(.sea-move-button) {
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-}
-.in-game .build-toolbar:has(.sea-move-button) > .trade-button {
-  grid-column: span 2;
-}
 .sea-status + .paired-turn {
   margin-top: 8px;
 }
@@ -302,12 +267,6 @@
   }
   .sea-gold-choice > div {
     grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-  .in-game .build-toolbar:has(.sea-move-button) {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-  .in-game .build-toolbar:has(.sea-move-button) > .trade-button {
-    grid-column: auto;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -537,27 +496,6 @@
   gap: 7px;
   flex-wrap: wrap;
 }
-.sea-port-placement {
-  margin: 12px 0;
-  padding: 18px;
-  background: #fff1cd;
-  border: 1px solid #bd984d;
-  border-radius: 5px;
-  color: #29474b;
-}
-.sea-port-placement > div {
-  display: flex;
-  gap: 8px;
-  margin: 12px 0;
-  flex-wrap: wrap;
-}
-.sea-port-placement p {
-  margin: 10px 0;
-}
-.sea-port-placement .selected {
-  outline: 2px solid #446b60;
-  outline-offset: 2px;
-}
 .sea-cloth-village text,
 .sea-special-markers text {
   font-family: var(--font-body);
@@ -699,9 +637,6 @@
   background: var(--table-paper);
   color: var(--table-ink);
   color-scheme: light;
-}
-.isle-app:has(.sea-lessons) .ocean-backdrop {
-  display: none;
 }
 /* The lesson list is a paper page, so its top bar is ink on paper too. */
 .isle-app:has(.sea-lessons) .ui-topbar {

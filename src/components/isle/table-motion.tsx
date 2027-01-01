@@ -421,32 +421,3 @@ export function ResourceFlights({
     </div>
   );
 }
-
-export function OceanBackdrop() {
-  return (
-    <div className="ocean-backdrop" aria-hidden="true">
-      <div className="ocean-light" />
-      <svg className="ocean-waves" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice">
-        <defs>
-          <pattern id="ocean-wave-pattern" width="220" height="110" patternUnits="userSpaceOnUse">
-            <path
-              d="M-30 40 Q25 12 80 40 T190 40 T300 40 M-50 88 Q5 62 60 88 T170 88 T280 88"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1"
-            />
-            <path
-              d="M35 41q22-10 45 0M145 87q15-6 30 0"
-              stroke="currentColor"
-              opacity=".6"
-              fill="none"
-              strokeWidth="2"
-            />
-          </pattern>
-        </defs>
-        <rect width="1800" height="1200" fill="url(#ocean-wave-pattern)" />
-      </svg>
-      <div className="ocean-vignette" />
-    </div>
-  );
-}

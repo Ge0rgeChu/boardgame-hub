@@ -78,7 +78,6 @@ textarea {
 .paper-board-imprint strong {
   font-family: var(--table-serif);
 }
-.resource-card > strong,
 .player-score,
 .world-price strong,
 .world-current-rent > strong,
@@ -87,7 +86,6 @@ textarea {
 .dice-total,
 .world-dice > span,
 .counter output,
-.isle-turn-clock,
 .isle-discard-totals,
 .isle-discard-cards b,
 .jail-score-table,
@@ -98,7 +96,6 @@ textarea {
   font-family: var(--table-ui);
   font-variant-numeric: lining-nums tabular-nums;
 }
-.resource-card > strong,
 .world-price strong {
   font-weight: 650;
   letter-spacing: -0.025em;

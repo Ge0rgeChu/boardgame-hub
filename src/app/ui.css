@@ -261,8 +261,11 @@
 
 /* Until each table moves to the shared skeleton, its top bar lines up with that table's own
    side margins. These four lines go when the tables are migrated. */
-:root :is(.isle-app.in-game, .world-app.at-table) {
+:root .world-app.at-table {
   --ui-topbar-inset: 3.3%;
+}
+:root .isle-app.in-game {
+  --ui-topbar-inset: var(--ui-table-inset);
 }
 :root :is(.av-app.at-table, .sgs-shell:not(.ui-page)) {
   --ui-topbar-inset: 0px;
@@ -1021,4 +1024,156 @@
   justify-content: flex-end;
   gap: var(--ui-space-3);
   margin-top: var(--ui-space-2);
+}
+
+/* ---- Table: status on top, the table in the middle, actions docked at the bottom. --------- */
+:root {
+  --ui-table-inset: 20px;
+}
+:root .ui-table {
+  --ui-table-side: 300px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--ui-table-side);
+  grid-template-rows: auto auto minmax(0, 1fr) auto auto;
+  grid-template-areas:
+    "result result"
+    "status status"
+    "stage side"
+    "stage context"
+    "dock dock";
+  min-width: 0;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  background: var(--ui-paper);
+  color: var(--ui-ink);
+}
+:root .ui-table-status {
+  grid-area: status;
+  min-width: 0;
+  padding: var(--ui-space-2) var(--ui-table-inset);
+  border-bottom: 1px solid var(--ui-line);
+  background: var(--ui-surface);
+}
+:root .ui-table-stage {
+  grid-area: stage;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  padding: var(--ui-space-3) var(--ui-space-3) var(--ui-space-3) var(--ui-table-inset);
+}
+/* The context panel and the dock are two grid cells on a wide screen and one sticky block on a
+   narrow one, so the wrapper only exists for the narrow layout. */
+:root .ui-table-bottom {
+  display: contents;
+}
+:root .ui-table-side {
+  grid-area: side;
+  align-self: stretch;
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+  padding: var(--ui-space-3) var(--ui-table-inset) var(--ui-space-3) var(--ui-space-4);
+  border: 0;
+  border-left: 1px solid var(--ui-line);
+  border-radius: 0;
+  background: none;
+  color: var(--ui-ink);
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+:root .ui-table-context {
+  grid-area: context;
+  display: grid;
+  gap: var(--ui-space-3);
+  min-width: 0;
+  max-height: 46dvh;
+  padding: var(--ui-space-3) var(--ui-table-inset) var(--ui-space-3) var(--ui-space-4);
+  border-top: 1px solid var(--ui-line-strong);
+  border-left: 1px solid var(--ui-line);
+  background: var(--ui-surface);
+  overflow-y: auto;
+}
+:root .ui-table-context:empty {
+  display: none;
+}
+:root .ui-table-dock {
+  grid-area: dock;
+  position: sticky;
+  bottom: 0;
+  z-index: 20;
+  min-width: 0;
+  margin: 0;
+  padding: var(--ui-space-2) var(--ui-table-inset);
+  border: 0;
+  border-top: 1px solid var(--ui-line);
+  border-radius: 0;
+  background: var(--ui-surface);
+  box-shadow: 0 -6px 18px rgb(33 56 64 / 6%);
+}
+/* On a monitor or an iPad on its side the table fills the window exactly: nothing scrolls but
+   the side column, and the dock is always on screen. */
+@media (min-width: 1000px) and (min-height: 640px) {
+  :root main:has(> .ui-table[data-fit]) {
+    display: flex;
+    flex-direction: column;
+    height: 100dvh;
+    min-height: 0;
+    overflow: hidden;
+  }
+  :root .ui-table[data-fit] {
+    flex: 1;
+    min-height: 0;
+    overflow: hidden;
+  }
+  :root .ui-table[data-fit] .ui-table-dock {
+    position: static;
+  }
+}
+/* An iPad held upright and anything narrower: one column, with the context panel and the dock
+   held together at the bottom of the window. */
+@media (max-width: 999px) {
+  :root .ui-table {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+    grid-template-areas:
+      "result"
+      "status"
+      "stage"
+      "bottom"
+      "side";
+  }
+  :root .ui-table-stage {
+    padding-right: var(--ui-table-inset);
+  }
+  :root .ui-table-bottom {
+    grid-area: bottom;
+    position: sticky;
+    bottom: 0;
+    z-index: 20;
+    display: block;
+    min-width: 0;
+  }
+  :root .ui-table-context {
+    max-height: 38dvh;
+    padding-left: var(--ui-table-inset);
+    border-left: 0;
+    box-shadow: 0 -6px 18px rgb(33 56 64 / 6%);
+  }
+  :root .ui-table-dock {
+    position: static;
+  }
+  :root .ui-table-side {
+    padding-left: var(--ui-table-inset);
+    border-left: 0;
+    border-top: 1px solid var(--ui-line);
+    overflow: visible;
+  }
+}
+/* A pressed choice among the shared buttons. */
+:root .ui-button[aria-pressed="true"]:not([data-lobby]) {
+  border-color: var(--ui-ink);
+  background: var(--ui-ink);
+  color: var(--ui-on-ink);
 }
