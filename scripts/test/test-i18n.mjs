@@ -8,7 +8,7 @@ import { readFile } from "node:fs/promises";
 const inlineModal = {
   name: "inline-modal",
   setup(b) {
-    b.onResolve({ filter: /^\.\.\/isle\/game-panels$/ }, (args) =>
+    b.onResolve({ filter: /^\.\.\/shared\/modal$/ }, (args) =>
       args.importer.includes(`${path.sep}components${path.sep}avalon${path.sep}`)
         ? { path: path.resolve("tests/i18n/modal-stub.tsx") }
         : undefined,
@@ -26,7 +26,7 @@ const inlineModal = {
 // must apply exactly once, so changing one of these lines fails the tests loudly.
 const O = (name, fallback) => `(globalThis as any).__i18n?.${name} ?? ${fallback}`;
 const PATCHES = {
-  "src/components/isle/game-panels.tsx": [
+  "src/components/shared/modal.tsx": [
     ["export function Modal({", "export function Modal__dialog({"],
     [
       null,

@@ -81,7 +81,8 @@ import {
 } from "@/lib/isle/game";
 import BoardViewport from "./board-viewport";
 import Board, { ResourceIcon } from "./board";
-import { Modal, TradePanel, DevPanel, DiscardPanel, Cost, ResourceChips } from "./game-panels";
+import { TradePanel, DevPanel, DiscardPanel, Cost, ResourceChips } from "./game-panels";
+import { Modal } from "../shared/modal";
 import {
   DuoIntro,
   DuoLegend,
