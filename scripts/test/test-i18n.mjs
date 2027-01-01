@@ -105,6 +105,10 @@ const PATCHES = {
       `const [teamDetails, setTeamDetails] = useState(${O("sgsTeam", "false")});`,
     ],
     [
+      'const [entry, setEntry] = useState<"" | "create" | "join">("");',
+      `const [entry, setEntry] = useState<"" | "create" | "join">(${O("sgsEntry", '""')});`,
+    ],
+    [
       "const [initialized, setInitialized] = useState(false);",
       `const [initialized, setInitialized] = useState(${O("sgsInit", "false")});`,
     ],

@@ -66,19 +66,8 @@ async (page, { base, runId, baseline = false }) => {
         ...(game === "isle" ? { turnSeconds: 0, stepSeconds: 60 } : {}),
       });
       const code = initial.code;
-      if (game === "sanguosha") {
-        await contexts[0].addInitScript(
-          ({ host, code }) => {
-            localStorage.setItem("sgs-name", host);
-            localStorage.setItem("sgs-room", code);
-          },
-          { host, code },
-        );
-      }
       const path = game === "sanguosha" ? "/sanguosha" : "/?game=" + game;
       await observer.goto(base + path + (path.includes("?") ? "&" : "?") + "room=" + code);
-      if (game === "sanguosha")
-        await observer.getByRole("button", { name: /回到上次棋桌/ }).click();
       const quiet = await observer.evaluate(
         () =>
           localStorage.getItem("isle-sound") === "false" &&
@@ -170,9 +159,8 @@ async (page, { base, runId, baseline = false }) => {
       }));
       if (final.count !== leftReads || final.hasRoom || final.maxActive !== 1)
         throw Error(`${game}: left-room cleanup ${JSON.stringify(final)}`);
-      const expectedWrites = game === "sanguosha" ? 1 : 0; // Explicit restore only.
-      if (final.writes !== expectedWrites)
-        throw Error(`${game}: recovery generated an unexpected POST`);
+      // Coming back to a seat is a read in every game.
+      if (final.writes !== 0) throw Error(`${game}: recovery generated an unexpected POST`);
       if (errors.length) throw Error(errors.join("\n"));
       results.push({
         game,

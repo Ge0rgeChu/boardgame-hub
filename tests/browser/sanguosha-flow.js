@@ -27,8 +27,6 @@ async (page, config) => {
     await ownPage.emulateMedia({ reducedMotion: "no-preference" });
     await ownPage.goto(base + "/sanguosha?room=" + code);
     await ownPage.locator("body").ariaSnapshot();
-    await ownPage.getByRole("textbox", { name: "你的昵称", exact: true }).fill(seat.name);
-    await ownPage.getByRole("button", { name: "加入房间", exact: true }).click();
     await ownPage.locator(".sg-request-dock").waitFor();
   }
   const read = (index = 0) => readContext(contexts[index]);
@@ -165,10 +163,9 @@ async (page, config) => {
 
   // Reload creates a fresh baseline; addInitScript resets the recorder on each document.
   await actor.reload();
-  await actor.getByRole("button", { name: /回到上次棋桌/ }).click();
   await revision(actor, defended.revision);
   await settle(actor);
-  if (await motionCount(actor)) throw Error("Explicit restore replayed old flight");
+  if (await motionCount(actor)) throw Error("Reopening the seat replayed old flight");
 
   // Reduced motion must preserve the same real action and authoritative result.
   await actor.emulateMedia({ reducedMotion: "reduce" });
@@ -194,10 +191,9 @@ async (page, config) => {
   if (!(await actor.locator("[data-public-action-sequence]").innerText()).includes("方天画戟"))
     throw Error("Motion off lost the public action description");
   await actor.reload();
-  await actor.getByRole("button", { name: /回到上次棋桌/ }).click();
   await revision(actor, off.revision);
   if ((await actor.getByRole("combobox", { name: "动画速度", exact: true }).inputValue()) !== "off")
-    throw Error("Motion preference did not survive explicit restore");
+    throw Error("Motion preference did not survive a reload");
   await actor.getByRole("combobox", { name: "动画速度", exact: true }).selectOption("normal");
 
   // A real disconnected observer must catch up without replaying missed public motion.

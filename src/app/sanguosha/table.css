@@ -56,11 +56,6 @@
   margin: 20px 0;
   border-radius: 4px;
 }
-.sg-online .sg-wide {
-  width: 100%;
-  min-height: 50px;
-  margin: 8px 0 0;
-}
 .sg-entry-portraits {
   display: flex;
   align-items: center;
@@ -111,19 +106,6 @@
   border-color: #943b2e;
   color: #7a3025;
   background: #fff5e8;
-}
-.sg-lobby {
-  padding: 0;
-  list-style: none;
-  display: grid;
-  gap: 10px;
-}
-.sg-lobby li {
-  display: flex;
-  justify-content: space-between;
-  padding: 12px;
-  border-bottom: 1px solid var(--sgs-line);
-  gap: 12px;
 }
 .sg-generals {
   display: grid;
@@ -335,9 +317,6 @@
   }
   .sg-roombar strong {
     flex-basis: 100%;
-  }
-  .sg-lobby li {
-    flex-wrap: wrap;
   }
   .sg-online .sgs-heading {
     align-items: flex-start;

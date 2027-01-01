@@ -92,6 +92,8 @@ export function renderSanguosha(
   render("home/saved", <Sanguosha />, { sgsName: "甲", sgsSaved: "SABCDEFGH" });
   render("home/error", <Sanguosha />, { sgsError: say("房间不存在。", "Room not found.") });
   render("home/help", <Sanguosha />, { sgsHelp: true });
+  render("home/create", <Sanguosha />, { sgsEntry: "create", sgsName: "甲" });
+  render("home/join", <Sanguosha />, { sgsEntry: "join", sgsName: "甲", sgsCode: "SABCDEFGH" });
 
   const settingsList: [string, RoomSettings, number][] = [
     ["identity-5", {}, 5],
