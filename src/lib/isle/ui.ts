@@ -496,7 +496,6 @@ export const isleUi = bundle(
     "isle.ui.view.zoom": "棋盘缩放比例",
     "isle.ui.view.zoomIn": "放大棋盘",
     "isle.ui.view.panHint": "滑动或滚动棋盘查看四周 · 看全岛可查看完整布局",
-    "isle.ui.view.fitHint": "完整岛屿已显示 · 可放大查看数字与落子位置",
 
     // Board
     "isle.ui.board.guideTarget": "本步教学目标，按回车确认。",
@@ -1226,7 +1225,6 @@ export const isleUi = bundle(
     "isle.ui.view.zoom": "Board zoom",
     "isle.ui.view.zoomIn": "Zoom in",
     "isle.ui.view.panHint": "Swipe or scroll to look around · Whole island shows the full map",
-    "isle.ui.view.fitHint": "Whole island shown · zoom in to read numbers and build spots",
 
     "isle.ui.board.guideTarget": "This step's tutorial target. Press Enter to confirm.",
     "isle.ui.board.aria": "Island board. Places you can build are highlighted",

@@ -1,0 +1,784 @@
+/* The Catan table on the shared skeleton (ui.css): the turn strip on top, the island in the
+   middle, the hand and the build buttons docked at the bottom, players and the log at the side.
+   Everything here sits on light paper and uses the shared variables. */
+
+/* ---- Status: whose turn, what to do now, the dice, the clock. ----------------------------- */
+.isle-table .turn-strip {
+  display: flex;
+  align-items: center;
+  gap: var(--ui-space-4);
+  min-height: 52px;
+  min-width: 0;
+}
+.isle-table .turn-owner {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--ui-space-3);
+  min-width: 0;
+}
+.isle-table .turn-owner strong {
+  display: block;
+  font: var(--ui-weight-title) var(--ui-text-body) / 1.3 var(--ui-font-sans);
+}
+.isle-table .turn-owner > div > span {
+  display: block;
+  color: var(--ui-ink-muted);
+  font: var(--ui-weight-regular) var(--ui-text-small) / 1.4 var(--ui-font-sans);
+  white-space: nowrap;
+}
+.isle-hint {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: var(--ui-space-2);
+  min-width: 0;
+  min-height: var(--ui-height-control);
+  margin: 0;
+  padding: var(--ui-space-1) var(--ui-space-3);
+  border-left: 3px solid var(--ui-highlight);
+  border-radius: var(--ui-radius-control);
+  background: var(--ui-sunk);
+  color: var(--ui-ink);
+  font: var(--ui-weight-regular) var(--ui-text-small) / 1.45 var(--ui-font-sans);
+}
+.isle-hint > .ui-button {
+  flex: none;
+  margin-left: auto;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.isle-table .breathing-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--ui-accent);
+  animation: breathe 2s ease-in-out infinite;
+}
+.isle-table .breathing-dot.dim {
+  background: var(--ui-line-strong);
+  animation: none;
+}
+.isle-table .dice-group {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--ui-space-2);
+}
+.isle-table .dice-awaiting {
+  display: flex;
+  align-items: center;
+  gap: var(--ui-space-2);
+  color: var(--ui-ink-muted);
+  font-size: var(--ui-text-small);
+}
+:is(.turn-strip, .world-turnbar) .dice-readout,
+:is(.turn-strip, .world-turnbar) .dice-readout :is(small, i) {
+  color: var(--print-muted);
+}
+:is(.turn-strip, .world-turnbar) .dice-readout .ivory-result {
+  color: #374e54;
+}
+:is(.turn-strip, .world-turnbar) .dice-readout .amber-result {
+  color: #98531c;
+}
+:is(.turn-strip, .world-turnbar) .dice-readout strong {
+  color: #7b4f1f;
+}
+.isle-table .ui-table-status > :not(.turn-strip) {
+  margin-top: var(--ui-space-2);
+}
+.mobile-player-rail {
+  display: none;
+}
+
+/* The turn clock: one compact block in the strip, and the same block inside the dialogs. */
+.isle-turn-clock {
+  flex: none;
+  display: grid;
+  gap: var(--ui-space-1);
+  min-width: 168px;
+  margin: 0;
+  padding: var(--ui-space-1) var(--ui-space-3);
+  border: 1px solid var(--ui-line);
+  border-radius: var(--ui-radius-control);
+  background: var(--ui-surface);
+  color: var(--ui-ink);
+}
+.isle-turn-clock > div:first-child {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--ui-space-3);
+}
+.isle-turn-clock span {
+  display: flex;
+  align-items: center;
+  gap: var(--ui-space-1);
+  color: var(--ui-ink-muted);
+  font-size: var(--ui-text-caption);
+  white-space: nowrap;
+}
+.isle-turn-clock strong {
+  font: var(--ui-weight-title) var(--ui-text-title) / 1 var(--ui-font-sans);
+  font-variant-numeric: tabular-nums;
+}
+.isle-turn-clock [data-slot="progress"] {
+  height: 4px;
+  background: var(--ui-sunk);
+}
+.isle-turn-clock [data-slot="progress-indicator"] {
+  background: var(--ui-ink);
+  transition: transform 0.2s linear;
+}
+.isle-turn-clock p {
+  margin: 0;
+  overflow: hidden;
+  color: var(--ui-ink-muted);
+  font-size: var(--ui-text-caption);
+  line-height: 1.4;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.isle-turn-clock.urgent {
+  border-color: var(--ui-accent);
+}
+.isle-turn-clock.urgent strong {
+  color: var(--ui-accent);
+}
+.isle-turn-clock.urgent [data-slot="progress-indicator"] {
+  background: var(--ui-accent);
+}
+.table-dialog .isle-turn-clock {
+  margin-bottom: var(--ui-space-3);
+}
+
+/* ---- Stage: the island on its printed sea, as large as the window allows. ------------------ */
+.isle-table .board-frame {
+  flex: 1;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  border: 1px solid #214651;
+  border-radius: var(--ui-radius-overlay);
+  background: #193b45;
+  overflow: hidden;
+}
+.isle-table .board-canvas {
+  flex: 1;
+  position: relative;
+  display: flex;
+  min-height: 0;
+  background:
+    linear-gradient(#17465036, #12374142),
+    url("/isle-sea-print.webp") center/cover;
+  box-shadow: inset 0 0 60px #09283238;
+}
+.isle-table .game-board-viewport {
+  flex: 1;
+  position: relative;
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  /* When the table scrolls with the page (tutorials, narrow screens) the island gets a share of
+     the window; where the table fills the window, the row it sits in decides. */
+  height: clamp(360px, 62dvh, 720px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #87ac9866 transparent;
+}
+@media (min-width: 1000px) and (min-height: 640px) {
+  .isle-table[data-fit] .game-board-viewport {
+    height: auto;
+  }
+}
+.isle-table .game-board-inner {
+  flex: none;
+  margin: auto;
+}
+.isle-table .game-board-inner .island-board {
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  min-height: 0;
+}
+.isle-table .game-board-viewport:focus-visible {
+  outline: 2px solid var(--ui-highlight);
+  outline-offset: -3px;
+}
+/* Zoom sits on the corner of the island instead of taking a row of its own. */
+.isle-table .board-view-controls {
+  position: absolute;
+  right: var(--ui-space-3);
+  bottom: var(--ui-space-3);
+  z-index: 3;
+  display: flex;
+  gap: var(--ui-space-2);
+}
+.isle-table :is(.board-view-modes, .board-view-zoom) {
+  display: flex;
+  align-items: center;
+  padding: 2px;
+  border: 1px solid var(--ui-line);
+  border-radius: var(--ui-radius-control);
+  background: color-mix(in srgb, var(--ui-surface) 94%, transparent);
+  box-shadow: var(--ui-shadow-card);
+}
+.isle-table .board-view-controls button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--ui-space-1);
+  min-width: var(--ui-height-compact);
+  min-height: var(--ui-height-compact);
+  padding: 0 var(--ui-space-2);
+  border: 0;
+  border-radius: 3px;
+  background: none;
+  color: var(--ui-ink);
+  font: var(--ui-weight-strong) var(--ui-text-caption) / 1 var(--ui-font-sans);
+}
+.isle-table .board-view-controls button[aria-pressed="true"] {
+  background: var(--ui-ink);
+  color: var(--ui-on-ink);
+}
+.isle-table .board-view-controls button:hover:not(:disabled, [aria-pressed="true"]) {
+  background: var(--ui-sunk);
+}
+.isle-table .board-view-controls button:disabled {
+  opacity: 0.4;
+}
+.isle-table .board-view-zoom output {
+  min-width: 40px;
+  color: var(--ui-ink-muted);
+  font: var(--ui-weight-regular) var(--ui-text-caption) / 1 var(--ui-font-sans);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+@media (pointer: coarse) {
+  .isle-table .board-view-controls button {
+    min-width: var(--ui-height-control);
+    min-height: var(--ui-height-control);
+  }
+}
+/* At the top of the island, clear of the zoom buttons in the bottom corner. */
+.table-event-notice {
+  position: absolute;
+  left: 50%;
+  top: var(--ui-space-4);
+  max-width: 85%;
+  padding: var(--ui-space-2) var(--ui-space-4);
+  border-radius: var(--ui-radius-pill);
+  background: color-mix(in srgb, var(--ui-ink) 94%, transparent);
+  color: var(--ui-on-ink);
+  font-size: var(--ui-text-small);
+  text-align: center;
+  translate: -50% 0;
+  animation: notice-rise 0.35s ease-out;
+  pointer-events: none;
+}
+.isle-table .board-port-details {
+  position: absolute;
+  left: var(--ui-space-3);
+  bottom: var(--ui-space-3);
+  z-index: 4;
+  max-width: calc(100% - 2 * var(--ui-space-3));
+  padding-right: 48px;
+}
+.isle-table .board-port-details > button {
+  top: 0;
+  right: 0;
+  min-width: var(--ui-height-control);
+  min-height: var(--ui-height-control);
+}
+.board-canvas:has(.board-port-details) .table-event-notice {
+  opacity: 0;
+}
+
+/* ---- Context: what the current step asks for, beside the dock. ---------------------------- */
+.isle-table .ui-table-context > * {
+  margin: 0;
+}
+.isle-table :is(.sea-action-choices, .victim-options) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ui-space-2);
+}
+.isle-table :is(.sea-action-choices, .victim-options) > span {
+  flex-basis: 100%;
+  color: var(--ui-ink-muted);
+  font-size: var(--ui-text-small);
+}
+.isle-table :is(.sea-move-panel, .sea-port-placement) {
+  display: grid;
+  gap: var(--ui-space-2);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ui-ink);
+  font-size: var(--ui-text-small);
+}
+.isle-table :is(.sea-move-panel, .sea-port-placement) p {
+  margin: 0;
+  color: var(--ui-ink-muted);
+}
+.isle-table .sea-port-placement > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ui-space-2);
+}
+.isle-table :is(.isle-action-preview, .sea-move-panel, .sea-port-placement):focus-visible {
+  outline: 2px solid var(--ui-ink);
+  outline-offset: 4px;
+}
+.isle-eyebrow {
+  color: var(--ui-ink-muted);
+  font-size: var(--ui-text-caption);
+  letter-spacing: 0.06em;
+}
+.isle-build-preview {
+  display: grid;
+  gap: var(--ui-space-3);
+  color: var(--ui-ink);
+}
+.isle-build-preview h3 {
+  margin: 2px 0 var(--ui-space-1);
+  font: var(--ui-weight-title) var(--ui-text-body) / 1.3 var(--ui-font-sans);
+}
+.isle-build-preview p {
+  margin: 0;
+  color: var(--ui-ink-muted);
+  font-size: var(--ui-text-small);
+  line-height: 1.5;
+}
+.isle-preview-cost {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ui-space-2);
+  margin-top: var(--ui-space-2);
+  font-size: var(--ui-text-small);
+}
+.isle-preview-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ui-space-2);
+}
+.isle-preview-actions > .ui-button[data-kind="primary"] {
+  flex: 1;
+}
+.isle-preview-actions small {
+  flex-basis: 100%;
+  color: var(--ui-accent);
+  font-size: var(--ui-text-caption);
+}
+
+/* ---- Dock: the hand, what can be built, and the turn button. ------------------------------ */
+:root .isle-dock {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: var(--ui-space-2) var(--ui-space-4);
+}
+.isle-dock .hand-and-dev {
+  flex: none;
+  display: flex;
+  gap: var(--ui-space-2);
+}
+.isle-dock .hand-row {
+  display: flex;
+  gap: 6px;
+}
+.isle-dock .resource-card {
+  position: relative;
+  display: grid;
+  grid-template-columns: 28px auto;
+  grid-template-rows: auto auto;
+  align-content: center;
+  align-items: center;
+  column-gap: var(--ui-space-2);
+  min-width: 84px;
+  height: 64px;
+  padding: 0 var(--ui-space-2);
+  border: 1px solid var(--ui-line);
+  border-radius: var(--ui-radius-control);
+  background: var(--ui-surface);
+  color: var(--ui-ink);
+}
+.isle-dock .resource-card::before {
+  content: "";
+  grid-row: 1 / 3;
+  width: 28px;
+  aspect-ratio: 1;
+  border: 1px solid var(--ui-line);
+  border-radius: 2px;
+  background-image: url("/terrain-print.webp");
+  background-size: 300% 200%;
+  background-position: var(--terrain-position);
+}
+.isle-dock .resource-card > svg {
+  display: none;
+}
+.isle-dock .resource-card > strong {
+  font: var(--ui-weight-title) var(--ui-text-heading) / 1.1 var(--ui-font-sans);
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.isle-dock .resource-card > span {
+  color: var(--ui-ink-muted);
+  font-size: var(--ui-text-caption);
+  line-height: 1.3;
+  white-space: nowrap;
+}
+.resource-count {
+  animation: count-in 0.25s ease-out;
+}
+.isle-dock .development-stack {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 2px;
+  min-width: 64px;
+  height: 64px;
+  padding: 0 var(--ui-space-2);
+  border: 1px solid var(--ui-ink);
+  border-radius: var(--ui-radius-control);
+  background: var(--ui-ink);
+  color: var(--ui-on-ink);
+}
+.isle-dock .development-stack strong {
+  font: var(--ui-weight-title) var(--ui-text-title) / 1 var(--ui-font-sans);
+  font-variant-numeric: tabular-nums;
+}
+.isle-dock .development-stack > svg {
+  width: 18px;
+  height: 18px;
+}
+.isle-dock .development-stack > span {
+  font-size: var(--ui-text-caption);
+  line-height: 1.2;
+  white-space: nowrap;
+}
+/* The row of build buttons never squeezes below what its buttons need; when the window is too
+   narrow for everything, the turn button moves to a second row instead. */
+.isle-dock .build-toolbar {
+  flex: 1 1 400px;
+  display: flex;
+  gap: 6px;
+}
+.isle-dock .build-button {
+  flex: 1 1 0;
+  display: grid;
+  align-content: center;
+  gap: 2px;
+  min-width: 96px;
+  height: 64px;
+  padding: 0 var(--ui-space-2);
+  border: 1px solid var(--ui-line-strong);
+  border-radius: var(--ui-radius-control);
+  background: var(--ui-surface);
+  color: var(--ui-ink);
+  text-align: left;
+}
+.isle-dock .build-button > span:first-child {
+  display: flex;
+  align-items: center;
+  gap: var(--ui-space-1);
+  font: var(--ui-weight-strong) var(--ui-text-small) / 1.3 var(--ui-font-sans);
+  white-space: nowrap;
+}
+.isle-dock .build-button > span:first-child small {
+  margin-left: auto;
+  color: var(--ui-ink-muted);
+  font: var(--ui-weight-regular) var(--ui-text-caption) / 1 var(--ui-font-sans);
+  font-variant-numeric: tabular-nums;
+}
+.isle-dock .build-button .cost-chips {
+  flex-wrap: nowrap;
+  gap: var(--ui-space-2);
+  overflow: hidden;
+}
+.isle-dock .build-button .cost-item {
+  gap: 3px;
+}
+.isle-dock .build-button .cost-units {
+  gap: 2px;
+  opacity: 1;
+}
+.isle-dock .build-button .cost-units > span {
+  flex: none;
+  margin: 0;
+  background: transparent;
+  filter: none;
+}
+.isle-dock .build-button .cost-units svg {
+  width: 13px;
+  height: 13px;
+}
+.isle-dock .build-button .cost-units [data-satisfied="false"] {
+  opacity: 0.6;
+}
+.isle-dock .build-button .cost-units [data-satisfied="true"] {
+  filter: brightness(0.72);
+}
+.isle-dock .build-button .cost-item b {
+  color: var(--ui-ink-muted);
+  font-size: var(--ui-text-caption);
+  font-variant-numeric: tabular-nums;
+}
+.isle-dock .build-button .cost-met b {
+  color: var(--ui-positive);
+}
+.isle-dock .build-availability {
+  overflow: hidden;
+  color: var(--ui-ink-muted);
+  font: var(--ui-weight-regular) var(--ui-text-caption) / 1.3 var(--ui-font-sans);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.isle-dock .build-button:not(:disabled) {
+  cursor: pointer;
+}
+.isle-dock .build-button:not(:disabled) .build-availability {
+  color: var(--ui-positive);
+}
+.isle-dock .build-button:hover:not(:disabled) {
+  border-color: var(--ui-ink);
+}
+.isle-dock .build-button.selected {
+  border-color: var(--ui-accent);
+  background: var(--ui-notice);
+  box-shadow: inset 0 0 0 1px var(--ui-accent);
+}
+.isle-dock .build-button:disabled {
+  border-color: var(--ui-line);
+  background: var(--ui-sunk);
+  color: var(--ui-ink-muted);
+}
+.isle-dock .trade-button {
+  flex: none;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 2px;
+  min-width: 64px;
+  height: 64px;
+  padding: 0 var(--ui-space-2);
+  border: 1px solid var(--ui-ink);
+  border-radius: var(--ui-radius-control);
+  background: var(--ui-surface);
+  color: var(--ui-ink);
+  font: var(--ui-weight-strong) var(--ui-text-small) / 1.2 var(--ui-font-sans);
+  cursor: pointer;
+}
+.isle-dock .trade-button small {
+  color: var(--ui-ink-muted);
+  font-size: var(--ui-text-caption);
+  font-weight: var(--ui-weight-regular);
+}
+.isle-dock .trade-button:disabled {
+  border-color: var(--ui-line);
+  background: var(--ui-sunk);
+  color: var(--ui-ink-muted);
+  cursor: default;
+}
+.isle-dock :is(.build-button, .trade-button, .development-stack):focus-visible {
+  outline: 2px solid var(--ui-accent);
+  outline-offset: 2px;
+}
+.isle-dock-turn {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--ui-space-3);
+  margin-left: auto;
+}
+.isle-dock-turn > .ui-button {
+  min-width: 132px;
+}
+.own-score {
+  display: flex;
+  align-items: center;
+  gap: var(--ui-space-1);
+  color: var(--ui-ink-muted);
+  font: var(--ui-weight-strong) var(--ui-text-small) / 1.3 var(--ui-font-sans);
+  white-space: nowrap;
+}
+.phase-badge {
+  padding: var(--ui-space-2) var(--ui-space-3);
+  color: var(--ui-ink-muted);
+  font-size: var(--ui-text-small);
+  white-space: nowrap;
+}
+/* Below 1280px the dock keeps every control on one row by dropping the resource names and the
+   score line; both are still read out and shown at the side. */
+@media (max-width: 1279px) {
+  .isle-dock .resource-card {
+    grid-template-columns: 22px auto;
+    column-gap: 6px;
+    min-width: 50px;
+    padding: 0 6px;
+  }
+  .isle-dock .resource-card::before {
+    grid-row: 1;
+    width: 22px;
+  }
+  .isle-dock .resource-card > span,
+  .isle-dock .development-stack > span,
+  .isle-dock .own-score {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .isle-dock .development-stack {
+    min-width: 52px;
+  }
+  /* A definite width lets the row shrink to the buttons' minimum instead of wrapping; a long
+     label is cut with an ellipsis and stays whole in the button's title. */
+  .isle-dock .build-button {
+    width: 0;
+    min-width: 80px;
+  }
+  .isle-dock .build-button > * {
+    min-width: 0;
+    overflow: hidden;
+  }
+  /* English piece names are longer than the Chinese ones. */
+  :lang(en) .isle-dock .build-button > span:first-child {
+    font-size: var(--ui-text-caption);
+  }
+  .isle-dock .trade-button {
+    min-width: 56px;
+  }
+  .isle-dock-turn > .ui-button {
+    min-width: 104px;
+    padding-inline: var(--ui-space-3);
+  }
+}
+
+/* ---- Side: players, awards, offers, the last harvest, the log and chat. ------------------- */
+.isle-table .ui-table-side > :first-child {
+  margin-top: 0;
+}
+/* The Seafarers scenario summary stacks in the narrow column. */
+.ui-table-side .sea-status {
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--ui-space-2);
+  margin: 0 0 var(--ui-space-3);
+  padding: var(--ui-space-3);
+}
+.ui-table-side .sea-status > svg {
+  display: none;
+}
+.ui-table-side .sea-status > div {
+  flex: 1 1 100%;
+  min-width: 0;
+}
+.ui-table-side .sea-status strong {
+  flex-wrap: wrap;
+  gap: var(--ui-space-1) var(--ui-space-2);
+}
+.ui-table-side .sea-status :is(details, details[open]) {
+  flex: 0 0 100%;
+  max-width: none;
+}
+.isle-harvest-receipt {
+  margin: var(--ui-space-3) 0;
+  padding: var(--ui-space-2) var(--ui-space-3);
+  border-left: 3px solid var(--ui-highlight);
+  border-radius: var(--ui-radius-control);
+  background: var(--ui-sunk);
+  color: var(--ui-ink);
+}
+.isle-harvest-receipt summary {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--ui-space-3);
+  font-size: var(--ui-text-small);
+  cursor: pointer;
+}
+.isle-harvest-receipt summary strong {
+  white-space: nowrap;
+}
+.isle-harvest-receipt p {
+  margin: var(--ui-space-2) 0 var(--ui-space-1);
+  font-size: var(--ui-text-small);
+}
+.isle-harvest-receipt small {
+  color: var(--ui-ink-muted);
+  font-size: var(--ui-text-caption);
+  line-height: 1.5;
+}
+
+/* ---- The result takes the top of the page once the game is over. -------------------------- */
+.isle-table > #isle-game-result {
+  grid-area: result;
+  margin: var(--ui-space-4) var(--ui-table-inset) 0;
+}
+
+/* ---- Narrow screens: players in a rail under the strip, the hint on its own line. --------- */
+@media (max-width: 999px) {
+  .isle-table .turn-strip {
+    flex-wrap: wrap;
+    gap: var(--ui-space-2) var(--ui-space-4);
+  }
+  .isle-hint {
+    order: 3;
+    flex-basis: 100%;
+  }
+  .isle-table .dice-group {
+    margin-left: auto;
+  }
+  .mobile-player-rail {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--ui-space-2) var(--ui-space-4);
+  }
+  .mobile-player-rail > div {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: var(--ui-space-1);
+    min-width: 0;
+    color: var(--ui-ink-muted);
+    font-size: var(--ui-text-caption);
+  }
+  .mobile-player-rail > div > span:nth-child(2) {
+    max-width: 88px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .mobile-player-rail .avatar {
+    width: 24px;
+    height: 24px;
+    font-size: 12px;
+  }
+}
+@media (max-width: 599px) {
+  .isle-table .dice-group > .dice-pair {
+    display: none;
+  }
+  .isle-dock .build-toolbar {
+    flex-wrap: wrap;
+  }
+}
+/* The two fold-out rows at the side are tall enough to click or tap. */
+.ui-table-side :is(.isle-harvest-receipt, .bank-stock) > summary {
+  align-items: center;
+  min-height: var(--ui-height-compact);
+}
+@media (pointer: coarse) {
+  .ui-table-side :is(.isle-harvest-receipt, .bank-stock) > summary {
+    min-height: var(--ui-height-control);
+  }
+}

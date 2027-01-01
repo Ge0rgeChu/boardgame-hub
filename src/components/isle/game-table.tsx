@@ -542,8 +542,15 @@ export default function GameTable({
   const afford = (kind: string) =>
     g.phase === "main" && myTurn && canAfford(me.hand!, COST[kind]) && !blocked;
   return (
-    <div className={`game-layout ${g.capacity > 4 ? "expanded-table" : ""}`} ref={tableRef}>
-      <section className="table-main">
+    <div
+      className={`ui-table isle-table${g.capacity > 4 ? " expanded-table" : ""}`}
+      data-fit={(!guide && !finished) || undefined}
+      ref={tableRef}
+    >
+      {finished && (
+        <GameResult g={g} busy={blocked} send={send} onHome={onHome} tutorial={!!guide} />
+      )}
+      <header className="ui-table-status">
         <div className="turn-strip">
           <div className="turn-owner">
             <span
@@ -582,6 +589,15 @@ export default function GameTable({
               </span>
             </div>
           </div>
+          <p className="isle-hint" role="status">
+            <span className={`breathing-dot ${myTurn ? "" : "dim"}`} />
+            {instruction}
+            {build && (
+              <UiButton kind="quiet" size="compact" onClick={() => setBuild(null)}>
+                {t("isle.ui.cancel")}
+              </UiButton>
+            )}
+          </p>
           <div className="dice-group">
             {g.dice.length === 2 ? (
               <>
@@ -607,112 +623,9 @@ export default function GameTable({
               </span>
             )}
           </div>
-          <div className="turn-action">
-            {finished ? (
-              <button
-                className="primary compact"
-                onClick={() =>
-                  document.getElementById("isle-game-result")?.scrollIntoView({
-                    behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
-                      ? "instant"
-                      : "smooth",
-                    block: "start",
-                  })
-                }
-              >
-                {t("isle.ui.result.view")}
-                <Star size={17} />
-              </button>
-            ) : myTurn && g.phase === "roll" ? (
-              <button
-                className={`primary compact${emphasis("roll")}`}
-                disabled={blocked}
-                onClick={rollDice}
-              >
-                <Dices size={18} />
-                {g.duo ? t("isle.ui.duo.rollButton", { n: g.duo.rolls + 1 }) : t("isle.ui.roll")}
-              </button>
-            ) : myTurn && g.phase === "main" ? (
-              <button
-                className={`secondary compact${emphasis("end")}`}
-                disabled={blocked}
-                onClick={() => {
-                  setBuild(null);
-                  send({ type: "end" });
-                }}
-              >
-                {extra ? t("isle.ui.endExtra") : t("isle.ui.endTurn")}
-                <ArrowRight size={17} />
-              </button>
-            ) : (
-              <span className="phase-badge">{t(`isle.ui.phase.${g.phase}` as IsleTextKey)}</span>
-            )}
-          </div>
+          <TurnClock g={g} />
         </div>
-        <SeaStatus g={g} />
         <PairedTurn g={g} />
-        <DuoTurn g={g} send={send} blocked={blocked} hideLast={presentingDice} />
-        <TurnClock g={g} />
-        {g.sea && myTurn && ["setup-road", "free-roads"].includes(g.phase) && (
-          <div className="sea-action-choices" aria-label={t("isle.ui.route.choose")}>
-            <button
-              className={
-                "secondary compact" + (routeKind === "road" ? " selected" : "") + emphasis("road")
-              }
-              disabled={blocked}
-              onClick={() => {
-                setRouteKind("road");
-                setChoice(null);
-              }}
-            >
-              <Route size={18} />
-              {t("isle.ui.piece.road")}
-            </button>
-            <button
-              className={
-                "secondary compact" + (routeKind === "ship" ? " selected" : "") + emphasis("ship")
-              }
-              disabled={blocked}
-              onClick={() => {
-                setRouteKind("ship");
-                setChoice(null);
-              }}
-            >
-              <Sailboat size={18} />
-              {t("isle.ui.piece.ship")}
-            </button>
-            <span>{t("isle.ui.route.free")}</span>
-          </div>
-        )}
-        {g.sea && myTurn && g.phase === "robber" && (
-          <div className="sea-action-choices" aria-label={t("isle.ui.robber.choose")}>
-            <button
-              className={"secondary compact" + (!pirate ? " selected" : "") + emphasis("robber")}
-              disabled={blocked}
-              onClick={() => setPirate(false)}
-            >
-              {t("isle.ui.robber.move")}
-            </button>
-            <button
-              className={"secondary compact" + (pirate ? " selected" : "") + emphasis("pirate")}
-              disabled={blocked || !canMovePirate(g, g.self)}
-              title={!canMovePirate(g, g.self) ? t("isle.ui.pirate.unavailable") : undefined}
-              onClick={() => setPirate(true)}
-            >
-              <Skull size={18} />
-              {t("isle.ui.pirate.move")}
-            </button>
-            {pirate && g.sea.pirate !== -1 && (
-              <button
-                className="secondary compact"
-                disabled={blocked}
-                onClick={() => send({ type: "pirate", at: -1 })}
-              >
-                {t("isle.ui.pirate.offBoard")}
-              </button>
-            )}
-          </div>
-        )}
         <div className="mobile-player-rail" aria-label={t("isle.ui.rail")}>
           {g.players.map((p, i) => (
             <div
@@ -726,6 +639,8 @@ export default function GameTable({
             </div>
           ))}
         </div>
+      </header>
+      <div className="ui-table-stage">
         <BoardViewport
           expanded={g.capacity > 4}
           viewBox={g.board.viewBox}
@@ -754,7 +669,6 @@ export default function GameTable({
             </>
           }
         >
-          {" "}
           <Board
             readable
             sea={g.sea}
@@ -803,158 +717,207 @@ export default function GameTable({
             onTile={(id) => place("robber", id)}
           />
         </BoardViewport>
-        <div className="instruction-bar" role="status">
-          <span className={`breathing-dot ${myTurn ? "" : "dim"}`} />
-          {instruction}
-          {build && <button onClick={() => setBuild(null)}>{t("isle.ui.cancel")}</button>}
-        </div>
-        {neutralAt !== null && neutral && (
-          <NeutralChoice
-            owners={neutralSpots.filter((s) => s.at === neutralAt).map((s) => s.owner)}
-            busy={blocked}
-            onPick={(owner) => send({ type: "neutral-build", at: neutralAt, neutral: owner })}
-            onCancel={() => setNeutralAt(null)}
-          />
-        )}
-        {g.phase === "steal" && myTurn && (
-          <div className="victim-options">
-            {advanced(g)?.clothTheft &&
-              g.victims
-                .filter((i) => (advanced(g)?.cloth?.[i] ?? 0) > 0)
-                .map((i) => (
-                  <button
-                    key={"cloth" + i}
-                    className={"secondary compact" + emphasis("steal-cloth")}
-                    disabled={blocked}
-                    onClick={() => send({ type: "steal-cloth", victim: i })}
-                  >
-                    {t("isle.ui.steal.cloth", { name: g.players[i].name })}
-                  </button>
-                ))}
-            {g.victims.map((i) => (
-              <button
-                className={`secondary compact${guide?.action?.victim === i ? emphasis("steal") : ""}`}
-                key={i}
+      </div>
+      <div className="ui-table-bottom">
+        <div className="ui-table-context">
+          <DuoTurn g={g} send={send} blocked={blocked} hideLast={presentingDice} />
+          {g.sea && myTurn && ["setup-road", "free-roads"].includes(g.phase) && (
+            <div className="sea-action-choices" aria-label={t("isle.ui.route.choose")}>
+              <UiButton
+                aria-pressed={routeKind === "road"}
+                className={emphasis("road").trim() || undefined}
                 disabled={blocked}
-                onClick={() => send({ type: "steal", victim: i })}
+                onClick={() => {
+                  setRouteKind("road");
+                  setChoice(null);
+                }}
               >
-                {t("isle.ui.steal.cards", {
-                  name: g.players[i].name,
-                  count: g.players[i].handCount,
-                })}
-              </button>
-            ))}
-          </div>
-        )}
-        {portPhase && myTurn && (
-          <section className="sea-port-placement" tabIndex={-1}>
-            <strong>
-              {g.phase === "setup-port" ? t("isle.ui.port.setup") : t("isle.ui.port.move")}
-            </strong>
-            <div>
-              {(g.phase === "setup-port"
-                ? [advanced(g)!.portQueue![advanced(g)!.portIndex!]]
-                : advanced(g)!.heldPorts![g.self]
-              ).map((r, i) => (
-                <button
+                <Route size={18} />
+                {t("isle.ui.piece.road")}
+              </UiButton>
+              <UiButton
+                aria-pressed={routeKind === "ship"}
+                className={emphasis("ship").trim() || undefined}
+                disabled={blocked}
+                onClick={() => {
+                  setRouteKind("ship");
+                  setChoice(null);
+                }}
+              >
+                <Sailboat size={18} />
+                {t("isle.ui.piece.ship")}
+              </UiButton>
+              <span>{t("isle.ui.route.free")}</span>
+            </div>
+          )}
+          {g.sea && myTurn && g.phase === "robber" && (
+            <div className="sea-action-choices" aria-label={t("isle.ui.robber.choose")}>
+              <UiButton
+                aria-pressed={!pirate}
+                className={emphasis("robber").trim() || undefined}
+                disabled={blocked}
+                onClick={() => setPirate(false)}
+              >
+                {t("isle.ui.robber.move")}
+              </UiButton>
+              <UiButton
+                aria-pressed={pirate}
+                className={emphasis("pirate").trim() || undefined}
+                disabled={blocked || !canMovePirate(g, g.self)}
+                title={!canMovePirate(g, g.self) ? t("isle.ui.pirate.unavailable") : undefined}
+                onClick={() => setPirate(true)}
+              >
+                <Skull size={18} />
+                {t("isle.ui.pirate.move")}
+              </UiButton>
+              {pirate && g.sea.pirate !== -1 && (
+                <UiButton disabled={blocked} onClick={() => send({ type: "pirate", at: -1 })}>
+                  {t("isle.ui.pirate.offBoard")}
+                </UiButton>
+              )}
+            </div>
+          )}
+          {neutralAt !== null && neutral && (
+            <NeutralChoice
+              owners={neutralSpots.filter((s) => s.at === neutralAt).map((s) => s.owner)}
+              busy={blocked}
+              onPick={(owner) => send({ type: "neutral-build", at: neutralAt, neutral: owner })}
+              onCancel={() => setNeutralAt(null)}
+            />
+          )}
+          {g.phase === "steal" && myTurn && (
+            <div className="victim-options">
+              {advanced(g)?.clothTheft &&
+                g.victims
+                  .filter((i) => (advanced(g)?.cloth?.[i] ?? 0) > 0)
+                  .map((i) => (
+                    <UiButton
+                      key={"cloth" + i}
+                      className={emphasis("steal-cloth").trim() || undefined}
+                      disabled={blocked}
+                      onClick={() => send({ type: "steal-cloth", victim: i })}
+                    >
+                      {t("isle.ui.steal.cloth", { name: g.players[i].name })}
+                    </UiButton>
+                  ))}
+              {g.victims.map((i) => (
+                <UiButton
+                  className={
+                    (guide?.action?.victim === i ? emphasis("steal") : "").trim() || undefined
+                  }
                   key={i}
-                  className={"secondary compact" + (i === portIndex ? " selected" : "")}
                   disabled={blocked}
-                  onClick={() => setPortIndex(i)}
+                  onClick={() => send({ type: "steal", victim: i })}
                 >
-                  {r === "any" ? t("isle.ui.port.generic") : res(r) + " 2:1"}
-                </button>
+                  {t("isle.ui.steal.cards", {
+                    name: g.players[i].name,
+                    count: g.players[i].handCount,
+                  })}
+                </UiButton>
               ))}
             </div>
-            <p>
-              {portAt === null ? t("isle.ui.port.pick") : t("isle.ui.port.picked", { at: portAt })}
-            </p>
-            <button
-              className={
-                "primary compact" + (portAt === guide?.action?.at ? emphasis("place-port") : "")
-              }
-              disabled={blocked || portAt === null || !edges.includes(portAt)}
-              onClick={async () => {
-                if (await send({ type: "place-port", at: portAt!, from: portIndex })) {
-                  setPortAt(null);
-                  setPortIndex(0);
+          )}
+          {portPhase && myTurn && (
+            <section className="sea-port-placement" tabIndex={-1}>
+              <strong>
+                {g.phase === "setup-port" ? t("isle.ui.port.setup") : t("isle.ui.port.move")}
+              </strong>
+              <div>
+                {(g.phase === "setup-port"
+                  ? [advanced(g)!.portQueue![advanced(g)!.portIndex!]]
+                  : advanced(g)!.heldPorts![g.self]
+                ).map((r, i) => (
+                  <UiButton
+                    key={i}
+                    aria-pressed={i === portIndex}
+                    disabled={blocked}
+                    onClick={() => setPortIndex(i)}
+                  >
+                    {r === "any" ? t("isle.ui.port.generic") : res(r) + " 2:1"}
+                  </UiButton>
+                ))}
+              </div>
+              <p>
+                {portAt === null
+                  ? t("isle.ui.port.pick")
+                  : t("isle.ui.port.picked", { at: portAt })}
+              </p>
+              <UiButton
+                kind="primary"
+                className={
+                  (portAt === guide?.action?.at ? emphasis("place-port") : "").trim() || undefined
                 }
-              }}
-            >
-              {t("isle.ui.port.confirm")}
-            </button>
-          </section>
-        )}
-        <AdvancedPanel g={g} send={send} busy={blocked} guide={guide?.action} />
-        {mode === "move-ship" && (
-          <section className="sea-move-panel" tabIndex={-1}>
-            <p>
-              {moveFrom === null
-                ? t("isle.ui.move.pick")
-                : moveTo === null
-                  ? t("isle.ui.move.target")
-                  : t("isle.ui.move.confirmPrompt")}
-            </p>
-            {moveTo !== null && (
-              <button
-                className={"primary compact" + emphasis("move-ship")}
-                disabled={blocked}
+                disabled={blocked || portAt === null || !edges.includes(portAt)}
                 onClick={async () => {
-                  if (await send({ type: "move-ship", from: moveFrom!, at: moveTo })) {
-                    setBuild(null);
-                    setMoveFrom(null);
-                    setMoveTo(null);
+                  if (await send({ type: "place-port", at: portAt!, from: portIndex })) {
+                    setPortAt(null);
+                    setPortIndex(0);
                   }
                 }}
               >
-                {t("isle.ui.move.confirm")}
-              </button>
-            )}
-            <button
-              className="text-button"
-              onClick={() => {
-                setMoveFrom(null);
-                setMoveTo(null);
-                setBuild(null);
-              }}
+                {t("isle.ui.port.confirm")}
+              </UiButton>
+            </section>
+          )}
+          {mode === "move-ship" && (
+            <section className="sea-move-panel" tabIndex={-1}>
+              <p>
+                {moveFrom === null
+                  ? t("isle.ui.move.pick")
+                  : moveTo === null
+                    ? t("isle.ui.move.target")
+                    : t("isle.ui.move.confirmPrompt")}
+              </p>
+              {moveTo !== null && (
+                <UiButton
+                  kind="primary"
+                  className={emphasis("move-ship").trim() || undefined}
+                  disabled={blocked}
+                  onClick={async () => {
+                    if (await send({ type: "move-ship", from: moveFrom!, at: moveTo })) {
+                      setBuild(null);
+                      setMoveFrom(null);
+                      setMoveTo(null);
+                    }
+                  }}
+                >
+                  {t("isle.ui.move.confirm")}
+                </UiButton>
+              )}
+              <UiButton
+                kind="quiet"
+                onClick={() => {
+                  setMoveFrom(null);
+                  setMoveTo(null);
+                  setBuild(null);
+                }}
+              >
+                {t("isle.ui.move.cancel")}
+              </UiButton>
+            </section>
+          )}
+          {candidate && (
+            <div
+              className="isle-action-preview"
+              tabIndex={-1}
+              aria-label={t("isle.ui.build.confirmAria")}
             >
-              {t("isle.ui.move.cancel")}
-            </button>
-          </section>
-        )}
-        {candidate && (
-          <div
-            className="isle-action-preview"
-            tabIndex={-1}
-            aria-label={t("isle.ui.build.confirmAria")}
-          >
-            <BuildPreview
-              g={g}
-              choice={candidate}
-              valid={choiceValid}
-              busy={blocked}
-              guided={guide?.action?.type === candidate.kind && guide.action.at === candidate.at}
-              onConfirm={confirmBuild}
-              onCancel={() => setChoice(null)}
-            />
-          </div>
-        )}{" "}
-        {!presenting && <HarvestReceipt g={g} />}
-        <section className="hand-area">
-          <div className="hand-heading">
-            <span>
-              {t("isle.ui.hand.title")}{" "}
-              <small>
-                {finished && !g.players.some((p) => p.bot)
-                  ? t("isle.ui.hand.public")
-                  : t("isle.ui.hand.private")}
-              </small>
-            </span>
-            <span className="own-score">
-              <Star size={15} />
-              {t("isle.ui.hand.score", { points: me.points, target: seaTarget(g) })}
-            </span>
-          </div>
+              <BuildPreview
+                g={g}
+                choice={candidate}
+                valid={choiceValid}
+                busy={blocked}
+                guided={guide?.action?.type === candidate.kind && guide.action.at === candidate.at}
+                onConfirm={confirmBuild}
+                onCancel={() => setChoice(null)}
+              />
+            </div>
+          )}
+        </div>
+        <section
+          className="ui-table-dock isle-dock"
+          aria-label={`${t("isle.ui.hand.title")} · ${t(finished && !g.players.some((p) => p.bot) ? "isle.ui.hand.public" : "isle.ui.hand.private")}`}
+        >
           <div className="hand-and-dev">
             <div className="hand-row">
               {RESOURCES.map((r) => (
@@ -1098,9 +1061,59 @@ export default function GameTable({
               <span>{t("isle.ui.trade")}</span>
             </button>
           </div>
+          <div className="isle-dock-turn">
+            <span className="own-score">
+              <Star size={15} />
+              {t("isle.ui.hand.score", { points: me.points, target: seaTarget(g) })}
+            </span>
+            {finished ? (
+              <UiButton
+                kind="primary"
+                size="prominent"
+                onClick={() =>
+                  document.getElementById("isle-game-result")?.scrollIntoView({
+                    behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
+                      ? "instant"
+                      : "smooth",
+                    block: "start",
+                  })
+                }
+              >
+                {t("isle.ui.result.view")}
+                <Star size={17} />
+              </UiButton>
+            ) : myTurn && g.phase === "roll" ? (
+              <UiButton
+                kind="primary"
+                size="prominent"
+                className={emphasis("roll").trim() || undefined}
+                disabled={blocked}
+                onClick={rollDice}
+              >
+                <Dices size={18} />
+                {g.duo ? t("isle.ui.duo.rollButton", { n: g.duo.rolls + 1 }) : t("isle.ui.roll")}
+              </UiButton>
+            ) : myTurn && g.phase === "main" ? (
+              <UiButton
+                size="prominent"
+                className={emphasis("end").trim() || undefined}
+                disabled={blocked}
+                onClick={() => {
+                  setBuild(null);
+                  send({ type: "end" });
+                }}
+              >
+                {extra ? t("isle.ui.endExtra") : t("isle.ui.endTurn")}
+                <ArrowRight size={17} />
+              </UiButton>
+            ) : (
+              <span className="phase-badge">{t(`isle.ui.phase.${g.phase}` as IsleTextKey)}</span>
+            )}
+          </div>
         </section>
-      </section>
-      <aside className="table-sidebar">
+      </div>
+      <aside className="table-sidebar ui-table-side">
+        <SeaStatus g={g} />
         <div className="sidebar-title">
           <span>{t("isle.ui.players")}</span>
           <button
@@ -1182,6 +1195,8 @@ export default function GameTable({
           )}
         </div>
         <TableOffers g={g} busy={blocked} send={send} guide={guide?.action} />
+        {!presenting && <HarvestReceipt g={g} />}
+        <AdvancedPanel g={g} send={send} busy={blocked} guide={guide?.action} />
         <details className="bank-stock">
           <summary>{t("isle.ui.bank.summary", { count: g.deckCount })}</summary>
           <div>
@@ -1362,9 +1377,6 @@ export default function GameTable({
           root={tableRef}
           g={g}
         />
-      )}
-      {finished && (
-        <GameResult g={g} busy={blocked} send={send} onHome={onHome} tutorial={!!guide} />
       )}
     </div>
   );

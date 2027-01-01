@@ -358,7 +358,7 @@ async (page, { base, runId, evidence, minutes = 25, level = "hard" }) => {
           const n = await spot.count();
           // A normal click, as a person's: Playwright refuses it if anything covers the spot.
           await spot.nth((v.turn + v.revision + idle) % n).click({ timeout: 5_000 });
-          const choice = p.locator(".duo-neutral-choice button.secondary").first();
+          const choice = p.locator(".duo-neutral-choice button[data-kind=secondary]").first();
           if (await choice.isVisible().catch(() => false)) {
             await choice.click();
             stats.uiNeutralChoice++;

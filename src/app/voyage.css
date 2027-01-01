@@ -23,12 +23,12 @@
   display: flex;
   gap: 9px;
   align-items: center;
-  color: #ead5a1;
+  color: var(--ui-ink);
   font-size: 14px;
 }
 .guide-topline small {
-  color: #87afa5;
-  font-size: 11px;
+  color: var(--ui-ink-muted);
+  font-size: var(--ui-text-caption);
   margin-left: 9px;
 }
 .guide-topline button {
@@ -51,15 +51,15 @@
   flex: 1;
   white-space: nowrap;
   padding: 10px 13px;
-  background: #0b354652;
-  border: 1px solid #729b9340;
+  background: var(--ui-sunk);
+  border: 1px solid var(--ui-line);
   border-radius: 7px;
-  color: #9cb9ae;
+  color: var(--ui-ink-muted);
   font-size: 12px;
 }
 .guide-chapters button > span {
   font: 13px var(--table-serif);
-  color: #719c93;
+  color: var(--ui-ink-muted);
 }
 .guide-chapters button[aria-current="step"] {
   border-color: #e5c17d7a;
@@ -94,7 +94,7 @@
 }
 .guide-step-number small {
   font: 10px var(--table-ui);
-  color: #8aa89a;
+  color: var(--ui-ink-muted);
   margin-top: 8px;
 }
 .guide-coach-copy {
@@ -141,7 +141,7 @@
   width: calc(100% - 20px);
   height: 2px;
   border-radius: 0;
-  background: #5e80732b;
+  background: var(--ui-line);
 }
 .guide-progress > div {
   background: #e2ba77;
@@ -170,8 +170,8 @@
   border-radius: 100%;
 }
 .guide-watching {
-  font-size: 11px;
-  color: #aabda2;
+  font-size: var(--ui-text-caption);
+  color: var(--ui-ink-muted);
   display: flex;
   align-items: center;
   gap: 8px;
@@ -179,7 +179,7 @@
 .guide-watching i {
   height: 7px;
   width: 7px;
-  background: #e3c37b;
+  background: var(--ui-accent);
   border-radius: 100%;
   animation: guide-glow 1.3s infinite;
 }
@@ -199,21 +199,21 @@
   align-items: center;
   gap: 7px;
   cursor: pointer;
-  color: #a8bba6;
-  font-size: 11px;
+  color: var(--ui-ink-muted);
+  font-size: var(--ui-text-caption);
   width: fit-content;
 }
 .guide-explanation summary:after {
   content: "＋";
-  color: #d9bb7b;
+  color: var(--ui-ink-muted);
   margin-left: 6px;
 }
 .guide-explanation[open] summary:after {
   content: "−";
 }
 .guide-explanation summary small {
-  border: 1px solid #a7b48133;
-  color: #a1b386;
+  border: 1px solid var(--ui-line);
+  color: var(--ui-ink-muted);
   border-radius: 4px;
   padding: 2px 6px;
   font-size: 9px;
@@ -221,26 +221,26 @@
 }
 .guide-explanation > div {
   padding: 10px 15px;
-  background: #10354470;
-  border: 1px solid #83a48626;
+  background: var(--ui-sunk);
+  border: 1px solid var(--ui-line);
   border-radius: 8px;
   margin-top: 11px;
 }
 .guide-explanation p {
-  font-size: 12px;
+  font-size: var(--ui-text-small);
   line-height: 1.85;
-  color: #b8cdbe;
+  color: var(--ui-ink);
   margin: 0 0 8px;
 }
 .guide-explanation .guide-tip {
-  color: #91b0a0;
+  color: var(--ui-ink-muted);
 }
 .guide-explanation .guide-preparation {
   display: flex;
   gap: 8px;
-  color: #c4c699;
+  color: var(--ui-ink-muted);
   font-size: 11px;
-  border-top: 1px dashed #87a58444;
+  border-top: 1px dashed var(--ui-line-strong);
   padding-top: 8px;
   margin-bottom: 0;
 }
@@ -260,17 +260,13 @@
   gap: 6px;
 }
 .guide-error {
-  color: #f5b29f;
+  color: var(--ui-accent);
   font-size: 12px;
   line-height: 1.7;
-  border-left: 2px solid #ea9278;
+  border-left: 2px solid var(--ui-accent);
   padding-left: 12px;
   margin-top: 12px;
   margin-bottom: 0;
-}
-.guided-voyage .game-layout {
-  max-width: none;
-  padding-top: 16px;
 }
 .guide-emphasis,
 .guide-dialog .primary:not(:disabled),
@@ -433,9 +429,6 @@
   height: auto;
   min-height: 0;
   flex: 1;
-}
-.game-board-viewport {
-  height: clamp(470px, calc(100dvh - 375px), 600px);
 }
 .resource-picker {
   grid-template-columns: repeat(5, minmax(0, 1fr));
@@ -608,9 +601,6 @@
     outline-offset: 2px;
     outline-width: 2px !important;
   }
-  .game-board-viewport {
-    height: 375px;
-  }
   .board-port-details {
     bottom: 12px;
     padding: 11px 27px 11px 11px;
@@ -656,9 +646,4 @@
   .robber-arrival {
     animation: none;
   }
-}
-
-.game-board-viewport:has(.board-port-details) .table-event-notice {
-  opacity: 0;
-  pointer-events: none;
 }

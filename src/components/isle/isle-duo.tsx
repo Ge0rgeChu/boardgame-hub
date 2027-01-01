@@ -9,6 +9,7 @@ import { rich } from "@/lib/i18n/react";
 import { ResourceIcon } from "./board";
 import { Counter } from "./game-panels";
 import { useIsleText } from "./isle-text";
+import { UiButton } from "../shared/ui-button";
 
 /** Piece colours of the two neutral players; the values live in src/app/isle-duo.css. */
 export const NEUTRAL_COLORS = ["var(--duo-neutral-a)", "var(--duo-neutral-b)"];
@@ -267,9 +268,8 @@ export function NeutralChoice({
     >
       <span>{t("isle.ui.duo.which")}</span>
       {owners.map((owner) => (
-        <button
+        <UiButton
           key={owner}
-          className="secondary compact"
           disabled={busy}
           onClick={() => onPick(owner)}
           style={
@@ -282,11 +282,11 @@ export function NeutralChoice({
             <Pips owner={owner} />
           </span>
           {t(`isle.neutral.${owner}` as IsleTextKey)}
-        </button>
+        </UiButton>
       ))}
-      <button className="text-button" onClick={onCancel}>
+      <UiButton kind="quiet" onClick={onCancel}>
         {t("isle.ui.cancel")}
-      </button>
+      </UiButton>
     </div>
   );
 }

@@ -20,43 +20,6 @@
 .secondary > .lucide-arrow-right {
   display: none;
 }
-.game-layout {
-  gap: 24px;
-}
-.turn-strip {
-  padding: 14px 16px;
-  margin-bottom: 12px;
-  background: #f4f3ee;
-  color: var(--table-ink);
-  border: 1px solid var(--print-line);
-  border-radius: 4px;
-}
-.turn-owner strong {
-  font-weight: 650;
-  font-size: 16px;
-}
-.turn-owner > div > span,
-.turn-strip .waiting-text,
-.turn-strip .phase-pill,
-.turn-strip .phase-badge {
-  color: var(--print-muted);
-  font-size: 13px;
-}
-.turn-strip .primary {
-  background: var(--table-red);
-  color: #fffaf0;
-}
-.turn-strip .primary:hover {
-  background: #943223;
-}
-.turn-strip .secondary {
-  color: var(--table-ink);
-  border-color: #9eaaa5;
-  background: transparent;
-}
-.turn-strip .dice-total {
-  color: var(--table-ink);
-}
 .avatar {
   border-radius: 4px;
   background: color-mix(in srgb, var(--player-color), #17313a 65%);
@@ -65,18 +28,6 @@
 }
 .avatar.small {
   border-radius: 3px;
-}
-.in-game .ocean-backdrop {
-  background:
-    linear-gradient(#122d37eb, #122d37eb),
-    url("/isle-sea-print.webp") center/cover;
-}
-.in-game .ocean-waves {
-  display: none;
-}
-.in-game .ocean-light,
-.in-game .ocean-vignette {
-  background: none;
 }
 /* The demo board on the entry page sits on the same printed sea as the table. */
 .isle-app .island-stage {
@@ -91,28 +42,6 @@
     url("/isle-sea-print.webp") center/cover;
   box-shadow: var(--table-shadow);
   overflow: hidden;
-}
-.board-frame {
-  border-color: #607e80;
-  border-radius: 5px;
-  background: #193b45;
-  box-shadow: 0 3px 14px #081e2926;
-}
-.board-canvas {
-  background:
-    linear-gradient(#17465036, #12374142),
-    url("/isle-sea-print.webp") center/cover;
-  box-shadow: inset 0 0 60px #09283238;
-}
-.board-view-controls {
-  padding: 12px 14px 4px;
-}
-.board-pan-hint {
-  padding: 0 14px 12px;
-  margin-bottom: 0;
-}
-.game-board-viewport {
-  background: transparent;
 }
 .island-board {
   filter: none;
@@ -162,189 +91,9 @@
 .board-port-details button {
   color: var(--table-ink);
 }
-.board-view-controls button,
-.board-view-controls output {
-  font-size: 13px;
-  min-height: 40px;
-}
-.board-pan-hint {
-  font-size: 12px;
-  line-height: 1.7;
-  color: #bfcecc;
-}
-.instruction-bar {
-  border: 0;
-  border-left: 3px solid #dfbc72;
-  border-radius: 0;
-  background: #294750;
-  color: #f1eddd;
-  padding: 12px 16px;
-  justify-content: flex-start;
-}
-.breathing-dot {
-  box-shadow: none;
-}
-.hand-area {
-  margin-top: 16px;
-  padding: 16px;
-  background: #edf0e7;
-  color: var(--table-ink);
-  border: 1px solid #c3ccc0;
-  border-radius: 4px;
-}
-.hand-heading {
-  color: var(--table-ink);
-  margin-bottom: 14px;
-  font-size: 15px;
-}
-.hand-heading small {
-  color: var(--print-muted);
-  font-size: 12px;
-}
-.own-score {
-  color: #66551c;
-  font-weight: 650;
-  font-size: 14px;
-}
-.hand-row {
-  max-width: none;
-  gap: 10px;
-}
-.resource-card {
-  max-width: none;
-  min-height: 108px;
-  padding: 12px;
-  display: grid;
-  grid-template-columns: minmax(40px, 72px) minmax(0, 1fr);
-  grid-template-rows: 1fr auto;
-  column-gap: 12px;
-  row-gap: 4px;
-  background: #fbfaf4;
-  color: var(--table-ink);
-  border: 1px solid #b6c0b4;
-  border-top: 4px solid var(--resource-color);
-  border-radius: 3px;
-  box-shadow: 0 2px 0 #c3cabe;
-  overflow: hidden;
-}
 /* Each cell in the 3 × 2 illustration atlas is square: keep both axes equal. */
-.resource-card:before {
-  content: "";
-  grid-column: 1;
-  grid-row: 1/3;
-  align-self: center;
-  width: 100%;
-  aspect-ratio: 1;
-  background-image: url("/terrain-print.webp");
-  background-size: 300% 200%;
-  background-position: var(--terrain-position);
-  border: 1px solid #bdc8b7;
-}
-.resource-card > svg {
-  display: none;
-}
-.resource-card > strong {
-  grid-column: 2;
-  grid-row: 1;
-  align-self: end;
-  justify-self: start;
-  font: 600 30px/1.15 var(--table-serif);
-}
-.resource-card > span {
-  grid-column: 2;
-  grid-row: 2;
-  align-self: start;
-  white-space: nowrap;
-  color: var(--table-ink);
-  font-size: 14px;
-  margin: 0;
-}
-.resource-card:hover {
-  transform: translateY(-3px);
-}
-.development-stack {
-  background: #263f47;
-  color: #f0dfae;
-  border: 1px solid #20363d;
-  min-width: 90px;
-  border-radius: 3px;
-  box-shadow: 3px 3px #b9bfaf;
-}
-.development-stack > span {
-  font-size: 13px;
-}
-.build-toolbar {
-  gap: 8px;
-  margin-top: 16px;
-}
-.build-button {
-  background: #fffef8;
-  border: 1px solid #bac5b7;
-  color: var(--table-ink);
-  padding: 12px 10px;
-  border-radius: 3px;
-}
-.build-button:disabled {
-  opacity: 1;
-  background: #e6e9df;
-}
-.build-button > span:first-child {
-  font-size: 14px;
-  color: var(--table-ink);
-}
-.build-button > span:first-child small {
-  color: var(--print-muted);
-  font-size: 12px;
-}
-.build-button > small {
-  font-size: 12px;
-  color: var(--print-muted);
-}
-.build-button.selected {
-  border-color: var(--table-red);
-  background: #fff7df;
-}
-.build-button .cost-units {
-  opacity: 1;
-}
-.build-button .cost-chips {
-  column-gap: 12px;
-  row-gap: 4px;
-}
-.build-button .cost-item {
-  gap: 5px;
-}
-.build-button .cost-units {
-  gap: 2px;
-}
-.build-button .cost-units > span {
-  flex: none;
-  margin: 0;
-  background: transparent;
-}
-.build-button .cost-units svg {
-  width: 13px;
-  height: 13px;
-}
-.build-button .cost-units [data-satisfied="false"] {
-  opacity: 0.7;
-}
-.build-button .cost-item b {
-  font-size: 12px;
-  font-variant-numeric: tabular-nums;
-}
-.build-button .cost-units span {
-  filter: none;
-}
-.build-button .cost-units [data-satisfied="true"],
 .rulebook-page .cost-units [data-satisfied="true"] {
   filter: brightness(0.72);
-}
-.build-button .cost-chips b {
-  color: #536352;
-}
-.build-button .cost-met b {
-  color: #31513b;
 }
 @keyframes sound-wave-in {
   from {
@@ -355,13 +104,6 @@
     opacity: 1;
     transform: scale(1);
   }
-}
-.trade-button {
-  background: var(--table-ink);
-  color: #fffdf3;
-  border: 0;
-  border-radius: 3px;
-  font-size: 14px;
 }
 .table-sidebar {
   border: 0;
@@ -472,23 +214,6 @@
 .table-sidebar .chat-messages strong {
   color: #425c55 !important;
 }
-.turn-strip .dice-awaiting,
-.turn-strip .dice-readout {
-  color: var(--print-muted);
-}
-:is(.turn-strip, .world-turnbar) .dice-readout small,
-:is(.turn-strip, .world-turnbar) .dice-readout i {
-  color: var(--print-muted);
-}
-:is(.turn-strip, .world-turnbar) .dice-readout .ivory-result {
-  color: #374e54;
-}
-:is(.turn-strip, .world-turnbar) .dice-readout .amber-result {
-  color: #98531c;
-}
-:is(.turn-strip, .world-turnbar) .dice-readout strong {
-  color: #7b4f1f;
-}
 .table-sidebar .offer {
   background: #f9f8ef;
   border-color: #bac8b3;
@@ -548,29 +273,6 @@
 }
 .paired-turn-roles small,
 .paired-turn p {
-  font-size: 12px;
-  line-height: 1.7;
-}
-.isle-turn-clock {
-  border-radius: 3px;
-  background: #203f49;
-  border-color: #6e8586;
-}
-.isle-turn-clock strong {
-  font-variant-numeric: tabular-nums;
-}
-.isle-turn-clock p {
-  font-size: 12px;
-  line-height: 1.65;
-}
-.isle-build-preview,
-.isle-harvest-receipt {
-  border-radius: 4px;
-  background: #203f49;
-  border-color: #78928b;
-}
-.isle-build-preview small,
-.isle-harvest-receipt small {
   font-size: 12px;
   line-height: 1.7;
 }
@@ -1359,7 +1061,6 @@
   color: var(--table-ink);
 }
 .isle-result-heading p,
-.isle-result-heading .isle-eyebrow,
 .isle-game-result > small,
 .isle-result-actions p {
   color: var(--print-muted);
@@ -1601,29 +1302,8 @@
 }
 
 @media (max-width: 1100px) {
-  .game-layout {
-    gap: 16px;
-  }
   .table-sidebar {
     padding: 13px;
-  }
-  .hand-area {
-    padding: 12px;
-  }
-  .resource-card {
-    padding: 8px;
-    column-gap: 8px;
-    grid-template-columns: minmax(34px, 52px) minmax(0, 1fr);
-  }
-  .build-toolbar {
-    grid-template-columns: repeat(2, minmax(0, 1fr)) 70px;
-  }
-  .trade-button {
-    grid-column: 3;
-    grid-row: 1/3;
-  }
-  .build-button {
-    min-height: 86px;
   }
 }
 @media (max-width: 800px) {
@@ -1641,107 +1321,6 @@
   }
 }
 @media (max-width: 600px) {
-  .turn-strip {
-    padding: 12px;
-    flex-wrap: wrap;
-    gap: 12px;
-  }
-  .turn-owner {
-    min-width: 180px;
-  }
-  .turn-owner strong {
-    font-size: 15px;
-  }
-  .turn-owner > div > span {
-    font-size: 12px;
-  }
-  .turn-action .compact {
-    font-size: 14px;
-    min-height: 44px;
-  }
-  .hand-area {
-    padding: 12px 8px;
-  }
-  .hand-heading {
-    font-size: 14px;
-    flex-wrap: wrap;
-    gap: 8px;
-  }
-  .hand-heading small {
-    font-size: 12px;
-    margin-left: 6px;
-  }
-  .hand-and-dev {
-    gap: 6px;
-  }
-  .hand-row {
-    gap: 5px;
-  }
-  .resource-card {
-    padding: 5px 3px 8px;
-    min-height: 120px;
-    gap: 4px;
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto auto auto;
-    justify-items: center;
-  }
-  .resource-card:before {
-    grid-column: 1;
-    grid-row: 1;
-    width: 100%;
-    max-width: 56px;
-    aspect-ratio: 1;
-  }
-  .resource-card > svg {
-    display: none;
-  }
-  .resource-card > strong {
-    grid-column: 1;
-    grid-row: 2;
-    font-size: 25px;
-    justify-self: center;
-  }
-  .resource-card > span {
-    grid-column: 1;
-    grid-row: 3;
-    font-size: 12px;
-  }
-  .development-stack {
-    min-width: 52px;
-    padding: 6px 4px;
-    box-shadow: 2px 2px #b9bfaf;
-  }
-  .development-stack > span {
-    font-size: 12px;
-  }
-  .build-toolbar {
-    gap: 6px;
-    grid-template-columns: repeat(2, minmax(0, 1fr)) 55px;
-  }
-  .build-button {
-    align-items: stretch;
-    padding: 10px 8px;
-    min-height: 90px;
-  }
-  .build-button > span:first-child {
-    font-size: 14px;
-    justify-content: space-between;
-  }
-  .build-button small,
-  .build-button > span:first-child small {
-    font-size: 12px;
-  }
-  .build-button .cost-display {
-    justify-content: flex-start;
-  }
-  .trade-button {
-    font-size: 13px;
-  }
-  .instruction-bar {
-    font-size: 14px;
-    padding: 12px;
-  }
   .paired-turn-roles strong {
     font-size: 13px;
   }

@@ -129,9 +129,6 @@ button:hover:not(:disabled) {
   color: var(--table-ink);
   color-scheme: light;
 }
-.isle-app:not(.in-game) > .ocean-backdrop {
-  display: none;
-}
 .world-welcome-art {
   grid-row: 1;
   grid-column: 2;
@@ -175,19 +172,9 @@ button:hover:not(:disabled) {
 
 /* At the table: reduce ornamental framing and give actionable text more room. */
 .in-game.isle-app {
-  background: #142f38;
-}
-.in-game .ocean-backdrop {
-  background: #163844;
-}
-.in-game .ocean-light {
-  background: none;
-}
-.in-game .ocean-waves {
-  opacity: 0.055;
-}
-.in-game .ocean-vignette {
-  background: none;
+  background: var(--ui-paper);
+  color: var(--ui-ink);
+  color-scheme: light;
 }
 .world-app.at-table {
   background: #18392f;
@@ -225,21 +212,10 @@ button:hover:not(:disabled) {
 .player-card {
   border-radius: 5px;
 }
-.turn-owner small,
 .phase-pill,
-.waiting-text,
-.hand-heading small {
+.waiting-text {
   font-size: 0.8125rem;
   line-height: 1.6;
-}
-.build-button {
-  border-radius: 4px;
-}
-.build-button > span:first-child {
-  font-size: 0.875rem;
-}
-.build-button small {
-  font-size: 0.75rem;
 }
 .journal h3,
 .chat-panel h3,

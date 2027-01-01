@@ -22,7 +22,7 @@ export default function BoardViewport({
   const width = bounds?.[2] ?? (expanded ? 940 : 820),
     height = bounds?.[3] ?? (expanded ? 980 : 744);
   const fit = size.width ? Math.min(size.width / width, size.height / height) : 0.72;
-  const readable = Math.max(fit, size.width <= 600 ? 0.82 : 0.72);
+  const readable = Math.max(fit, size.width <= 600 ? 0.82 : 0.62);
   const scale = view === "fit" ? fit : view === "readable" ? readable : Math.max(fit, view);
   useLayoutEffect(() => {
     const el = viewport.current;
@@ -49,6 +49,7 @@ export default function BoardViewport({
           ref={viewport}
           tabIndex={0}
           aria-label={t("isle.ui.view.scroll")}
+          title={overflowing ? t("isle.ui.view.panHint") : undefined}
           onScroll={(e) => {
             const el = e.currentTarget;
             center.current = {
@@ -108,9 +109,6 @@ export default function BoardViewport({
           </button>
         </div>
       </div>
-      <p className="board-pan-hint">
-        {overflowing ? t("isle.ui.view.panHint") : t("isle.ui.view.fitHint")}
-      </p>
     </section>
   );
 }
