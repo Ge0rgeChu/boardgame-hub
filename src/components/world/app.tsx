@@ -1,7 +1,7 @@
 "use client";
 import { withBase } from "@/lib/base-path";
 import { useEffect, useRef, useState } from "react";
-import { ArrowLeft, BookOpen, Copy, Globe2, LoaderCircle, RotateCcw, Users } from "lucide-react";
+import { ArrowLeft, BookOpen, Globe2, LoaderCircle, RotateCcw, Users } from "lucide-react";
 import { Toaster, toast } from "sonner";
 import { PLAYER_COLORS, TOKENS } from "@/lib/world/data";
 import type { Bundle } from "@/lib/i18n/core";
@@ -331,16 +331,7 @@ export default function WorldApp({ onExit }: { onExit: () => void }) {
             </SeatList>
           </LobbyPage>
         ) : (
-          <>
-            <div className="world-room-heading">
-              <span>{t("world.ui.app.tableHeading")}</span>
-              <button onClick={invite}>
-                <Copy size={13} />
-                {g.code}
-              </button>
-            </div>
-            <WorldTable g={g} send={send} busy={busy} />
-          </>
+          <WorldTable g={g} send={send} busy={busy} onInvite={invite} />
         )
       ) : (
         <>

@@ -1,0 +1,1156 @@
+/* The World Tour table on the shared skeleton (ui.css): whose turn on top, the board in the
+   middle, money, property, cards and this phase's buttons docked at the bottom, players, the
+   deed and the log at the side. Both rule sets (classic and the jail variants) use it.
+   Everything here sits on light paper and uses the shared variables. */
+:root .world-app.at-table {
+  background: var(--ui-paper);
+  color: var(--ui-ink);
+  color-scheme: light;
+}
+:root .ui-table.world-table {
+  --ui-table-side: 320px;
+  font: var(--ui-weight-regular) var(--ui-text-body) / 1.5 var(--ui-font-sans);
+}
+@media (min-width: 1440px) {
+  :root .ui-table.world-table {
+    --ui-table-side: 360px;
+  }
+}
+
+/* ---- Status: whose turn, what just happened, the dice, the Bank's buildings. -------------- */
+:root .world-status {
+  display: flex;
+  align-items: center;
+  gap: var(--ui-space-4);
+  min-height: 60px;
+}
+.world-turn-person {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--ui-space-3);
+  min-width: 0;
+}
+:is(.world-turn-person, .world-player) > .world-token-figure {
+  position: relative;
+  flex: none;
+  width: 36px;
+  height: 36px;
+}
+:is(.world-turn-person, .world-player) > .world-token-figure::after {
+  content: "";
+  position: absolute;
+  left: 20%;
+  right: 20%;
+  bottom: -3px;
+  height: 3px;
+  border-radius: var(--ui-radius-pill);
+  background: var(--piece);
+}
+.world-turn-person strong {
+  display: block;
+  font: var(--ui-weight-title) var(--ui-text-body) / 1.3 var(--ui-font-sans);
+}
+.world-turn-person small {
+  display: block;
+  color: var(--ui-ink-muted);
+  font: var(--ui-weight-regular) var(--ui-text-small) / 1.4 var(--ui-font-sans);
+  white-space: nowrap;
+}
+.world-hint {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: var(--ui-space-2) var(--ui-space-3);
+  min-width: 0;
+  min-height: var(--ui-height-control);
+  margin: 0;
+  padding: var(--ui-space-1) var(--ui-space-3);
+  border-left: 3px solid var(--ui-highlight);
+  border-radius: var(--ui-radius-control);
+  background: var(--ui-sunk);
+  color: var(--ui-ink);
+  font: var(--ui-weight-regular) var(--ui-text-small) / 1.45 var(--ui-font-sans);
+}
+.world-table .breathing-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--ui-accent);
+  animation: breathe 2s ease-in-out infinite;
+}
+.world-payment {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--ui-space-2);
+  padding-right: var(--ui-space-3);
+  border-right: 1px solid var(--ui-line-strong);
+  font-weight: var(--ui-weight-strong);
+  animation: world-reveal 0.25s ease-out;
+}
+.world-payment strong {
+  font-weight: var(--ui-weight-title);
+  font-variant-numeric: tabular-nums;
+}
+.world-payment svg {
+  flex: none;
+  color: var(--ui-ink-muted);
+}
+.world-dice,
+.jail-edition,
+.world-bank-stock {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--ui-space-2);
+  color: var(--ui-ink-muted);
+  font: var(--ui-weight-regular) var(--ui-text-small) / 1.4 var(--ui-font-sans);
+  white-space: nowrap;
+}
+.world-dice {
+  color: var(--ui-ink);
+  font-weight: var(--ui-weight-title);
+  font-variant-numeric: tabular-nums;
+}
+.world-bank-stock {
+  color: var(--ui-ink);
+  font-variant-numeric: tabular-nums;
+}
+.world-bank-stock small {
+  color: var(--ui-ink-muted);
+  font-size: var(--ui-text-caption);
+}
+.world-bank-stock svg + svg,
+.world-bank-stock svg:not(:first-child) {
+  margin-left: var(--ui-space-1);
+}
+
+/* ---- Stage: the board, with its view controls beside it. ---------------------------------- */
+.world-map-area {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  scroll-margin-top: var(--ui-space-5);
+}
+.world-map-area:focus,
+.world-deed:focus {
+  outline: none;
+}
+.world-map-area:focus-visible,
+.world-deed:focus-visible {
+  outline: 3px solid var(--ui-accent);
+  outline-offset: 2px;
+}
+.world-board-view {
+  flex: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 132px;
+  grid-template-rows: minmax(0, 1fr);
+  gap: var(--ui-space-3);
+  min-width: 0;
+  min-height: 0;
+}
+.world-view-side {
+  grid-column: 2;
+  grid-row: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--ui-space-3);
+  min-width: 0;
+}
+.world-view-controls {
+  display: grid;
+  gap: var(--ui-space-2);
+}
+.world-view-controls > div:first-child {
+  display: grid;
+  gap: var(--ui-space-1);
+}
+.world-view-controls > div:first-child .ui-button {
+  justify-content: flex-start;
+  padding-inline: var(--ui-space-2);
+  text-align: left;
+}
+.world-view-controls > div:last-child {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ui-space-1);
+}
+.world-view-controls > div:last-child .ui-button {
+  flex: none;
+  min-width: var(--ui-height-compact);
+  padding-inline: 0;
+}
+.world-view-controls output {
+  flex: 1;
+  color: var(--ui-ink);
+  font: var(--ui-weight-regular) var(--ui-text-small) / 1 var(--ui-font-sans);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+.world-view-hint {
+  margin: 0;
+  color: var(--ui-ink-muted);
+  font: var(--ui-weight-regular) var(--ui-text-caption) / 1.5 var(--ui-font-sans);
+}
+.jail-event-die {
+  display: grid;
+  gap: var(--ui-space-1);
+  padding: var(--ui-space-2) var(--ui-space-3);
+  border-left: 3px solid var(--ui-highlight);
+  border-radius: var(--ui-radius-control);
+  background: var(--ui-sunk);
+  color: var(--ui-ink);
+  animation: jail-reveal 0.7s ease-out;
+}
+.jail-event-die svg {
+  width: 24px;
+  height: 24px;
+}
+.jail-event-die small {
+  display: block;
+  color: var(--ui-ink-muted);
+  font-size: var(--ui-text-caption);
+  line-height: 1.4;
+}
+.jail-event-die strong {
+  display: block;
+  font: var(--ui-weight-title) var(--ui-text-small) / 1.4 var(--ui-font-sans);
+}
+.world-readable-scroll {
+  grid-column: 1;
+  grid-row: 1;
+  min-width: 0;
+  min-height: 0;
+  max-height: min(78svh, 1000px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  touch-action: pan-x pan-y;
+  border: 1px solid var(--ui-line);
+  border-radius: var(--ui-radius-control);
+  background: var(--ui-sunk);
+}
+.world-readable-scroll:focus-visible {
+  outline: 3px solid var(--ui-accent);
+  outline-offset: 2px;
+}
+.world-readable-scroll.fit {
+  max-height: none;
+  overflow: hidden;
+  border-color: transparent;
+  background: none;
+}
+.world-readable-scroll.fit .world-readable-canvas {
+  margin-inline: auto;
+}
+.world-readable-canvas .paper-board {
+  width: 100%;
+  min-width: 0;
+}
+/* Board lettering scales with the board, whatever the zoom. */
+.world-readable-canvas .paper-board .world-tile strong {
+  font-size: 1.48cqw;
+}
+.world-readable-canvas .paper-board .corner strong {
+  font-size: 1.9cqw;
+}
+.world-readable-canvas .paper-board :is(.edge-west, .edge-east):not(.corner) strong {
+  font-size: 1.35cqw;
+}
+@media (min-width: 1000px) and (min-height: 640px) {
+  .ui-table[data-fit] .world-readable-scroll {
+    max-height: none;
+  }
+  .ui-table[data-fit] .world-readable-scroll.fit {
+    display: grid;
+    place-items: center;
+  }
+}
+
+/* ---- Context: what this phase asks of you, and any trade on the table. -------------------- */
+.world-action-panel,
+.world-offer {
+  display: grid;
+  gap: var(--ui-space-2);
+  min-width: 0;
+}
+.world-panel-label {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--ui-space-3);
+  color: var(--ui-ink-muted);
+  font: var(--ui-weight-regular) var(--ui-text-caption) / 1.4 var(--ui-font-sans);
+  letter-spacing: 0.06em;
+}
+.world-panel-label small {
+  font-size: inherit;
+  letter-spacing: 0;
+}
+.world-action-panel h3,
+.world-offer h3 {
+  margin: 0;
+  color: var(--ui-ink);
+  font: var(--ui-weight-title) var(--ui-text-title) / 1.35 var(--ui-font-serif);
+}
+.world-offer h3 {
+  font: var(--ui-weight-title) var(--ui-text-body) / 1.4 var(--ui-font-sans);
+}
+.world-action-panel p,
+.world-offer p {
+  margin: 0;
+  color: var(--ui-ink-muted);
+  font: var(--ui-weight-regular) var(--ui-text-small) / 1.6 var(--ui-font-sans);
+}
+.world-action-panel > svg,
+.world-action-panel .jail-response > svg {
+  color: var(--ui-accent);
+}
+.world-offer {
+  padding-top: var(--ui-space-3);
+  border-top: 1px solid var(--ui-line);
+}
+.world-offer > small {
+  color: var(--ui-ink-muted);
+  font-size: var(--ui-text-caption);
+  line-height: 1.5;
+}
+.world-offer p {
+  color: var(--ui-ink);
+}
+.world-price {
+  display: grid;
+  gap: 2px;
+  padding: var(--ui-space-2) var(--ui-space-3);
+  border-radius: var(--ui-radius-control);
+  background: var(--ui-sunk);
+}
+.world-price small,
+.world-price > span {
+  color: var(--ui-ink-muted);
+  font: var(--ui-weight-regular) var(--ui-text-caption) / 1.4 var(--ui-font-sans);
+}
+.world-price strong {
+  color: var(--ui-ink);
+  font: var(--ui-weight-title) var(--ui-text-heading) / 1.2 var(--ui-font-serif);
+  font-variant-numeric: tabular-nums;
+}
+.world-action-panel .world-field {
+  display: grid;
+  gap: var(--ui-space-1);
+  margin: 0;
+  color: var(--ui-ink);
+  font: var(--ui-weight-strong) var(--ui-text-small) / 1.4 var(--ui-font-sans);
+}
+.world-action-panel .world-field input {
+  width: 100%;
+  height: var(--ui-height-control);
+  padding: 0 var(--ui-space-3);
+  border: 1px solid var(--ui-line-strong);
+  border-radius: var(--ui-radius-control);
+  background: var(--ui-surface);
+  color: var(--ui-ink);
+  font: var(--ui-weight-regular) var(--ui-text-body) / 1.2 var(--ui-font-sans);
+  font-variant-numeric: tabular-nums;
+}
+.world-cash-gap {
+  display: grid;
+  gap: var(--ui-space-1);
+  color: var(--ui-ink);
+  font-size: var(--ui-text-small);
+}
+.world-cash-gap > span {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--ui-space-3);
+}
+.world-cash-gap b {
+  font-weight: var(--ui-weight-title);
+  font-variant-numeric: tabular-nums;
+}
+.world-card-back {
+  display: flex;
+  align-items: center;
+  gap: var(--ui-space-3);
+  padding: var(--ui-space-2) var(--ui-space-3);
+  border: 1px dashed var(--ui-line-strong);
+  border-radius: var(--ui-radius-control);
+  color: var(--ui-ink);
+}
+.world-card-back svg {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  color: var(--ui-accent);
+}
+.world-card-back span {
+  font: var(--ui-weight-title) var(--ui-text-title) / 1.3 var(--ui-font-serif);
+}
+.jail-response {
+  display: grid;
+  gap: var(--ui-space-2);
+}
+.jail-response > small {
+  color: var(--ui-ink-muted);
+  font-size: var(--ui-text-caption);
+  line-height: 1.5;
+}
+.jail-declared-card {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--ui-space-1) var(--ui-space-3);
+  align-items: start;
+  padding: var(--ui-space-2) var(--ui-space-3);
+  border-radius: var(--ui-radius-control);
+  background: var(--ui-sunk);
+}
+.jail-declared-card > svg {
+  color: var(--ui-accent);
+}
+.world-action-panel .jail-declared-card p {
+  color: var(--ui-ink);
+}
+.jail-declared-card strong {
+  grid-column: 1 / -1;
+  font: var(--ui-weight-title) var(--ui-text-caption) / 1.5 var(--ui-font-sans);
+}
+.jail-stack {
+  display: grid;
+  gap: var(--ui-space-1);
+  padding-left: var(--ui-space-3);
+  border-left: 2px solid var(--ui-highlight);
+  color: var(--ui-ink);
+  font-size: var(--ui-text-small);
+}
+.jail-stack small {
+  color: var(--ui-ink-muted);
+  font-size: var(--ui-text-caption);
+}
+.jail-quick-response {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ui-space-2);
+}
+.jail-quick-response:empty {
+  display: none;
+}
+.jail-prison-stamp {
+  display: flex;
+  align-items: center;
+  gap: var(--ui-space-3);
+  color: var(--ui-accent);
+}
+.jail-prison-stamp svg {
+  width: 24px;
+  height: 24px;
+}
+.jail-prison-stamp strong {
+  font: var(--ui-weight-title) var(--ui-text-title) / 1.3 var(--ui-font-serif);
+}
+.world-action-panel .jail-card-reason {
+  padding: var(--ui-space-2) var(--ui-space-3);
+  border: 0;
+  border-left: 3px solid var(--ui-accent);
+  border-radius: var(--ui-radius-control);
+  background: var(--ui-notice);
+  color: var(--ui-ink);
+}
+.world-offer {
+  grid-template-columns: repeat(2, max-content);
+  justify-content: start;
+}
+.world-offer > :not(.ui-button) {
+  grid-column: 1 / -1;
+}
+
+/* ---- Dock: my money, my cards and property, and this phase's buttons. --------------------- */
+:root .world-dock {
+  display: flex;
+  align-items: stretch;
+  gap: var(--ui-space-2) var(--ui-space-4);
+  min-height: 88px;
+}
+.world-dock-purse {
+  flex: none;
+  align-self: center;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px var(--ui-space-2);
+  margin: 0;
+  white-space: nowrap;
+  color: var(--ui-ink);
+  font: var(--ui-weight-title) var(--ui-text-body) / 1.4 var(--ui-font-sans);
+  font-variant-numeric: tabular-nums;
+}
+.world-dock-purse svg {
+  flex: none;
+  color: var(--ui-ink-muted);
+}
+.world-dock-purse span {
+  flex-basis: 100%;
+  color: var(--ui-ink-muted);
+  font-weight: var(--ui-weight-regular);
+  font-size: var(--ui-text-small);
+}
+.world-dock-group {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--ui-space-1);
+  min-width: 0;
+  padding-left: var(--ui-space-4);
+  border-left: 1px solid var(--ui-line);
+}
+.world-dock-hand {
+  flex: 0 1 auto;
+}
+.world-dock-deeds {
+  flex: 1 1 auto;
+}
+.world-dock-label {
+  display: flex;
+  align-items: baseline;
+  gap: var(--ui-space-3);
+  min-width: 0;
+}
+.world-dock-label h2 {
+  flex: none;
+  margin: 0;
+  color: var(--ui-ink-muted);
+  font: var(--ui-weight-title) var(--ui-text-caption) / 1.4 var(--ui-font-sans);
+  letter-spacing: 0.06em;
+}
+.world-dock-label h2 small {
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0;
+}
+.world-dock-label p {
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  color: var(--ui-ink-muted);
+  font: var(--ui-weight-regular) var(--ui-text-caption) / 1.4 var(--ui-font-sans);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.world-asset-list,
+.jail-hand-cards {
+  display: flex;
+  gap: var(--ui-space-2);
+  min-width: 0;
+  padding: 3px;
+  margin: -3px;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+.world-asset-list > button,
+.world-jail-pass,
+.jail-hand-card {
+  flex: none;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0 var(--ui-space-2);
+  min-height: 48px;
+  max-width: 176px;
+  margin: 0;
+  padding: var(--ui-space-1) var(--ui-space-3) var(--ui-space-1) var(--ui-space-2);
+  border: 1px solid var(--ui-line-strong);
+  border-radius: var(--ui-radius-control);
+  background: var(--ui-surface);
+  box-shadow: none;
+  color: var(--ui-ink);
+  text-align: left;
+}
+.world-asset-list > button {
+  border-left: 6px solid var(--district, var(--ui-line-strong));
+  cursor: pointer;
+}
+.jail-hand-card {
+  cursor: pointer;
+}
+.world-jail-pass {
+  border-style: dashed;
+}
+:is(.world-asset-list > button, .world-jail-pass, .jail-hand-card) > svg,
+.world-asset-list > button > :first-child {
+  grid-row: 1 / span 2;
+  flex: none;
+  color: var(--ui-ink-muted);
+}
+:is(.world-asset-list > button, .world-jail-pass, .jail-hand-card) strong {
+  overflow: hidden;
+  font: var(--ui-weight-title) var(--ui-text-small) / 1.35 var(--ui-font-sans);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+:is(.world-asset-list > button, .world-jail-pass, .jail-hand-card) small {
+  display: flex;
+  align-items: center;
+  gap: var(--ui-space-1);
+  overflow: hidden;
+  color: var(--ui-ink-muted);
+  font: var(--ui-weight-regular) var(--ui-text-caption) / 1.35 var(--ui-font-sans);
+  white-space: nowrap;
+}
+:is(.world-asset-list > button, .jail-hand-card):hover {
+  border-color: var(--ui-ink);
+  background: color-mix(in srgb, var(--ui-ink) 5%, var(--ui-surface));
+  transform: none;
+}
+.world-asset-list > button.selected,
+.jail-hand-card.discard-selected {
+  border-color: var(--ui-ink);
+  background: var(--ui-sunk);
+  box-shadow: inset 0 0 0 1px var(--ui-ink);
+}
+.jail-hand-card.super > svg {
+  color: var(--ui-accent);
+}
+.jail-hand-card.waiting {
+  border-style: dashed;
+  color: var(--ui-ink-muted);
+}
+.jail-hand-card.discard-selected small {
+  color: var(--ui-accent);
+  font-weight: var(--ui-weight-title);
+}
+:is(.world-asset-list > button, .jail-hand-card):focus-visible {
+  outline: 3px solid var(--ui-accent);
+  outline-offset: 1px;
+}
+.world-empty {
+  align-self: center;
+  margin: 0;
+  color: var(--ui-ink-muted);
+  font: var(--ui-weight-regular) var(--ui-text-small) / 1.5 var(--ui-font-sans);
+}
+/* An empty hand says so in two lines at most, and leaves the room to the property. */
+.world-dock-hand .world-empty {
+  display: -webkit-box;
+  max-width: 264px;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.world-dock-turn {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--ui-space-2);
+  max-width: 52%;
+  margin-left: auto;
+}
+.world-dock-turn .ui-button {
+  white-space: nowrap;
+}
+
+/* ---- Side: the players, the deed you picked, the last card, the log and the chat. --------- */
+:root .world-side {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ui-space-4);
+}
+:root .world-side > * {
+  flex: none;
+}
+.world-side-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ui-space-3);
+  min-height: var(--ui-height-compact);
+  margin-bottom: calc(-1 * var(--ui-space-2));
+}
+.world-side-title h2,
+:is(.world-log, .world-talk) h3 {
+  margin: 0;
+  color: var(--ui-ink);
+  font: var(--ui-weight-title) var(--ui-text-small) / 1.5 var(--ui-font-sans);
+  letter-spacing: 0.06em;
+}
+.world-side-title .ui-button {
+  letter-spacing: 0.08em;
+  font-variant-numeric: tabular-nums;
+}
+.jail-final-round {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--ui-space-2);
+  padding: var(--ui-space-2) var(--ui-space-3);
+  border-left: 3px solid var(--ui-accent);
+  border-radius: var(--ui-radius-control);
+  background: var(--ui-notice);
+  color: var(--ui-ink);
+  font: var(--ui-weight-regular) var(--ui-text-small) / 1.5 var(--ui-font-sans);
+}
+.jail-final-round svg {
+  flex: none;
+  margin-top: 3px;
+}
+.world-players {
+  display: grid;
+  border-top: 1px solid var(--ui-line);
+}
+.world-player {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--ui-space-3);
+  min-height: 52px;
+  padding: var(--ui-space-1) var(--ui-space-2);
+  border-bottom: 1px solid var(--ui-line);
+  border-left: 3px solid transparent;
+}
+.world-player.active {
+  border-left-color: var(--piece, var(--ui-ink));
+  background: var(--ui-surface);
+}
+.world-player.out {
+  color: var(--ui-ink-muted);
+}
+.world-player.out .world-token-figure {
+  filter: grayscale(1);
+  opacity: 0.6;
+}
+.world-player > div {
+  flex: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 0 var(--ui-space-3);
+  min-width: 0;
+}
+.world-player strong {
+  display: flex;
+  align-items: baseline;
+  gap: var(--ui-space-2);
+  min-width: 0;
+  overflow: hidden;
+  font: var(--ui-weight-title) var(--ui-text-small) / 1.4 var(--ui-font-sans);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.world-player strong small {
+  flex: none;
+  color: var(--ui-ink-muted);
+  font: var(--ui-weight-regular) var(--ui-text-caption) / 1.4 var(--ui-font-sans);
+}
+.world-player > div > span {
+  font: var(--ui-weight-title) var(--ui-text-body) / 1.4 var(--ui-font-sans);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+.world-player > div > small {
+  grid-column: 1 / -1;
+  color: var(--ui-ink-muted);
+  font: var(--ui-weight-regular) var(--ui-text-caption) / 1.4 var(--ui-font-sans);
+}
+.world-player > svg {
+  flex: none;
+  color: var(--ui-accent);
+}
+.world-cash-change {
+  position: absolute;
+  right: var(--ui-space-2);
+  top: -6px;
+  padding: 0 var(--ui-space-2);
+  border-radius: var(--ui-radius-pill);
+  background: var(--ui-positive);
+  color: var(--ui-on-ink);
+  font: var(--ui-weight-title) var(--ui-text-small) / 1.5 var(--ui-font-sans);
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+  animation: world-cash-pop 1.1s ease-out both;
+}
+.world-cash-change:empty {
+  display: none;
+}
+.world-cash-change.debit {
+  background: var(--ui-accent);
+}
+@keyframes world-cash-pop {
+  0% {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  18%,
+  80% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+.jail-wallet {
+  color: var(--ui-ink-muted);
+  font: var(--ui-weight-regular) var(--ui-text-small) / 1.5 var(--ui-font-sans);
+}
+.jail-wallet summary {
+  display: flex;
+  align-items: center;
+  min-height: var(--ui-height-compact);
+  color: var(--ui-ink);
+  cursor: pointer;
+}
+.jail-wallet > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ui-space-1);
+  margin: var(--ui-space-1) 0 var(--ui-space-2);
+}
+.jail-wallet > div > span {
+  display: flex;
+  gap: var(--ui-space-2);
+  padding: 2px var(--ui-space-2);
+  border: 1px dashed var(--ui-line-strong);
+  border-radius: var(--ui-radius-control);
+  background: var(--ui-surface);
+  color: var(--ui-ink);
+  font-variant-numeric: tabular-nums;
+}
+.jail-wallet small {
+  display: block;
+  font-size: var(--ui-text-caption);
+}
+.world-event-card {
+  position: relative;
+  display: grid;
+  gap: var(--ui-space-1);
+  padding: var(--ui-space-3) var(--ui-space-4);
+  border: 1px solid #bfa274;
+  border-radius: var(--ui-radius-control);
+  background: #f5ebd1;
+  color: var(--ui-ink);
+  animation: world-reveal 0.5s ease-out;
+}
+.world-event-card > span {
+  color: var(--ui-ink-muted);
+  font-size: var(--ui-text-caption);
+  letter-spacing: 0.06em;
+}
+.world-event-card > svg {
+  position: absolute;
+  top: var(--ui-space-3);
+  right: var(--ui-space-3);
+  color: #9a682b;
+}
+.world-event-card h3 {
+  margin: 0;
+  font: var(--ui-weight-title) var(--ui-text-title) / 1.35 var(--ui-font-serif);
+}
+.world-event-card p {
+  margin: 0;
+  font: var(--ui-weight-regular) var(--ui-text-small) / 1.6 var(--ui-font-sans);
+}
+.world-deed-actions .ui-button {
+  flex: 1 1 40%;
+  padding-inline: var(--ui-space-2);
+  font-size: var(--ui-text-small);
+  white-space: normal;
+}
+.world-deed-actions .ui-button svg {
+  display: none;
+}
+.world-table .world-deed-actions {
+  gap: var(--ui-space-2);
+  margin-bottom: var(--ui-space-3);
+}
+/* The notice that the connection dropped sits over the board, clear of the view controls. */
+@media (min-width: 1000px) {
+  .world-app.at-table .connection-notice {
+    left: calc((100% - 450px) / 2);
+  }
+}
+:is(.world-log, .world-talk) {
+  display: grid;
+  gap: var(--ui-space-2);
+  min-width: 0;
+  padding-top: var(--ui-space-3);
+  border-top: 1px solid var(--ui-line-strong);
+}
+.world-log ol {
+  display: grid;
+  gap: var(--ui-space-1);
+  max-height: 200px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+  scrollbar-width: thin;
+}
+.world-log li {
+  padding-left: var(--ui-space-3);
+  border-left: 2px solid var(--ui-line);
+  color: var(--ui-ink-muted);
+  font: var(--ui-weight-regular) var(--ui-text-small) / 1.55 var(--ui-font-sans);
+}
+.world-log li:first-child {
+  border-left-color: var(--ui-highlight);
+  color: var(--ui-ink);
+}
+.world-chat {
+  display: grid;
+  gap: var(--ui-space-1);
+  max-height: 160px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+.world-chat p {
+  margin: 0;
+  color: var(--ui-ink);
+  font: var(--ui-weight-regular) var(--ui-text-small) / 1.55 var(--ui-font-sans);
+  overflow-wrap: anywhere;
+}
+.world-chat b {
+  margin-right: var(--ui-space-2);
+  font-weight: var(--ui-weight-title);
+}
+.world-talk form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--ui-height-control);
+  gap: var(--ui-space-2);
+}
+.world-talk input {
+  width: 100%;
+  height: var(--ui-height-control);
+  padding: 0 var(--ui-space-3);
+  border: 1px solid var(--ui-line-strong);
+  border-radius: var(--ui-radius-control);
+  background: var(--ui-surface);
+  color: var(--ui-ink);
+  font: var(--ui-weight-regular) var(--ui-text-body) / 1.2 var(--ui-font-sans);
+}
+.world-talk form button {
+  display: grid;
+  place-items: center;
+  height: var(--ui-height-control);
+  padding: 0;
+  border: 1px solid var(--ui-ink);
+  border-radius: var(--ui-radius-control);
+  background: var(--ui-ink);
+  color: var(--ui-on-ink);
+  cursor: pointer;
+}
+.world-talk form button:disabled {
+  border-color: var(--ui-line);
+  background: var(--ui-sunk);
+  color: var(--ui-ink-muted);
+  cursor: default;
+}
+.world-talk :is(input, button):focus-visible {
+  outline: 3px solid var(--ui-accent);
+  outline-offset: 2px;
+}
+
+/* ---- Result: who won, above everything else once the game is over. ------------------------ */
+.world-result {
+  grid-area: result;
+  display: grid;
+  gap: var(--ui-space-4);
+  padding: var(--ui-space-5) var(--ui-table-inset);
+  border-bottom: 1px solid var(--ui-line);
+  background: var(--ui-surface);
+}
+.world-win {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--ui-space-1) var(--ui-space-4);
+}
+.world-win > svg {
+  grid-row: 1 / span 2;
+  color: var(--ui-accent);
+}
+.world-win h2 {
+  margin: 0;
+  color: var(--ui-ink);
+  font: var(--ui-weight-title) var(--ui-text-heading) / 1.3 var(--ui-font-serif);
+}
+.world-win p {
+  grid-column: 2;
+  margin: 0;
+  color: var(--ui-ink-muted);
+  font: var(--ui-weight-regular) var(--ui-text-small) / 1.6 var(--ui-font-sans);
+}
+.world-win .ui-button {
+  grid-column: 3;
+  grid-row: 1 / span 2;
+}
+.jail-results {
+  display: grid;
+  gap: var(--ui-space-2);
+  min-width: 0;
+  overflow-x: auto;
+}
+.jail-results h2 {
+  margin: 0;
+  font: var(--ui-weight-title) var(--ui-text-small) / 1.5 var(--ui-font-sans);
+  letter-spacing: 0.06em;
+}
+.jail-results p {
+  margin: 0;
+  color: var(--ui-ink-muted);
+  font-size: var(--ui-text-small);
+}
+.jail-results table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--ui-text-small);
+  white-space: nowrap;
+}
+.jail-results :is(th, td) {
+  padding: var(--ui-space-2) var(--ui-space-3);
+  border-bottom: 1px solid var(--ui-line);
+  text-align: left;
+}
+.jail-results td {
+  font-variant-numeric: tabular-nums;
+}
+.jail-results thead th {
+  color: var(--ui-ink-muted);
+  font-weight: var(--ui-weight-regular);
+}
+
+/* ---- An iPad on its side: the dock keeps to one row. -------------------------------------- */
+@media (max-width: 1279px) {
+  :root .ui-table.world-table {
+    --ui-table-side: 300px;
+  }
+  .world-board-view {
+    grid-template-columns: minmax(0, 1fr) 116px;
+  }
+  .world-dock-purse {
+    font-size: var(--ui-text-small);
+  }
+  .world-dock-label p {
+    display: none;
+  }
+  :is(.world-asset-list > button, .world-jail-pass, .jail-hand-card) {
+    max-width: 136px;
+  }
+  .jail-edition {
+    display: none;
+  }
+}
+
+/* Between the two, the trade button keeps its name for screen readers and shows its icon. */
+@media (min-width: 1000px) and (max-width: 1279px) {
+  .world-dock-trade > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  :root .world-dock-trade {
+    position: relative;
+    min-width: var(--ui-height-control);
+    padding-inline: 0;
+  }
+}
+
+/* ---- Held upright, or any narrow window: one column, the controls above the board. -------- */
+@media (max-width: 699px) {
+  .world-status {
+    flex-wrap: wrap;
+  }
+  .world-hint {
+    order: 5;
+    flex-basis: 100%;
+  }
+  .world-bank-stock {
+    margin-left: auto;
+  }
+}
+@media (max-width: 999px) {
+  .world-board-view {
+    display: flex;
+    flex-direction: column;
+  }
+  .world-view-side {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  .world-view-controls {
+    flex: 1 1 100%;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+  }
+  .world-view-controls > div:first-child {
+    display: flex;
+    flex-wrap: wrap;
+  }
+  .world-view-controls output {
+    min-width: 44px;
+  }
+  .world-readable-scroll {
+    max-height: 62svh;
+    min-height: 320px;
+  }
+  .world-readable-scroll.fit {
+    min-height: 0;
+    max-height: none;
+  }
+  :root .world-dock {
+    flex-wrap: wrap;
+  }
+  .world-dock-group {
+    flex: 1 1 0;
+  }
+  .world-dock-turn {
+    flex: 1 1 100%;
+    max-width: none;
+  }
+  .world-dock-turn .ui-button {
+    flex: 1 1 auto;
+  }
+  .world-log ol,
+  .world-chat {
+    max-height: none;
+  }
+}
+@media (max-width: 599px) {
+  .world-dock-purse {
+    max-width: none;
+    flex-basis: 100%;
+  }
+  .world-dock-group {
+    flex: 1 1 100%;
+    max-width: none;
+    padding-left: 0;
+    border-left: 0;
+  }
+  .world-win {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .world-win .ui-button {
+    grid-column: 1 / -1;
+    grid-row: auto;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .world-payment,
+  .world-cash-change,
+  .world-event-card,
+  .jail-event-die,
+  .world-table .breathing-dot {
+    animation: none;
+  }
+}

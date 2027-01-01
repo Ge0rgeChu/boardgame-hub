@@ -1,15 +1,12 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import {
   ArrowRight,
   ArrowRightLeft,
-  Coins,
-  House,
   Hotel,
   LockKeyhole,
   ShieldAlert,
   Sparkles,
-  Send,
   Trophy,
   BookOpen,
   Dices,
@@ -46,8 +43,7 @@ import {
   CopyMinus,
   type LucideIcon,
 } from "lucide-react";
-import { toast } from "sonner";
-import { SPACES, GROUPS, PLAYER_COLORS, money } from "@/lib/world/data";
+import { SPACES, GROUPS, money } from "@/lib/world/data";
 import {
   stock,
   rent,
@@ -65,9 +61,19 @@ import { EventFace } from "./event-face";
 import { eventMs } from "@/lib/world/motion";
 import type { Game } from "@/lib/world/game";
 import type { Guide } from "./table";
-import WorldBoard, { SpaceIcon, TokenIcon } from "./board";
+import {
+  BankStock,
+  Payment,
+  PlayerList,
+  PlayersTitle,
+  TableChat,
+  TableLog,
+  TurnPerson,
+} from "./table-parts";
+import WorldBoard, { SpaceIcon } from "./board";
 import WorldBoardViewport from "./board-viewport";
 import { Modal } from "../shared/modal";
+import { UiButton } from "../shared/ui-button";
 import { CountdownSeconds } from "../countdown-seconds";
 import { useErrorText, useT } from "@/lib/i18n/react";
 import type { Bundle } from "@/lib/i18n/core";
@@ -82,6 +88,7 @@ type Props = {
   send: (a: Action) => Promise<boolean> | boolean;
   busy: boolean;
   guide?: Guide;
+  onInvite?: () => void;
 };
 // A stable, meaningful symbol per effect, shared by hands, choices and the manual.
 const CARD_SYMBOLS: Record<string, LucideIcon> = {
@@ -147,7 +154,7 @@ export function CardFace({ id, footer }: { id: string; footer?: React.ReactNode 
   );
 }
 
-export default function JailTable({ g, send, busy, guide }: Props) {
+export default function JailTable({ g, send, busy, guide, onInvite }: Props) {
   const t = useT(worldUi),
     w = useWorldText();
   const x = g.j!,
@@ -159,8 +166,6 @@ export default function JailTable({ g, send, busy, guide }: Props) {
   const [selected, setSelected] = useState(me.position),
     [card, setCard] = useState<string | null>(null),
     [trade, setTrade] = useState(false),
-    [chat, setChat] = useState(""),
-    [chatPending, setChatPending] = useState(false),
     [bid, setBid] = useState("10"),
     [discard, setDiscard] = useState<string[]>([]);
   const [positions, setPositions] = useState(g.players.map((p) => p.position)),
@@ -259,22 +264,40 @@ export default function JailTable({ g, send, busy, guide }: Props) {
     (!target.choice || target.choice === a.choice)
       ? " guide-emphasis"
       : "";
-  function button(label: string, a: Action, disabled = false, secondary = false) {
+  function button(label: string, a: Action, disabled = false, secondary = false, main = false) {
     return (
-      <button
-        className={`${secondary ? "secondary" : "primary"} compact${emphasize(a)}`}
+      <UiButton
+        kind={secondary ? "secondary" : "primary"}
+        size={main ? "prominent" : "standard"}
+        className={emphasize(a).trim() || undefined}
         disabled={blocked || disabled}
         onClick={() => void send(a)}
       >
         {label}
         <ArrowRight size={15} />
-      </button>
+      </UiButton>
     );
   }
+  // What the current phase asks for is answered in the dock, at the bottom of the window.
+  const asked: { label: string; a: Action; disabled: boolean; secondary: boolean }[] = [];
+  function act(label: string, a: Action, disabled = false, secondary = false) {
+    asked.push({ label, a, disabled, secondary });
+    return null;
+  }
+  // If none of them is the main one, the last is: end the turn, or let the card resolve.
+  const dockButtons = () => {
+    const lead = asked.some((b) => !b.secondary) ? -1 : asked.length - 1;
+    return asked.map((b, i) => (
+      <Fragment key={i}>
+        {button(b.label, b.a, b.disabled, b.secondary && i !== lead, !b.secondary || i === lead)}
+      </Fragment>
+    ));
+  };
   function reveal(panel: HTMLElement | null) {
+    const wide = matchMedia("(min-width:1000px)").matches;
     panel?.focus({ preventScroll: true });
     panel?.scrollIntoView({
-      block: "start",
+      block: wide ? "nearest" : "start",
       behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
     });
   }
@@ -282,16 +305,7 @@ export default function JailTable({ g, send, busy, guide }: Props) {
     setSelected(id);
     if (matchMedia("(max-width:820px)").matches)
       requestAnimationFrame(() => reveal(deedRef.current));
-  }
-  async function sendChat() {
-    const draft = chat;
-    if (chatPending || !draft.trim()) return;
-    setChatPending(true);
-    try {
-      if (await send({ type: "chat", text: draft })) setChat((v) => (v === draft ? "" : v));
-    } finally {
-      setChatPending(false);
-    }
+    else requestAnimationFrame(() => deedRef.current?.scrollIntoView({ block: "nearest" }));
   }
   const responseCards =
     g.phase === "response"
@@ -362,94 +376,475 @@ export default function JailTable({ g, send, busy, guide }: Props) {
           : prompt?.kind === "release"
             ? t("world.ui.jail.prompt.release", { name: g.players[prompt.player].name })
             : t("world.ui.jail.prompt.waiting");
-  return (
-    <div className="world-table jail-table">
-      <div className="world-turnbar">
-        <div
-          className="world-turn-person"
-          style={{ "--piece": PLAYER_COLORS[current.color] } as React.CSSProperties}
-        >
-          <TokenIcon token={current.token} />
-          <div>
-            <strong>
-              {g.phase === "finished"
-                ? t("world.ui.table.gameOver")
-                : mine
-                  ? t("world.ui.table.yourTurn")
-                  : t("world.ui.table.whoseTurn", { name: current.name })}
-            </strong>
-            <small>{t("world.ui.jail.roundLine", { round: x.round, phase })}</small>
+  // Rendering the panel first collects this phase's buttons in `asked`.
+  const panel =
+    g.phase === "finished" ? null : (
+      <section className="world-action-panel">
+        <div className="world-panel-label">
+          <span>{t("world.ui.jail.currentAction")}</span>
+          <small>{phase}</small>
+        </div>
+        {g.phase === "response" ? (
+          <div className="jail-response">
+            <ShieldAlert size={25} />
+            <h3>{promptText}</h3>
+            {top && (
+              <div className="jail-declared-card">
+                <CardArt card={jailCard(top.card)} size={28} />
+                <p>{w.cardBody(top.card)}</p>
+                {declaredTargets(g, top.action, w, t) && (
+                  <strong>
+                    {t("world.ui.jail.targets", {
+                      targets: declaredTargets(g, top.action, w, t),
+                    })}
+                  </strong>
+                )}
+              </div>
+            )}
+            <p>
+              {t("world.ui.jail.respondHelp")}
+              {!guide && (
+                <>
+                  {t("world.ui.jail.countBefore")}
+                  <CountdownSeconds key={x.deadline} deadline={x.deadline} />{" "}
+                  {t("world.ui.jail.countAfter")}
+                </>
+              )}
+            </p>
+            {top && (
+              <div className="jail-stack">
+                {x.stack.map((f, i) => (
+                  <span key={f.card}>
+                    {i + 1}. {g.players[f.actor].name} · {w.cardTitle(f.card)}
+                  </span>
+                ))}
+                <small>{t("world.ui.jail.lastFirst")}</small>
+              </div>
+            )}
+            <div className="jail-quick-response">
+              {responseCards.map((id) => (
+                <UiButton
+                  key={id}
+                  size="compact"
+                  className={target?.card === id ? "guide-emphasis" : undefined}
+                  disabled={blocked}
+                  onClick={() => setCard(id)}
+                >
+                  <CardArt card={jailCard(id)} size={18} />
+                  {w.cardTitle(id)}
+                </UiButton>
+              ))}
+            </div>
+            {act(
+              x.passed.includes(g.self)
+                ? t("world.ui.jail.confirmed")
+                : t("world.ui.jail.passResolve"),
+              { type: "respond-pass" },
+              x.passed.includes(g.self),
+              true,
+            )}
+            <small>
+              {t("world.ui.jail.unconfirmed")}
+              {list(g.players.filter((_, i) => !x.passed.includes(i)).map((p) => p.name)) ||
+                t("world.ui.trade.nothing")}
+            </small>
           </div>
+        ) : g.phase === "choice" && prompt ? (
+          <>
+            <h3>{t("world.ui.jail.mustChoose", { name: g.players[prompt.player].name })}</h3>
+            {prompt.kind === "itinerary" ? (
+              <>
+                <p>{t("world.ui.jail.itinerary")}</p>
+                {prompt.player === g.self && (
+                  <>
+                    {act(t("world.ui.jail.take25"), { type: "choose", choice: "cash" })}
+                    {[1, 2, 3].map((n) =>
+                      act(
+                        t("world.ui.jail.moveN", {
+                          count: n,
+                          space: jailSpaceName((me.position + n) % 40, 2, w.lang),
+                        }),
+                        { type: "choose", choice: String(n) },
+                        false,
+                        true,
+                      ),
+                    )}
+                  </>
+                )}
+              </>
+            ) : prompt.kind === "caper" ? (
+              <>
+                <p>{t("world.ui.jail.caper", { name: g.players[prompt.sender].name })}</p>
+                {prompt.player === g.self && (
+                  <>
+                    {act(
+                      t("world.ui.jail.pay100"),
+                      { type: "choose", choice: "pay" },
+                      me.cash < 100,
+                    )}
+                    {act(
+                      t("world.ui.jail.goSuper"),
+                      { type: "choose", choice: "jail" },
+                      false,
+                      true,
+                    )}
+                  </>
+                )}
+              </>
+            ) : prompt.kind === "mortgage" ? (
+              <>
+                <p>{t("world.ui.jail.receive", { space: w.space(prompt.tile) })}</p>
+                {prompt.player === g.self && (
+                  <>
+                    {act(
+                      t("world.ui.deed.redeemFor", { cost: mortgageCost(prompt.tile) }),
+                      { type: "choose", choice: "redeem" },
+                      me.cash < mortgageCost(prompt.tile),
+                    )}
+                    {act(
+                      t("world.ui.jail.keepInterest", {
+                        cost: mortgageCost(prompt.tile, false),
+                      }),
+                      { type: "choose", choice: "keep" },
+                      false,
+                      true,
+                    )}
+                  </>
+                )}
+              </>
+            ) : null}
+          </>
+        ) : g.phase === "discard" ? (
+          <>
+            <h3>{t("world.ui.jail.keepSix")}</h3>
+            <p>
+              {mine
+                ? t("world.ui.jail.pickDiscard", { count: me.cards.length - 6 })
+                : t("world.ui.jail.waitDiscard", { name: current.name })}
+            </p>
+            {mine &&
+              act(
+                t("world.ui.jail.discardN", { count: discard.length }),
+                { type: "discard", cards: discard },
+                discard.length !== me.cards.length - 6,
+              )}
+          </>
+        ) : g.phase === "debt" ? (
+          <>
+            <h3>{t("world.ui.table.mustRaise", { name: g.players[g.debts[0].from].name })}</h3>
+            <div className="world-price">
+              <small>{w.stored(g.debts[0].reason, g.debts[0].reasonRef)}</small>
+              <strong>$ {g.debts[0].amount}</strong>
+              <span>
+                {t("world.ui.jail.payee", {
+                  name:
+                    g.debts[0].to === null
+                      ? t("world.ui.table.bank")
+                      : g.players[g.debts[0].to!].name,
+                })}
+              </span>
+            </div>
+            {g.debts[0].from === g.self && (
+              <>
+                <p>
+                  {t("world.ui.jail.debtCash", {
+                    cash: me.cash,
+                    status:
+                      me.cash >= g.debts[0].amount
+                        ? t("world.ui.jail.enough")
+                        : t("world.ui.jail.short", { amount: g.debts[0].amount - me.cash }),
+                  })}
+                </p>
+                {act(t("world.ui.table.payDebt"), { type: "pay" }, me.cash < g.debts[0].amount)}
+                {liquidValue(g, g.self) < g.debts[0].amount &&
+                  act(t("world.ui.jail.bankruptEnd"), { type: "bankrupt" }, false, true)}
+              </>
+            )}
+          </>
+        ) : g.phase === "auction" && g.auction ? (
+          <>
+            <h3>{t("world.ui.table.auctionTitle", { name: w.space(g.auction.tile) })}</h3>
+            <div className="world-price">
+              <small>{t("world.ui.table.topBid")}</small>
+              <strong>$ {g.auction.bid}</strong>
+              <span>
+                {g.auction.leader === null
+                  ? t("world.ui.table.noBids")
+                  : t("world.ui.table.leading", { name: g.players[g.auction.leader].name })}
+              </span>
+            </div>
+            {g.auction.passed.includes(g.self) ? (
+              <p>{t("world.ui.jail.youPassed")}</p>
+            ) : g.auction.leader === g.self ? (
+              <p>{t("world.ui.jail.youLead")}</p>
+            ) : (
+              <>
+                <label className="world-field">
+                  {t("world.ui.table.yourBid")}
+                  <input
+                    aria-label={t("world.ui.table.bidAria")}
+                    type="number"
+                    min={g.auction.bid + 1}
+                    max={me.cash}
+                    value={bid}
+                    onChange={(e) => setBid(e.target.value)}
+                  />
+                </label>
+                {act(
+                  t("world.ui.table.confirmBid"),
+                  { type: "bid", bid: +bid },
+                  !Number.isSafeInteger(+bid) || +bid <= g.auction.bid || +bid > me.cash,
+                )}
+                {act(t("world.ui.table.passAuction"), { type: "pass" }, false, true)}
+              </>
+            )}
+          </>
+        ) : presenting ? (
+          <>
+            <h3>{rolling ? t("world.ui.board.rolling") : t("world.ui.jail.resolving")}</h3>
+            <p>{notice}</p>
+          </>
+        ) : mine && g.phase === "roll" ? (
+          prison ? (
+            v2 ? (
+              <>
+                <div className="jail-prison-stamp">
+                  <LockKeyhole size={30} />
+                  <strong>{t("world.ui.jail.jail")}</strong>
+                </div>
+                <p>{t("world.ui.jail.v2tries", { stays: prison.stays })}</p>
+                {act(t("world.ui.jail.tryDoubles"), { type: "roll" })}
+                {act(t("world.ui.jail.bail50"), { type: "bail" }, false, true)}
+                {me.cards
+                  .filter((id) => balancedEvent(id)?.effect === "free")
+                  .map((id) =>
+                    act(
+                      t("world.ui.table.useJailCard"),
+                      { type: "jail-card", card: id },
+                      false,
+                      true,
+                    ),
+                  )}
+              </>
+            ) : (
+              <>
+                <div className="jail-prison-stamp">
+                  <LockKeyhole size={30} />
+                  <strong>
+                    {prison.kind === "super"
+                      ? t("world.ui.jail.superJail")
+                      : t("world.ui.jail.regularJail")}
+                  </strong>
+                </div>
+                <p>
+                  {t("world.ui.jail.stayed", { stays: prison.stays })}
+                  {prison.stays < 2 ? t("world.ui.jail.stayOrLeave") : t("world.ui.jail.mustLeave")}
+                </p>
+                {prison.stays < 2 && act(t("world.ui.jail.stayTake"), { type: "stay" })}
+                {act(
+                  t("world.ui.jail.payOut", { amount: prison.kind === "super" ? 300 : 100 }),
+                  { type: "bail" },
+                  false,
+                  true,
+                )}
+                {prison.kind === "super" &&
+                  act(
+                    t("world.ui.jail.giveCards"),
+                    { type: "bail-cards" },
+                    !!prison.broken ||
+                      !prison.collected.length ||
+                      !prison.collected.every((id) => me.cards.includes(id)),
+                    true,
+                  )}
+                {prison.broken && <small>{t("world.ui.jail.broken")}</small>}
+              </>
+            )
+          ) : (
+            <>
+              <h3>{t("world.ui.jail.rollNext")}</h3>
+              <p>{x.initialRoll ? t("world.ui.jail.orMoveCard") : t("world.ui.jail.bonusRoll")}</p>
+              {act(t("world.ui.table.rollDice"), { type: "roll" })}
+            </>
+          )
+        ) : mine && g.phase === "buy" ? (
+          <>
+            <h3>{w.space(me.position)}</h3>
+            <div className="world-price">
+              <small>{t("world.ui.jail.printedPrice")}</small>
+              <strong>$ {SPACES[me.position].price}</strong>
+            </div>
+            <p>{t("world.ui.jail.noUpgradeYet")}</p>
+            {act(t("world.ui.table.buyIt"), { type: "buy" }, me.cash < SPACES[me.position].price!)}
+            {act(t("world.ui.table.toAuction"), { type: "auction" }, false, true)}
+          </>
+        ) : mine && g.phase === "card" ? (
+          v2 ? (
+            <>
+              <BookOpen size={32} />
+              <h3>
+                {w.card(g.draw === "chance" ? "world.jailSpace.chance" : "world.jailSpace.chest")}
+              </h3>
+              <p>{t("world.ui.jail.drawHelp")}</p>
+              {act(t("world.ui.jail.drawThis"), { type: "draw" })}
+            </>
+          ) : (
+            <>
+              <Dices size={32} />
+              <h3>
+                {w.card(g.draw === "chance" ? "world.jailSpace.escape" : "world.jailSpace.heist")}
+              </h3>
+              <p>
+                {g.draw === "chance"
+                  ? t("world.ui.jail.escapeFaces")
+                  : t("world.ui.jail.heistFaces")}
+              </p>
+              {act(t("world.ui.jphase.cardRoll"), { type: "event-roll" })}
+            </>
+          )
+        ) : mine && g.phase === "manage" ? (
+          <>
+            <h3>{x.build ? t("world.ui.jail.canUpgrade") : t("world.ui.jail.landingDone")}</h3>
+            {x.build ? (
+              <>
+                <p>{t("world.ui.jail.upgradeOnly", { space: w.space(x.build.tile) })}</p>
+                {act(
+                  t("world.ui.jail.upgradeOnce", {
+                    cost: GROUPS[SPACES[x.build.tile].group!].cost,
+                  }),
+                  { type: "build", tile: x.build.tile },
+                  !!buildReason(x.build.tile),
+                )}
+                {buildReason(x.build.tile) && (
+                  <p className="jail-card-reason">{buildReason(x.build.tile)}</p>
+                )}
+              </>
+            ) : (
+              <p>{t("world.ui.jail.manageHelp")}</p>
+            )}
+            {act(
+              g.extra && !prison ? t("world.ui.jail.bonusRollBtn") : t("world.ui.table.endTurn"),
+              { type: "end" },
+              false,
+              true,
+            )}
+          </>
+        ) : (
+          <>
+            <h3>{t("world.ui.jail.waitFor", { name: current.name })}</h3>
+            <p>{t("world.ui.jail.waitHelp")}</p>
+          </>
+        )}
+      </section>
+    );
+  return (
+    <div
+      className="ui-table world-table jail-table"
+      data-fit={(!guide && g.phase !== "finished") || undefined}
+    >
+      {g.phase === "finished" && (
+        <section className="world-result">
+          <div className="world-win">
+            <Trophy size={36} />
+            <h2>
+              {t("world.ui.jail.winners", {
+                names: list(x.winners.map((i) => g.players[i].name)),
+              })}
+            </h2>
+            <p>{x.finishReason && w.stored(x.finishReason, x.finishRef)}</p>
+            {g.host === me.id && button(t("world.ui.jail.rematch"), { type: "rematch" })}
+          </div>
+          <section className="jail-results">
+            <h2>{t("world.ui.jail.results")}</h2>
+            <p>{t("world.ui.jail.resultsNote")}</p>
+            <table>
+              <thead>
+                <tr>
+                  <th>{t("world.ui.jail.player")}</th>
+                  <th>{t("world.ui.trade.cash")}</th>
+                  <th>{t("world.ui.jail.landBuildings")}</th>
+                  <th>{t("world.ui.jail.jailPenalty")}</th>
+                  <th>{t("world.ui.jail.score")}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {g.players.map((p, i) => (
+                  <tr key={p.id}>
+                    <th>
+                      {p.name}
+                      {x.winners.includes(i) && (
+                        <span className="result-winner-mark">
+                          <Trophy size={14} aria-hidden="true" />
+                          {t("world.ui.jail.won")}
+                        </span>
+                      )}
+                    </th>
+                    <td>{p.cash}</td>
+                    <td>
+                      {score(g, i) -
+                        p.cash +
+                        (x.prison[i] ? (v2 ? 50 : x.prison[i].kind === "super" ? 300 : 100) : 0)}
+                    </td>
+                    <td>
+                      {x.prison[i] ? (v2 ? 50 : x.prison[i].kind === "super" ? 300 : 100) : 0}
+                    </td>
+                    <td>{p.out ? t("world.ui.jail.broke") : score(g, i)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </section>
+        </section>
+      )}
+      <header className="ui-table-status world-status">
+        <TurnPerson g={g} line={t("world.ui.jail.roundLine", { round: x.round, phase })} />
+        <div className="world-hint" role="status">
+          {cashEvent && <Payment g={g} event={cashEvent} key={cashEvent.id} />}
+          <span>{notice || t("world.ui.jail.tapDeed")}</span>
         </div>
         <div className="jail-edition">
           <ShieldAlert size={15} />
           {v2 ? t("world.ui.jail.editionV2") : t("world.ui.jail.editionV1")}
         </div>
-        <div className="world-bank-stock">
-          <House size={15} />
-          {bank.houses}
-          <Hotel size={15} />
-          {bank.hotels}
-          <small>{t("world.ui.table.bankStock")}</small>
-        </div>
-      </div>
-      {x.finalRound !== null && g.phase !== "finished" && (
-        <div className="jail-final-round">
-          <Clock size={15} />
-          {t("world.ui.jail.finalRound", { final: x.finalRound, round: x.round })}
-        </div>
-      )}
-      <div className="world-player-strip">
-        {g.players.map((p, i) => (
-          <div
-            key={p.id}
-            className={`world-player ${g.current === i ? "active" : ""} ${p.out ? "out" : ""}`}
-            style={{ "--piece": PLAYER_COLORS[p.color] } as React.CSSProperties}
-          >
-            <TokenIcon token={p.token} />
-            <div>
-              <strong>
-                {p.name}
-                {i === g.self && p.name !== t("world.ui.table.you") && (
-                  <small>{t("world.ui.table.you")}</small>
-                )}
-              </strong>
-              <span>{p.out ? t("world.ui.table.bankrupt") : `$ ${money(p.cash)}`}</span>
-              <small>
-                {x.prison[i]
-                  ? t("world.ui.jail.strip.prison", {
-                      prison: t(
-                        x.prison[i].kind === "super"
-                          ? "world.ui.jail.superJail"
-                          : "world.ui.jail.regularJail",
-                      ),
-                      what: t(v2 ? "world.ui.jail.strip.tries" : "world.ui.jail.strip.stays"),
-                      stays: x.prison[i].stays,
-                      max: v2 ? 3 : 2,
-                    })
-                  : t("world.ui.jail.strip.hand", { count: x.handCounts[i] ?? p.cards.length })}
-              </small>
-            </div>
-            {x.prison[i] && <LockKeyhole size={17} />}
-            <span
-              className={`world-cash-change ${cashEvent?.from === i ? "debit" : ""}`}
-              key={cashEvent?.id ?? "idle"}
-            >
-              {cashEvent && (cashEvent.from === i || cashEvent.to === i)
-                ? `${cashEvent.from === i ? "−" : "+"}${money(cashEvent.amount!)}`
-                : ""}
-            </span>
-          </div>
-        ))}
-      </div>
-      <div className="world-play-grid">
+        <BankStock g={g} />
+      </header>
+      <div className="ui-table-stage">
         <section
           ref={mapRef}
           tabIndex={-1}
           aria-label={t("world.ui.table.mapArea")}
           className="world-map-area"
         >
-          <WorldBoardViewport position={positions[g.self] ?? me.position} moving={moving}>
+          <WorldBoardViewport
+            position={positions[g.self] ?? me.position}
+            moving={moving}
+            extra={
+              x.eventDie && (
+                <div
+                  className="jail-event-die"
+                  key={`${g.turn}-${x.eventDie.kind}-${x.eventDie.face}`}
+                >
+                  <Dices />
+                  <div>
+                    <small>
+                      {t("world.ui.jail.dieFace", {
+                        die: w.card(
+                          x.eventDie.kind === "escape"
+                            ? "world.jailSpace.escape"
+                            : "world.jailSpace.heist",
+                        ),
+                        face: x.eventDie.face,
+                      })}
+                    </small>
+                    <strong>
+                      {w.stored(x.eventDie.label, {
+                        k: dieFaces(x.eventDie.kind === "escape")[x.eventDie.face - 1],
+                      })}
+                    </strong>
+                  </div>
+                </div>
+              )
+            }
+          >
             <WorldBoard
               g={g}
               selected={selected}
@@ -463,454 +858,11 @@ export default function JailTable({ g, send, busy, guide }: Props) {
               guideDraw={target?.type === (v2 ? "draw" : "event-roll")}
             />
           </WorldBoardViewport>
-          <div className="world-notice" role="status">
-            {cashEvent && (
-              <div className="world-payment">
-                <span>
-                  {cashEvent.from === undefined
-                    ? t("world.ui.table.bank")
-                    : g.players[cashEvent.from].name}
-                </span>
-                <Coins size={16} />
-                <strong>{cashEvent.amount}</strong>
-                <ArrowRight size={15} />
-                <span>
-                  {cashEvent.to === undefined
-                    ? t("world.ui.table.bank")
-                    : g.players[cashEvent.to].name}
-                </span>
-              </div>
-            )}
-            <span>{notice || t("world.ui.jail.tapDeed")}</span>
-          </div>
-          {x.eventDie && (
-            <div className="jail-event-die" key={`${g.turn}-${x.eventDie.kind}-${x.eventDie.face}`}>
-              <Dices />
-              <div>
-                <small>
-                  {t("world.ui.jail.dieFace", {
-                    die: w.card(
-                      x.eventDie.kind === "escape"
-                        ? "world.jailSpace.escape"
-                        : "world.jailSpace.heist",
-                    ),
-                    face: x.eventDie.face,
-                  })}
-                </small>
-                <strong>
-                  {w.stored(x.eventDie.label, {
-                    k: dieFaces(x.eventDie.kind === "escape")[x.eventDie.face - 1],
-                  })}
-                </strong>
-              </div>
-            </div>
-          )}
         </section>
-        <aside className="world-sidebar">
-          <section className="world-action-panel">
-            <div className="world-panel-label">
-              <span>{t("world.ui.jail.currentAction")}</span>
-              <small>{phase}</small>
-            </div>
-            {g.phase === "finished" ? (
-              <div className="world-win">
-                <Trophy size={36} />
-                <h2>
-                  {t("world.ui.jail.winners", {
-                    names: list(x.winners.map((i) => g.players[i].name)),
-                  })}
-                </h2>
-                <p>{x.finishReason && w.stored(x.finishReason, x.finishRef)}</p>
-                {g.host === me.id && button(t("world.ui.jail.rematch"), { type: "rematch" })}
-              </div>
-            ) : g.phase === "response" ? (
-              <div className="jail-response">
-                <ShieldAlert size={25} />
-                <h3>{promptText}</h3>
-                {top && (
-                  <div className="jail-declared-card">
-                    <CardArt card={jailCard(top.card)} size={28} />
-                    <p>{w.cardBody(top.card)}</p>
-                    {declaredTargets(g, top.action, w, t) && (
-                      <strong>
-                        {t("world.ui.jail.targets", {
-                          targets: declaredTargets(g, top.action, w, t),
-                        })}
-                      </strong>
-                    )}
-                  </div>
-                )}
-                <p>
-                  {t("world.ui.jail.respondHelp")}
-                  {!guide && (
-                    <>
-                      {t("world.ui.jail.countBefore")}
-                      <CountdownSeconds key={x.deadline} deadline={x.deadline} />{" "}
-                      {t("world.ui.jail.countAfter")}
-                    </>
-                  )}
-                </p>
-                {top && (
-                  <div className="jail-stack">
-                    {x.stack.map((f, i) => (
-                      <span key={f.card}>
-                        {i + 1}. {g.players[f.actor].name} · {w.cardTitle(f.card)}
-                      </span>
-                    ))}
-                    <small>{t("world.ui.jail.lastFirst")}</small>
-                  </div>
-                )}
-                <div className="jail-quick-response">
-                  {responseCards.map((id) => (
-                    <button
-                      key={id}
-                      className={`secondary compact ${target?.card === id ? "guide-emphasis" : ""}`}
-                      disabled={blocked}
-                      onClick={() => setCard(id)}
-                    >
-                      <CardArt card={jailCard(id)} size={18} />
-                      {w.cardTitle(id)}
-                    </button>
-                  ))}
-                </div>
-                {button(
-                  x.passed.includes(g.self)
-                    ? t("world.ui.jail.confirmed")
-                    : t("world.ui.jail.passResolve"),
-                  { type: "respond-pass" },
-                  x.passed.includes(g.self),
-                  true,
-                )}
-                <small>
-                  {t("world.ui.jail.unconfirmed")}
-                  {list(g.players.filter((_, i) => !x.passed.includes(i)).map((p) => p.name)) ||
-                    t("world.ui.trade.nothing")}
-                </small>
-              </div>
-            ) : g.phase === "choice" && prompt ? (
-              <>
-                <h3>{t("world.ui.jail.mustChoose", { name: g.players[prompt.player].name })}</h3>
-                {prompt.kind === "itinerary" ? (
-                  <>
-                    <p>{t("world.ui.jail.itinerary")}</p>
-                    {prompt.player === g.self && (
-                      <>
-                        {button(t("world.ui.jail.take25"), { type: "choose", choice: "cash" })}
-                        {[1, 2, 3].map((n) => (
-                          <div key={n}>
-                            {button(
-                              t("world.ui.jail.moveN", {
-                                count: n,
-                                space: jailSpaceName((me.position + n) % 40, 2, w.lang),
-                              }),
-                              { type: "choose", choice: String(n) },
-                              false,
-                              true,
-                            )}
-                          </div>
-                        ))}
-                      </>
-                    )}
-                  </>
-                ) : prompt.kind === "caper" ? (
-                  <>
-                    <p>{t("world.ui.jail.caper", { name: g.players[prompt.sender].name })}</p>
-                    {prompt.player === g.self && (
-                      <>
-                        {button(
-                          t("world.ui.jail.pay100"),
-                          { type: "choose", choice: "pay" },
-                          me.cash < 100,
-                        )}
-                        {button(
-                          t("world.ui.jail.goSuper"),
-                          { type: "choose", choice: "jail" },
-                          false,
-                          true,
-                        )}
-                      </>
-                    )}
-                  </>
-                ) : prompt.kind === "mortgage" ? (
-                  <>
-                    <p>{t("world.ui.jail.receive", { space: w.space(prompt.tile) })}</p>
-                    {prompt.player === g.self && (
-                      <>
-                        {button(
-                          t("world.ui.deed.redeemFor", { cost: mortgageCost(prompt.tile) }),
-                          { type: "choose", choice: "redeem" },
-                          me.cash < mortgageCost(prompt.tile),
-                        )}
-                        {button(
-                          t("world.ui.jail.keepInterest", {
-                            cost: mortgageCost(prompt.tile, false),
-                          }),
-                          { type: "choose", choice: "keep" },
-                          false,
-                          true,
-                        )}
-                      </>
-                    )}
-                  </>
-                ) : null}
-              </>
-            ) : g.phase === "discard" ? (
-              <>
-                <h3>{t("world.ui.jail.keepSix")}</h3>
-                <p>
-                  {mine
-                    ? t("world.ui.jail.pickDiscard", { count: me.cards.length - 6 })
-                    : t("world.ui.jail.waitDiscard", { name: current.name })}
-                </p>
-                {mine &&
-                  button(
-                    t("world.ui.jail.discardN", { count: discard.length }),
-                    { type: "discard", cards: discard },
-                    discard.length !== me.cards.length - 6,
-                  )}
-              </>
-            ) : g.phase === "debt" ? (
-              <>
-                <h3>{t("world.ui.table.mustRaise", { name: g.players[g.debts[0].from].name })}</h3>
-                <div className="world-price">
-                  <small>{w.stored(g.debts[0].reason, g.debts[0].reasonRef)}</small>
-                  <strong>$ {g.debts[0].amount}</strong>
-                  <span>
-                    {t("world.ui.jail.payee", {
-                      name:
-                        g.debts[0].to === null
-                          ? t("world.ui.table.bank")
-                          : g.players[g.debts[0].to!].name,
-                    })}
-                  </span>
-                </div>
-                {g.debts[0].from === g.self && (
-                  <>
-                    <p>
-                      {t("world.ui.jail.debtCash", {
-                        cash: me.cash,
-                        status:
-                          me.cash >= g.debts[0].amount
-                            ? t("world.ui.jail.enough")
-                            : t("world.ui.jail.short", { amount: g.debts[0].amount - me.cash }),
-                      })}
-                    </p>
-                    {button(
-                      t("world.ui.table.payDebt"),
-                      { type: "pay" },
-                      me.cash < g.debts[0].amount,
-                    )}
-                    {liquidValue(g, g.self) < g.debts[0].amount &&
-                      button(t("world.ui.jail.bankruptEnd"), { type: "bankrupt" }, false, true)}
-                  </>
-                )}
-              </>
-            ) : g.phase === "auction" && g.auction ? (
-              <>
-                <h3>{t("world.ui.table.auctionTitle", { name: w.space(g.auction.tile) })}</h3>
-                <div className="world-price">
-                  <small>{t("world.ui.table.topBid")}</small>
-                  <strong>$ {g.auction.bid}</strong>
-                  <span>
-                    {g.auction.leader === null
-                      ? t("world.ui.table.noBids")
-                      : t("world.ui.table.leading", { name: g.players[g.auction.leader].name })}
-                  </span>
-                </div>
-                {g.auction.passed.includes(g.self) ? (
-                  <p>{t("world.ui.jail.youPassed")}</p>
-                ) : g.auction.leader === g.self ? (
-                  <p>{t("world.ui.jail.youLead")}</p>
-                ) : (
-                  <>
-                    <label className="world-field">
-                      {t("world.ui.table.yourBid")}
-                      <input
-                        aria-label={t("world.ui.table.bidAria")}
-                        type="number"
-                        min={g.auction.bid + 1}
-                        max={me.cash}
-                        value={bid}
-                        onChange={(e) => setBid(e.target.value)}
-                      />
-                    </label>
-                    {button(
-                      t("world.ui.table.confirmBid"),
-                      { type: "bid", bid: +bid },
-                      !Number.isSafeInteger(+bid) || +bid <= g.auction.bid || +bid > me.cash,
-                    )}
-                    {button(t("world.ui.table.passAuction"), { type: "pass" }, false, true)}
-                  </>
-                )}
-              </>
-            ) : presenting ? (
-              <>
-                <h3>{rolling ? t("world.ui.board.rolling") : t("world.ui.jail.resolving")}</h3>
-                <p>{notice}</p>
-              </>
-            ) : mine && g.phase === "roll" ? (
-              prison ? (
-                v2 ? (
-                  <>
-                    <div className="jail-prison-stamp">
-                      <LockKeyhole size={30} />
-                      <strong>{t("world.ui.jail.jail")}</strong>
-                    </div>
-                    <p>{t("world.ui.jail.v2tries", { stays: prison.stays })}</p>
-                    {button(t("world.ui.jail.tryDoubles"), { type: "roll" })}
-                    {button(t("world.ui.jail.bail50"), { type: "bail" }, false, true)}
-                    {me.cards
-                      .filter((id) => balancedEvent(id)?.effect === "free")
-                      .map((id) => (
-                        <div key={id}>
-                          {button(
-                            t("world.ui.table.useJailCard"),
-                            { type: "jail-card", card: id },
-                            false,
-                            true,
-                          )}
-                        </div>
-                      ))}
-                  </>
-                ) : (
-                  <>
-                    <div className="jail-prison-stamp">
-                      <LockKeyhole size={30} />
-                      <strong>
-                        {prison.kind === "super"
-                          ? t("world.ui.jail.superJail")
-                          : t("world.ui.jail.regularJail")}
-                      </strong>
-                    </div>
-                    <p>
-                      {t("world.ui.jail.stayed", { stays: prison.stays })}
-                      {prison.stays < 2
-                        ? t("world.ui.jail.stayOrLeave")
-                        : t("world.ui.jail.mustLeave")}
-                    </p>
-                    {prison.stays < 2 && button(t("world.ui.jail.stayTake"), { type: "stay" })}
-                    {button(
-                      t("world.ui.jail.payOut", { amount: prison.kind === "super" ? 300 : 100 }),
-                      { type: "bail" },
-                      false,
-                      true,
-                    )}
-                    {prison.kind === "super" &&
-                      button(
-                        t("world.ui.jail.giveCards"),
-                        { type: "bail-cards" },
-                        !!prison.broken ||
-                          !prison.collected.length ||
-                          !prison.collected.every((id) => me.cards.includes(id)),
-                        true,
-                      )}
-                    {prison.broken && <small>{t("world.ui.jail.broken")}</small>}
-                  </>
-                )
-              ) : (
-                <>
-                  <h3>{t("world.ui.jail.rollNext")}</h3>
-                  <p>
-                    {x.initialRoll ? t("world.ui.jail.orMoveCard") : t("world.ui.jail.bonusRoll")}
-                  </p>
-                  {button(t("world.ui.table.rollDice"), { type: "roll" })}
-                </>
-              )
-            ) : mine && g.phase === "buy" ? (
-              <>
-                <h3>{w.space(me.position)}</h3>
-                <div className="world-price">
-                  <small>{t("world.ui.jail.printedPrice")}</small>
-                  <strong>$ {SPACES[me.position].price}</strong>
-                </div>
-                <p>{t("world.ui.jail.noUpgradeYet")}</p>
-                {button(
-                  t("world.ui.table.buyIt"),
-                  { type: "buy" },
-                  me.cash < SPACES[me.position].price!,
-                )}
-                {button(t("world.ui.table.toAuction"), { type: "auction" }, false, true)}
-              </>
-            ) : mine && g.phase === "card" ? (
-              v2 ? (
-                <>
-                  <BookOpen size={32} />
-                  <h3>
-                    {w.card(
-                      g.draw === "chance" ? "world.jailSpace.chance" : "world.jailSpace.chest",
-                    )}
-                  </h3>
-                  <p>{t("world.ui.jail.drawHelp")}</p>
-                  {button(t("world.ui.jail.drawThis"), { type: "draw" })}
-                </>
-              ) : (
-                <>
-                  <Dices size={32} />
-                  <h3>
-                    {w.card(
-                      g.draw === "chance" ? "world.jailSpace.escape" : "world.jailSpace.heist",
-                    )}
-                  </h3>
-                  <p>
-                    {g.draw === "chance"
-                      ? t("world.ui.jail.escapeFaces")
-                      : t("world.ui.jail.heistFaces")}
-                  </p>
-                  {button(t("world.ui.jphase.cardRoll"), { type: "event-roll" })}
-                </>
-              )
-            ) : mine && g.phase === "manage" ? (
-              <>
-                <h3>{x.build ? t("world.ui.jail.canUpgrade") : t("world.ui.jail.landingDone")}</h3>
-                {x.build ? (
-                  <>
-                    <p>{t("world.ui.jail.upgradeOnly", { space: w.space(x.build.tile) })}</p>
-                    {button(
-                      t("world.ui.jail.upgradeOnce", {
-                        cost: GROUPS[SPACES[x.build.tile].group!].cost,
-                      }),
-                      { type: "build", tile: x.build.tile },
-                      !!buildReason(x.build.tile),
-                    )}
-                    {buildReason(x.build.tile) && (
-                      <p className="jail-card-reason">{buildReason(x.build.tile)}</p>
-                    )}
-                  </>
-                ) : (
-                  <p>{t("world.ui.jail.manageHelp")}</p>
-                )}
-                {button(
-                  g.extra && !prison
-                    ? t("world.ui.jail.bonusRollBtn")
-                    : t("world.ui.table.endTurn"),
-                  { type: "end" },
-                  false,
-                  true,
-                )}
-              </>
-            ) : (
-              <>
-                <h3>{t("world.ui.jail.waitFor", { name: current.name })}</h3>
-                <p>{t("world.ui.jail.waitHelp")}</p>
-              </>
-            )}
-            {g.phase !== "finished" && (
-              <button
-                className={`world-trade-open${emphasize({ type: "offer" })}`}
-                disabled={blocked || !allowedManage || !!g.offer}
-                onClick={() => setTrade(true)}
-              >
-                <ArrowRightLeft size={16} />
-                {t("world.ui.table.tradeOpen")}
-                <ArrowRight size={14} />
-              </button>
-            )}
-          </section>
-          {lastEvent && (
-            <div className="world-last-event" key={g.lastCard}>
-              <EventFace card={lastEvent} />
-            </div>
-          )}
+      </div>
+      <div className="ui-table-bottom">
+        <div className="ui-table-context">
+          {panel}
           {g.offer && (
             <section className="world-offer">
               <h3>{t("world.ui.jail.offerFrom", { name: g.players[g.offer.from].name })}</h3>
@@ -942,225 +894,149 @@ export default function JailTable({ g, send, busy, guide }: Props) {
                 )}
             </section>
           )}
-          <section
-            className="world-deed"
-            ref={deedRef}
-            tabIndex={-1}
-            aria-label={t("world.ui.deed.aria")}
-            style={
-              {
-                "--district": s.group === undefined ? "#9eb8b1" : GROUPS[s.group].color,
-              } as React.CSSProperties
-            }
-          >
-            <button className="world-back-board" onClick={() => reveal(mapRef.current)}>
-              {t("world.ui.deed.backToBoard")}
-            </button>
-            <div className="world-deed-top">
-              <span>{s.group === undefined ? t("world.ui.deed.spaceInfo") : w.group(s.group)}</span>
-              <SpaceIcon id={selected} jail={!v2} />
-              <h3>
-                {v2
-                  ? jailSpaceName(selected, 2, w.lang)
-                  : [4, 38].includes(selected)
-                    ? w.card("world.jailSpace.normalJail")
-                    : selected === 30
-                      ? w.card("world.jailSpace.superJail")
-                      : s.kind === "chance"
-                        ? w.card("world.jailSpace.escape")
-                        : s.kind === "chest"
-                          ? w.card("world.jailSpace.heist")
-                          : w.space(s.id)}
-              </h3>
-            </div>
-            {d ? (
-              <>
-                <div className="world-deed-owner">
-                  {d.owner === null
-                    ? t("world.ui.deed.bankOwned")
-                    : t("world.ui.deed.ownedBy", { name: g.players[d.owner].name })}
-                  {d.mortgaged ? t("world.ui.deed.mortgagedSuffix") : ""}
-                </div>
-                <div className="world-current-rent">
-                  <span>{t("world.ui.jail.currentRent")}</span>
-                  <strong>
-                    {d.owner === null
-                      ? t("world.ui.deed.unsold")
-                      : d.mortgaged
-                        ? t("world.ui.deed.noRent")
-                        : s.kind === "utility"
-                          ? t("world.ui.deed.diceTimes", { n: rent(g, selected, 1) })
-                          : `$ ${rent(g, selected)}`}
-                  </strong>
-                  <small>{t("world.ui.jail.rentIncludes")}</small>
-                </div>
-                <dl>
-                  <div>
-                    <dt>{t("world.ui.jail.priceMortgage")}</dt>
-                    <dd>
-                      {s.price} / {s.price! / 2}
-                    </dd>
-                  </div>
-                  {s.rent ? (
-                    s.rent.map((r, i) => (
-                      <div key={i} className={i === d.level ? "current" : ""}>
-                        <dt>{t(`world.ui.jail.rentRow.${i}` as WorldUiKey)}</dt>
-                        <dd>{r}</dd>
-                      </div>
-                    ))
-                  ) : (
-                    <div>
-                      <dt>
-                        {s.kind === "rail"
-                          ? t("world.ui.jail.railRent")
-                          : t("world.ui.jail.utilityRent")}
-                      </dt>
-                      <dd>{s.kind === "rail" ? "25 / 50 / 100 / 200" : "×4 / ×10"}</dd>
-                    </div>
-                  )}
-                  {s.group !== undefined && (
-                    <div>
-                      <dt>{t("world.ui.jail.upgradeCost")}</dt>
-                      <dd>{GROUPS[s.group].cost}</dd>
-                    </div>
-                  )}
-                </dl>
-                {s.kind === "street" && (
-                  <p className="world-deed-note">
-                    {t("world.ui.jail.streetNote")}
-                    {v2 ? t("world.ui.jail.streetV2") : t("world.ui.jail.streetV1")}
-                  </p>
-                )}
-                {own && g.phase !== "finished" && (
-                  <div className="world-deed-actions">
-                    {s.kind === "street" && (
-                      <>
-                        {button(
-                          d.level === 4
-                            ? t("world.ui.deed.upgradeHotel")
-                            : t("world.ui.jail.paidUpgrade"),
-                          { type: "build", tile: selected },
-                          animationBlocked || !!buildReason(selected),
-                        )}
-                        {button(
-                          t("world.ui.jail.sellOne"),
-                          { type: "sell", tile: selected },
-                          !canManageAssets || d.level === 0 || (d.level === 5 && bank.houses < 4),
-                          false,
-                        )}
-                        {d.level > 0 &&
-                          button(
-                            t("world.ui.jail.sellAll"),
-                            { type: "sell-all", tile: selected },
-                            !canManageAssets,
-                            true,
-                          )}
-                      </>
-                    )}
-                    {button(
-                      d.mortgaged
-                        ? t("world.ui.deed.redeemFor", { cost: mortgageCost(selected) })
-                        : t("world.ui.jail.mortgagePlus", { amount: s.price! / 2 }),
-                      { type: d.mortgaged ? "redeem" : "mortgage", tile: selected },
-                      !canManageAssets ||
-                        d.level > 0 ||
-                        (d.mortgaged && me.cash < mortgageCost(selected)),
-                      true,
-                    )}
-                  </div>
-                )}
-              </>
-            ) : (
-              <p className="world-deed-note">
-                {v2
-                  ? selected === 0
-                    ? t("world.ui.jail.note.start")
-                    : selected === 20
-                      ? t("world.ui.jail.note.parkingV2")
-                      : selected === 10
-                        ? t("world.ui.jail.note.jailV2")
-                        : selected === 30
-                          ? t("world.ui.jail.note.goJailV2")
-                          : s.kind === "tax"
-                            ? t("world.ui.jail.note.taxV2", { amount: s.amount ?? 0 })
-                            : s.kind === "chance"
-                              ? t("world.ui.jail.note.chanceV2")
-                              : t("world.ui.jail.note.chestV2")
-                  : selected === 0
-                    ? t("world.ui.jail.note.start")
-                    : selected === 20
-                      ? t("world.ui.jail.note.parkingV1")
-                      : selected === 10
-                        ? t("world.ui.jail.note.jailV1")
-                        : [4, 30, 38].includes(selected)
-                          ? t("world.ui.jail.note.goJailV1")
-                          : s.kind === "chance"
-                            ? t("world.ui.jail.note.escape")
-                            : t("world.ui.jail.note.heist")}
-              </p>
-            )}
-          </section>
-        </aside>
-      </div>
-      <section className="jail-hand">
-        <div className="world-section-heading">
-          <div>
-            <h2>
-              {t("world.ui.jail.yourCards")} <small>{me.cards.length} / 6</small>
-            </h2>
-          </div>
-          <p>
-            {v2
-              ? t("world.ui.jail.handV2", { used: x.activeUsed ? 1 : 0 })
-              : t("world.ui.jail.handV1")}
-          </p>
         </div>
-        <div className="jail-hand-cards">
-          {me.cards.map((id) => (
-            <button
-              key={id}
-              className={`jail-hand-card ${jailCard(id).deck} ${!mature(g, g.self, id) ? "waiting" : ""} ${target?.card === id || target?.cards?.includes(id) ? "guide-emphasis" : ""} ${discard.includes(id) ? "discard-selected" : ""}`}
-              onClick={() =>
-                mine && g.phase === "discard"
-                  ? setDiscard((v) => (v.includes(id) ? v.filter((c) => c !== id) : [...v, id]))
-                  : setCard(id)
-              }
-              aria-pressed={mine && g.phase === "discard" ? discard.includes(id) : undefined}
-              aria-label={`${mine && g.phase === "discard" ? (discard.includes(id) ? t("world.ui.jail.unDiscard") : t("world.ui.jail.pickOne")) : t("world.ui.jail.viewItem")} ${w.cardTitle(id)}`}
-            >
-              <CardFace
-                id={id}
-                footer={
-                  mine && g.phase === "discard" ? (
-                    discard.includes(id) ? (
+        <section
+          className="ui-table-dock world-dock"
+          aria-label={`${t("world.ui.jail.yourCards")} · ${t("world.ui.jail.yourProperty")}`}
+        >
+          <p className="world-dock-purse">
+            <Wallet size={17} />
+            {t("world.ui.jail.cashScore", { cash: money(me.cash), score: money(score(g, g.self)) })}
+          </p>
+          <div className="world-dock-group world-dock-hand">
+            <div className="world-dock-label">
+              <h2>
+                {t("world.ui.jail.yourCards")} <small>{me.cards.length} / 6</small>
+              </h2>
+              <p>
+                {v2
+                  ? t("world.ui.jail.handV2", { used: x.activeUsed ? 1 : 0 })
+                  : t("world.ui.jail.handV1")}
+              </p>
+            </div>
+            <div className="jail-hand-cards">
+              {me.cards.map((id) => (
+                <button
+                  key={id}
+                  className={`jail-hand-card ${jailCard(id).deck} ${!mature(g, g.self, id) ? "waiting" : ""} ${target?.card === id || target?.cards?.includes(id) ? "guide-emphasis" : ""} ${discard.includes(id) ? "discard-selected" : ""}`}
+                  onClick={() =>
+                    mine && g.phase === "discard"
+                      ? setDiscard((v) => (v.includes(id) ? v.filter((c) => c !== id) : [...v, id]))
+                      : setCard(id)
+                  }
+                  aria-pressed={mine && g.phase === "discard" ? discard.includes(id) : undefined}
+                  title={w.cardBody(id)}
+                  aria-label={`${mine && g.phase === "discard" ? (discard.includes(id) ? t("world.ui.jail.unDiscard") : t("world.ui.jail.pickOne")) : t("world.ui.jail.viewItem")} ${w.cardTitle(id)}`}
+                >
+                  <CardArt card={jailCard(id)} size={20} />
+                  <strong>{w.cardTitle(id)}</strong>
+                  <small>
+                    {mine && g.phase === "discard" ? (
+                      discard.includes(id) ? (
+                        <>
+                          <Check size={14} />
+                          {t("world.ui.jail.willDiscard")}
+                        </>
+                      ) : (
+                        t("world.ui.jail.clickDiscard")
+                      )
+                    ) : mature(g, g.self, id) ? (
                       <>
-                        <Check size={14} />
-                        {t("world.ui.jail.willDiscard")}
+                        <Sparkles size={14} />
+                        {w.card(`world.timing.${jailCard(id).timing}`)}
                       </>
                     ) : (
-                      t("world.ui.jail.clickDiscard")
-                    )
-                  ) : mature(g, g.self, id) ? (
-                    <>
-                      <Sparkles size={14} />
-                      {w.card(`world.timing.${jailCard(id).timing}`)}
-                    </>
-                  ) : (
-                    <>
-                      <Clock size={14} />
-                      {t("world.ui.jail.nextTurn")}
-                    </>
-                  )
-                }
-              />
-            </button>
-          ))}
-          {!me.cards.length && (
-            <p className="world-empty">
-              {v2 ? t("world.ui.jail.noCardsV2") : t("world.ui.jail.noCardsV1")}
-            </p>
-          )}
-        </div>
+                      <>
+                        <Clock size={14} />
+                        {t("world.ui.jail.nextTurn")}
+                      </>
+                    )}
+                  </small>
+                </button>
+              ))}
+              {!me.cards.length && (
+                <p className="world-empty">
+                  {v2 ? t("world.ui.jail.noCardsV2") : t("world.ui.jail.noCardsV1")}
+                </p>
+              )}
+            </div>
+          </div>
+          <div className="world-dock-group world-dock-deeds">
+            <div className="world-dock-label">
+              <h2>{t("world.ui.jail.yourProperty")}</h2>
+            </div>
+            <div className="world-asset-list">
+              {SPACES.filter((s) => g.deeds[s.id]?.owner === g.self).map((s) => (
+                <button
+                  key={s.id}
+                  className={`${selected === s.id ? "selected" : ""} ${target?.tile === s.id ? "guide-emphasis" : ""}`}
+                  style={
+                    {
+                      "--district": s.group === undefined ? "#9eb8b1" : GROUPS[s.group].color,
+                    } as React.CSSProperties
+                  }
+                  onClick={() => {
+                    setSelected(s.id);
+                    requestAnimationFrame(() => reveal(deedRef.current));
+                  }}
+                >
+                  <SpaceIcon id={s.id} />
+                  <strong>{w.space(s.id)}</strong>
+                  <small>
+                    {g.deeds[s.id].mortgaged
+                      ? t("world.ui.board.mortgaged")
+                      : g.deeds[s.id].level === 5
+                        ? t("world.ui.assets.hotel")
+                        : t("world.ui.jail.levelHouses", { count: g.deeds[s.id].level })}
+                  </small>
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className="world-dock-turn">
+            {g.phase !== "finished" && (
+              <UiButton
+                className={`world-dock-trade${emphasize({ type: "offer" })}`}
+                disabled={blocked || !allowedManage || !!g.offer}
+                onClick={() => setTrade(true)}
+              >
+                <ArrowRightLeft size={16} />
+                <span>{t("world.ui.table.tradeOpen")}</span>
+              </UiButton>
+            )}
+            {dockButtons()}
+          </div>
+        </section>
+      </div>
+      <aside className="ui-table-side world-side">
+        {x.finalRound !== null && g.phase !== "finished" && (
+          <div className="jail-final-round">
+            <Clock size={15} />
+            {t("world.ui.jail.finalRound", { final: x.finalRound, round: x.round })}
+          </div>
+        )}
+        <PlayersTitle code={g.code} onInvite={onInvite} />
+        <PlayerList
+          g={g}
+          cashEvent={cashEvent}
+          locked={(i) => !!x.prison[i]}
+          note={(i) =>
+            x.prison[i]
+              ? t("world.ui.jail.strip.prison", {
+                  prison: t(
+                    x.prison[i].kind === "super"
+                      ? "world.ui.jail.superJail"
+                      : "world.ui.jail.regularJail",
+                  ),
+                  what: t(v2 ? "world.ui.jail.strip.tries" : "world.ui.jail.strip.stays"),
+                  stays: x.prison[i].stays,
+                  max: v2 ? 3 : 2,
+                })
+              : t("world.ui.jail.strip.hand", {
+                  count: x.handCounts[i] ?? g.players[i].cards.length,
+                })
+          }
+        />
         <details className="jail-wallet">
           <summary>{t("world.ui.jail.wallet")}</summary>
           <div>
@@ -1173,127 +1049,172 @@ export default function JailTable({ g, send, busy, guide }: Props) {
           </div>
           <small>{v2 ? t("world.ui.jail.walletV2") : t("world.ui.jail.walletV1")}</small>
         </details>
-      </section>
-      <section className="world-assets">
-        <div className="world-section-heading">
-          <h2>{t("world.ui.jail.yourProperty")}</h2>
-          <p>
-            {t("world.ui.jail.cashScore", { cash: money(me.cash), score: money(score(g, g.self)) })}
-          </p>
-        </div>
-        <div className="world-asset-list">
-          {SPACES.filter((s) => g.deeds[s.id]?.owner === g.self).map((s) => (
-            <button
-              key={s.id}
-              className={`${selected === s.id ? "selected" : ""} ${target?.tile === s.id ? "guide-emphasis" : ""}`}
-              style={
-                {
-                  "--district": s.group === undefined ? "#9eb8b1" : GROUPS[s.group].color,
-                } as React.CSSProperties
-              }
-              onClick={() => {
-                setSelected(s.id);
-                requestAnimationFrame(() => reveal(deedRef.current));
-              }}
-            >
-              <SpaceIcon id={s.id} />
-              <strong>{w.space(s.id)}</strong>
-              <small>
-                {g.deeds[s.id].mortgaged
-                  ? t("world.ui.board.mortgaged")
-                  : g.deeds[s.id].level === 5
-                    ? t("world.ui.assets.hotel")
-                    : t("world.ui.jail.levelHouses", { count: g.deeds[s.id].level })}
-              </small>
-            </button>
-          ))}
-        </div>
-      </section>
-      {g.phase === "finished" && (
-        <section className="jail-results">
-          <h2>{t("world.ui.jail.results")}</h2>
-          <p>{t("world.ui.jail.resultsNote")}</p>
-          <table>
-            <thead>
-              <tr>
-                <th>{t("world.ui.jail.player")}</th>
-                <th>{t("world.ui.trade.cash")}</th>
-                <th>{t("world.ui.jail.landBuildings")}</th>
-                <th>{t("world.ui.jail.jailPenalty")}</th>
-                <th>{t("world.ui.jail.score")}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {g.players.map((p, i) => (
-                <tr key={p.id}>
-                  <th>
-                    {p.name}
-                    {x.winners.includes(i) && (
-                      <span className="result-winner-mark">
-                        <Trophy size={14} aria-hidden="true" />
-                        {t("world.ui.jail.won")}
-                      </span>
-                    )}
-                  </th>
-                  <td>{p.cash}</td>
-                  <td>
-                    {score(g, i) -
-                      p.cash +
-                      (x.prison[i] ? (v2 ? 50 : x.prison[i].kind === "super" ? 300 : 100) : 0)}
-                  </td>
-                  <td>{x.prison[i] ? (v2 ? 50 : x.prison[i].kind === "super" ? 300 : 100) : 0}</td>
-                  <td>{p.out ? t("world.ui.jail.broke") : score(g, i)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </section>
-      )}
-      <div className="world-bottom">
-        <section>
-          <h3>{t("world.ui.log.title")}</h3>
-          <ol>
-            {w
-              .log(g)
-              .slice(-12)
-              .reverse()
-              .map((l, i) => (
-                <li key={`${g.log.length}-${i}`}>{l}</li>
-              ))}
-          </ol>
-        </section>
-        <section>
-          <h3>{t("world.ui.chat.title")}</h3>
-          <div className="world-chat">
-            {g.chat.slice(-8).map((c, i) => (
-              <p key={i}>
-                <b>{c.name}</b>
-                {c.text}
-              </p>
-            ))}
+        {lastEvent && (
+          <div className="world-last-event" key={g.lastCard}>
+            <EventFace card={lastEvent} />
           </div>
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              void sendChat();
-            }}
-          >
-            <input
-              aria-label={t("world.ui.chat.aria")}
-              value={chat}
-              maxLength={180}
-              onChange={(e) => setChat(e.target.value)}
-              placeholder={t("world.ui.chat.placeholder")}
-            />
-            <button
-              aria-label={t("world.ui.chat.send")}
-              disabled={busy || chatPending || !chat.trim()}
-            >
-              <Send size={17} />
-            </button>
-          </form>
+        )}
+        <section
+          className="world-deed"
+          ref={deedRef}
+          tabIndex={-1}
+          aria-label={t("world.ui.deed.aria")}
+          style={
+            {
+              "--district": s.group === undefined ? "#9eb8b1" : GROUPS[s.group].color,
+            } as React.CSSProperties
+          }
+        >
+          <button className="world-back-board" onClick={() => reveal(mapRef.current)}>
+            {t("world.ui.deed.backToBoard")}
+          </button>
+          <div className="world-deed-top">
+            <span>{s.group === undefined ? t("world.ui.deed.spaceInfo") : w.group(s.group)}</span>
+            <SpaceIcon id={selected} jail={!v2} />
+            <h3>
+              {v2
+                ? jailSpaceName(selected, 2, w.lang)
+                : [4, 38].includes(selected)
+                  ? w.card("world.jailSpace.normalJail")
+                  : selected === 30
+                    ? w.card("world.jailSpace.superJail")
+                    : s.kind === "chance"
+                      ? w.card("world.jailSpace.escape")
+                      : s.kind === "chest"
+                        ? w.card("world.jailSpace.heist")
+                        : w.space(s.id)}
+            </h3>
+          </div>
+          {d ? (
+            <>
+              <div className="world-deed-owner">
+                {d.owner === null
+                  ? t("world.ui.deed.bankOwned")
+                  : t("world.ui.deed.ownedBy", { name: g.players[d.owner].name })}
+                {d.mortgaged ? t("world.ui.deed.mortgagedSuffix") : ""}
+              </div>
+              <div className="world-current-rent">
+                <span>{t("world.ui.jail.currentRent")}</span>
+                <strong>
+                  {d.owner === null
+                    ? t("world.ui.deed.unsold")
+                    : d.mortgaged
+                      ? t("world.ui.deed.noRent")
+                      : s.kind === "utility"
+                        ? t("world.ui.deed.diceTimes", { n: rent(g, selected, 1) })
+                        : `$ ${rent(g, selected)}`}
+                </strong>
+                <small>{t("world.ui.jail.rentIncludes")}</small>
+              </div>
+              {own && g.phase !== "finished" && (
+                <div className="world-deed-actions">
+                  {s.kind === "street" && (
+                    <>
+                      {button(
+                        d.level === 4
+                          ? t("world.ui.deed.upgradeHotel")
+                          : t("world.ui.jail.paidUpgrade"),
+                        { type: "build", tile: selected },
+                        animationBlocked || !!buildReason(selected),
+                      )}
+                      {button(
+                        t("world.ui.jail.sellOne"),
+                        { type: "sell", tile: selected },
+                        !canManageAssets || d.level === 0 || (d.level === 5 && bank.houses < 4),
+                        false,
+                      )}
+                      {d.level > 0 &&
+                        button(
+                          t("world.ui.jail.sellAll"),
+                          { type: "sell-all", tile: selected },
+                          !canManageAssets,
+                          true,
+                        )}
+                    </>
+                  )}
+                  {button(
+                    d.mortgaged
+                      ? t("world.ui.deed.redeemFor", { cost: mortgageCost(selected) })
+                      : t("world.ui.jail.mortgagePlus", { amount: s.price! / 2 }),
+                    { type: d.mortgaged ? "redeem" : "mortgage", tile: selected },
+                    !canManageAssets ||
+                      d.level > 0 ||
+                      (d.mortgaged && me.cash < mortgageCost(selected)),
+                    true,
+                  )}
+                </div>
+              )}
+              <dl>
+                <div>
+                  <dt>{t("world.ui.jail.priceMortgage")}</dt>
+                  <dd>
+                    {s.price} / {s.price! / 2}
+                  </dd>
+                </div>
+                {s.rent ? (
+                  s.rent.map((r, i) => (
+                    <div key={i} className={i === d.level ? "current" : ""}>
+                      <dt>{t(`world.ui.jail.rentRow.${i}` as WorldUiKey)}</dt>
+                      <dd>{r}</dd>
+                    </div>
+                  ))
+                ) : (
+                  <div>
+                    <dt>
+                      {s.kind === "rail"
+                        ? t("world.ui.jail.railRent")
+                        : t("world.ui.jail.utilityRent")}
+                    </dt>
+                    <dd>{s.kind === "rail" ? "25 / 50 / 100 / 200" : "×4 / ×10"}</dd>
+                  </div>
+                )}
+                {s.group !== undefined && (
+                  <div>
+                    <dt>{t("world.ui.jail.upgradeCost")}</dt>
+                    <dd>{GROUPS[s.group].cost}</dd>
+                  </div>
+                )}
+              </dl>
+              {s.kind === "street" && (
+                <p className="world-deed-note">
+                  {t("world.ui.jail.streetNote")}
+                  {v2 ? t("world.ui.jail.streetV2") : t("world.ui.jail.streetV1")}
+                </p>
+              )}
+            </>
+          ) : (
+            <p className="world-deed-note">
+              {v2
+                ? selected === 0
+                  ? t("world.ui.jail.note.start")
+                  : selected === 20
+                    ? t("world.ui.jail.note.parkingV2")
+                    : selected === 10
+                      ? t("world.ui.jail.note.jailV2")
+                      : selected === 30
+                        ? t("world.ui.jail.note.goJailV2")
+                        : s.kind === "tax"
+                          ? t("world.ui.jail.note.taxV2", { amount: s.amount ?? 0 })
+                          : s.kind === "chance"
+                            ? t("world.ui.jail.note.chanceV2")
+                            : t("world.ui.jail.note.chestV2")
+                : selected === 0
+                  ? t("world.ui.jail.note.start")
+                  : selected === 20
+                    ? t("world.ui.jail.note.parkingV1")
+                    : selected === 10
+                      ? t("world.ui.jail.note.jailV1")
+                      : [4, 30, 38].includes(selected)
+                        ? t("world.ui.jail.note.goJailV1")
+                        : s.kind === "chance"
+                          ? t("world.ui.jail.note.escape")
+                          : t("world.ui.jail.note.heist")}
+            </p>
+          )}
         </section>
-      </div>
+        <TableLog g={g} limit={12} />
+        <TableChat g={g} busy={busy} send={send} />
+      </aside>
       <Modal
         open={!!card}
         onClose={() => setCard(null)}

@@ -259,12 +259,9 @@
   transform: translateX(18px);
 }
 
-/* Until each table moves to the shared skeleton, its top bar lines up with that table's own
-   side margins. These four lines go when the tables are migrated. */
-:root .world-app.at-table {
-  --ui-topbar-inset: 3.3%;
-}
-:root .isle-app.in-game {
+/* At a table on the shared skeleton the top bar lines up with the table's own inset. The two
+   tables that have not moved yet keep their old margins until they do. */
+:root :is(.isle-app.in-game, .world-app.at-table) {
   --ui-topbar-inset: var(--ui-table-inset);
 }
 :root :is(.av-app.at-table, .sgs-shell:not(.ui-page)) {

@@ -3,15 +3,19 @@ import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { Focus, Scan, ZoomIn, ZoomOut } from "lucide-react";
 import { useT } from "@/lib/i18n/react";
 import { worldUi } from "@/lib/world/ui";
+import { UiButton } from "../shared/ui-button";
 
 export default function WorldBoardViewport({
   children,
   position,
   moving,
+  extra,
 }: {
   children: ReactNode;
   position: number;
   moving: number | null;
+  /** Shown with the view controls, beside the board on a wide screen. */
+  extra?: ReactNode;
 }) {
   const t = useT(worldUi);
   const viewport = useRef<HTMLDivElement>(null),
@@ -39,12 +43,18 @@ export default function WorldBoardViewport({
     if (!el) return;
     const measure = () => {
       setAvailable(el.clientWidth);
-      // Keep the whole board within a desktop-sized reading area. The cap on
-      // the top reserve also works when a tutorial introduces the table below
-      // the fold; scrolling the page must not change the board's scale.
+      // A table that fills the window gives this area a height of its own: the whole board
+      // fits inside it. Elsewhere (a tutorial, which scrolls) keep the board within a
+      // desktop-sized reading area. The cap on the top reserve also works when a tutorial
+      // introduces the table below the fold; scrolling the page must not change the scale.
       const top = Math.min(Math.max(el.getBoundingClientRect().top, 0), 280);
       setFitLimit(
-        matchMedia("(min-width:821px)").matches ? Math.max(360, window.innerHeight - top - 96) : 0,
+        el.closest(".ui-table[data-fit]") &&
+          matchMedia("(min-width:1000px) and (min-height:640px)").matches
+          ? el.clientHeight
+          : matchMedia("(min-width:821px)").matches
+            ? Math.max(360, window.innerHeight - top - 96)
+            : 0,
       );
     };
     const observer = new ResizeObserver(measure);
@@ -85,44 +95,57 @@ export default function WorldBoardViewport({
   });
   return (
     <div className="world-board-view">
-      <div className="world-view-controls" aria-label={t("world.ui.view.controls")}>
-        <div>
-          <button aria-pressed={view === "readable"} onClick={() => setView("readable")}>
-            {t("world.ui.view.readable")}
-          </button>
-          <button aria-pressed={view === "fit"} onClick={() => setView("fit")}>
-            <Scan size={16} />
-            {t("world.ui.view.fit")}
-          </button>
-          <button
-            onClick={() =>
-              locate(
-                position,
-                matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
-              )
-            }
-          >
-            <Focus size={16} />
-            {t("world.ui.view.mine")}
-          </button>
+      <div className="world-view-side">
+        <div className="world-view-controls" aria-label={t("world.ui.view.controls")}>
+          <div>
+            <UiButton
+              size="compact"
+              aria-pressed={view === "readable"}
+              onClick={() => setView("readable")}
+            >
+              {t("world.ui.view.readable")}
+            </UiButton>
+            <UiButton size="compact" aria-pressed={view === "fit"} onClick={() => setView("fit")}>
+              <Scan size={16} />
+              {t("world.ui.view.fit")}
+            </UiButton>
+            <UiButton
+              size="compact"
+              onClick={() =>
+                locate(
+                  position,
+                  matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
+                )
+              }
+            >
+              <Focus size={16} />
+              {t("world.ui.view.mine")}
+            </UiButton>
+          </div>
+          <div>
+            <UiButton
+              size="compact"
+              aria-label={t("world.ui.view.zoomOut")}
+              disabled={width <= fit}
+              onClick={() => setView(Math.max(fit, width - 160))}
+            >
+              <ZoomOut size={18} />
+            </UiButton>
+            <output aria-label={t("world.ui.view.zoom")}>{Math.round((width / 960) * 100)}%</output>
+            <UiButton
+              size="compact"
+              aria-label={t("world.ui.view.zoomIn")}
+              disabled={width >= 1600}
+              onClick={() => setView(Math.min(1600, width + 160))}
+            >
+              <ZoomIn size={18} />
+            </UiButton>
+          </div>
         </div>
-        <div>
-          <button
-            aria-label={t("world.ui.view.zoomOut")}
-            disabled={width <= fit}
-            onClick={() => setView(Math.max(fit, width - 160))}
-          >
-            <ZoomOut size={18} />
-          </button>
-          <output aria-label={t("world.ui.view.zoom")}>{Math.round((width / 960) * 100)}%</output>
-          <button
-            aria-label={t("world.ui.view.zoomIn")}
-            disabled={width >= 1600}
-            onClick={() => setView(Math.min(1600, width + 160))}
-          >
-            <ZoomIn size={18} />
-          </button>
-        </div>
+        <p className="world-view-hint">
+          {view === "fit" ? t("world.ui.view.fitHint") : t("world.ui.view.readableHint")}
+        </p>
+        {extra}
       </div>
       <div
         ref={viewport}
@@ -141,9 +164,6 @@ export default function WorldBoardViewport({
           {children}
         </div>
       </div>
-      <p className="world-view-hint">
-        {view === "fit" ? t("world.ui.view.fitHint") : t("world.ui.view.readableHint")}
-      </p>
     </div>
   );
 }

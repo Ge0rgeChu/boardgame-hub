@@ -234,65 +234,8 @@ button:hover:not(:disabled) {
 .chat-panel input::placeholder {
   font-size: 0.875rem;
 }
-.world-action-panel {
-  border-radius: 5px;
-  box-shadow: none;
-}
-.world-action-panel .world-panel-label,
-.world-action-panel .world-panel-label > span {
-  font-size: 0.75rem;
-  letter-spacing: 0;
-}
-.world-table .world-action-panel p {
-  font-size: 0.875rem;
-  line-height: 1.85;
-}
-.world-table .world-action-panel .compact {
-  font-size: 0.875rem;
-  min-height: 44px;
-}
-.world-table .world-section-heading > span,
-.world-table .world-section-heading > div > span {
-  font-size: 0.75rem;
-  letter-spacing: 0;
-}
-.world-table .world-asset-list > button strong {
-  font-size: 0.875rem;
-}
-.world-table .world-asset-list small {
-  font-size: 0.75rem;
-  line-height: 1.6;
-}
-.world-table .world-deed dl > div {
-  font-size: 0.875rem;
-  line-height: 1.6;
-}
-.world-table .world-deed-note {
-  font-size: 0.8125rem !important;
-}
-.world-table .world-bottom h3 {
-  font-size: 0.875rem;
-  letter-spacing: 0;
-}
-.world-table .world-bottom li,
-.world-chat {
-  font-size: 0.8125rem;
-  line-height: 1.8;
-}
-.world-table .world-bottom li {
-  color: #b7c6b5;
-}
-.world-table .world-bottom input,
 .world-check {
   font-size: 0.875rem;
-}
-.world-view-controls button,
-.world-view-controls output {
-  font-size: 0.8125rem;
-}
-.jail-hand-card {
-  flex-basis: 224px;
-  border-radius: 5px;
 }
 .jail-card {
   border-radius: 5px;
@@ -307,8 +250,7 @@ button:hover:not(:disabled) {
   line-height: 1.8 !important;
 }
 .jail-card header,
-.jail-card footer,
-.jail-card-en {
+.jail-card footer {
   font-size: 0.75rem;
   line-height: 1.6;
 }
@@ -320,9 +262,6 @@ button:hover:not(:disabled) {
   box-shadow: none;
   border-radius: 4px;
   border-color: #a7a58e;
-}
-.jail-hand-card:hover {
-  transform: translateY(-4px);
 }
 .dev-card-copy h3 {
   font-size: 1.125rem;
@@ -497,18 +436,11 @@ button:hover:not(:disabled) {
   .book-chapters > button {
     font-size: 0.8125rem;
   }
-  .jail-hand-card {
-    flex-basis: 216px;
-  }
   .jail-card-editor .jail-card p {
     font-size: 0.875rem !important;
   }
   .jail-card-editor select {
     font-size: 0.875rem;
-  }
-  .world-table .world-section-heading {
-    flex-wrap: wrap;
-    gap: 8px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
