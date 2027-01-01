@@ -2,15 +2,15 @@
 
 最后整理：2026-11-04。Sites v48已发布本轮流畅度与加载优化；PR #45仍开放未合并，线上使用其通过三项CI的受检功能提交。原网址、数据库、房间及全部规则保留；具体研究、实测范围与来源分别见PLAY_COMFORT、TESTING及DEPLOYMENT。
 
-## 未发布：界面整理第三小步之三，阿瓦隆牌桌（george/ui-table-avalon）
+## 已上线 qixuanchu.com：界面整理第三小步之三，阿瓦隆牌桌（PR #72，已合并）
 
-阿瓦隆牌桌搬到了和卡坦岛、大富翁相同的骨架上；显示器和 iPad 上整张牌桌在一屏之内，十人房也排得下。只改界面，规则、接口、存档和私密投影没有变。分支在本机，没有推送，没有发布。做了什么、数字和没测的见 [UI_SYSTEM](UI_SYSTEM.md) 的“进度”和 [TESTING](TESTING.md) 的同日条目。
+阿瓦隆牌桌搬到了和卡坦岛、大富翁相同的骨架上；显示器和 iPad 上整张牌桌在一屏之内，十人房也排得下。只改界面，规则、接口、存档和私密投影没有变。PR #72 在 2027-01-01（UTC）合并进 main（`d055db1`），同一天发布到 https://qixuanchu.com/boardgame ，发布记录在 [CLOUDFLARE_HOSTING](CLOUDFLARE_HOSTING.md)，验证范围在 [TESTING](TESTING.md)。Sites 原站没有发布。
+
+界面整理还剩：三国杀牌桌，然后是手册、教学、结算和报错。方案和每一步的数字在 [UI_SYSTEM](UI_SYSTEM.md)。
 
 ## 已上线 qixuanchu.com：界面整理第三小步之二，大富翁牌桌（PR #70，已合并）
 
 大富翁牌桌搬到了和卡坦岛相同的骨架上，三套规则（新房间的“机会与命运”和两种旧存档）都用它；显示器和 iPad 横屏下整页不滚动，棋盘整张可见。只改界面，规则、接口、存档和私密投影没有变。PR #70 在 2027-01-01（UTC）合并进 main（`9df8b21`），同一天发布到 https://qixuanchu.com/boardgame ，发布记录在 [CLOUDFLARE_HOSTING](CLOUDFLARE_HOSTING.md)，验证范围在 [TESTING](TESTING.md)。Sites 原站没有发布。
-
-界面整理还剩：阿瓦隆、三国杀两个牌桌（各一个分支），然后是手册、教学、结算和报错。方案和每一步的数字在 [UI_SYSTEM](UI_SYSTEM.md)。
 
 ## 已上线 qixuanchu.com：界面整理第三小步之一，卡坦岛牌桌（PR #68，已合并）
 
