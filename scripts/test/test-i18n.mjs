@@ -33,6 +33,12 @@ const PATCHES = {
       `\nexport function Modal({ open, title, description, children }: { open: boolean; title: string; description?: string; children: React.ReactNode; [k: string]: unknown }) {\n  return open ? (<div data-modal><h2>{title}</h2><p>{description || title}</p>{children}</div>) : null;\n}\n`,
     ],
   ],
+  "src/components/shared/lobby.tsx": [
+    [
+      "const [confirming, setConfirming] = useState(false);",
+      `const [confirming, setConfirming] = useState(${O("lobbyLeave", "false")});`,
+    ],
+  ],
   "src/components/isle/isle.tsx": [
     ['[modal, setModal] = useState("")', `[modal, setModal] = useState(${O("isleModal", '""')})`],
     [
@@ -132,11 +138,7 @@ const PATCHES = {
       "[showIdentity, setShowIdentity] = useState(false),",
       `[showIdentity, setShowIdentity] = useState(${O("sgsIdentity", "false")}),`,
     ],
-    ["[help, setHelp] = useState(false),", `[help, setHelp] = useState(${O("sgsHelp", "false")}),`],
-    [
-      "[leave, setLeave] = useState(false);",
-      `[leave, setLeave] = useState(${O("sgsLeave", "false")});`,
-    ],
+    ["[help, setHelp] = useState(false);", `[help, setHelp] = useState(${O("sgsHelp", "false")});`],
     [
       "const [cards, setCards] = useState<string[]>([]),",
       `const [cards, setCards] = useState<string[]>(${O("sgsCards", "[]")}),`,

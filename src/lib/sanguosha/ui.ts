@@ -448,10 +448,6 @@ export const sgsUi = bundle(
     "sgs.ui.help.editions":
       "1v1使用2011三将规则；团队和斗地主的版本以玩法说明为准。沿用经典25将牌池，不包含后续扩展将。",
     "sgs.ui.help.gallery": "查看 32 种牌面与图鉴（独立演示）",
-    "sgs.ui.leave.title": "退出等待房间？",
-    "sgs.ui.leave.note": "释放你的座位，其他玩家需要重新准备。对局开始后返回首页会保留座位。",
-    "sgs.ui.leave.confirm": "确认退出",
-    "sgs.ui.leave.stay": "留下",
     // Client errors
     "sgs.ui.error.connection": "连接失败。",
     "sgs.ui.error.incomplete": "操作未完成。",
@@ -945,11 +941,6 @@ export const sgsUi = bundle(
     "sgs.ui.help.editions":
       "One vs One uses the 2011 three-general rules; team modes and Landlord follow the editions in their mode notes. The pool is the 25 classic generals, with no later expansions.",
     "sgs.ui.help.gallery": "See all 32 cards in the gallery (standalone demo)",
-    "sgs.ui.leave.title": "Leave the waiting room?",
-    "sgs.ui.leave.note":
-      "This frees your seat, and the other players need to ready up again. Once a game has started, going home keeps your seat.",
-    "sgs.ui.leave.confirm": "Leave",
-    "sgs.ui.leave.stay": "Stay",
     // Client errors
     "sgs.ui.error.connection": "Connection failed.",
     "sgs.ui.error.incomplete": "That didn't go through.",

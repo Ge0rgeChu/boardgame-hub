@@ -419,7 +419,7 @@ export default function Avalon({ onExit }: { onExit: () => void }) {
           ) : (
             <>
               {g.phase === "lobby" ? (
-                <Lobby g={g} send={send} busy={busy} onLeave={() => setLeaving(true)} />
+                <Lobby g={g} send={send} busy={busy} onLeave={() => void send({ type: "leave" })} />
               ) : (
                 <>
                   <div className="av-roomline">
@@ -510,27 +510,16 @@ export default function Avalon({ onExit }: { onExit: () => void }) {
         </form>
       </Modal>
       <Modal
-        open={leaving && !!g}
+        open={leaving && !!g && g.phase !== "lobby"}
         onClose={() => setLeaving(false)}
         locked={busy}
-        title={g?.phase === "lobby" ? t("avalon.leave.lobbyTitle") : t("avalon.leave.tableTitle")}
+        title={t("avalon.leave.tableTitle")}
         description={
-          g?.phase === "lobby"
-            ? t("avalon.leave.lobbyText")
-            : g?.phase === "finished"
-              ? t("avalon.leave.finishedText")
-              : t("avalon.leave.playingText")
+          g?.phase === "finished" ? t("avalon.leave.finishedText") : t("avalon.leave.playingText")
         }
         className="av-leave-dialog"
       >
-        <button
-          className="primary"
-          disabled={busy}
-          onClick={() => {
-            if (g?.phase === "lobby") void send({ type: "leave" });
-            else home();
-          }}
-        >
+        <button className="primary" disabled={busy} onClick={home}>
           {t("avalon.leave.confirm")}
         </button>
         <button className="secondary" disabled={busy} onClick={() => setLeaving(false)}>

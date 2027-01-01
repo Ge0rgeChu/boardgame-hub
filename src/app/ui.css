@@ -1014,3 +1014,11 @@
   background: var(--ui-sunk);
   color: var(--ui-ink);
 }
+/* The buttons that answer a short question in a dialog. */
+:root .ui-dialog-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--ui-space-3);
+  margin-top: var(--ui-space-2);
+}

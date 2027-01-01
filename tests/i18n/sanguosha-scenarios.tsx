@@ -117,7 +117,7 @@ export function renderSanguosha(
     render(`${name}/lobby-guest`, <Sanguosha />, { sgsRoom: view(room, room.players[1].id) });
     render(`${name}/lobby-leave`, <Sanguosha />, {
       sgsRoom: view(room, room.players[1].id),
-      sgsLeave: true,
+      lobbyLeave: true,
     });
     render(`${name}/lobby-notice`, <Sanguosha />, {
       sgsRoom: view(room, host),

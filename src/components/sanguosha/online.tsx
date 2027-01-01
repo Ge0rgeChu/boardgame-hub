@@ -192,8 +192,7 @@ export default function Sanguosha() {
     [notice, setNotice] = useState(""),
     [offline, setOffline] = useState(false),
     [showIdentity, setShowIdentity] = useState(false),
-    [help, setHelp] = useState(false),
-    [leave, setLeave] = useState(false);
+    [help, setHelp] = useState(false);
   const [cards, setCards] = useState<string[]>([]),
     [targets, setTargets] = useState<string[]>([]),
     [mode, setMode] = useState<Mode>("normal"),
@@ -310,7 +309,6 @@ export default function Sanguosha() {
     current.current = null;
     setRoom(null);
     setShowIdentity(false);
-    setLeave(false);
     setError("");
     const u = new URL(location.href);
     u.searchParams.delete("room");
@@ -1382,7 +1380,7 @@ export default function Sanguosha() {
           }
           code={room.code}
           onCopy={() => void copyInvite()}
-          onLeave={() => setLeave(true)}
+          onLeave={() => act({ type: "leave" })}
           busy={busy}
           note={
             <>
@@ -1915,18 +1913,6 @@ export default function Sanguosha() {
           <a href={withBase("/sanguosha-preview")} target="_blank" rel="noreferrer">
             {t("sgs.ui.help.gallery")}
           </a>
-        </DialogContent>
-      </Dialog>
-      <Dialog open={leave} onOpenChange={setLeave}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>{t("sgs.ui.leave.title")}</DialogTitle>
-            <DialogDescription>{t("sgs.ui.leave.note")}</DialogDescription>
-          </DialogHeader>
-          <button disabled={busy} onClick={() => act({ type: "leave" })}>
-            {t("sgs.ui.leave.confirm")}
-          </button>
-          <button onClick={() => setLeave(false)}>{t("sgs.ui.leave.stay")}</button>
         </DialogContent>
       </Dialog>
     </main>

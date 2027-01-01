@@ -1,9 +1,10 @@
 "use client";
 
-import type { CSSProperties, ReactNode } from "react";
+import { useState, type CSSProperties, type ReactNode } from "react";
 import { Check, Copy, LogOut } from "lucide-react";
 import { common } from "@/lib/i18n/common";
 import { useT } from "@/lib/i18n/react";
+import { Modal } from "./modal";
 import { UiButton } from "./ui-button";
 
 /**
@@ -36,10 +37,12 @@ export function LobbyPage({
   note?: ReactNode;
   /** Ready and start. */
   actions: ReactNode;
+  /** Gives up the seat. The page asks the player to confirm before calling it. */
   onLeave: () => void;
   busy?: boolean;
 }) {
   const t = useT(common);
+  const [confirming, setConfirming] = useState(false);
   return (
     <section className="ui-lobby">
       <header className="ui-lobby-head">
@@ -61,13 +64,42 @@ export function LobbyPage({
         {side && <aside className="ui-lobby-side">{side}</aside>}
       </div>
       <footer className="ui-lobby-dock">
-        <UiButton kind="quiet" data-lobby="leave" disabled={busy} onClick={onLeave}>
+        <UiButton
+          kind="quiet"
+          data-lobby="leave"
+          disabled={busy}
+          onClick={() => setConfirming(true)}
+        >
           <LogOut size={17} />
           {t("lobby.leave")}
         </UiButton>
         <p role="status">{note}</p>
         <div className="ui-lobby-actions">{actions}</div>
       </footer>
+      <Modal
+        open={confirming}
+        onClose={() => setConfirming(false)}
+        locked={busy}
+        title={t("lobby.leaveTitle")}
+        description={t("lobby.leaveText")}
+      >
+        <div className="ui-dialog-actions">
+          <UiButton disabled={busy} onClick={() => setConfirming(false)}>
+            {t("lobby.stay")}
+          </UiButton>
+          <UiButton
+            kind="danger"
+            data-lobby="confirm-leave"
+            disabled={busy}
+            onClick={() => {
+              setConfirming(false);
+              onLeave();
+            }}
+          >
+            {t("lobby.leave")}
+          </UiButton>
+        </div>
+      </Modal>
     </section>
   );
 }

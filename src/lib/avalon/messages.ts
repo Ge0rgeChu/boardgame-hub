@@ -114,9 +114,7 @@ export const avalon = bundle(
     "avalon.entry.connecting": "正在连接…",
     "avalon.entry.create": "创建房间",
     "avalon.entry.join": "加入房间",
-    "avalon.leave.lobbyTitle": "离开等待房间？",
     "avalon.leave.tableTitle": "离开棋桌？",
-    "avalon.leave.lobbyText": "离开后释放你的座位；如果你是房主，将由下一位玩家接任。",
     "avalon.leave.finishedText": "返回阿瓦隆首页，仍可回到上次棋桌查看结果。",
     "avalon.leave.playingText":
       "你的座位和身份会保留，可以从首页回到上次棋桌。轮到你时，朋友仍需要等待你操作。",
@@ -498,10 +496,7 @@ export const avalon = bundle(
     "avalon.entry.connecting": "Connecting…",
     "avalon.entry.create": "Create room",
     "avalon.entry.join": "Join room",
-    "avalon.leave.lobbyTitle": "Leave the waiting room?",
     "avalon.leave.tableTitle": "Leave the table?",
-    "avalon.leave.lobbyText":
-      "Your seat will be freed. If you're the host, the next player takes over.",
     "avalon.leave.finishedText":
       "Go back to the Avalon home page. You can still return to your last table to see the result.",
     "avalon.leave.playingText":

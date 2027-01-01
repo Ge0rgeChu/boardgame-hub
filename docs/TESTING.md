@@ -15,6 +15,7 @@
   - 三国杀三项：默认流程、`SGS_TEST_MODES=1`（经建房弹窗建六种玩法的房）、`SGS_TEST_TIMERS=1`。
   - 卡坦岛三项整局：`test-isle-duo-browser`（两个真人，1,451 秒）、`test-isle-duo-ai-browser`（858 秒）、`test-isle-ai-browser`（760 秒）。它们都经过新的建房弹窗和等待页。
 - `test-isle-duo-browser` 里有一条过时的断言（“双人房的等待页不应出现添加 AI”），双人版可以对 AI 之后它就不成立了，和这次改动无关；已改成“房主能看到一个添加 AI 的空位”。
+- 离开确认：在最终构建上用浏览器对四个游戏各走一遍（经弹窗建房，点“离开房间”，分别选留下、按 Esc、确认离开）。留下和 Esc 不发请求，确认离开只发一次请求并回到入口页，页面报错为 0。加上确认后重跑了 `npm test`（756 项，0 失败）、`test-room-sync-browser`、三国杀 `SGS_TEST_MODES=1` 和入口到等待页的 136 个画面审计，都通过。
 - 改动前后的对比图在 `output/ui-audit/step2-compare/`（不进仓库）：入口、建房、加入、加入报错、等待页，覆盖 1440、1920、1024、768 四个尺寸和中英文。
 
 没有做：键盘操作顺序没有系统测；只用了 Chrome；`test-sanguosha-modes-api` 等长时间接口检查没有重跑（接口没有改）；Sites 托管环境没有验证；没有部署。
