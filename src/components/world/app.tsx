@@ -1,16 +1,7 @@
 "use client";
 import { withBase } from "@/lib/base-path";
 import { useEffect, useRef, useState } from "react";
-import {
-  ArrowLeft,
-  BookOpen,
-  Check,
-  Copy,
-  Globe2,
-  LoaderCircle,
-  RotateCcw,
-  Users,
-} from "lucide-react";
+import { ArrowLeft, BookOpen, Copy, Globe2, LoaderCircle, RotateCcw, Users } from "lucide-react";
 import { Toaster, toast } from "sonner";
 import { PLAYER_COLORS, TOKENS } from "@/lib/world/data";
 import type { Bundle } from "@/lib/i18n/core";
@@ -21,7 +12,9 @@ import { worldUi } from "@/lib/world/ui";
 import { LanguageToggle } from "../language-toggle";
 import { Brand, ConnectionStatus, TopBar, TopLink } from "../shared/top-bar";
 import { UiButton } from "../shared/ui-button";
+import { FieldHint, FormFooter, FormNotice, SelectField, TextField } from "../shared/form";
 import { EntryHero, EntryLink, PageFooter } from "../shared/entry";
+import { LobbyBlock, LobbyPage, ReadyButton, Seat, SeatList, StartButton } from "../shared/lobby";
 import { startRoomPolling } from "@/lib/room-poll";
 import type { View, Action } from "@/lib/world/game";
 import WorldTable from "./table";
@@ -232,7 +225,9 @@ export default function WorldApp({ onExit }: { onExit: () => void }) {
     }
   }
   return (
-    <main className={`world-app ${g || tutorial ? "at-table" : "at-entry ui-page"}`}>
+    <main
+      className={`world-app ${tutorial || (g && g.phase !== "lobby") ? "at-table" : g ? "ui-page" : "at-entry ui-page"}`}
+    >
       <TopBar
         brand={
           <Brand
@@ -266,111 +261,75 @@ export default function WorldApp({ onExit }: { onExit: () => void }) {
         <WorldTutorial onExit={home} />
       ) : g ? (
         g.phase === "lobby" ? (
-          <section className="world-lobby">
-            <div className="world-lobby-panel">
-              <h1>{t("world.ui.app.waiting")}</h1>
-              <p>
-                {t("world.ui.app.tableSize", {
-                  size: g.capacity === 2 ? "2" : `2–${g.capacity}`,
-                  rules: t(
-                    g.j?.version === 2
-                      ? "world.ui.app.rules.balanced"
-                      : g.j
-                        ? "world.ui.app.rules.legacy"
-                        : "world.ui.app.rules.classic",
-                  ),
-                })}
-              </p>
-              <button className="world-invite" onClick={invite}>
-                <small>{t("world.ui.app.invite")}</small>
-                <strong>
-                  {g.code}
-                  <Copy size={20} />
-                </strong>
-              </button>
-              <div className="world-seats">
-                {Array.from({ length: g.capacity }, (_, i) => {
-                  const p = g.players[i];
-                  return (
-                    <div
-                      key={i}
-                      style={
-                        { "--piece": p ? PLAYER_COLORS[p.color] : "#637773" } as React.CSSProperties
-                      }
-                    >
-                      {p ? <TokenIcon token={p.token} /> : <Users size={20} />}
-                      <strong>
-                        {p ? p.name : t("world.ui.app.emptySeatName")}
-                        {p?.id === g.host && <small>{t("world.ui.app.host")}</small>}
-                      </strong>
-                      <span>
-                        {p?.ready ? (
-                          <>
-                            <Check size={15} />
-                            {t("world.ui.app.ready")}
-                          </>
-                        ) : p ? (
-                          t("world.ui.app.notReady")
-                        ) : (
-                          t("world.ui.app.emptySeat")
-                        )}
-                      </span>
-                    </div>
-                  );
-                })}
-              </div>
-              <label className="world-field">{t("world.ui.app.chooseToken")}</label>
-              <div className="world-token-picker">
-                {TOKENS.map((token, i) => (
-                  <button
-                    key={token}
-                    className={g.players[g.self].token === i ? "selected" : ""}
-                    disabled={busy || g.players.some((p, j) => j !== g.self && p.token === i)}
-                    onClick={() => void send({ type: "token", token: i })}
-                  >
-                    <TokenIcon token={i} />
-                    <span>{tc(`world.token.${i}` as WorldCardKey)}</span>
-                  </button>
-                ))}
-              </div>
-              <div className="world-lobby-actions">
-                <button
-                  className="primary"
+          <LobbyPage
+            lead={t("world.ui.app.tableSize", {
+              size: g.capacity === 2 ? "2" : `2–${g.capacity}`,
+              rules: t(
+                g.j?.version === 2
+                  ? "world.ui.app.rules.balanced"
+                  : g.j
+                    ? "world.ui.app.rules.legacy"
+                    : "world.ui.app.rules.classic",
+              ),
+            })}
+            code={g.code}
+            onCopy={invite}
+            onLeave={() => void send({ type: "leave" })}
+            busy={busy}
+            note={t("world.ui.app.ownBrowser")}
+            actions={
+              <>
+                <ReadyButton
+                  ready={g.players[g.self].ready}
                   disabled={busy}
                   onClick={() => void send({ type: "ready" })}
-                >
-                  {g.players[g.self].ready ? t("world.ui.app.unready") : t("world.ui.app.imReady")}
-                  <Check size={17} />
-                </button>
+                />
                 {g.host === g.players[g.self].id && (
-                  <button
-                    className="secondary"
+                  <StartButton
                     disabled={busy || g.players.length < 2 || !g.players.every((p) => p.ready)}
                     onClick={() => void send({ type: "start" })}
-                  >
-                    {t("world.ui.app.start")}
-                  </button>
+                  />
                 )}
-              </div>
-              <button
-                className="text-button"
-                disabled={busy}
-                onClick={() => void send({ type: "leave" })}
-              >
-                {t("world.ui.app.leave")}
-              </button>
-              <p className="small-note">{t("world.ui.app.ownBrowser")}</p>
-            </div>
-            <div className="world-lobby-art">
-              <PrintArt
-                art="world"
-                alt={t("world.ui.app.lobbyArtAlt")}
-                sizes="(max-width: 820px) 1px, (max-width: 1400px) calc(81vw - 440px), 690px"
-                loading="lazy"
-              />
-              <span>{t("world.ui.app.lobbyArtCaption")}</span>
-            </div>
-          </section>
+              </>
+            }
+            side={
+              <LobbyBlock title={t("world.ui.app.chooseToken")}>
+                <div className="world-token-picker">
+                  {TOKENS.map((token, i) => (
+                    <button
+                      key={token}
+                      className={g.players[g.self].token === i ? "selected" : ""}
+                      aria-pressed={g.players[g.self].token === i}
+                      disabled={busy || g.players.some((p, j) => j !== g.self && p.token === i)}
+                      onClick={() => void send({ type: "token", token: i })}
+                    >
+                      <TokenIcon token={i} />
+                      <span>{tc(`world.token.${i}` as WorldCardKey)}</span>
+                    </button>
+                  ))}
+                </div>
+              </LobbyBlock>
+            }
+          >
+            <SeatList taken={g.players.length} total={g.capacity}>
+              {Array.from({ length: g.capacity }, (_, i) => {
+                const p = g.players[i];
+                return p ? (
+                  <Seat
+                    key={p.id}
+                    mark={<TokenIcon token={p.token} />}
+                    markStyle={{ "--piece": PLAYER_COLORS[p.color] } as React.CSSProperties}
+                    name={p.name}
+                    you={i === g.self}
+                    host={p.id === g.host}
+                    ready={p.ready}
+                  />
+                ) : (
+                  <Seat key={i} mark={<Users size={18} />} />
+                );
+              })}
+            </SeatList>
+          </LobbyPage>
         ) : (
           <>
             <div className="world-room-heading">
@@ -455,15 +414,14 @@ export default function WorldApp({ onExit }: { onExit: () => void }) {
         description={modal === "create" ? t("world.ui.app.createNote") : t("world.ui.app.joinNote")}
       >
         <form
-          className="entry-form"
+          className="ui-form"
           onSubmit={(e) => {
             e.preventDefault();
             void enter(modal === "create" ? "create" : "join");
           }}
         >
-          <label htmlFor="world-name">{t("world.ui.app.nickname")}</label>
-          <input
-            id="world-name"
+          <TextField
+            label={t("world.ui.app.nickname")}
             autoComplete="nickname"
             maxLength={16}
             required
@@ -473,10 +431,8 @@ export default function WorldApp({ onExit }: { onExit: () => void }) {
           />
           {modal === "create" ? (
             <>
-              <label htmlFor="world-capacity">{t("world.ui.app.roomSize")}</label>
-              <select
-                id="world-capacity"
-                className="world-select"
+              <SelectField
+                label={t("world.ui.app.roomSize")}
                 value={capacity}
                 onChange={(e) => setCapacity(+e.target.value)}
               >
@@ -485,42 +441,40 @@ export default function WorldApp({ onExit }: { onExit: () => void }) {
                     {t("world.ui.app.seats", { count: n })}
                   </option>
                 ))}
-              </select>
-              <p className="small-note">{t("world.ui.app.createRules")}</p>
+              </SelectField>
+              <FieldHint>{t("world.ui.app.createRules")}</FieldHint>
             </>
           ) : (
-            <>
-              <label htmlFor="world-code">{t("world.ui.app.codeLabel")}</label>
-              <input
-                id="world-code"
-                className="code-input"
-                maxLength={14}
-                required
-                value={code}
-                placeholder="WABCD2345"
-                onChange={(e) => setCode(e.target.value.toUpperCase())}
-              />
-            </>
+            <TextField
+              label={t("world.ui.app.codeLabel")}
+              code
+              maxLength={14}
+              required
+              value={code}
+              placeholder="WABCD2345"
+              onChange={(e) => setCode(e.target.value.toUpperCase())}
+            />
           )}
-          {error && (
-            <p className="form-error" role="alert">
-              {error}
-            </p>
-          )}
-          <button
-            className="primary"
-            disabled={
-              busy ||
-              !name.trim() ||
-              (modal === "join" && !/^W[A-HJ-NP-Z2-9]{8}$/.test(code.replace(/\s|-/g, "")))
-            }
-          >
-            {busy
-              ? t("world.ui.app.preparing")
-              : modal === "create"
-                ? t("world.ui.app.create")
-                : t("world.ui.app.join")}
-          </button>
+          {error && <FormNotice>{error}</FormNotice>}
+          <FormFooter>
+            <UiButton
+              type="submit"
+              kind="primary"
+              size="prominent"
+              block
+              disabled={
+                busy ||
+                !name.trim() ||
+                (modal === "join" && !/^W[A-HJ-NP-Z2-9]{8}$/.test(code.replace(/\s|-/g, "")))
+              }
+            >
+              {busy
+                ? t("world.ui.app.preparing")
+                : modal === "create"
+                  ? t("world.ui.app.create")
+                  : t("world.ui.app.join")}
+            </UiButton>
+          </FormFooter>
         </form>
       </Modal>
       <Modal
