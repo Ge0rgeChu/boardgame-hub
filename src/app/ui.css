@@ -115,7 +115,14 @@
   font: inherit;
   letter-spacing: inherit;
 }
+/* A long note gives way before it runs under the links on the right. */
+:root .ui-brand {
+  min-width: 0;
+}
 :root .ui-brand > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
   padding-left: var(--ui-space-3);
   border-left: 1px solid color-mix(in srgb, currentColor 30%, transparent);
   font: var(--ui-weight-regular) var(--ui-text-small) / 1.5 var(--ui-font-sans);
@@ -123,6 +130,7 @@
   opacity: 0.8;
 }
 :root .ui-topbar-actions {
+  flex-shrink: 0;
   display: flex;
   align-items: center;
   justify-content: flex-end;
@@ -259,13 +267,9 @@
   transform: translateX(18px);
 }
 
-/* At a table on the shared skeleton the top bar lines up with the table's own inset. The one
-   table that has not moved yet keeps its old margins until it does. */
-:root :is(.isle-app.in-game, .world-app.at-table, .av-app.at-table) {
+/* At a table on the shared skeleton the top bar lines up with the table's own inset. */
+:root :is(.isle-app.in-game, .world-app.at-table, .av-app.at-table, .sgs-shell.sg-at-table) {
   --ui-topbar-inset: var(--ui-table-inset);
-}
-:root .sgs-shell:not(.ui-page) {
-  --ui-topbar-inset: 0px;
 }
 
 /* ---- Buttons: four kinds, three heights. ------------------------------------------------- */
@@ -550,6 +554,7 @@
     row-gap: var(--ui-space-1);
   }
   :root .ui-topbar-actions {
+    flex-shrink: 1;
     flex-wrap: wrap;
     gap: var(--ui-space-3);
   }

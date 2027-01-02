@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { SelectField } from "../shared/form";
+import { UiButton } from "../shared/ui-button";
 import type { RoomAction, RoomSettings, RoomView } from "@/lib/sanguosha/room";
 import type { GameMode } from "@/lib/sanguosha/modes";
 import type { GeneralId } from "@/lib/sanguosha/skills";
@@ -106,7 +107,7 @@ export function ModeSelection({
     else act({ type: "select", general: id });
   };
   return (
-    <section className="sg-paper sg-mode-selection">
+    <section className="sg-mode-selection">
       <h1>
         {t(
           s?.stage === "draft"
@@ -203,7 +204,7 @@ export function ModeSelection({
           </p>
           <div className="sg-buttons">
             {[0, 1, 2, 3].map((score) => (
-              <button
+              <UiButton
                 key={score}
                 disabled={
                   busy ||
@@ -213,7 +214,7 @@ export function ModeSelection({
                 onClick={() => act({ type: "bid", score })}
               >
                 {score ? t("sgs.ui.select.bid", { count: score }) : t("sgs.ui.select.noBid")}
-              </button>
+              </UiButton>
             ))}
           </div>
         </>
@@ -221,9 +222,9 @@ export function ModeSelection({
       {s?.stage === "first" && s.actor === room.you && (
         <div className="sg-buttons">
           {(["warm", "cool"] as const).map((team) => (
-            <button key={team} disabled={busy} onClick={() => act({ type: "first-team", team })}>
+            <UiButton key={team} disabled={busy} onClick={() => act({ type: "first-team", team })}>
               {t(team === "warm" ? "sgs.ui.select.warmFirst" : "sgs.ui.select.coolFirst")}
-            </button>
+            </UiButton>
           ))}
         </div>
       )}
@@ -290,16 +291,16 @@ export function ModeSelection({
           </div>
           {assembling && (
             <div className="sg-buttons">
-              <button
-                className="sg-primary"
+              <UiButton
+                kind="primary"
                 disabled={busy || order.length !== 3}
                 onClick={() => act({ type: "lineup", generals: order })}
               >
                 {t("sgs.ui.select.confirmOrder")}
-              </button>
-              <button disabled={busy || !order.length} onClick={() => setOrder([])}>
+              </UiButton>
+              <UiButton disabled={busy || !order.length} onClick={() => setOrder([])}>
                 {t("sgs.ui.select.resetOrder")}
-              </button>
+              </UiButton>
             </div>
           )}
         </>

@@ -1,61 +1,1335 @@
+/* The Sanguosha table on the shared table skeleton (.ui-table in ui.css): who acts on top, the
+   other seats and the piles on the left, the room and the log on the right, and your general,
+   your hand and this request's buttons along the bottom. */
 .sg-online {
   padding-bottom: 48px;
 }
-.sg-online button {
-  border: 1px solid var(--ui-outline, #9eaaa5);
-  border-radius: 4px;
-  padding: 8px 16px;
-  background: #fffef8b3;
-  color: var(--sgs-ink);
-  min-height: 44px;
-  line-height: 1.45;
+:root .sgs-shell.sg-at-table {
+  padding: 0;
 }
-.sg-online button[aria-pressed="true"] {
-  border-color: #933e2f;
-  box-shadow: inset 0 0 0 2px #933e2f;
-  background: #f4e7d9;
+:root .ui-table.sg-table {
+  --ui-table-side: 300px;
+  --sg-card: 104px;
+  --sg-name: 24px;
+  --sg-edge: #c4b592;
+  --sg-card-paper: #fffaf0;
+  --sg-red: #8c332b;
+  --sg-gold: #a87334;
+  font: var(--ui-weight-regular) var(--ui-text-body) / 1.5 var(--ui-font-sans);
 }
-.sg-online .sg-primary {
+.sg-table :is(h2, h3, p, ol) {
+  margin: 0;
+}
+:root .ui-table.sg-table:lang(en) {
+  --sg-name: 30px;
+}
+.sg-table button:not(.ui-button) {
+  margin: 0;
+  color: inherit;
+  font: inherit;
+  line-height: 1.4;
+}
+
+/* ---- Messages: they float over the table, so nothing below moves when one appears. -------- */
+.sg-feedback p {
+  margin: var(--ui-space-2) 0;
+  padding: var(--ui-space-2) var(--ui-space-4);
+  border: 1px solid var(--ui-accent);
+  border-radius: var(--ui-radius-control);
+  background: var(--ui-notice);
+  color: var(--ui-ink);
+  font-size: var(--ui-text-small);
+  line-height: 1.5;
+}
+.sg-at-table .sg-feedback {
+  position: fixed;
+  top: 76px;
+  left: 50%;
+  z-index: 70;
+  display: grid;
+  gap: var(--ui-space-1);
+  width: max-content;
+  max-width: min(560px, 90vw);
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+.sg-at-table .sg-feedback p {
+  margin: 0;
+  box-shadow: var(--ui-shadow-card);
+}
+
+/* ---- Status: who acts, what is being asked, and the clock. -------------------------------- */
+:root .sg-status {
+  display: flex;
+  align-items: center;
+  gap: var(--ui-space-2) var(--ui-space-4);
+  min-height: 60px;
+}
+.sg-turn {
+  flex: none;
+  display: grid;
+  min-width: 0;
+  max-width: 30%;
+}
+.sg-turn strong {
+  overflow: hidden;
+  color: var(--ui-ink);
+  font: var(--ui-weight-title) var(--ui-text-title) / 1.3 var(--ui-font-serif);
+  letter-spacing: 0.04em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sg-turn small {
+  color: var(--ui-ink-muted);
+  font: var(--ui-weight-regular) var(--ui-text-caption) / 1.4 var(--ui-font-sans);
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+}
+.sg-hint {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  min-height: var(--ui-height-control);
+  padding: var(--ui-space-1) var(--ui-space-3);
+  border-left: 3px solid var(--ui-highlight);
+  border-radius: var(--ui-radius-control);
+  background: var(--ui-sunk);
+  color: var(--ui-ink);
+  font: var(--ui-weight-regular) var(--ui-text-small) / 1.45 var(--ui-font-sans);
+}
+.sg-facts {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 32%;
+  color: var(--ui-ink-muted);
+  font: var(--ui-weight-regular) var(--ui-text-small) / 1.45 var(--ui-font-sans);
+}
+.sg-timer {
+  flex: none;
+  padding: var(--ui-space-1) var(--ui-space-3);
+  border: 1px solid var(--ui-line-strong);
+  border-radius: var(--ui-radius-control);
+  background: var(--ui-surface);
+  color: var(--ui-ink);
+  font: var(--ui-weight-strong) var(--ui-text-small) / 1.5 var(--ui-font-sans);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.sg-timer.urgent {
+  border-color: var(--ui-accent);
+  background: var(--ui-notice);
+  color: var(--ui-accent);
+}
+
+/* ---- Stage: the other seats, then the piles and the card in play. ------------------------- */
+:root .sg-stage {
+  gap: var(--ui-space-3);
+}
+.sg-opponents {
+  flex: 1 1 auto;
+  display: grid;
+  grid-template-columns: repeat(var(--sg-cols, 4), minmax(0, 300px));
+  align-content: center;
+  justify-content: center;
+  gap: var(--ui-space-3);
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+/* One row up to four seats; then two rows of three, four or five. */
+.sg-opponents[data-count="1"] {
+  --sg-cols: 1;
+}
+.sg-opponents[data-count="2"] {
+  --sg-cols: 2;
+}
+.sg-opponents:is([data-count="3"], [data-count="5"], [data-count="6"]) {
+  --sg-cols: 3;
+}
+.sg-opponents[data-count="9"] {
+  --sg-cols: 5;
+}
+.sg-player-card {
+  --sg-faction: #705e42;
+  position: relative;
+  display: grid;
+  align-content: start;
+  gap: var(--ui-space-1) var(--ui-space-2);
+  min-width: 0;
+  margin: 0;
+  padding: var(--ui-space-2);
+  border: 1px solid var(--sg-edge);
+  border-radius: var(--ui-radius-overlay);
+  background: var(--sg-card-paper);
+  transition:
+    border-color 180ms,
+    box-shadow 180ms;
+}
+.sg-player-card[data-faction="蜀"] {
+  --sg-faction: #8d3b30;
+}
+.sg-player-card[data-faction="魏"] {
+  --sg-faction: #3e586d;
+}
+.sg-player-card[data-faction="吴"] {
+  --sg-faction: #45665d;
+}
+.sg-player-card.turn {
+  border-color: var(--sg-gold);
+  box-shadow: 0 0 0 2px #b68a4e55;
+}
+.sg-player-card.responding {
+  border-color: var(--sg-red);
+  box-shadow: 0 0 0 2px #8c332b55;
+}
+.sg-player-card[data-targetable="true"]:not(.selected) {
+  border-color: var(--ui-positive);
+  box-shadow: 0 0 0 2px #2f6b524d;
+}
+.sg-player-card.selected {
+  outline: 3px solid var(--sg-red);
+  outline-offset: 2px;
+}
+.sg-player-card.dead {
+  filter: grayscale(1);
+}
+.sg-table .sg-seat-select {
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr);
+  align-items: center;
+  gap: var(--ui-space-2);
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--ui-radius-control);
+  background: none;
+  text-align: left;
+}
+.sg-table .sg-seat-select:disabled {
+  opacity: 1;
+  cursor: default;
+}
+.sg-portrait {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  border: 1px solid #9a886750;
+  border-radius: var(--ui-radius-control);
+  background: #e5ddcc;
+}
+.sg-portrait img {
+  display: block;
+  width: 100%;
+  height: 96px;
+  object-fit: cover;
+  object-position: 50% 25%;
+}
+.sg-portrait::after {
+  content: "";
+  position: absolute;
+  inset: 55% 0 0;
+  background: linear-gradient(transparent, #191a19b8);
+  pointer-events: none;
+}
+.sg-faction-seal {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  display: grid;
+  place-items: center;
+  min-width: 20px;
+  height: 24px;
+  padding: 0 3px;
+  border: 1px solid #f4e4bb90;
+  border-radius: 3px;
+  background: var(--sg-faction);
+  color: #fff8e8;
+  font: var(--ui-weight-title) var(--ui-text-caption) / 1 var(--ui-font-serif);
+}
+.sg-hero-name {
+  position: absolute;
+  right: 4px;
+  bottom: 4px;
+  left: 5px;
+  z-index: 1;
+  color: #fff7df;
+  font: var(--ui-weight-title) var(--ui-text-body) / 1.2 var(--ui-font-serif);
+  text-shadow: 0 2px 5px #0008;
+  white-space: nowrap;
+}
+:lang(en) .sg-hero-name {
+  font-size: var(--ui-text-small);
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+:lang(en) .sg-hero-name[data-long] {
+  font-size: var(--ui-text-caption);
+}
+/* Whose turn it is, who must answer and who is a target, as tags on the seat's top edge. */
+.sg-seat-state,
+.sg-target-order,
+.sg-target-availability {
+  position: absolute;
+  top: -1px;
+  right: var(--ui-space-2);
+  z-index: 2;
+  padding: 1px var(--ui-space-2);
+  border-radius: 0 0 var(--ui-radius-control) var(--ui-radius-control);
+  background: #57422d;
+  color: #fff8e8;
+  font: var(--ui-weight-strong) var(--ui-text-caption) / 1.5 var(--ui-font-sans);
+  white-space: nowrap;
+}
+.sg-player-card.responding .sg-seat-state,
+.sg-target-order {
+  background: var(--sg-red);
+}
+.sg-target-availability {
+  background: var(--ui-positive);
+}
+.sg-seat-state + :is(.sg-target-order, .sg-target-availability) {
+  top: 19px;
+}
+.sg-concealed-hand {
+  display: none;
+}
+.sg-player-caption {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.sg-player-caption strong {
+  overflow: hidden;
+  color: var(--ui-ink);
+  font: var(--ui-weight-title) var(--ui-text-small) / 1.4 var(--ui-font-sans);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sg-player-caption strong > small {
+  color: var(--ui-ink-muted);
+  font-size: var(--ui-text-caption);
+  font-variant-numeric: tabular-nums;
+}
+.sg-player-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--ui-space-2);
+  color: var(--ui-ink-muted);
+  font: var(--ui-weight-regular) var(--ui-text-caption) / 1.45 var(--ui-font-sans);
+}
+.sg-identity-label,
+.sg-hand-count {
+  white-space: nowrap;
+}
+.sg-hp {
+  display: flex;
+  align-items: center;
+  gap: var(--ui-space-2);
+  border-radius: var(--ui-radius-control);
+}
+.sg-hp > span {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+}
+.sg-hp i {
+  display: block;
+  width: 10px;
+  height: 13px;
+  border: 1px solid #8c332b65;
+  border-radius: 55% 55% 45% 45%;
+  background: #eee7d9;
+  transform: rotate(-12deg);
+}
+.sg-hp i.filled {
+  border-color: #7d3328;
+  background: #a34d3b;
+  box-shadow: inset 1px 1px #d39777;
+}
+.sg-hp small {
+  color: var(--ui-ink-muted);
+  font: var(--ui-weight-regular) var(--ui-text-caption) / 1.4 var(--ui-font-sans);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+/* Equipment and delayed cards on one line, then the abilities button. */
+.sg-seat-foot {
+  display: flex;
+  align-items: center;
+  gap: var(--ui-space-1) var(--ui-space-2);
+  min-width: 0;
+}
+.sg-card-zones {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  gap: var(--ui-space-1);
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.sg-table .sg-card-zones button {
+  flex: none;
+  min-height: 28px;
+  padding: 2px var(--ui-space-2);
+  border: 1px solid #b4a17d;
+  border-radius: var(--ui-radius-control);
+  background: #eee5d3;
+  font-size: var(--ui-text-caption);
+  white-space: nowrap;
+}
+.sg-table .sg-card-zones button:disabled {
+  opacity: 1;
+  cursor: default;
+}
+.sg-table .sg-card-zones button[aria-pressed="true"] {
+  border-color: var(--sg-red);
+  box-shadow: inset 0 0 0 1px var(--sg-red);
+  background: var(--ui-notice);
+}
+.sg-empty-zone,
+.sg-delayed-cards {
+  flex: none;
+  color: var(--ui-ink-muted);
+  font-size: var(--ui-text-caption);
+  white-space: nowrap;
+}
+.sg-delayed-cards {
+  color: var(--sg-red);
+}
+:root .sg-table .sg-inspect-hero {
+  flex: 0 1 auto;
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  gap: 8px;
-  border-color: var(--ui-primary, #213840);
-  background: var(--ui-primary, #213840);
-  color: var(--ui-on-primary, #fffaf0);
-  font-weight: 600;
+  gap: var(--ui-space-1);
+  min-width: 0;
+  min-height: 28px;
+  padding: 2px var(--ui-space-2);
+  border: 1px solid var(--ui-line-strong);
+  border-radius: var(--ui-radius-control);
+  background: var(--ui-surface);
+  color: var(--sg-faction);
+  font-size: var(--ui-text-caption);
+  white-space: nowrap;
 }
-.sg-online input:not([type="checkbox"]),
-.sg-online select {
-  min-height: 44px;
-  padding: 10px 12px;
-  border: 1px solid var(--ui-field-line, #aebbb0);
+.sg-inspect-hero > span:first-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sg-health-fx {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  overflow: visible;
+  pointer-events: none;
+}
+.sg-hp-change {
+  position: absolute;
+  top: 40%;
+  right: 12px;
+  padding: 2px 9px;
+  border: 1px solid #ffe9bf;
+  border-radius: var(--ui-radius-control);
+  background: #963e32;
+  color: #fff8e8;
+  font: 700 24px/1.2 var(--ui-font-serif);
+  box-shadow: 0 3px 9px #38231033;
+}
+.sg-hp-change.heal {
+  background: #5b704c;
+}
+/* One row of seats on a tall window: the portraits grow into the room there is. */
+@media (min-width: 1280px) and (min-height: 860px) {
+  .sg-opponents[data-rows="1"] .sg-seat-select {
+    grid-template-columns: 96px minmax(0, 1fr);
+    gap: var(--ui-space-3);
+  }
+  .sg-opponents[data-rows="1"] .sg-portrait img {
+    height: 128px;
+  }
+  .sg-opponents[data-rows="1"] .sg-hero-name {
+    font-size: var(--ui-text-title);
+  }
+}
+/* Six to ten players on an iPad on its side: two rows of seats, so each seat is shorter. */
+@media (max-height: 820px) {
+  :root .sg-stage {
+    gap: var(--ui-space-2);
+    padding-block: var(--ui-space-2);
+  }
+  .sg-opponents[data-rows="2"] {
+    gap: var(--ui-space-2);
+  }
+  .sg-opponents[data-rows="2"] .sg-player-card {
+    padding: var(--ui-space-1) var(--ui-space-2);
+  }
+  .sg-opponents[data-rows="2"] .sg-seat-select {
+    grid-template-columns: 52px minmax(0, 1fr);
+  }
+  .sg-opponents[data-rows="2"] .sg-portrait img {
+    height: 60px;
+  }
+  .sg-opponents[data-rows="2"] .sg-player-meta {
+    flex-wrap: nowrap;
+    overflow: hidden;
+  }
+  .sg-opponents[data-rows="2"] .sg-hand-count {
+    flex: none;
+    order: -1;
+  }
+  .sg-opponents[data-rows="2"] .sg-identity-label {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .sg-opponents[data-rows="2"] .sg-hp > span {
+    flex-wrap: nowrap;
+    gap: 2px;
+  }
+  .sg-opponents[data-rows="2"] .sg-hp i {
+    width: 9px;
+    height: 12px;
+  }
+  /* A narrow seat: the tag takes less of the name's line. */
+  .sg-opponents[data-rows="2"] :is(.sg-seat-state, .sg-target-order, .sg-target-availability) {
+    right: var(--ui-space-1);
+    padding-inline: var(--ui-space-1);
+  }
+  :root .sg-opponents[data-rows="2"] .sg-inspect-hero,
+  .sg-opponents[data-rows="2"] .sg-card-zones button {
+    min-height: 24px;
+  }
+  .sg-opponents[data-rows="2"] .sg-hero-name {
+    font-size: var(--ui-text-small);
+  }
+  :lang(en) .sg-opponents[data-rows="2"] .sg-hero-name {
+    left: 3px;
+    font-size: var(--ui-text-caption);
+  }
+}
+
+.sg-center {
+  flex: none;
+  display: grid;
+  grid-template-columns: auto minmax(0, 360px);
+  align-items: center;
+  justify-content: center;
+  gap: var(--ui-space-5);
+  min-height: 80px;
+  padding: var(--ui-space-1) var(--ui-space-4);
+  border: 1px solid var(--ui-line);
+  border-radius: var(--ui-radius-overlay);
+  background: var(--ui-sunk);
+}
+.sg-piles {
+  display: flex;
+  align-items: center;
+  gap: var(--ui-space-4);
+}
+.sg-draw-pile,
+.sg-public-play {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+}
+.sg-draw-pile > small,
+.sg-public-play > small {
+  color: var(--ui-ink-muted);
+  font-size: var(--ui-text-caption);
+  white-space: nowrap;
+}
+.sg-card-back {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 52px;
+  border: 3px solid #efe5ce;
   border-radius: 3px;
-  background: var(--ui-field, #fffef8);
-  color: var(--sgs-ink);
+  outline: 1px solid #a79673;
+  background: repeating-linear-gradient(45deg, #586b6b 0 1px, #304b53 1px 5px);
+  box-shadow:
+    2px 2px #dfd3b9,
+    3px 3px #b8a785;
+  transform: rotate(-6deg);
+}
+.sg-card-back > span {
+  padding: 3px 2px;
+  border: 1px solid #e5d5ab80;
+  color: #efe0b9;
+  font: var(--ui-weight-title) var(--ui-text-caption) / 1 var(--ui-font-serif);
+  white-space: nowrap;
+  writing-mode: vertical-rl;
+  text-orientation: upright;
+}
+/* The Latin title does not fit the small card back at a readable size; the count is beside it. */
+.sg-card-back > span[data-latin] {
+  display: none;
+}
+.sg-played-cards {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 56px;
+}
+.sg-table .sg-table-card {
+  width: 40px;
+  padding: 0;
+  border: 0;
+  background: none;
+  filter: drop-shadow(0 2px 2px #4a372124);
+}
+.sg-table-card + .sg-table-card {
+  margin-left: -14px;
+  transform: rotate(7deg);
+}
+.sg-table-card .sg-card-name {
+  display: none;
+}
+.sg-empty-play {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 56px;
+  border: 1px dashed var(--ui-line-strong);
+  border-radius: 3px;
+  color: var(--ui-ink-muted);
+  font-size: var(--ui-text-caption);
+  line-height: 1.2;
+  text-align: center;
+}
+.sg-table .sg-last-event {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--ui-ink);
+  font: var(--ui-weight-regular) var(--ui-text-small) / 1.5 var(--ui-font-sans);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+/* ---- Side: the room, your own settings, and what has happened. ---------------------------- */
+:root .sg-side {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ui-space-3);
+}
+:root .sg-side > * {
+  flex: none;
+}
+.sg-roomline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 var(--ui-space-3);
+  padding-bottom: var(--ui-space-2);
+  border-bottom: 1px solid var(--ui-line);
+}
+.sg-roomline > p {
+  flex: 1 1 100%;
+  display: grid;
+  color: var(--ui-ink-muted);
+  font: var(--ui-weight-regular) var(--ui-text-caption) / 1.5 var(--ui-font-sans);
+}
+.sg-roomline strong {
+  color: var(--ui-ink);
+  font: var(--ui-weight-title) var(--ui-text-small) / 1.5 var(--ui-font-sans);
+  letter-spacing: 0.04em;
+}
+:root .sg-roomline .ui-button {
+  padding-inline: 0;
+}
+.sg-mine {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ui-space-2);
+  padding-bottom: var(--ui-space-3);
+  border-bottom: 1px solid var(--ui-line);
+}
+:root .sg-side > .sg-motion {
+  align-self: flex-start;
+  padding-top: var(--ui-space-3);
+}
+/* After a game the page scrolls, so the log keeps to a share of the window. */
+@media (min-width: 1000px) {
+  :root .sg-table:not([data-fit]) .sg-side {
+    max-height: 60dvh;
+  }
+  .sg-table:not([data-fit]) .sg-opponents {
+    align-content: start;
+  }
+}
+.sg-motion,
+.sg-direction {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ui-space-2);
+  color: var(--ui-ink-muted);
+  font-size: var(--ui-text-small);
+  white-space: nowrap;
+}
+.sg-table :is(.sg-motion, .sg-direction) select {
+  width: auto;
+  min-height: var(--ui-height-compact);
+  padding: 2px var(--ui-space-2);
+  border: 1px solid var(--ui-line-strong);
+  border-radius: var(--ui-radius-control);
+  background: var(--ui-surface);
+  color: var(--ui-ink);
   font: inherit;
 }
-.sg-online input[type="checkbox"] {
-  accent-color: var(--ui-primary, #213840);
-  width: 16px;
-  height: 16px;
-  margin-right: 6px;
-  vertical-align: -2px;
+.sg-side h3 {
+  display: flex;
+  align-items: center;
+  gap: var(--ui-space-2);
+  color: var(--ui-ink);
+  font: var(--ui-weight-title) var(--ui-text-small) / 1.5 var(--ui-font-sans);
+  letter-spacing: 0.04em;
 }
-.sg-online h2 {
-  font-size: 22px;
-  margin: 0 0 14px;
+.sg-side h3 svg {
+  flex: none;
+  color: var(--ui-ink-muted);
 }
-.sg-online h1 {
-  font-size: 32px;
+.sg-resolving {
+  color: var(--ui-ink-muted);
+  font-size: var(--ui-text-small);
 }
-.sg-paper {
-  background: #fffdf680;
-  border: 1px solid var(--sgs-line);
-  padding: 24px;
-  margin: 20px 0;
-  border-radius: 4px;
+.sg-log {
+  display: grid;
+  gap: var(--ui-space-2);
+  padding: 0;
+  list-style: none;
+  color: var(--ui-ink);
+  font: var(--ui-weight-regular) var(--ui-text-small) / 1.5 var(--ui-font-sans);
 }
+.sg-log li {
+  padding-top: var(--ui-space-2);
+  border-top: 1px solid var(--ui-line);
+  overflow-wrap: anywhere;
+}
+.sg-log li:first-child {
+  font-weight: var(--ui-weight-strong);
+}
+
+/* ---- Context: what a request asks for besides hand cards. --------------------------------- */
+.sg-context h3 {
+  color: var(--ui-ink);
+  font: var(--ui-weight-title) var(--ui-text-body) / 1.4 var(--ui-font-serif);
+}
+.sg-context p {
+  color: var(--ui-ink);
+  font-size: var(--ui-text-small);
+  line-height: 1.55;
+}
+.sg-choice {
+  display: grid;
+  gap: var(--ui-space-2);
+}
+.sg-choice-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ui-space-2);
+}
+.sg-arrange {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ui-space-3);
+}
+.sg-arrange-card {
+  flex: 0 1 112px;
+  display: grid;
+  justify-items: center;
+  gap: var(--ui-space-1);
+  min-width: 96px;
+}
+.sg-arrange-card > .sg-online-card {
+  width: 56px;
+}
+.sg-arrange-card .sg-card-name {
+  display: none;
+}
+.sg-arrange-card > p {
+  font-weight: var(--ui-weight-strong);
+}
+.sg-arrange-card > div {
+  display: grid;
+  gap: var(--ui-space-1);
+  width: 100%;
+}
+/* Arranging several cards needs more width than the side column has, so that panel runs across
+   the whole table above the dock, over the piles; the seats are not needed while it is open. */
+@media (min-width: 1000px) {
+  :root .ui-table.sg-table.sg-card-table {
+    grid-template-rows: auto auto minmax(72px, 1fr) minmax(0, auto) auto;
+  }
+  :root
+    .ui-table.sg-table.sg-card-table:has(
+      .sg-context:is([data-kind="guanxingArrange"], [data-kind="grace"])
+    ) {
+    grid-template-rows: auto auto minmax(0, 1fr) minmax(0, auto) auto;
+  }
+  :root .sg-context:is([data-kind="guanxingArrange"], [data-kind="grace"]) {
+    grid-column: 1 / -1;
+    grid-row: 4;
+    z-index: 5;
+    padding-left: var(--ui-table-inset);
+    border-left: 0;
+    box-shadow: 0 -8px 18px rgb(33 56 64 / 10%);
+  }
+  .sg-context:is([data-kind="guanxingArrange"], [data-kind="grace"]) > .sg-choice {
+    grid-template-columns: minmax(200px, 320px) minmax(0, 1fr);
+    gap: var(--ui-space-1) var(--ui-space-5);
+  }
+  .sg-context:is([data-kind="guanxingArrange"], [data-kind="grace"]) > .sg-choice > p {
+    grid-column: 1;
+  }
+  .sg-context:is([data-kind="guanxingArrange"], [data-kind="grace"]) > .sg-choice > .sg-arrange {
+    grid-column: 2;
+    grid-row: 1 / span 4;
+  }
+}
+.sg-offer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ui-space-2);
+}
+.sg-table .sg-offer > button {
+  position: relative;
+  width: 76px;
+  padding: 2px;
+  border: 1px solid var(--sg-edge);
+  border-radius: var(--ui-radius-control);
+  background: var(--sg-card-paper);
+}
+.sg-table .sg-offer > button[aria-pressed="true"] {
+  border-color: var(--sg-red);
+  box-shadow: 0 0 0 2px var(--sg-red);
+}
+
+/* ---- Dock: your general, your hand, and this request's buttons. --------------------------- */
+:root .sg-dock {
+  display: grid;
+  grid-template-columns: 148px minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  gap: var(--ui-space-2) var(--ui-space-4);
+}
+.sg-dock > .sg-player-card {
+  grid-row: 1 / span 2;
+  align-self: stretch;
+  align-content: center;
+}
+.sg-dock > .sg-player-card .sg-seat-select {
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--ui-space-1);
+}
+.sg-dock > .sg-player-card .sg-hero-name {
+  font-size: var(--ui-text-title);
+}
+:lang(en) .sg-dock > .sg-player-card .sg-hero-name {
+  font-size: var(--ui-text-body);
+}
+.sg-dock > .sg-player-card .sg-seat-foot {
+  flex-wrap: wrap;
+}
+.sg-dock > .sg-player-card .sg-card-zones {
+  flex: 1 1 100%;
+  flex-wrap: wrap;
+  max-height: 60px;
+  overflow: hidden auto;
+}
+.sg-hand-panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+  min-width: 0;
+}
+.sg-hand-heading {
+  display: flex;
+  align-items: center;
+  gap: var(--ui-space-4);
+  min-height: var(--ui-height-compact);
+}
+/* On a touch screen the small buttons here and on a seat keep their size, so the dock and the
+   seats keep their height; the area that takes the tap reaches 44px around them instead. */
+@media (pointer: coarse) {
+  :root .sg-hand-heading .ui-button[data-size="compact"],
+  :root .sg-table .sg-inspect-hero {
+    position: relative;
+    min-height: var(--ui-height-compact);
+  }
+  :root .sg-table .sg-inspect-hero {
+    min-height: 28px;
+  }
+  .sg-hand-heading .ui-button[data-size="compact"]::after,
+  .sg-table .sg-inspect-hero::after {
+    content: "";
+    position: absolute;
+    inset: -8px 0;
+  }
+  .sg-table .sg-dock .sg-card-zones button {
+    min-height: 36px;
+  }
+}
+.sg-hand-heading h2 {
+  flex: none;
+  color: var(--ui-ink);
+  font: var(--ui-weight-title) var(--ui-text-body) / 1.4 var(--ui-font-serif);
+  white-space: nowrap;
+}
+.sg-hand-heading h2 span {
+  margin-left: var(--ui-space-1);
+  color: var(--ui-ink-muted);
+  font: var(--ui-weight-regular) var(--ui-text-caption) / 1.4 var(--ui-font-sans);
+}
+.sg-card-readout {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: var(--ui-space-2);
+  min-width: 0;
+  color: var(--ui-ink-muted);
+  font: var(--ui-weight-regular) var(--ui-text-small) / 1.4 var(--ui-font-sans);
+}
+.sg-card-readout > strong {
+  flex: none;
+  color: var(--ui-ink);
+}
+.sg-card-readout > span {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+:root .sg-card-readout .ui-button {
+  flex: none;
+}
+.sg-table .sg-hand-fan {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: flex-end;
+  gap: var(--ui-space-2);
+  min-width: 0;
+  min-height: calc((var(--sg-card) - 8px) * 190 / 136 + var(--sg-name) + 22px);
+  padding: 10px var(--ui-space-1) 4px;
+  overflow: auto hidden;
+  overscroll-behavior-inline: contain;
+  scroll-padding-inline: var(--ui-space-3);
+  scrollbar-width: thin;
+}
+.sg-table .sg-hand-fan > button {
+  position: relative;
+  flex: 0 0 var(--sg-card);
+  width: var(--sg-card);
+  padding: 3px;
+  border: 1px solid #b3a07e;
+  border-radius: var(--ui-radius-overlay);
+  background: #fff8e7;
+  box-shadow: 0 2px 5px #3d2d1e26;
+  transform-origin: 50% 100%;
+  transition:
+    transform 160ms,
+    box-shadow 160ms;
+}
+.sg-table .sg-hand-fan > button:disabled {
+  opacity: 1;
+}
+.sg-table .sg-hand-fan > button[aria-pressed="true"],
+.sg-table .sg-hand-fan > button:focus-visible {
+  z-index: 3;
+  box-shadow:
+    0 0 0 2px var(--sg-red),
+    0 6px 12px #3d2d1e35;
+  transform: translateY(-6px);
+}
+.sg-hand-fan > button[data-playable="false"] .sg-online-card > svg {
+  opacity: 0.45;
+  filter: grayscale(0.4);
+}
+.sg-hand-fan > button[data-alternative="true"] {
+  border-style: dashed;
+}
+.sg-hand-fan .sg-online-card {
+  overflow: hidden;
+  border-radius: 3px;
+}
+/* The name under a card keeps one height, so a long name never makes the hand taller. */
+.sg-hand-fan .sg-card-name {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: var(--sg-name);
+  padding: 0 2px;
+  overflow: hidden;
+  background: #fff8e7;
+  font: var(--ui-weight-title) var(--ui-text-small) / 1.3 var(--ui-font-serif);
+  text-align: center;
+}
+:lang(en) .sg-hand-fan .sg-card-name {
+  font-size: var(--ui-text-caption);
+  line-height: 1.15;
+}
+/* "Picked" or "not usable" sits on the bottom edge of the art, just above the name, so the suit,
+   the number and the name all stay readable. */
+.sg-hand-fan :is(.sg-picked, .sg-card-state) {
+  position: absolute;
+  top: calc(3px + (var(--sg-card) - 8px) * 190 / 136 - 18px);
+  right: 3px;
+  left: 3px;
+  z-index: 2;
+  padding: 0 2px;
+  overflow: hidden;
+  font-size: var(--ui-text-caption);
+  line-height: 18px;
+  text-align: center;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.sg-hand-fan .sg-card-state {
+  background: #fffaf0e8;
+  color: var(--ui-ink);
+}
+.sg-empty-hand {
+  align-self: center;
+  margin: auto;
+  color: var(--ui-ink-muted);
+  font: var(--ui-weight-regular) var(--ui-text-body) / 1.4 var(--ui-font-serif);
+}
+@media (hover: hover) {
+  .sg-table .sg-hand-fan > button:not(:disabled):hover {
+    z-index: 4;
+    transform: translateY(-6px);
+  }
+  .sg-table .sg-seat-select:not(:disabled):hover .sg-portrait {
+    outline: 2px solid var(--sg-gold);
+  }
+}
+/* The title and what is asked on the left; what you have picked and the buttons on the right.
+   Every part has a fixed height, so the dock stays the same from request to request. */
+.sg-request-dock {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--ui-space-1) var(--ui-space-4);
+  min-height: 92px;
+  padding-top: var(--ui-space-2);
+  border-top: 1px solid var(--ui-line);
+  scroll-margin-block: var(--ui-space-5);
+}
+.sg-request-dock:focus {
+  outline: none;
+}
+.sg-request-heading {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.sg-request-heading h2 {
+  color: var(--ui-ink);
+  font: var(--ui-weight-title) var(--ui-text-body) / 1.4 var(--ui-font-serif);
+}
+.sg-request-heading p {
+  display: -webkit-box;
+  min-height: 40px;
+  overflow: hidden;
+  color: var(--ui-ink-muted);
+  font-size: var(--ui-text-small);
+  line-height: 1.4;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.sg-request-side {
+  display: grid;
+  grid-template-rows: 24px auto;
+  gap: var(--ui-space-1);
+  min-width: 0;
+  max-width: 62vw;
+}
+/* What you have picked, and the way to drop it. Cancel is always in its place while there is
+   something to pick, so picking a card moves no button. */
+.sg-request-picked {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--ui-space-3);
+  /* As wide as the buttons under it, never wider: a long summary is cut short, not the title. */
+  width: 0;
+  min-width: 100%;
+}
+.sg-request-side:has(.sg-request-actions) {
+  min-width: min(360px, 45vw);
+}
+:root .sg-request-picked .ui-button[data-size="compact"] {
+  position: relative;
+  flex: none;
+  min-width: 0;
+  min-height: 24px;
+  padding: 0 var(--ui-space-1);
+}
+/* The area that takes the tap reaches 44px, upwards into the gap above the request. */
+.sg-request-picked .ui-button::after {
+  content: "";
+  position: absolute;
+  inset: -14px 0 -6px;
+}
+.sg-selection {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--ui-space-2);
+  min-width: 0;
+  color: var(--ui-ink);
+  font-size: var(--ui-text-small);
+  line-height: 20px;
+  white-space: nowrap;
+}
+.sg-selection > b {
+  flex: none;
+  color: var(--ui-accent);
+  font-weight: var(--ui-weight-strong);
+}
+.sg-selection > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sg-modes {
+  flex: none;
+  display: flex;
+  gap: var(--ui-space-2);
+  max-width: 50%;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+:root .sg-modes .ui-button {
+  flex: none;
+}
+/* A long label wraps inside its button, so the title beside the buttons keeps its room. */
+:root .sg-request-actions .ui-button {
+  max-width: 240px;
+  line-height: 1.2;
+  white-space: normal;
+}
+/* Room for "Use" and a card name, so the button keeps its width when a card is picked. */
+:root .sg-request-actions [data-confirm-action] {
+  min-width: 168px;
+}
+.sg-request-actions {
+  grid-row: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--ui-space-2) var(--ui-space-3);
+}
+
+/* ---- Result: who won, and the host's button for another game. ----------------------------- */
+.sg-result {
+  grid-area: result;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ui-space-3) var(--ui-space-5);
+  padding: var(--ui-space-5) var(--ui-table-inset);
+  border-bottom: 1px solid var(--ui-line);
+  background: var(--ui-surface);
+}
+.sg-result h2 {
+  flex: 1 1 320px;
+  min-width: 0;
+  color: var(--ui-ink);
+  font: var(--ui-weight-title) var(--ui-text-large) / 1.3 var(--ui-font-serif);
+  letter-spacing: 0.04em;
+}
+.sg-result p {
+  color: var(--ui-ink);
+  font-size: var(--ui-text-body);
+  line-height: 1.6;
+}
+
+/* ---- Choosing generals: the room line on top, the offers below. --------------------------- */
+:root .ui-table.sg-table:not(.sg-card-table) {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  grid-template-areas:
+    "status"
+    "stage";
+}
+.sg-table:not(.sg-card-table) .sg-status {
+  flex-wrap: wrap;
+}
+.sg-table:not(.sg-card-table) .sg-stage {
+  padding-right: var(--ui-table-inset);
+}
+
+/* ---- Playing cards, wherever they appear. ------------------------------------------------- */
+.sg-online-card {
+  position: relative;
+  display: block;
+}
+.sg-online-card svg {
+  display: block;
+  width: 100%;
+  aspect-ratio: 136/190;
+}
+.sg-card-value {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  padding: 1px 3px;
+  background: #fffc;
+  color: #222;
+  font: bold 15px/1.4 serif;
+}
+.sg-card-value.red {
+  color: #ab302b;
+}
+.sg-card-name {
+  display: block;
+  padding: 3px;
+  background: #fcfaef;
+  font-size: var(--ui-text-small);
+  font-weight: var(--ui-weight-title);
+}
+.sg-card-name[data-long] {
+  font-size: var(--ui-text-caption);
+  line-height: 1.15;
+}
+.sg-picked {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  padding: 2px 5px;
+  background: var(--sg-red, #8c332b);
+  color: #fff;
+  font-size: var(--ui-text-small);
+}
+.sg-hand {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ui-space-3);
+}
+.sg-hand > :is(button, span) {
+  position: relative;
+  align-self: start;
+  width: 112px;
+}
+
+/* ---- Narrower screens. -------------------------------------------------------------------- */
+@media (max-width: 1279px) {
+  :root .ui-table.sg-table {
+    --ui-table-side: 248px;
+    --sg-card: 92px;
+  }
+  /* Ten players: the pips alone show life, and the number stays in the seat's spoken label. */
+  .sg-opponents[data-count="9"] .sg-hp small {
+    display: none;
+  }
+  /* No equipment shows as no chips; the words would crowd the abilities button. */
+  .sg-opponents .sg-empty-zone {
+    display: none;
+  }
+  .sg-opponents .sg-seat-foot {
+    justify-content: flex-end;
+  }
+  /* The top bar already names the mode and the number of players. */
+  .sg-roomline > p > span {
+    display: none;
+  }
+  :root .sg-dock {
+    grid-template-columns: 132px minmax(0, 1fr);
+    gap: var(--ui-space-2) var(--ui-space-3);
+  }
+  .sg-portrait img {
+    height: 88px;
+  }
+  .sg-table .sg-seat-select {
+    grid-template-columns: 64px minmax(0, 1fr);
+  }
+}
+/* One column. The seats come first and the hand stays at the bottom of the window. */
+@media (max-width: 999px) {
+  .sg-opponents {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    overflow: visible;
+  }
+  .sg-opponents:is([data-count="1"], [data-count="2"], [data-count="3"]) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .sg-table .sg-seat-select {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .sg-seat-foot {
+    flex-wrap: wrap;
+  }
+  :root .sg-status {
+    flex-wrap: wrap;
+  }
+  .sg-hint {
+    flex: 1 1 240px;
+  }
+  .sg-facts {
+    flex: 1 1 100%;
+    max-width: none;
+  }
+}
+@media (max-width: 700px) {
+  :root .ui-table.sg-table {
+    --sg-card: 84px;
+  }
+  .sg-opponents,
+  .sg-opponents:is([data-count="1"], [data-count="2"], [data-count="3"]) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .sg-table .sg-seat-select {
+    grid-template-columns: 56px minmax(0, 1fr);
+  }
+  .sg-portrait img {
+    height: 70px;
+  }
+  .sg-center {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--ui-space-2);
+  }
+  :root .sg-dock {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .sg-dock > .sg-player-card {
+    display: none;
+  }
+  .sg-hand-heading {
+    flex-wrap: wrap;
+    gap: 0 var(--ui-space-3);
+  }
+  .sg-request-dock {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .sg-request-actions {
+    justify-content: flex-start;
+  }
+  .sg-turn {
+    max-width: none;
+  }
+}
+.sg-play-surface[data-motion-speed="off"] *,
+.sg-play-surface[data-motion-speed="off"] *::before,
+.sg-play-surface[data-motion-speed="off"] *::after {
+  transition: none !important;
+  animation: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .sg-play-surface *,
+  .sg-play-surface *::before,
+  .sg-play-surface *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+/* ---- Entry page art and the dialogs opened from the table. -------------------------------- */
 .sg-entry-portraits {
   display: flex;
   align-items: center;
@@ -72,284 +1346,9 @@
   transform: rotate(4deg);
   z-index: 1;
 }
-.sg-muted {
-  color: #56645e;
-  font-size: 14px;
-}
-.sg-feedback p {
-  padding: 10px 16px;
-  border: 1px solid #943b2e;
-  background: #fff5e8;
-  color: #7a3025;
-}
-.sg-roombar,
-.sg-statusbar,
-.sg-buttons {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
-}
-.sg-roombar {
-  margin-top: 20px;
-}
-.sg-statusbar {
-  margin-top: 16px;
-}
-.sg-timer {
-  margin-left: auto;
-  padding: 4px 10px;
-  border: 1px solid var(--sgs-line);
-  font-variant-numeric: tabular-nums;
-}
-.sg-timer.urgent {
-  border-color: #943b2e;
-  color: #7a3025;
-  background: #fff5e8;
-}
-.sg-generals {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 20px;
-}
-.sg-generals button {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  text-align: left;
-  padding: 12px;
-}
-.sg-generals img {
-  width: 100%;
-  max-height: 260px;
-  object-fit: contain;
-}
-.sg-generals span {
-  font-size: 14px;
-}
-.sg-seats {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 12px;
-  margin: 20px 0;
-}
-.sg-seat {
-  border: 1px solid var(--sgs-line);
-  background: #fff9;
-  min-width: 0;
-  padding: 10px;
-  border-radius: 3px;
-}
-.sg-seat.turn {
-  border-top: 4px solid #8c332b;
-}
-.sg-seat.selected {
-  outline: 2px solid #8c332b;
-}
-.sg-seat.dead {
-  filter: grayscale(1);
-}
-.sg-online .sg-seat-select {
-  border: 0;
-  background: transparent;
-  display: block;
-  width: 100%;
-  text-align: left;
-  padding: 0;
-  opacity: 1;
-}
-.sg-seat-select img {
-  width: 100%;
-  aspect-ratio: 574/761;
-  object-fit: cover;
-}
-.sg-seat-select span {
-  display: flex;
-  flex-direction: column;
-  font-size: 14px;
-  gap: 3px;
-}
-.sg-seat-select strong {
-  font-size: 16px;
-  margin-top: 8px;
-  overflow-wrap: anywhere;
-}
-.sg-seat-select b {
-  font-size: 20px;
-  font-family: var(--table-serif);
-}
-.sg-skill {
-  font-size: 14px;
-  line-height: 1.65;
-}
-.sg-zones {
-  font-size: 14px;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 5px;
-}
-.sg-zones > span:last-child {
-  flex-basis: 100%;
-}
-.sg-zones button {
-  font-size: 14px;
-  padding: 4px 6px;
-}
-.sg-hand {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-}
-.sg-hand > button {
-  width: 112px;
-  padding: 3px;
-  position: relative;
-  align-self: start;
-}
-.sg-online-card {
-  display: block;
-  position: relative;
-}
-.sg-online-card svg {
-  width: 100%;
-  display: block;
-  aspect-ratio: 136/190;
-}
-.sg-card-value {
-  position: absolute;
-  left: 2px;
-  top: 2px;
-  background: #fffc;
-  padding: 1px 3px;
-  color: #222;
-  font: bold 15px/1.4 serif;
-}
-.sg-card-value.red {
-  color: #ab302b;
-}
-.sg-card-name {
-  display: block;
-  background: #fcfaef;
-  font-weight: 600;
-  font-size: 14px;
-  padding: 3px;
-}
-.sg-picked {
-  position: absolute;
-  right: 4px;
-  top: 4px;
-  background: #8c332b;
-  color: white;
-  padding: 2px 5px;
-  font-size: 14px;
-}
 .sg-help {
   max-height: 85vh;
   overflow: auto;
-}
-.sg-action {
-  border-left: 4px solid #8c332b;
-}
-.sg-online details summary {
-  cursor: pointer;
-}
-.sg-online a {
-  text-decoration: underline;
-  text-underline-offset: 4px;
-}
-.sg-online .sgs-top {
-  letter-spacing: 0;
-  height: auto;
-  min-height: 82px;
-  padding: 18px 0;
-  border-bottom-color: var(--table-rule, #bac0b9);
-}
-.sg-online .sgs-eyebrow {
-  font-size: 13px;
-  letter-spacing: 0.02em;
-}
-@media (max-width: 950px) {
-  .sg-seats {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-  .sg-generals {
-    gap: 10px;
-  }
-}
-@media (max-width: 600px) {
-  .sg-online {
-    padding-left: 20px;
-    padding-right: 20px;
-  }
-  .sg-online .sgs-top {
-    min-height: 64px;
-    padding: 12px 0;
-  }
-  .sg-entry-portraits {
-    max-height: 200px;
-    justify-content: center;
-  }
-  .sg-entry-portraits img {
-    width: 28%;
-  }
-  .sg-paper {
-    padding: 16px;
-  }
-  .sg-seats {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 10px;
-  }
-  .sg-generals {
-    grid-template-columns: 1fr;
-  }
-  .sg-generals button {
-    display: grid;
-    grid-template-columns: 100px 1fr;
-  }
-  .sg-generals img {
-    grid-row: span 3;
-  }
-  .sg-hand {
-    gap: 8px;
-  }
-  .sg-hand > button {
-    width: calc((100% - 16px) / 3);
-  }
-  .sg-roombar strong {
-    flex-basis: 100%;
-  }
-  .sg-online .sgs-heading {
-    align-items: flex-start;
-    flex-direction: column;
-    gap: 14px;
-  }
-  .sg-online .sgs-top span {
-    font-size: 14px;
-  }
-  .sg-action h2 {
-    font-size: 19px;
-  }
-}
-.sg-online .sg-seat-select:disabled {
-  opacity: 1;
-  cursor: default;
-}
-.sg-online .sg-seat-select img {
-  height: 165px;
-  object-fit: contain;
-  background: #e6e0d5;
-}
-.sg-online p {
-  margin: 8px 0;
-  line-height: 1.7;
-}
-.sg-buttons {
-  margin: 10px 0;
-}
-.sg-buttons label {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
 }
 .sg-role {
   display: flex;
@@ -360,39 +1359,33 @@
   width: 66px;
   height: 98px;
 }
-.sg-confirmbar {
-  display: none;
+.sg-identity-inspector .sg-role {
+  gap: 20px;
+}
+.sg-identity-inspector .sg-role svg {
+  flex: 0 0 104px;
+  width: 104px;
+  height: 153px;
+}
+.sg-inspector-art {
+  width: min(260px, 100%);
+  margin: 8px auto;
+}
+.sg-inspector-art .sg-online-card svg {
+  height: auto;
+}
+.sg-hero-inspector > img {
+  width: 130px;
+  max-height: 180px;
+  object-fit: contain;
+  margin: 0 auto;
 }
 @media (max-width: 600px) {
-  .sg-online {
-    padding-bottom: 110px;
+  .sg-entry-portraits {
+    max-height: 200px;
+    justify-content: center;
   }
-  .sg-online .sg-seat-select img {
-    height: 120px;
-  }
-  .sg-confirmbar {
-    display: flex;
-    position: fixed;
-    bottom: 0;
-    left: 0;
-    right: 0;
-    z-index: 30;
-    gap: 8px;
-    padding: 12px;
-    background: #faf7ee;
-    border-top: 2px solid #8c332b;
-    flex-wrap: wrap;
-    box-shadow: 0 -3px 12px #263b3c18;
-  }
-  .sg-confirmbar > span {
-    flex-basis: 100%;
-    font-size: 14px;
-    overflow-wrap: anywhere;
-  }
-  .sg-confirmbar button {
-    flex: 1;
-  }
-  .sg-role {
-    flex-basis: 100%;
+  .sg-entry-portraits img {
+    width: 28%;
   }
 }

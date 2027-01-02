@@ -1,7 +1,7 @@
 "use client";
 import { withBase } from "@/lib/base-path";
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
-import { ArrowLeft, BookOpen, RotateCcw, Swords, Users } from "lucide-react";
+import { ArrowLeft, BookOpen, Copy, LogOut, RotateCcw, Swords, Users } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -237,6 +237,12 @@ export default function Sanguosha() {
     if (linked) void reopen(linked);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  // A notice floats over the table, so it goes away by itself.
+  useEffect(() => {
+    if (!notice) return;
+    const id = setTimeout(() => setNotice(""), 4000);
+    return () => clearTimeout(id);
+  }, [notice]);
   useEffect(() => {
     const hideIdentity = () => setShowIdentity(false);
     const onVisibility = () => {
@@ -679,7 +685,7 @@ export default function Sanguosha() {
         player={s}
         number={g.players.findIndex((p) => p.id === s.id) + 1}
         self={s.id === room.you}
-        current={g.turn === s.id}
+        current={g.status === "active" && g.turn === s.id}
         waiting={p?.actor === s.id}
         targetIndex={targets.indexOf(s.id)}
         showIdentity={showIdentity}
@@ -695,15 +701,13 @@ export default function Sanguosha() {
         }
         disabled={
           !myAction ||
-          busy ||
-          offline ||
+          held ||
           (!targets.includes(s.id) &&
             (!controls?.targetAllowed(s.id) ||
               ((controls?.maxTargets ?? 0) > 1 && targets.length >= (controls?.maxTargets ?? 0))))
         }
-        materials={s.id === room.you && myAction && !!controls?.materials && !busy && !offline}
+        materials={s.id === room.you && myAction && !!controls?.materials && !held}
         selectedCards={cards}
-        description={skillText[s.general!] ?? ""}
         onCard={toggleCard}
         cardStates={handStates}
         onInspect={() => setPlayerDetails(s.id)}
@@ -726,138 +730,254 @@ export default function Sanguosha() {
       />
     );
   }
-  const actionPanel =
+  const usesDirection =
+    room?.mode === "three-v-three" &&
+    !p &&
+    g?.phase === "play" &&
+    ["savage_assault", "archery_attack", "amazing_grace"].includes(selectedCardName ?? "");
+  const finished = g?.status === "finished";
+  const winnerLine =
+    g && room && finished
+      ? t("sgs.ui.gameOverWinner", {
+          winner:
+            g.winner === "lord"
+              ? t("sgs.ui.winner.lordSide")
+              : g.winner === "warm" || g.winner === "cool"
+                ? teamLabel(room.mode, g.winner, false, lang)
+                : g.winner === "landlord"
+                  ? t("sgs.ui.winner.landlord")
+                  : g.winner === "farmers"
+                    ? t("sgs.ui.winner.farmers")
+                    : g.winner === "rebel" || g.winner === "renegade"
+                      ? t(`sgs.ui.winner.${g.winner}`)
+                      : roleName(g.winner),
+        })
+      : "";
+  const held = busy || offline;
+  /** What a request asks for besides hand cards: a suit, one of someone's cards, cards on offer. */
+  const hasChoices =
+    myAction &&
+    (!!chooseTarget ||
+      ["teamTurn", "feiyang", "fanjian", "guanxingArrange", "yijiGive", "grace"].includes(
+        p?.kind ?? "",
+      ));
+  const choices =
+    g && me && room && hasChoices ? (
+      <>
+        <h3>{demand?.title}</h3>
+        {p?.kind === "teamTurn" && (
+          <div className="sg-choice" role="group" aria-label={t("sgs.ui.teamTurnAria")}>
+            <p>{t("sgs.ui.teamTurnHelp")}</p>
+            <div className="sg-choice-row">
+              {p.choices?.map((id) => (
+                <UiButton
+                  key={id}
+                  disabled={held}
+                  aria-pressed={targets[0] === id}
+                  onClick={() => setTargets([id])}
+                >
+                  {playerName(id)}
+                </UiButton>
+              ))}
+            </div>
+          </div>
+        )}
+        {p?.kind === "feiyang" && (
+          <div className="sg-choice" role="group" aria-label={t("sgs.ui.feiyangAria")}>
+            <p>{t("sgs.ui.feiyangHelp")}</p>
+            <div className="sg-choice-row">
+              {me.judging.map((c) => (
+                <UiButton
+                  key={c.id}
+                  disabled={held}
+                  aria-pressed={zoneChoice?.card === c.id}
+                  onClick={() => setZoneChoice({ zone: "judging", card: c.id })}
+                >
+                  {t("sgs.ui.discardCard", { name: cardName(c.name) })}
+                </UiButton>
+              ))}
+            </div>
+          </div>
+        )}
+        {p?.kind === "fanjian" && (
+          <div className="sg-choice-row" role="group" aria-label={t("sgs.ui.suitAria")}>
+            {(
+              [
+                ["spade", t("sgs.ui.suit.spade")],
+                ["club", t("sgs.ui.suit.club")],
+                ["heart", t("sgs.ui.suit.heart")],
+                ["diamond", t("sgs.ui.suit.diamond")],
+              ] as const
+            ).map(([suit, label]) => (
+              <UiButton
+                key={suit}
+                disabled={held}
+                aria-pressed={suitChoice === suit}
+                onClick={() => setSuitChoice(suit)}
+              >
+                {label}
+              </UiButton>
+            ))}
+          </div>
+        )}
+        {chooseTarget && (
+          <div className="sg-choice-row">
+            {p?.kind !== "weapon" && chooseTarget.handCount > 0 && (
+              <UiButton
+                disabled={held}
+                aria-pressed={zoneChoice?.zone === "hand"}
+                onClick={() => setZoneChoice({ zone: "hand" })}
+              >
+                {t("sgs.ui.randomHand", { count: chooseTarget.handCount })}
+              </UiButton>
+            )}
+            {Object.entries(chooseTarget.equipment)
+              .filter(([slot]) => p?.kind !== "weapon" || ["offensive", "defensive"].includes(slot))
+              .map(([, c]) => (
+                <UiButton
+                  key={c.id}
+                  disabled={held}
+                  aria-pressed={zoneChoice?.card === c.id}
+                  onClick={() => setZoneChoice({ zone: "equipment", card: c.id })}
+                >
+                  {t("sgs.ui.equipCard", { name: cardName(c.name) })}
+                </UiButton>
+              ))}
+            {p?.kind === "choose" &&
+              p.mode !== "fankui" &&
+              chooseTarget.judging.map((c) => (
+                <UiButton
+                  key={c.id}
+                  disabled={held}
+                  aria-pressed={zoneChoice?.card === c.id}
+                  onClick={() => setZoneChoice({ zone: "judging", card: c.id })}
+                >
+                  {t("sgs.ui.judgingCard", { name: cardName(c.name) })}
+                </UiButton>
+              ))}
+          </div>
+        )}
+        {p?.kind === "guanxingArrange" && (
+          <section className="sg-choice" aria-label={t("sgs.ui.guanxingAria")}>
+            <p>{t("sgs.ui.guanxingHelp")}</p>
+            <p>{t("sgs.ui.guanxingTop", { order: orderText(topOrder) })}</p>
+            <p>{t("sgs.ui.guanxingBottom", { order: orderText(bottomOrder) })}</p>
+            <div className="sg-arrange">
+              {(guanxingCards ?? []).map((c) => (
+                <div key={c.id} className="sg-arrange-card">
+                  <Art card={c} />
+                  <p>
+                    {topOrder.includes(c.id)
+                      ? t("sgs.ui.topN", { n: topOrder.indexOf(c.id) + 1 })
+                      : bottomOrder.includes(c.id)
+                        ? t("sgs.ui.bottomN", { n: bottomOrder.indexOf(c.id) + 1 })
+                        : t("sgs.ui.unassigned")}
+                  </p>
+                  <div>
+                    <UiButton
+                      size="compact"
+                      disabled={held}
+                      onClick={() => arrangeCard(c.id, "top")}
+                    >
+                      {t("sgs.ui.toTop")}
+                    </UiButton>
+                    <UiButton
+                      size="compact"
+                      disabled={held}
+                      onClick={() => arrangeCard(c.id, "bottom")}
+                    >
+                      {t("sgs.ui.toBottom")}
+                    </UiButton>
+                    <UiButton
+                      size="compact"
+                      kind="quiet"
+                      disabled={held || !orderedIds.includes(c.id)}
+                      onClick={() => arrangeCard(c.id, null)}
+                    >
+                      {t("sgs.ui.unassign")}
+                    </UiButton>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
+        {p?.kind === "yijiGive" && (
+          <div className="sg-offer" role="group" aria-label={t("sgs.ui.yijiAria")}>
+            {(p.cards ?? []).map((c) => (
+              <button
+                key={c.id}
+                disabled={held}
+                aria-label={t("sgs.ui.giveCard", {
+                  name: cardName(c.name),
+                  suit: c.suit,
+                  rank: c.rank,
+                })}
+                aria-pressed={cards.includes(c.id)}
+                onClick={() => toggleCard(c.id)}
+              >
+                <Art card={c} />
+                {cards.includes(c.id) && <span className="sg-picked">{t("sgs.ui.picked")}</span>}
+              </button>
+            ))}
+          </div>
+        )}
+        {p?.kind === "grace" && (
+          <div className="sg-offer">
+            {g.market.map((c) => (
+              <button
+                key={c.id}
+                disabled={held}
+                aria-label={t("sgs.ui.takeCardAria", { name: cardName(c.name) })}
+                aria-pressed={cards.includes(c.id)}
+                onClick={() => setCards(cards.includes(c.id) ? [] : [c.id])}
+              >
+                <Art card={c} />
+              </button>
+            ))}
+          </div>
+        )}
+      </>
+    ) : null;
+  const modeChips =
+    myAction && handRequest && usableModes.length > 1 ? (
+      <div className="sg-modes" role="group" aria-label={t("sgs.ui.modesAria")}>
+        {usableModes.map(([m, label]) => (
+          <UiButton
+            key={m}
+            size="compact"
+            aria-pressed={mode === m}
+            onClick={() => changeMode(m)}
+            disabled={held}
+          >
+            {label}
+          </UiButton>
+        ))}
+      </div>
+    ) : null;
+  const request =
     g && me && room ? (
       <section
-        className="sg-action sg-paper sg-request-dock"
+        className="sg-request-dock"
         data-kind={demand?.kind}
         aria-label={t("sgs.ui.actionAria")}
         tabIndex={-1}
       >
         <div className="sg-request-heading">
-          <h2 aria-live="polite">
-            {g.status === "finished"
-              ? t("sgs.ui.gameOverWinner", {
-                  winner:
-                    g.winner === "lord"
-                      ? t("sgs.ui.winner.lordSide")
-                      : g.winner === "warm" || g.winner === "cool"
-                        ? teamLabel(room.mode, g.winner, false, lang)
-                        : g.winner === "landlord"
-                          ? t("sgs.ui.winner.landlord")
-                          : g.winner === "farmers"
-                            ? t("sgs.ui.winner.farmers")
-                            : g.winner === "rebel" || g.winner === "renegade"
-                              ? t(`sgs.ui.winner.${g.winner}`)
-                              : roleName(g.winner),
-                })
-              : demand?.title || promptText(g, playerName, t, n)}
-          </h2>
-          <p>
+          <h2 aria-live="polite">{demand?.title}</h2>
+          <p title={demand?.instruction}>
             {offline ? t("sgs.ui.offlineWait") : busy ? t("sgs.ui.busyWait") : demand?.instruction}
           </p>
         </div>
-        {g.status === "finished" ? (
-          room.host === room.you ? (
-            <button disabled={busy} onClick={() => act({ type: "rematch" })}>
-              {t("sgs.ui.rematch")}
-            </button>
-          ) : (
-            <p>{t("sgs.ui.waitHost")}</p>
-          )
-        ) : myAction ? (
-          <>
-            {p?.kind === "teamTurn" && (
-              <div className="sg-buttons" aria-label={t("sgs.ui.teamTurnAria")}>
-                <p>{t("sgs.ui.teamTurnHelp")}</p>
-                {p.choices?.map((id) => (
-                  <button
-                    key={id}
-                    disabled={busy || offline}
-                    aria-pressed={targets[0] === id}
-                    onClick={() => setTargets([id])}
-                  >
-                    {playerName(id)}
-                  </button>
-                ))}
-                <button
-                  className="sg-primary"
-                  data-confirm-action
-                  disabled={busy || offline || !p.choices?.includes(targets[0])}
-                  onClick={() => perform({ type: "team-turn", player: targets[0] })}
-                >
-                  {t("sgs.ui.teamTurnConfirm")}
-                </button>
-              </div>
-            )}
-            {p?.kind === "gongku" && (
-              <div className="sg-buttons" aria-label={t("sgs.ui.gongkuAria")}>
-                <button
-                  disabled={busy || offline || me.hp >= me.maxHp}
-                  onClick={() => perform({ type: "mode-choice", choice: "heal" })}
-                >
-                  {t("sgs.ui.gongkuHeal")}
-                </button>
-                <button
-                  disabled={busy || offline}
-                  onClick={() => perform({ type: "mode-choice", choice: "draw" })}
-                >
-                  {t("sgs.ui.gongkuDraw")}
-                </button>
-              </div>
-            )}
-            {p?.kind === "feiyang" && (
-              <div className="sg-mode-options" aria-label={t("sgs.ui.feiyangAria")}>
-                <p>{t("sgs.ui.feiyangHelp")}</p>
-                {me.judging.map((c) => (
-                  <button
-                    key={c.id}
-                    disabled={busy || offline}
-                    aria-pressed={zoneChoice?.card === c.id}
-                    onClick={() => setZoneChoice({ zone: "judging", card: c.id })}
-                  >
-                    {t("sgs.ui.discardCard", { name: cardName(c.name) })}
-                  </button>
-                ))}
-              </div>
-            )}
-            {room.mode === "three-v-three" &&
-              !p &&
-              g.phase === "play" &&
-              ["savage_assault", "archery_attack", "amazing_grace"].includes(
-                selectedCardName ?? "",
-              ) && (
-                <label className="sg-direction">
-                  {t("sgs.ui.aoeDirection")}
-                  <select
-                    aria-label={t("sgs.ui.aoeDirectionAria")}
-                    disabled={busy || offline}
-                    value={aoeDirection}
-                    onChange={(e) => setAoeDirection(e.target.value as typeof aoeDirection)}
-                  >
-                    <option value="clockwise">{t("sgs.ui.clockwise")}</option>
-                    <option value="counterclockwise">{t("sgs.ui.counterclockwise")}</option>
-                  </select>
-                </label>
-              )}
-            {handRequest && (
-              <div className="sg-request-tools">
-                {usableModes.length > 1 && (
-                  <div className="sg-mode-options" aria-label={t("sgs.ui.modesAria")}>
-                    {usableModes.map(([m, label]) => (
-                      <button
-                        key={m}
-                        aria-pressed={mode === m}
-                        onClick={() => changeMode(m)}
-                        disabled={busy || offline}
-                      >
-                        {label}
-                      </button>
-                    ))}
-                  </div>
-                )}
-                {(cards.length > 0 || targets.length > 0 || (demand?.requiredCards ?? 0) > 1) && (
-                  <p className="sg-selection-summary" role="status">
+        <div className="sg-request-side">
+          <div className="sg-request-picked">
+            {!held &&
+              myAction &&
+              handRequest &&
+              (cards.length > 0 || targets.length > 0 || (demand?.requiredCards ?? 0) > 1) && (
+                <p className="sg-selection" role="status">
+                  {cards.length > 0 && !controls?.valid && <b>{controls?.hint}</b>}
+                  <span>
                     {demand?.selection === "multiple" && (
                       <strong>
                         {t("sgs.ui.selectedCount", {
@@ -901,172 +1021,129 @@ export default function Sanguosha() {
                     ) : (
                       targets.length > 0 && <> → {targets.map(playerName).join(" → ")}</>
                     )}
-                    {cards.length > 0 && !controls?.valid && <span> · {controls?.hint}</span>}
-                  </p>
-                )}
-              </div>
+                  </span>
+                </p>
+              )}
+            {/* Always in its place while there is something to pick, so picking moves no button. */}
+            {myAction && (handRequest || hasChoices) && demand?.kind !== "arrange" && (
+              <UiButton
+                kind="quiet"
+                size="compact"
+                onClick={clearSelection}
+                disabled={
+                  busy ||
+                  !(
+                    cards.length > 0 ||
+                    targets.length > 0 ||
+                    mode !== "normal" ||
+                    zoneChoice ||
+                    suitChoice
+                  )
+                }
+              >
+                {t("sgs.ui.clearSelection")}
+              </UiButton>
             )}
-            <div className="sg-request-choices">
-              {p?.kind === "fanjian" && (
-                <div className="sg-buttons" aria-label={t("sgs.ui.suitAria")}>
-                  {(
-                    [
-                      ["spade", t("sgs.ui.suit.spade")],
-                      ["club", t("sgs.ui.suit.club")],
-                      ["heart", t("sgs.ui.suit.heart")],
-                      ["diamond", t("sgs.ui.suit.diamond")],
-                    ] as const
-                  ).map(([suit, label]) => (
-                    <button
-                      key={suit}
-                      disabled={busy || offline}
-                      aria-pressed={suitChoice === suit}
-                      onClick={() => setSuitChoice(suit)}
-                    >
-                      {label}
-                    </button>
-                  ))}
-                </div>
+          </div>
+          {myAction && (
+            <div className="sg-request-actions">
+              {usesDirection && (
+                <label className="sg-direction">
+                  {t("sgs.ui.aoeDirection")}
+                  <select
+                    aria-label={t("sgs.ui.aoeDirectionAria")}
+                    disabled={held}
+                    value={aoeDirection}
+                    onChange={(e) => setAoeDirection(e.target.value as typeof aoeDirection)}
+                  >
+                    <option value="clockwise">{t("sgs.ui.clockwise")}</option>
+                    <option value="counterclockwise">{t("sgs.ui.counterclockwise")}</option>
+                  </select>
+                </label>
               )}
-              {chooseTarget && (
-                <div className="sg-buttons">
-                  {p?.kind !== "weapon" && chooseTarget.handCount > 0 && (
-                    <button
-                      disabled={busy || offline}
-                      aria-pressed={zoneChoice?.zone === "hand"}
-                      onClick={() => setZoneChoice({ zone: "hand" })}
+              {p?.kind === "gongku" && (
+                <>
+                  <UiButton
+                    disabled={held || me.hp >= me.maxHp}
+                    onClick={() => perform({ type: "mode-choice", choice: "heal" })}
+                  >
+                    {t("sgs.ui.gongkuHeal")}
+                  </UiButton>
+                  <UiButton
+                    disabled={held}
+                    onClick={() => perform({ type: "mode-choice", choice: "draw" })}
+                  >
+                    {t("sgs.ui.gongkuDraw")}
+                  </UiButton>
+                </>
+              )}
+              {room.mode === "identity" &&
+                me.role === "lord" &&
+                !p?.aidTried &&
+                ((hasSkill(me, "hujia") && p?.kind === "respond" && p.need === "jink") ||
+                  (hasSkill(me, "jijiang") &&
+                    ((p?.kind === "respond" && p.need === "slash") ||
+                      p?.kind === "collateral" ||
+                      (p?.kind === "weapon" && p.weapon === "blade")))) && (
+                  <UiButton disabled={held} onClick={() => perform({ type: "lord-aid" })}>
+                    {hasSkill(me, "jijiang") ? t("sgs.ui.rouse") : t("sgs.ui.guard")}
+                  </UiButton>
+                )}
+              {p?.armorAllowed && (
+                <UiButton disabled={held} onClick={() => perform({ type: "armor" })}>
+                  {t("sgs.ui.eightDiagram")}
+                </UiButton>
+              )}
+              {!p && g.phase === "play" && (
+                <>
+                  {hasSkill(me, "kurou") && (
+                    <UiButton
+                      disabled={held}
+                      onClick={() => perform({ type: "skill", skill: "kurou" })}
                     >
-                      {t("sgs.ui.randomHand", { count: chooseTarget.handCount })}
-                    </button>
+                      {t("sgs.ui.kurou")}
+                    </UiButton>
                   )}
-                  {Object.entries(chooseTarget.equipment)
-                    .filter(
-                      ([slot]) => p?.kind !== "weapon" || ["offensive", "defensive"].includes(slot),
-                    )
-                    .map(([, c]) => (
-                      <button
-                        key={c.id}
-                        disabled={busy || offline}
-                        aria-pressed={zoneChoice?.card === c.id}
-                        onClick={() => setZoneChoice({ zone: "equipment", card: c.id })}
-                      >
-                        {t("sgs.ui.equipCard", { name: cardName(c.name) })}
-                      </button>
-                    ))}
-                  {p?.kind === "choose" &&
-                    p.mode !== "fankui" &&
-                    chooseTarget.judging.map((c) => (
-                      <button
-                        key={c.id}
-                        disabled={busy || offline}
-                        aria-pressed={zoneChoice?.card === c.id}
-                        onClick={() => setZoneChoice({ zone: "judging", card: c.id })}
-                      >
-                        {t("sgs.ui.judgingCard", { name: cardName(c.name) })}
-                      </button>
-                    ))}
-                </div>
+                  <UiButton disabled={held} onClick={() => perform({ type: "end" })}>
+                    {t("sgs.ui.endPlay")}
+                  </UiButton>
+                </>
               )}
-              {p?.kind === "guanxingArrange" && (
-                <section aria-label={t("sgs.ui.guanxingAria")}>
-                  <p>{t("sgs.ui.guanxingHelp")}</p>
-                  <p>{t("sgs.ui.guanxingTop", { order: orderText(topOrder) })}</p>
-                  <p>{t("sgs.ui.guanxingBottom", { order: orderText(bottomOrder) })}</p>
-                  <div className="sg-hand">
-                    {(guanxingCards ?? []).map((c) => (
-                      <div key={c.id} className="sg-arrange-card">
-                        <Art card={c} />
-                        <p>
-                          {topOrder.includes(c.id)
-                            ? t("sgs.ui.topN", { n: topOrder.indexOf(c.id) + 1 })
-                            : bottomOrder.includes(c.id)
-                              ? t("sgs.ui.bottomN", { n: bottomOrder.indexOf(c.id) + 1 })
-                              : t("sgs.ui.unassigned")}
-                        </p>
-                        <div className="sg-arrange-actions">
-                          <button
-                            disabled={busy || offline}
-                            onClick={() => arrangeCard(c.id, "top")}
-                          >
-                            {t("sgs.ui.toTop")}
-                          </button>
-                          <button
-                            disabled={busy || offline}
-                            onClick={() => arrangeCard(c.id, "bottom")}
-                          >
-                            {t("sgs.ui.toBottom")}
-                          </button>
-                          <button
-                            disabled={busy || offline || !orderedIds.includes(c.id)}
-                            onClick={() => arrangeCard(c.id, null)}
-                          >
-                            {t("sgs.ui.unassign")}
-                          </button>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </section>
+              {canPass && (
+                <UiButton disabled={held} onClick={() => perform({ type: "pass" })}>
+                  {demand?.passLabel || t("sgs.ui.passResponse")}
+                </UiButton>
               )}
-              {p?.kind === "yijiGive" && (
-                <div className="sg-hand" aria-label={t("sgs.ui.yijiAria")}>
-                  {(p.cards ?? []).map((c) => (
-                    <button
-                      key={c.id}
-                      disabled={busy || offline}
-                      aria-label={t("sgs.ui.giveCard", {
-                        name: cardName(c.name),
-                        suit: c.suit,
-                        rank: c.rank,
-                      })}
-                      aria-pressed={cards.includes(c.id)}
-                      onClick={() => toggleCard(c.id)}
-                    >
-                      <Art card={c} />
-                      {cards.includes(c.id) && (
-                        <span className="sg-picked">{t("sgs.ui.picked")}</span>
-                      )}
-                    </button>
-                  ))}
-                </div>
+              {p?.kind === "teamTurn" && (
+                <UiButton
+                  kind="primary"
+                  size="prominent"
+                  data-confirm-action
+                  disabled={held || !p.choices?.includes(targets[0])}
+                  onClick={() => perform({ type: "team-turn", player: targets[0] })}
+                >
+                  {t("sgs.ui.teamTurnConfirm")}
+                </UiButton>
               )}
-              {p?.kind === "grace" && (
-                <div className="sg-hand">
-                  {g.market.map((c) => (
-                    <button
-                      key={c.id}
-                      disabled={busy || offline}
-                      aria-label={t("sgs.ui.takeCardAria", { name: cardName(c.name) })}
-                      aria-pressed={cards.includes(c.id)}
-                      onClick={() => setCards(cards.includes(c.id) ? [] : [c.id])}
-                    >
-                      <Art card={c} />
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
-            <div className="sg-buttons sg-request-actions">
               {handRequest && (
-                <button
-                  className="sg-primary"
+                <UiButton
+                  kind="primary"
+                  size="prominent"
                   data-confirm-action
                   disabled={
-                    busy ||
-                    offline ||
-                    !controls?.valid ||
-                    (p?.kind === "feiyang" && !zoneChoice?.card)
+                    held || !controls?.valid || (p?.kind === "feiyang" && !zoneChoice?.card)
                   }
                   onClick={submit}
                 >
                   {busy ? t("sgs.ui.submitting") : confirmText}
-                </button>
+                </UiButton>
               )}
               {demand?.kind === "choose" && !!chooseTarget && (
-                <button
-                  className="sg-primary"
+                <UiButton
+                  kind="primary"
+                  size="prominent"
                   data-confirm-action
-                  disabled={busy || offline || !zoneChoice}
+                  disabled={held || !zoneChoice}
                   onClick={() => zoneChoice && perform({ type: "choose", ...zoneChoice })}
                 >
                   {zoneChoice
@@ -1085,13 +1162,14 @@ export default function Sanguosha() {
                               ),
                       })
                     : t("sgs.ui.pickFirst")}
-                </button>
+                </UiButton>
               )}
               {demand?.kind === "market" && (
-                <button
-                  className="sg-primary"
+                <UiButton
+                  kind="primary"
+                  size="prominent"
                   data-confirm-action
-                  disabled={busy || offline || cards.length !== 1}
+                  disabled={held || cards.length !== 1}
                   onClick={() => cards[0] && perform({ type: "take", card: cards[0] })}
                 >
                   {cards[0]
@@ -1101,43 +1179,29 @@ export default function Sanguosha() {
                         ),
                       })
                     : t("sgs.ui.takeFirst")}
-                </button>
+                </UiButton>
               )}
               {p?.kind === "fanjian" && (
-                <button
-                  className="sg-primary"
+                <UiButton
+                  kind="primary"
+                  size="prominent"
                   data-confirm-action
-                  disabled={busy || offline || !suitChoice}
+                  disabled={held || !suitChoice}
                   onClick={() => suitChoice && perform({ type: "suit", suit: suitChoice })}
                 >
                   {t("sgs.ui.confirmSuit")}
-                </button>
+                </UiButton>
               )}
               {p?.kind === "guanxingArrange" && (
-                <button
-                  className="sg-primary"
+                <UiButton
+                  kind="primary"
+                  size="prominent"
                   data-confirm-action
-                  disabled={busy || offline || !arrangementReady}
+                  disabled={held || !arrangementReady}
                   onClick={() => perform({ type: "arrange", top: topOrder, bottom: bottomOrder })}
                 >
                   {t("sgs.ui.confirmGuanxing")}
-                </button>
-              )}
-              {(cards.length > 0 ||
-                targets.length > 0 ||
-                mode !== "normal" ||
-                zoneChoice ||
-                suitChoice) &&
-                demand?.kind !== "arrange" && (
-                  <button onClick={clearSelection} disabled={busy}>
-                    {t("sgs.ui.clearSelection")}
-                  </button>
-                )}
-
-              {canPass && (
-                <button disabled={busy || offline} onClick={() => perform({ type: "pass" })}>
-                  {demand?.passLabel || t("sgs.ui.passResponse")}
-                </button>
+                </UiButton>
               )}
               {(p?.kind === "jianxiong" ||
                 p?.kind === "guanxing" ||
@@ -1154,11 +1218,12 @@ export default function Sanguosha() {
                 (p?.kind === "drawSkill" && ["luoyi", "yingzi"].includes(p.skill ?? "")) ||
                 (p?.kind === "weapon" &&
                   ["double_sword", "ice_sword"].includes(p.weapon ?? ""))) && (
-                <button
-                  disabled={busy || offline}
-                  onClick={() => perform({ type: "invoke" })}
-                  className="sg-primary"
+                <UiButton
+                  kind="primary"
+                  size="prominent"
                   data-confirm-action
+                  disabled={held}
+                  onClick={() => perform({ type: "invoke" })}
                 >
                   {t("sgs.ui.invoke", {
                     name:
@@ -1170,51 +1235,357 @@ export default function Sanguosha() {
                             ? cardName(p.weapon!)
                             : n.skill(p.kind),
                   })}
-                </button>
-              )}
-              {room.mode === "identity" &&
-                me.role === "lord" &&
-                !p?.aidTried &&
-                ((hasSkill(me, "hujia") && p?.kind === "respond" && p.need === "jink") ||
-                  (hasSkill(me, "jijiang") &&
-                    ((p?.kind === "respond" && p.need === "slash") ||
-                      p?.kind === "collateral" ||
-                      (p?.kind === "weapon" && p.weapon === "blade")))) && (
-                  <button disabled={busy || offline} onClick={() => perform({ type: "lord-aid" })}>
-                    {hasSkill(me, "jijiang") ? t("sgs.ui.rouse") : t("sgs.ui.guard")}
-                  </button>
-                )}
-              {p?.armorAllowed && (
-                <button disabled={busy || offline} onClick={() => perform({ type: "armor" })}>
-                  {t("sgs.ui.eightDiagram")}
-                </button>
-              )}
-              {!p && g.phase === "play" && (
-                <>
-                  <button disabled={busy || offline} onClick={() => perform({ type: "end" })}>
-                    {t("sgs.ui.endPlay")}
-                  </button>
-                  {hasSkill(me, "kurou") && (
-                    <button
-                      disabled={busy || offline}
-                      onClick={() => perform({ type: "skill", skill: "kurou" })}
-                    >
-                      {t("sgs.ui.kurou")}
-                    </button>
-                  )}
-                </>
+                </UiButton>
               )}
             </div>
-          </>
-        ) : (
-          <p>{me.alive ? t("sgs.ui.waitOthers") : t("sgs.ui.youDied")}</p>
-        )}
+          )}
+        </div>
       </section>
     ) : null;
+  function renderTable(room: RoomView) {
+    const roomDetail = (
+      <>
+        {t("sgs.ui.room.players", { count: room.players.length, total: room.playerCount })} ·{" "}
+        {modeText(room.mode, lang).name} ·{" "}
+        {room.mode === "three-v-three"
+          ? t("sgs.ui.room.noLightning")
+          : room.includeEx
+            ? t("sgs.ui.room.withEx")
+            : t("sgs.ui.room.standard")}
+        {room.turnSeconds ? t("sgs.ui.room.timeLimit", { count: room.turnSeconds }) : ""}
+      </>
+    );
+    const roomButtons = (
+      <>
+        <UiButton kind="quiet" size="compact" onClick={() => void copyInvite()}>
+          <Copy size={16} />
+          {t("sgs.ui.room.copy")}
+        </UiButton>
+        <UiButton kind="quiet" size="compact" disabled={busy} onClick={home}>
+          <LogOut size={16} />
+          {t("sgs.ui.room.homeKeepSeat")}
+        </UiButton>
+      </>
+    );
+    const identityButton = (
+      <UiButton size="compact" onClick={() => setShowIdentity((v) => !v)}>
+        {showIdentity ? t("sgs.ui.table.hideRole") : t("sgs.ui.table.showRole")}
+      </UiButton>
+    );
+    const facts =
+      room.mode === "identity"
+        ? t("sgs.ui.table.lord") + playerName(room.players.find((s) => s.role === "lord")?.id)
+        : ownModeLabel;
+    const timer = (
+      <RoomTimer
+        code={room.code}
+        revision={room.revision}
+        deadline={room.deadline ?? null}
+        clockOffset={clockOffset}
+        waitingOnMe={waitingOnMe}
+        label={
+          waitingOnMe
+            ? t("sgs.ui.table.yourTime")
+            : room.phase === "selecting"
+              ? t("sgs.ui.table.waitingSelect")
+              : t("sgs.ui.table.waitingFor", { name: playerName(p?.actor ?? g?.turn) })
+        }
+        busy={busy}
+        timeoutHistoryRef={timedOut}
+        onTimeout={() => act({ type: "timeout" }, true)}
+      />
+    );
+    if (!g || !me || room.phase === "selecting")
+      return (
+        <div className="ui-table sg-table">
+          <header className="ui-table-status sg-status">
+            <div className="sg-turn">
+              <strong>{t("sgs.ui.room.title", { code: room.code })}</strong>
+            </div>
+            <p className="sg-hint">{roomDetail}</p>
+            <span className="sg-facts">{facts}</span>
+            {roomButtons}
+            {identityButton}
+            {timer}
+          </header>
+          <div className="ui-table-stage sg-stage">
+            <ModeSelection room={room} act={act} busy={held} descriptions={skillText} />
+          </div>
+        </div>
+      );
+    return (
+      <div
+        className="ui-table sg-table sg-card-table sg-play-surface"
+        data-fit={!finished || undefined}
+        ref={tableRef}
+        onKeyDown={tableKeys}
+        data-revision={room.revision}
+        data-motion-speed={motionSpeed}
+        data-player-count={room.playerCount}
+      >
+        <PresentationLayer
+          room={room}
+          tableRef={tableRef}
+          handLayoutKey={JSON.stringify([
+            cards,
+            targets,
+            mode,
+            inspectId,
+            inspectReason,
+            showIdentity,
+            error,
+            notice,
+          ])}
+          speed={motionSpeed}
+          connected={!offline}
+        />
+        {finished ? (
+          <section className="sg-result">
+            <h2>{winnerLine}</h2>
+            {room.host === room.you ? (
+              <UiButton
+                kind="primary"
+                size="prominent"
+                disabled={busy}
+                onClick={() => act({ type: "rematch" })}
+              >
+                {t("sgs.ui.rematch")}
+              </UiButton>
+            ) : (
+              <p>{t("sgs.ui.waitHost")}</p>
+            )}
+          </section>
+        ) : (
+          <header className="ui-table-status sg-status">
+            <div className="sg-turn">
+              <strong>{playerName(p?.actor ?? g.turn)}</strong>
+              <small>{t(g.pending ? "sgs.ui.center.waiting" : "sgs.ui.seat.currentTurn")}</small>
+            </div>
+            <p className="sg-hint">{promptText(g, playerName, t, n) ?? demand?.title}</p>
+            <span className="sg-facts">
+              {facts}
+              {room.mode === "duel" && g.modeState && (
+                <>
+                  {" · "}
+                  {t("sgs.ui.table.reserves")}
+                  {Object.entries(g.modeState.remaining ?? {})
+                    .map(([id, count]) =>
+                      t("sgs.ui.table.reserveCount", { name: playerName(id), count }),
+                    )
+                    .join(" · ")}
+                  {g.modeState.reserves?.[room.you]?.length
+                    ? t("sgs.ui.table.myReserves", {
+                        names: g.modeState.reserves[room.you]
+                          .map((id) => n.generalOr(id))
+                          .join(" → "),
+                      })
+                    : ""}
+                </>
+              )}
+            </span>
+            {timer}
+          </header>
+        )}
+        <div className="ui-table-stage sg-stage">
+          <section
+            className="sg-opponents"
+            data-count={g.players.length - 1}
+            data-rows={g.players.length > 5 ? 2 : 1}
+            aria-label={t("sgs.ui.table.seatsAria")}
+          >
+            {g.players.filter((s) => s.id !== room.you).map(renderPlayer)}
+          </section>
+          <TableCenter
+            game={g}
+            contextCard={contextCard}
+            summary={
+              g.presentation?.events?.length ? <PresentationSummary room={room} /> : undefined
+            }
+            onInspect={(card) => {
+              setInspectId(card.id);
+              setInspectReason("");
+              setCardDetails(true);
+            }}
+          />
+        </div>
+        <div className="ui-table-bottom">
+          <div
+            className="ui-table-context sg-context"
+            data-kind={(hasChoices && p?.kind) || undefined}
+          >
+            {choices}
+          </div>
+          <div
+            className="ui-table-dock sg-dock"
+            role="group"
+            aria-label={t("sgs.ui.table.matAria")}
+          >
+            {renderPlayer(me)}
+            <section
+              className="sg-hand-panel"
+              aria-label={t("sgs.ui.table.handAria")}
+              tabIndex={-1}
+            >
+              <div className="sg-hand-heading">
+                <h2>
+                  {t("sgs.ui.table.hand")}{" "}
+                  <span>{t("sgs.ui.table.handCount", { count: me.handCount })}</span>
+                </h2>
+                <div className="sg-card-readout" role="status">
+                  {inspectedCard ? (
+                    <>
+                      <strong>{cardName(inspectedCard.name)}</strong>
+                      <span>
+                        {inspectReason ||
+                          (cardById(inspectedCard.name) && n.cardText(inspectedCard.name))}
+                      </span>
+                      <UiButton kind="quiet" size="compact" onClick={() => setCardDetails(true)}>
+                        {t("sgs.ui.table.viewCard")}
+                      </UiButton>
+                    </>
+                  ) : (
+                    <span>
+                      {myAction ? t("sgs.ui.table.litCards") : t("sgs.ui.table.waitView")}
+                    </span>
+                  )}
+                  {inspectedCard &&
+                    inspectedState?.alternatives?.map((alt) => (
+                      <UiButton
+                        key={alt.mode}
+                        size="compact"
+                        onClick={() => chooseAlternative(alt.mode, inspectedCard.id)}
+                      >
+                        {t("sgs.ui.table.useAs", { name: alt.label })}
+                      </UiButton>
+                    ))}
+                </div>
+                {modeChips}
+              </div>
+              <div className="sg-hand-fan">
+                {me.handCount === 0 && (
+                  <span className="sg-empty-hand">{t("sgs.ui.table.noHand")}</span>
+                )}
+                {me.hand?.map((c, index) => (
+                  <button
+                    key={c.id}
+                    data-hand-card={c.id}
+                    style={
+                      {
+                        "--card-index": index,
+                        "--card-tilt": `${(index - (me.handCount - 1) / 2) * Math.min(2, 14 / Math.max(1, me.handCount))}deg`,
+                      } as import("react").CSSProperties
+                    }
+                    disabled={held}
+                    data-playable={
+                      demand?.cardZone !== "pool" && handStates.get(c.id)?.selectable
+                        ? "true"
+                        : "false"
+                    }
+                    data-alternative={!!handStates.get(c.id)?.alternatives?.length}
+                    title={handStates.get(c.id)?.reason || (cardById(c.name) && n.cardText(c.name))}
+                    onFocus={() => {
+                      setInspectId(c.id);
+                      setInspectReason(handStates.get(c.id)?.reason || "");
+                    }}
+                    onPointerEnter={() => {
+                      setInspectId(c.id);
+                      setInspectReason(handStates.get(c.id)?.reason || "");
+                    }}
+                    aria-label={t("sgs.ui.table.cardAria", {
+                      name: cardName(c.name),
+                      suit: c.suit,
+                      rank: c.rank,
+                      reason: handStates.get(c.id)?.reason || t("sgs.ui.table.viewThis"),
+                    })}
+                    aria-pressed={cards.includes(c.id)}
+                    onClick={() => {
+                      if (myAction && demand?.cardZone !== "pool") toggleCard(c.id);
+                      else {
+                        setInspectId(c.id);
+                        setInspectReason(
+                          myAction ? t("sgs.ui.table.poolOnly") : t("sgs.ui.table.waitOthersView"),
+                        );
+                      }
+                    }}
+                    onContextMenu={(event) => {
+                      event.preventDefault();
+                      setInspectId(c.id);
+                      setCardDetails(true);
+                    }}
+                  >
+                    <Art card={c} />
+                    {cards.includes(c.id) && (
+                      <span className="sg-picked">{t("sgs.ui.picked")}</span>
+                    )}
+                    {!cards.includes(c.id) && !handStates.get(c.id)?.selectable && (
+                      <span className="sg-card-state">
+                        {handStates.get(c.id)?.alternatives?.length
+                          ? t("sgs.ui.table.forSkill")
+                          : t("sgs.ui.table.unavailable")}
+                      </span>
+                    )}
+                  </button>
+                ))}
+              </div>
+            </section>
+            {request}
+          </div>
+        </div>
+        <aside className="ui-table-side sg-side">
+          <div className="sg-roomline">
+            <p>
+              <strong>{t("sgs.ui.room.title", { code: room.code })}</strong>
+              <span>{roomDetail}</span>
+            </p>
+            {roomButtons}
+          </div>
+          <div className="sg-mine">
+            {identityButton}
+            {room.mode === "two-v-two" && g.teamHand && (
+              <UiButton size="compact" onClick={() => setTeamDetails(true)}>
+                {t("sgs.ui.table.teamHands")}
+              </UiButton>
+            )}
+          </div>
+          <h3>{t("sgs.ui.table.log")}</h3>
+          {g.processing.length > 0 && (
+            <p className="sg-resolving">
+              {t("sgs.ui.table.resolving")}
+              {g.processing.map((c) => cardName(c.name)).join(t("sgs.ui.listSep"))}
+            </p>
+          )}
+          <ol className="sg-log">
+            {eventLines(g, lang)
+              .slice(-20)
+              .reverse()
+              .map((e, i) => (
+                <li key={i}>{e}</li>
+              ))}
+          </ol>
+          <label className="sg-motion">
+            {t("sgs.ui.table.motion")}
+            <select
+              aria-label={t("sgs.ui.table.motionAria")}
+              value={motionSpeed}
+              onChange={(event) => {
+                const value = event.target.value as PresentationSpeed;
+                setMotionSpeed(value);
+                localStorage.setItem("sgs-motion", value);
+              }}
+            >
+              <option value="normal">{t("sgs.ui.table.motionNormal")}</option>
+              <option value="fast">{t("sgs.ui.table.motionFast")}</option>
+              <option value="off">{t("sgs.ui.table.motionOff")}</option>
+            </select>
+          </label>
+        </aside>
+      </div>
+    );
+  }
   return (
     <main
       data-room-revision={room?.revision}
-      className={`sgs-shell sg-online${g && me && room?.phase !== "selecting" ? " sg-at-table sg-playing" : ""}${!room || room.phase === "lobby" ? " ui-page" : ""}`}
+      className={`sgs-shell sg-online${!room || room.phase === "lobby" ? " ui-page" : " sg-at-table"}`}
     >
       <TopBar
         brand={
@@ -1487,269 +1858,7 @@ export default function Sanguosha() {
           )}
         </LobbyPage>
       ) : (
-        <>
-          <div className="sg-roombar">
-            <strong>{t("sgs.ui.room.title", { code: room.code })}</strong>
-            <span>
-              {t("sgs.ui.room.players", { count: room.players.length, total: room.playerCount })} ·{" "}
-              {modeText(room.mode, lang).name} ·{" "}
-              {room.mode === "three-v-three"
-                ? t("sgs.ui.room.noLightning")
-                : room.includeEx
-                  ? t("sgs.ui.room.withEx")
-                  : t("sgs.ui.room.standard")}
-              {room.turnSeconds ? t("sgs.ui.room.timeLimit", { count: room.turnSeconds }) : ""}
-            </span>
-            <button onClick={() => void copyInvite()}>{t("sgs.ui.room.copy")}</button>
-            <button disabled={busy} onClick={home}>
-              {t("sgs.ui.room.homeKeepSeat")}
-            </button>
-          </div>
-          <div className="sg-statusbar">
-            <label className="sg-motion-setting">
-              {t("sgs.ui.table.motion")}
-              <select
-                aria-label={t("sgs.ui.table.motionAria")}
-                value={motionSpeed}
-                onChange={(event) => {
-                  const value = event.target.value as PresentationSpeed;
-                  setMotionSpeed(value);
-                  localStorage.setItem("sgs-motion", value);
-                }}
-              >
-                <option value="normal">{t("sgs.ui.table.motionNormal")}</option>
-                <option value="fast">{t("sgs.ui.table.motionFast")}</option>
-                <option value="off">{t("sgs.ui.table.motionOff")}</option>
-              </select>
-            </label>
-            <button onClick={() => setShowIdentity((v) => !v)}>
-              {showIdentity ? t("sgs.ui.table.hideRole") : t("sgs.ui.table.showRole")}
-            </button>
-
-            {room.mode === "identity" ? (
-              <span>
-                {t("sgs.ui.table.lord")}
-                {playerName(room.players.find((s) => s.role === "lord")?.id)}
-              </span>
-            ) : (
-              <span>{ownModeLabel}</span>
-            )}
-            {room.mode === "two-v-two" && g?.teamHand && (
-              <button onClick={() => setTeamDetails(true)}>{t("sgs.ui.table.teamHands")}</button>
-            )}
-            {room.mode === "duel" && g?.modeState && (
-              <span>
-                {t("sgs.ui.table.reserves")}
-                {Object.entries(g.modeState.remaining ?? {})
-                  .map(([id, count]) =>
-                    t("sgs.ui.table.reserveCount", { name: playerName(id), count }),
-                  )
-                  .join(" · ")}
-                {g.modeState.reserves?.[room.you]?.length
-                  ? t("sgs.ui.table.myReserves", {
-                      names: g.modeState.reserves[room.you]
-                        .map((id) => n.generalOr(id))
-                        .join(" → "),
-                    })
-                  : ""}
-              </span>
-            )}
-            <RoomTimer
-              code={room.code}
-              revision={room.revision}
-              deadline={room.deadline ?? null}
-              clockOffset={clockOffset}
-              waitingOnMe={waitingOnMe}
-              label={
-                waitingOnMe
-                  ? t("sgs.ui.table.yourTime")
-                  : room.phase === "selecting"
-                    ? t("sgs.ui.table.waitingSelect")
-                    : t("sgs.ui.table.waitingFor", { name: playerName(p?.actor ?? g?.turn) })
-              }
-              busy={busy}
-              timeoutHistoryRef={timedOut}
-              onTimeout={() => act({ type: "timeout" }, true)}
-            />
-          </div>
-          {room.phase === "selecting" ? (
-            <ModeSelection room={room} act={act} busy={busy || offline} descriptions={skillText} />
-          ) : g && me ? (
-            <div
-              className={`sg-card-table sg-play-surface${room.playerCount > 5 ? " sg-many-seats" : ""}`}
-              ref={tableRef}
-              onKeyDown={tableKeys}
-              data-revision={room.revision}
-              data-motion-speed={motionSpeed}
-              data-player-count={room.playerCount}
-            >
-              <PresentationLayer
-                room={room}
-                tableRef={tableRef}
-                handLayoutKey={JSON.stringify([
-                  cards,
-                  targets,
-                  mode,
-                  inspectId,
-                  inspectReason,
-                  showIdentity,
-                  error,
-                  notice,
-                ])}
-                speed={motionSpeed}
-                connected={!offline}
-              />
-              <section className="sg-opponents" aria-label={t("sgs.ui.table.seatsAria")}>
-                {g.players.filter((s) => s.id !== room.you).map(renderPlayer)}
-              </section>
-              <p className="sg-seat-scroll-hint">{t("sgs.ui.table.scrollHint")}</p>
-              <TableCenter
-                game={g}
-                actorName={playerName(p?.actor ?? g.turn)}
-                contextCard={contextCard}
-                summary={
-                  g.presentation?.events?.length ? <PresentationSummary room={room} /> : undefined
-                }
-                onInspect={(card) => {
-                  setInspectId(card.id);
-                  setInspectReason("");
-                  setCardDetails(true);
-                }}
-              />
-              <section className="sg-personal-mat" aria-label={t("sgs.ui.table.matAria")}>
-                {renderPlayer(me)}
-                <section
-                  className="sg-hand-panel"
-                  aria-label={t("sgs.ui.table.handAria")}
-                  tabIndex={-1}
-                >
-                  <div className="sg-hand-heading">
-                    <h2>
-                      {t("sgs.ui.table.hand")}{" "}
-                      <span>{t("sgs.ui.table.handCount", { count: me.handCount })}</span>
-                    </h2>
-                    <small>{t("sgs.ui.table.handTip")}</small>
-                  </div>
-                  <div className="sg-card-readout" role="status">
-                    {inspectedCard ? (
-                      <>
-                        <strong>{cardName(inspectedCard.name)}</strong>
-                        <span>
-                          {inspectReason ||
-                            (cardById(inspectedCard.name) && n.cardText(inspectedCard.name))}
-                        </span>
-                        <button onClick={() => setCardDetails(true)}>
-                          {t("sgs.ui.table.viewCard")}
-                        </button>
-                      </>
-                    ) : (
-                      <span>
-                        {myAction ? t("sgs.ui.table.litCards") : t("sgs.ui.table.waitView")}
-                      </span>
-                    )}
-                    {inspectedCard &&
-                      inspectedState?.alternatives?.map((alt) => (
-                        <button
-                          key={alt.mode}
-                          onClick={() => chooseAlternative(alt.mode, inspectedCard.id)}
-                        >
-                          {t("sgs.ui.table.useAs", { name: alt.label })}
-                        </button>
-                      ))}
-                  </div>
-                  <div className="sg-hand sg-hand-fan">
-                    {me.handCount === 0 && (
-                      <span className="sg-empty-hand">{t("sgs.ui.table.noHand")}</span>
-                    )}
-                    {me.hand?.map((c, index) => (
-                      <button
-                        key={c.id}
-                        data-hand-card={c.id}
-                        style={
-                          {
-                            "--card-index": index,
-                            "--card-tilt": `${(index - (me.handCount - 1) / 2) * Math.min(2, 14 / Math.max(1, me.handCount))}deg`,
-                          } as import("react").CSSProperties
-                        }
-                        disabled={busy || offline}
-                        data-playable={
-                          demand?.cardZone !== "pool" && handStates.get(c.id)?.selectable
-                            ? "true"
-                            : "false"
-                        }
-                        data-alternative={!!handStates.get(c.id)?.alternatives?.length}
-                        title={
-                          handStates.get(c.id)?.reason || (cardById(c.name) && n.cardText(c.name))
-                        }
-                        onFocus={() => {
-                          setInspectId(c.id);
-                          setInspectReason(handStates.get(c.id)?.reason || "");
-                        }}
-                        onPointerEnter={() => {
-                          setInspectId(c.id);
-                          setInspectReason(handStates.get(c.id)?.reason || "");
-                        }}
-                        aria-label={t("sgs.ui.table.cardAria", {
-                          name: cardName(c.name),
-                          suit: c.suit,
-                          rank: c.rank,
-                          reason: handStates.get(c.id)?.reason || t("sgs.ui.table.viewThis"),
-                        })}
-                        aria-pressed={cards.includes(c.id)}
-                        onClick={() => {
-                          if (myAction && demand?.cardZone !== "pool") toggleCard(c.id);
-                          else {
-                            setInspectId(c.id);
-                            setInspectReason(
-                              myAction
-                                ? t("sgs.ui.table.poolOnly")
-                                : t("sgs.ui.table.waitOthersView"),
-                            );
-                          }
-                        }}
-                        onContextMenu={(event) => {
-                          event.preventDefault();
-                          setInspectId(c.id);
-                          setCardDetails(true);
-                        }}
-                      >
-                        <Art card={c} />
-                        {cards.includes(c.id) && (
-                          <span className="sg-picked">{t("sgs.ui.picked")}</span>
-                        )}
-                        {!cards.includes(c.id) && !handStates.get(c.id)?.selectable && (
-                          <span className="sg-card-state">
-                            {handStates.get(c.id)?.alternatives?.length
-                              ? t("sgs.ui.table.forSkill")
-                              : t("sgs.ui.table.unavailable")}
-                          </span>
-                        )}
-                      </button>
-                    ))}
-                  </div>
-                </section>
-              </section>
-              {actionPanel}
-              <details className="sg-paper sg-table-history">
-                <summary>
-                  {t("sgs.ui.table.log", { deck: g.deckCount, discard: g.discard.length })}
-                </summary>
-                <ol>
-                  {eventLines(g, lang)
-                    .slice(-20)
-                    .map((e, i) => (
-                      <li key={i}>{e}</li>
-                    ))}
-                </ol>
-                <p>
-                  {t("sgs.ui.table.resolving")}
-                  {g.processing.map((c) => cardName(c.name)).join(t("sgs.ui.listSep")) ||
-                    t("sgs.ui.none")}
-                </p>
-              </details>
-            </div>
-          ) : null}
-        </>
+        renderTable(room)
       )}
       <Dialog
         open={teamDetails && room?.mode === "two-v-two" && !!g?.teamHand}
