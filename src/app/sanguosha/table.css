@@ -137,6 +137,19 @@
   overflow-y: auto;
   scrollbar-width: thin;
 }
+/* One row up to four seats; then two rows of three, four or five. */
+.sg-opponents[data-count="1"] {
+  --sg-cols: 1;
+}
+.sg-opponents[data-count="2"] {
+  --sg-cols: 2;
+}
+.sg-opponents:is([data-count="3"], [data-count="5"], [data-count="6"]) {
+  --sg-cols: 3;
+}
+.sg-opponents[data-count="9"] {
+  --sg-cols: 5;
+}
 .sg-player-card {
   --sg-faction: #705e42;
   position: relative;
@@ -749,13 +762,16 @@
 /* Arranging several cards needs more width than the side column has, so that panel runs across
    the whole table above the dock, over the piles; the seats are not needed while it is open. */
 @media (min-width: 1000px) {
-  :root .ui-table.sg-table[data-phase="playing"] {
+  :root .ui-table.sg-table.sg-card-table {
     grid-template-rows: auto auto minmax(72px, 1fr) minmax(0, auto) auto;
   }
-  :root .ui-table.sg-table[data-phase="playing"]:has(.sg-context[data-wide]) {
+  :root
+    .ui-table.sg-table.sg-card-table:has(
+      .sg-context:is([data-kind="guanxingArrange"], [data-kind="grace"])
+    ) {
     grid-template-rows: auto auto minmax(0, 1fr) minmax(0, auto) auto;
   }
-  :root .sg-context[data-wide] {
+  :root .sg-context:is([data-kind="guanxingArrange"], [data-kind="grace"]) {
     grid-column: 1 / -1;
     grid-row: 4;
     z-index: 5;
@@ -763,14 +779,14 @@
     border-left: 0;
     box-shadow: 0 -8px 18px rgb(33 56 64 / 10%);
   }
-  .sg-context[data-wide] > .sg-choice {
+  .sg-context:is([data-kind="guanxingArrange"], [data-kind="grace"]) > .sg-choice {
     grid-template-columns: minmax(200px, 320px) minmax(0, 1fr);
     gap: var(--ui-space-1) var(--ui-space-5);
   }
-  .sg-context[data-wide] > .sg-choice > p {
+  .sg-context:is([data-kind="guanxingArrange"], [data-kind="grace"]) > .sg-choice > p {
     grid-column: 1;
   }
-  .sg-context[data-wide] > .sg-choice > .sg-arrange {
+  .sg-context:is([data-kind="guanxingArrange"], [data-kind="grace"]) > .sg-choice > .sg-arrange {
     grid-column: 2;
     grid-row: 1 / span 4;
   }
@@ -993,7 +1009,7 @@
 }
 /* The title and what is asked on the left; what you have picked and the buttons on the right.
    Every part has a fixed height, so the dock stays the same from request to request. */
-.sg-request {
+.sg-request-dock {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
@@ -1003,7 +1019,7 @@
   border-top: 1px solid var(--ui-line);
   scroll-margin-block: var(--ui-space-5);
 }
-.sg-request:focus {
+.sg-request-dock:focus {
   outline: none;
 }
 .sg-request-heading {
@@ -1135,17 +1151,17 @@
 }
 
 /* ---- Choosing generals: the room line on top, the offers below. --------------------------- */
-:root .ui-table.sg-table[data-phase="selecting"] {
+:root .ui-table.sg-table:not(.sg-card-table) {
   grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto auto;
   grid-template-areas:
     "status"
     "stage";
 }
-.sg-table[data-phase="selecting"] .sg-status {
+.sg-table:not(.sg-card-table) .sg-status {
   flex-wrap: wrap;
 }
-.sg-table[data-phase="selecting"] .sg-stage {
+.sg-table:not(.sg-card-table) .sg-stage {
   padding-right: var(--ui-table-inset);
 }
 
@@ -1288,7 +1304,7 @@
     flex-wrap: wrap;
     gap: 0 var(--ui-space-3);
   }
-  .sg-request {
+  .sg-request-dock {
     grid-template-columns: minmax(0, 1fr);
   }
   .sg-request-actions {

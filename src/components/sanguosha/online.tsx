@@ -1,17 +1,7 @@
 "use client";
 import { withBase } from "@/lib/base-path";
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
-import {
-  ArrowLeft,
-  BookOpen,
-  Copy,
-  Eye,
-  LogOut,
-  RotateCcw,
-  ScrollText,
-  Swords,
-  Users,
-} from "lucide-react";
+import { ArrowLeft, BookOpen, Copy, LogOut, RotateCcw, Swords, Users } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -711,13 +701,12 @@ export default function Sanguosha() {
         }
         disabled={
           !myAction ||
-          busy ||
-          offline ||
+          held ||
           (!targets.includes(s.id) &&
             (!controls?.targetAllowed(s.id) ||
               ((controls?.maxTargets ?? 0) > 1 && targets.length >= (controls?.maxTargets ?? 0))))
         }
-        materials={s.id === room.you && myAction && !!controls?.materials && !busy && !offline}
+        materials={s.id === room.you && myAction && !!controls?.materials && !held}
         selectedCards={cards}
         onCard={toggleCard}
         cardStates={handStates}
@@ -768,13 +757,10 @@ export default function Sanguosha() {
   /** What a request asks for besides hand cards: a suit, one of someone's cards, cards on offer. */
   const hasChoices =
     myAction &&
-    (p?.kind === "teamTurn" ||
-      p?.kind === "feiyang" ||
-      p?.kind === "fanjian" ||
-      !!chooseTarget ||
-      p?.kind === "guanxingArrange" ||
-      p?.kind === "yijiGive" ||
-      p?.kind === "grace");
+    (!!chooseTarget ||
+      ["teamTurn", "feiyang", "fanjian", "guanxingArrange", "yijiGive", "grace"].includes(
+        p?.kind ?? "",
+      ));
   const choices =
     g && me && room && hasChoices ? (
       <>
@@ -972,14 +958,14 @@ export default function Sanguosha() {
   const request =
     g && me && room ? (
       <section
-        className="sg-request-dock sg-request"
+        className="sg-request-dock"
         data-kind={demand?.kind}
         aria-label={t("sgs.ui.actionAria")}
         tabIndex={-1}
       >
         <div className="sg-request-heading">
-          <h2 aria-live="polite">{demand?.title || promptText(g, playerName, t, n)}</h2>
-          <p title={held ? undefined : demand?.instruction}>
+          <h2 aria-live="polite">{demand?.title}</h2>
+          <p title={demand?.instruction}>
             {offline ? t("sgs.ui.offlineWait") : busy ? t("sgs.ui.busyWait") : demand?.instruction}
           </p>
         </div>
@@ -1257,7 +1243,6 @@ export default function Sanguosha() {
       </section>
     ) : null;
   function renderTable(room: RoomView) {
-    const playing = !!g && !!me && room.phase !== "selecting";
     const roomDetail = (
       <>
         {t("sgs.ui.room.players", { count: room.players.length, total: room.playerCount })} ·{" "}
@@ -1284,10 +1269,13 @@ export default function Sanguosha() {
     );
     const identityButton = (
       <UiButton size="compact" onClick={() => setShowIdentity((v) => !v)}>
-        <Eye size={16} />
         {showIdentity ? t("sgs.ui.table.hideRole") : t("sgs.ui.table.showRole")}
       </UiButton>
     );
+    const facts =
+      room.mode === "identity"
+        ? t("sgs.ui.table.lord") + playerName(room.players.find((s) => s.role === "lord")?.id)
+        : ownModeLabel;
     const timer = (
       <RoomTimer
         code={room.code}
@@ -1307,37 +1295,21 @@ export default function Sanguosha() {
         onTimeout={() => act({ type: "timeout" }, true)}
       />
     );
-    if (!playing || !g || !me)
+    if (!g || !me || room.phase === "selecting")
       return (
-        <div className="ui-table sg-table" data-phase="selecting">
+        <div className="ui-table sg-table">
           <header className="ui-table-status sg-status">
             <div className="sg-turn">
               <strong>{t("sgs.ui.room.title", { code: room.code })}</strong>
             </div>
             <p className="sg-hint">{roomDetail}</p>
-            <span className="sg-facts">
-              {room.mode === "identity" ? (
-                <>
-                  {t("sgs.ui.table.lord")}
-                  {playerName(room.players.find((s) => s.role === "lord")?.id)}
-                </>
-              ) : (
-                ownModeLabel
-              )}
-            </span>
+            <span className="sg-facts">{facts}</span>
             {roomButtons}
             {identityButton}
             {timer}
           </header>
           <div className="ui-table-stage sg-stage">
-            {room.phase === "selecting" && (
-              <ModeSelection
-                room={room}
-                act={act}
-                busy={busy || offline}
-                descriptions={skillText}
-              />
-            )}
+            <ModeSelection room={room} act={act} busy={held} descriptions={skillText} />
           </div>
         </div>
       );
@@ -1345,7 +1317,6 @@ export default function Sanguosha() {
       <div
         className="ui-table sg-table sg-card-table sg-play-surface"
         data-fit={!finished || undefined}
-        data-phase="playing"
         ref={tableRef}
         onKeyDown={tableKeys}
         data-revision={room.revision}
@@ -1378,7 +1349,6 @@ export default function Sanguosha() {
                 disabled={busy}
                 onClick={() => act({ type: "rematch" })}
               >
-                <RotateCcw size={18} />
                 {t("sgs.ui.rematch")}
               </UiButton>
             ) : (
@@ -1393,14 +1363,7 @@ export default function Sanguosha() {
             </div>
             <p className="sg-hint">{promptText(g, playerName, t, n) ?? demand?.title}</p>
             <span className="sg-facts">
-              {room.mode === "identity" ? (
-                <>
-                  {t("sgs.ui.table.lord")}
-                  {playerName(room.players.find((s) => s.role === "lord")?.id)}
-                </>
-              ) : (
-                ownModeLabel
-              )}
+              {facts}
               {room.mode === "duel" && g.modeState && (
                 <>
                   {" · "}
@@ -1428,18 +1391,6 @@ export default function Sanguosha() {
             className="sg-opponents"
             data-count={g.players.length - 1}
             data-rows={g.players.length > 5 ? 2 : 1}
-            style={
-              {
-                "--sg-cols":
-                  g.players.length <= 5
-                    ? g.players.length - 1
-                    : g.players.length <= 7
-                      ? 3
-                      : g.players.length <= 9
-                        ? 4
-                        : 5,
-              } as import("react").CSSProperties
-            }
             aria-label={t("sgs.ui.table.seatsAria")}
           >
             {g.players.filter((s) => s.id !== room.you).map(renderPlayer)}
@@ -1460,11 +1411,7 @@ export default function Sanguosha() {
         <div className="ui-table-bottom">
           <div
             className="ui-table-context sg-context"
-            data-wide={
-              (hasChoices &&
-                (p?.kind === "guanxingArrange" || (p?.kind === "grace" && g.market.length > 4))) ||
-              undefined
-            }
+            data-kind={(hasChoices && p?.kind) || undefined}
           >
             {choices}
           </div>
@@ -1514,7 +1461,7 @@ export default function Sanguosha() {
                 </div>
                 {modeChips}
               </div>
-              <div className="sg-hand sg-hand-fan">
+              <div className="sg-hand-fan">
                 {me.handCount === 0 && (
                   <span className="sg-empty-hand">{t("sgs.ui.table.noHand")}</span>
                 )}
@@ -1528,7 +1475,7 @@ export default function Sanguosha() {
                         "--card-tilt": `${(index - (me.handCount - 1) / 2) * Math.min(2, 14 / Math.max(1, me.handCount))}deg`,
                       } as import("react").CSSProperties
                     }
-                    disabled={busy || offline}
+                    disabled={held}
                     data-playable={
                       demand?.cardZone !== "pool" && handStates.get(c.id)?.selectable
                         ? "true"
@@ -1600,10 +1547,7 @@ export default function Sanguosha() {
               </UiButton>
             )}
           </div>
-          <h3>
-            <ScrollText size={18} />
-            {t("sgs.ui.table.log")}
-          </h3>
+          <h3>{t("sgs.ui.table.log")}</h3>
           {g.processing.length > 0 && (
             <p className="sg-resolving">
               {t("sgs.ui.table.resolving")}
