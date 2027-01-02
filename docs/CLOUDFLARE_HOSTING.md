@@ -48,6 +48,15 @@ node scripts/deploy-cloudflare.mjs scripts/deploy/qixuanchu.json             # �
 
 ## 发布记录
 
+### 2027-01-02：界面整理第三小步之四（三国杀牌桌）
+
+- 源码：main `ea5644b`（PR #74 的合并提交），文件树 `37e6f8d`，和通过 CI 的分支头相同。从这个提交的干净检出运行发布脚本。
+- Worker `qixuan-boardgame` 版本 `7672fbcf-3051-42a1-ac8c-fb8b337a0cbc`，2027-01-02 02:24 UTC 生效。上一个版本是前一天的 `2b71dcbc-f85a-496a-a8f3-87cda529e3b9`，回退用 `wrangler rollback --name qixuan-boardgame`。
+- 上传 11 个新的或改动的静态文件，118 个不变，Worker 压缩后 858 KiB，启动 9 毫秒。路由、数据库和其他设置没有改，没有迁移，原有房间保留。
+- 只改了界面，规则、接口和存档没有变，所以回退到上一个版本不影响任何房间，只是三国杀牌桌变回原样。
+- Sites 原站没有发布。
+- 验证范围见 [TESTING](TESTING.md) 的同日条目。
+
 ### 2027-01-01：界面整理第三小步之三（阿瓦隆牌桌）
 
 - 源码：main `d055db1`（PR #72 的合并提交），文件树 `e0b361a`，和通过 CI 的分支头相同。从这个提交的干净检出运行发布脚本。
