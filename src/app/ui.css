@@ -115,7 +115,14 @@
   font: inherit;
   letter-spacing: inherit;
 }
+/* A long note gives way before it runs under the links on the right. */
+:root .ui-brand {
+  min-width: 0;
+}
 :root .ui-brand > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
   padding-left: var(--ui-space-3);
   border-left: 1px solid color-mix(in srgb, currentColor 30%, transparent);
   font: var(--ui-weight-regular) var(--ui-text-small) / 1.5 var(--ui-font-sans);
@@ -123,6 +130,7 @@
   opacity: 0.8;
 }
 :root .ui-topbar-actions {
+  flex-shrink: 0;
   display: flex;
   align-items: center;
   justify-content: flex-end;
@@ -550,6 +558,7 @@
     row-gap: var(--ui-space-1);
   }
   :root .ui-topbar-actions {
+    flex-shrink: 1;
     flex-wrap: wrap;
     gap: var(--ui-space-3);
   }
