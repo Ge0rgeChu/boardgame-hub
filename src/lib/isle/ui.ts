@@ -8,8 +8,6 @@ export const isleUi = bundle(
   {
     "isle.ui.you": "你",
     "isle.ui.cancel": "取消",
-    "isle.ui.invite.copied": "邀请链接已复制，发给朋友即可。",
-    "isle.ui.invite.failed": "无法自动复制，请复制地址栏里的链接。",
     "isle.ui.invite.copy": "复制邀请链接",
 
     // Phases
@@ -317,12 +315,6 @@ export const isleUi = bundle(
     "isle.ui.header.home": "返回卡坦岛首页",
     "isle.ui.header.name": "卡坦岛",
     "isle.ui.header.edition": "海屿棋局",
-    "isle.ui.header.syncing": "正在同步棋桌",
-    "isle.ui.header.offline": "连接中断，恢复网络后会自动重连",
-    "isle.ui.header.online": "已连接",
-    "isle.ui.header.reconnecting": "重连中",
-    "isle.ui.header.rules": "玩法手册",
-    "isle.ui.header.hub": "桌游大厅",
     "isle.ui.header.soundUnlock": "点击启用提醒音",
     "isle.ui.home.loading": "正在回到你的棋桌…",
     "isle.ui.home.eyebrow": "海屿棋局 · 2–6 人",
@@ -343,7 +335,6 @@ export const isleUi = bundle(
     "isle.ui.home.boardNote": "19 块地形 · 每局重新排列",
     "isle.ui.home.footer": "创建房间后，把邀请链接发给朋友。",
     "isle.ui.home.credit": "规则参考 CATAN · 非官方改编",
-    "isle.ui.home.offline": "连接暂时中断，正在重连。请等待棋桌同步后再操作。",
     "isle.ui.form.create": "创建房间",
     "isle.ui.form.join": "加入房间",
     "isle.ui.form.createText": "输入昵称，创建一个可以分享的房间。",
@@ -435,10 +426,7 @@ export const isleUi = bundle(
     "isle.ui.result.eyebrow": "本局得分复盘 · {count} 回合",
     "isle.ui.result.won": "{names} 赢得本局",
     "isle.ui.result.note": "所有胜利点已公开，下面是每位玩家的最终得分。",
-    "isle.ui.result.rematch": "再来一局",
-    "isle.ui.result.waitHost": "等待房主 {name} 准备下一局。",
     "isle.ui.result.homeTutorial": "完成教学，回到首页",
-    "isle.ui.result.home": "回到首页",
     "isle.ui.result.rematchNote":
       "再来一局会保留房间码和所有座位，重新生成岛屿。朋友重新准备后由房主开始。",
 
@@ -698,8 +686,6 @@ export const isleUi = bundle(
   {
     "isle.ui.you": "You",
     "isle.ui.cancel": "Cancel",
-    "isle.ui.invite.copied": "Invite link copied. Send it to your friends.",
-    "isle.ui.invite.failed": "Couldn't copy automatically. Copy the link from the address bar.",
     "isle.ui.invite.copy": "Copy invite link",
 
     "isle.ui.phase.setup-port": "Placing harbors",
@@ -1031,13 +1017,6 @@ export const isleUi = bundle(
     "isle.ui.header.home": "Back to the Catan home page",
     "isle.ui.header.name": "Catan",
     "isle.ui.header.edition": "ISLE",
-    "isle.ui.header.syncing": "Syncing the table",
-    "isle.ui.header.offline":
-      "Connection lost. It reconnects automatically once you're back online.",
-    "isle.ui.header.online": "Connected",
-    "isle.ui.header.reconnecting": "Reconnecting",
-    "isle.ui.header.rules": "Rules",
-    "isle.ui.header.hub": "All games",
     "isle.ui.header.soundUnlock": "Tap to turn on alerts",
     "isle.ui.home.loading": "Taking you back to your table…",
     "isle.ui.home.eyebrow": "ISLE · 2–6 players",
@@ -1058,8 +1037,6 @@ export const isleUi = bundle(
     "isle.ui.home.boardNote": "19 hexes · reshuffled every game",
     "isle.ui.home.footer": "Create a room, then send the invite link to your friends.",
     "isle.ui.home.credit": "Rules based on CATAN · Unofficial adaptation",
-    "isle.ui.home.offline":
-      "Connection lost. Reconnecting. Wait for the table to sync before your next move.",
     "isle.ui.form.create": "Create a room",
     "isle.ui.form.join": "Join a room",
     "isle.ui.form.createText": "Enter a nickname to create a room you can share.",
@@ -1163,10 +1140,7 @@ export const isleUi = bundle(
     },
     "isle.ui.result.won": "{names} won the game",
     "isle.ui.result.note": "All victory points are revealed. Here are everyone's final scores.",
-    "isle.ui.result.rematch": "Play again",
-    "isle.ui.result.waitHost": "Waiting for {name}, the host, to set up the next game.",
     "isle.ui.result.homeTutorial": "Finish the tutorial and go home",
-    "isle.ui.result.home": "Back to home",
     "isle.ui.result.rematchNote":
       "Playing again keeps the room code and every seat, with a new island. Once everyone is ready again, the host starts.",
 

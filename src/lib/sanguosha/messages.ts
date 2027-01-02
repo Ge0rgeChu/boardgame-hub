@@ -250,7 +250,7 @@ export const sgs = bundle(
     "sgs.room.selectAction": "选将操作无效。",
     // API errors
     "sgs.api.code": "请输入 S 开头的 9 位房间码。",
-    "sgs.api.notFound": "房间不存在。",
+    "sgs.api.notFound": "没有找到这个房间，请检查房间码。",
     "sgs.api.unavailable": "暂时无法连接，棋桌保存在服务器。",
     "sgs.api.badSettings": "创建设置无效。",
     "sgs.api.tooManyRooms": "今天创建的房间较多，请回到已有房间。",
@@ -508,7 +508,7 @@ export const sgs = bundle(
     "sgs.room.selectAction": "Invalid general selection.",
     // API errors
     "sgs.api.code": "Enter a 9-character room code that starts with S.",
-    "sgs.api.notFound": "Room not found.",
+    "sgs.api.notFound": "Room not found. Check the room code.",
     "sgs.api.unavailable": "Can't connect right now. The table is saved on the server.",
     "sgs.api.badSettings": "Invalid room settings.",
     "sgs.api.tooManyRooms":

@@ -719,12 +719,6 @@
   line-height: 1.5;
 }
 
-/* ---- The result takes the top of the page once the game is over. -------------------------- */
-.isle-table > #isle-game-result {
-  grid-area: result;
-  margin: var(--ui-space-4) var(--ui-table-inset) 0;
-}
-
 /* ---- Narrow screens: players in a rail under the strip, the hint on its own line. --------- */
 @media (max-width: 999px) {
   .isle-table .turn-strip {

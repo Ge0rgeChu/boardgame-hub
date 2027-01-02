@@ -61,19 +61,6 @@
   line-height: 1.8;
   color: #697773;
 }
-.av-error {
-  border: 1px solid #ca9b5d;
-  padding: 16px;
-  background: #f6e8cd;
-  color: #713b2c;
-  margin-bottom: 20px;
-  display: flex;
-  gap: 16px;
-  align-items: center;
-}
-.av-error button {
-  margin-left: auto;
-}
 .av-app .approve,
 .av-app .success {
   color: #2c635b;

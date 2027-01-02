@@ -61,7 +61,6 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { useIsleText } from "./isle-text";
-import { isleText } from "@/lib/isle/text";
 import { useT } from "@/lib/i18n/react";
 import { RESOURCES, COLOR, PLAYERS } from "@/lib/isle/board";
 import { BOT_LEVELS, type BotLevel } from "@/lib/isle/ai/types";
@@ -83,6 +82,7 @@ import { Modal } from "../shared/modal";
 import { FieldHint } from "../shared/form";
 import { LobbyBlock, LobbyPage, ReadyButton, Seat, SeatList, StartButton } from "../shared/lobby";
 import { UiButton } from "../shared/ui-button";
+import { useCopyInvite } from "../shared/notice";
 import { common } from "@/lib/i18n/common";
 import {
   DuoIntro,
@@ -96,17 +96,11 @@ import {
 } from "./isle-duo";
 import { DUO_NEUTRALS } from "@/lib/isle/duo";
 export { Dice } from "./table-motion";
-export async function copyInvite(code: string, lang: "zh" | "en" = "zh") {
-  const { t } = isleText(lang);
+function inviteUrl(code: string) {
   const url = new URL(window.location.href);
   url.search = "";
   url.searchParams.set("room", code);
-  try {
-    await navigator.clipboard.writeText(url.href);
-    toast.success(t("isle.ui.invite.copied"));
-  } catch {
-    toast.error(t("isle.ui.invite.failed"));
-  }
+  return url.href;
 }
 export function Lobby({
   g,
@@ -123,6 +117,7 @@ export function Lobby({
     clock = useLobbyClock(g, send, busy),
     { t, lang } = useIsleText(),
     tc = useT(common),
+    copy = useCopyInvite(),
     [level, setLevel] = useState<BotLevel>("medium"),
     duo = g.capacity === 2,
     // AI players cover the base game for 2–4 players only.
@@ -142,7 +137,7 @@ export function Lobby({
       }
       code={g.code}
       codeText={`${g.code.slice(0, 4)} ${g.code.slice(4)}`}
-      onCopy={() => void copyInvite(g.code, lang)}
+      onCopy={() => void copy(inviteUrl(g.code), g.code)}
       onLeave={async () => {
         if (await send({ type: "leave" })) onHome();
       }}
@@ -291,6 +286,7 @@ export default function GameTable({
   onManual?: () => void;
 }) {
   const tableRef = useRef<HTMLDivElement>(null),
+    copy = useCopyInvite(),
     motion = useTableMotion(g);
   const [pendingRoll, setPendingRoll] = useState(false),
     [revealed, setRevealed] = useState<DevKind | null>(null);
@@ -1119,7 +1115,9 @@ export default function GameTable({
           <button
             aria-label={t("isle.ui.invite.copy")}
             className="icon-button"
-            onClick={() => (guide ? toast(t("isle.ui.tutorialInvite")) : copyInvite(g.code, lang))}
+            onClick={() =>
+              guide ? toast(t("isle.ui.tutorialInvite")) : copy(inviteUrl(g.code), g.code)
+            }
           >
             <Copy size={16} />
           </button>

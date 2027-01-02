@@ -257,8 +257,7 @@ export const sgsUi = bundle(
     "sgs.ui.winner.renegade": "内奸",
     "sgs.ui.offlineWait": "连接恢复前暂不可操作",
     "sgs.ui.busyWait": "正在等待服务端确认",
-    "sgs.ui.rematch": "再来一局（重新准备）",
-    "sgs.ui.waitHost": "等待房主重开。",
+    "sgs.ui.rematchNote": "再来一局后，所有人重新准备。",
     "sgs.ui.teamTurnAria": "主帅选择行动角色",
     "sgs.ui.teamTurnHelp": "选择本轮尚未行动的一名角色。选前锋时，两名前锋按你选定的先后连续行动。",
     "sgs.ui.teamTurnConfirm": "确认行动角色",
@@ -319,9 +318,6 @@ export const sgsUi = bundle(
     // Online table: header, home and lobby
     "sgs.ui.homeAria": "返回三国杀首页",
     "sgs.ui.classicModes": "经典多种玩法",
-    "sgs.ui.rulesShort": "规则速查",
-    "sgs.ui.hall": "桌游大厅",
-    "sgs.ui.reconnecting": "连接中断，正在重连；请等待同步后继续。",
     "sgs.ui.home.eyebrow": "经典卡牌 · 2–10 人",
     "sgs.ui.home.intro":
       "身份局、三将对决、斗地主与团队配合。经典 {count} 将，和朋友凭房间码同桌出牌；每种玩法单独选将、行动和结算。",
@@ -346,8 +342,6 @@ export const sgsUi = bundle(
     "sgs.ui.room.withEx": "108 张（含 EX）",
     "sgs.ui.room.standard": "104 张",
     "sgs.ui.room.timeLimit": " · 限时 {count} 秒",
-    "sgs.ui.room.copied": "邀请链接已复制。",
-    "sgs.ui.room.inviteManual": "邀请朋友打开 /sanguosha?room={code}",
     "sgs.ui.room.copy": "复制邀请",
     "sgs.ui.room.homeKeepSeat": "返回首页（保留座位）",
     "sgs.ui.room.allReady": "{count}人全部准备后开始。",
@@ -729,8 +723,7 @@ export const sgsUi = bundle(
     "sgs.ui.winner.renegade": "the Spy",
     "sgs.ui.offlineWait": "You can act again once the connection is back",
     "sgs.ui.busyWait": "Waiting for the server to confirm",
-    "sgs.ui.rematch": "Play again (everyone readies up again)",
-    "sgs.ui.waitHost": "Waiting for the host to start again.",
+    "sgs.ui.rematchNote": "After a rematch everyone readies up again.",
     "sgs.ui.teamTurnAria": "The Commander chooses who acts",
     "sgs.ui.teamTurnHelp":
       "Choose a character who hasn't acted this round. If you choose a Vanguard, both Vanguards act back to back in the order you choose.",
@@ -797,10 +790,6 @@ export const sgsUi = bundle(
     // Online table: header, home and lobby
     "sgs.ui.homeAria": "Back to the Sanguosha home page",
     "sgs.ui.classicModes": "Classic modes",
-    "sgs.ui.rulesShort": "Quick rules",
-    "sgs.ui.hall": "Game hall",
-    "sgs.ui.reconnecting":
-      "Connection lost. Reconnecting; wait for the table to sync before you continue.",
     "sgs.ui.home.eyebrow": "Classic card game · 2–10 players",
     "sgs.ui.home.intro":
       "Identity mode, three-general duels, Landlord and team play. {count} classic generals; join friends at one table with a room code. Each mode has its own general selection, turns and scoring.",
@@ -815,7 +804,7 @@ export const sgsUi = bundle(
     "sgs.ui.home.joinNote": "Enter the 9-character code starting with S that your friend sent.",
     "sgs.ui.home.code": "Room code",
     "sgs.ui.home.codePlaceholder": "9-character code starting with S",
-    "sgs.ui.home.join": "Join room",
+    "sgs.ui.home.join": "Join a room",
     "sgs.ui.home.resume": "Back to your last table · {code}",
     "sgs.ui.home.gallery": "Generals and card gallery",
     "sgs.ui.home.galleryNote": "Abilities of {count} generals and every card",
@@ -829,8 +818,6 @@ export const sgsUi = bundle(
     "sgs.ui.room.withEx": "108 cards (with EX)",
     "sgs.ui.room.standard": "104 cards",
     "sgs.ui.room.timeLimit": " · {count}s limit",
-    "sgs.ui.room.copied": "Invite link copied.",
-    "sgs.ui.room.inviteManual": "Ask your friends to open /sanguosha?room={code}",
     "sgs.ui.room.copy": "Copy invite",
     "sgs.ui.room.homeKeepSeat": "Home (keep my seat)",
     "sgs.ui.room.allReady": "Starts when all {count} players are ready.",

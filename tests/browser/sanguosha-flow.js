@@ -201,7 +201,9 @@ async (page, config) => {
     beforeOffline = await motionCount(observer);
   await observer.bringToFront();
   await contexts[4].setOffline(true);
-  await observer.getByText("连接中断，正在重连；请等待同步后继续。", { exact: true }).waitFor();
+  await observer
+    .getByText("连接中断，正在重连。请保留此页面，恢复后再操作。", { exact: true })
+    .waitFor();
   const whileOffline = await useEquipment("spear");
   await settle(actor);
   await contexts[4].setOffline(false);

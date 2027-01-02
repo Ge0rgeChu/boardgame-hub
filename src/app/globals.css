@@ -306,21 +306,6 @@ input::placeholder {
   color: #ffbc9e;
   font-size: 14px;
 }
-.connection-notice {
-  position: fixed;
-  /* Over the top of the table, clear of the action dock at the bottom. */
-  top: 152px;
-  left: 50%;
-  transform: translateX(-50%);
-  background: #714e2d;
-  color: #fff0d6;
-  padding: 13px 24px;
-  z-index: 70;
-  border-radius: 12px;
-  font-size: 14px;
-  width: max-content;
-  max-width: 90vw;
-}
 .notice {
   background: #ddbf7520;
   padding: 14px;

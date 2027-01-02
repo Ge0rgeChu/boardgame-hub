@@ -127,10 +127,6 @@ const PATCHES = {
     ['[saved, setSaved] = useState(""),', `[saved, setSaved] = useState(${O("sgsSaved", '""')}),`],
     ['[error, setError] = useState(""),', `[error, setError] = useState(${O("sgsError", '""')}),`],
     [
-      '[notice, setNotice] = useState(""),',
-      `[notice, setNotice] = useState(${O("sgsNotice", '""')}),`,
-    ],
-    [
       "[offline, setOffline] = useState(false),",
       `[offline, setOffline] = useState(${O("sgsOffline", "false")}),`,
     ],

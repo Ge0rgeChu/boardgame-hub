@@ -69,8 +69,6 @@ export const avalon = bundle(
     "avalon.api.capacity": "请选择 5–10 人房间。",
 
     // Client errors and notices
-    "avalon.invite.copied": "邀请链接已复制",
-    "avalon.invite.copyFailed": "复制失败，请使用房间码：{code}",
     "avalon.err.restore": "无法恢复房间。",
     "avalon.err.unreachable": "暂时连不上棋桌，请稍后重试。",
     "avalon.err.incomplete": "操作未完成，请重试。",
@@ -80,13 +78,7 @@ export const avalon = bundle(
     "avalon.home": "返回阿瓦隆首页",
     "avalon.name": "阿瓦隆",
     "avalon.edition": "圆桌密议",
-    "avalon.online": "已连接",
-    "avalon.reconnecting": "重连中",
-    "avalon.rules": "玩法手册",
-    "avalon.hall": "桌游大厅",
     "avalon.returning": "正在返回房间…",
-    "avalon.dismiss": "收起",
-    "avalon.offline": "连接暂时中断，正在重连。请先保留此页面。",
     "avalon.welcome.eyebrow": "圆桌密议 · 5–10 人",
     "avalon.welcome.text": "组队、表决、执行任务。通过讨论与公开记录，判断谁值得信任。",
     "avalon.welcome.create": "创建房间",
@@ -274,7 +266,6 @@ export const avalon = bundle(
     "avalon.assassin.accuseNone": "指认梅林",
     "avalon.assassin.wait": "等待刺客最终指认。请继续保护自己的身份。",
     "avalon.finished.target": " 指认对象：{name}。",
-    "avalon.finished.rematch": "再开一局",
 
     // Table: quest track, seats, public record
     "avalon.quests.label": "五次任务",
@@ -450,8 +441,6 @@ export const avalon = bundle(
     "avalon.api.code": "Enter the 9-character room code that starts with A.",
     "avalon.api.capacity": "Choose a room size of 5–10 players.",
 
-    "avalon.invite.copied": "Invite link copied",
-    "avalon.invite.copyFailed": "Couldn't copy. Use the room code: {code}",
     "avalon.err.restore": "Couldn't restore the room.",
     "avalon.err.unreachable": "Can't reach the table right now. Please try again shortly.",
     "avalon.err.incomplete": "That didn't go through. Please try again.",
@@ -461,14 +450,7 @@ export const avalon = bundle(
     "avalon.home": "Back to the Avalon home page",
     "avalon.name": "Avalon",
     "avalon.edition": "The Round Table",
-    "avalon.online": "Connected",
-    "avalon.reconnecting": "Reconnecting",
-    "avalon.rules": "Rules",
-    "avalon.hall": "All games",
     "avalon.returning": "Returning to your room…",
-    "avalon.dismiss": "Dismiss",
-    "avalon.offline":
-      "The connection dropped for a moment. Reconnecting; please keep this page open.",
     "avalon.welcome.eyebrow": "The Round Table · 5–10 players",
     "avalon.welcome.text":
       "Build teams, vote and go on quests. Use the discussion and the public record to judge who you can trust.",
@@ -494,8 +476,8 @@ export const avalon = bundle(
     "avalon.entry.code": "Room code",
     "avalon.entry.codePlaceholder": "9 characters, starting with A",
     "avalon.entry.connecting": "Connecting…",
-    "avalon.entry.create": "Create room",
-    "avalon.entry.join": "Join room",
+    "avalon.entry.create": "Create a room",
+    "avalon.entry.join": "Join a room",
     "avalon.leave.tableTitle": "Leave the table?",
     "avalon.leave.finishedText":
       "Go back to the Avalon home page. You can still return to your last table to see the result.",
@@ -660,7 +642,6 @@ export const avalon = bundle(
     "avalon.assassin.accuseNone": "Choose Merlin",
     "avalon.assassin.wait": "Waiting for the Assassin's final guess. Keep your role hidden.",
     "avalon.finished.target": " The Assassin named {name}.",
-    "avalon.finished.rematch": "Play again",
 
     "avalon.quests.label": "The five quests",
     "avalon.quests.size": "{n} players",

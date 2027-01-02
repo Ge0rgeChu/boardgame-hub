@@ -1,8 +1,8 @@
 "use client";
 import { withBase } from "@/lib/base-path";
 import { useEffect, useRef, useState } from "react";
-import { ArrowLeft, BookOpen, Globe2, LoaderCircle, RotateCcw, Users } from "lucide-react";
-import { Toaster, toast } from "sonner";
+import { BookOpen, Globe2, LoaderCircle, RotateCcw, Users } from "lucide-react";
+import { toast } from "sonner";
 import { PLAYER_COLORS, TOKENS } from "@/lib/world/data";
 import type { Bundle } from "@/lib/i18n/core";
 import { useErrorText, useT } from "@/lib/i18n/react";
@@ -10,7 +10,8 @@ import { world } from "@/lib/world/messages";
 import { worldCards, type WorldCardKey } from "@/lib/world/card-text";
 import { worldUi } from "@/lib/world/ui";
 import { LanguageToggle } from "../language-toggle";
-import { Brand, ConnectionStatus, TopBar, TopLink } from "../shared/top-bar";
+import { Brand, ConnectionStatus, HallLink, RulesLink, TopBar } from "../shared/top-bar";
+import { Toasts, useCopyInvite } from "../shared/notice";
 import { UiButton } from "../shared/ui-button";
 import { FieldHint, FormFooter, FormNotice, SelectField, TextField } from "../shared/form";
 import { EntryHero, EntryLink, PageFooter } from "../shared/entry";
@@ -27,7 +28,8 @@ const ERRORS: readonly Bundle[] = [world, worldUi];
 export default function WorldApp({ onExit }: { onExit: () => void }) {
   const t = useT(worldUi),
     tc = useT(worldCards),
-    errorText = useErrorText(ERRORS);
+    errorText = useErrorText(ERRORS),
+    copy = useCopyInvite();
   const [g, setG] = useState<View | null>(null),
     [modal, setModal] = useState(""),
     [tutorial, setTutorial] = useState(false),
@@ -217,12 +219,7 @@ export default function WorldApp({ onExit }: { onExit: () => void }) {
     const u = new URL(location.href);
     u.searchParams.set("game", "world");
     u.searchParams.set("room", g!.code);
-    try {
-      await navigator.clipboard.writeText(u.toString());
-      toast.success(t("world.ui.app.linkCopied"));
-    } catch {
-      toast(t("world.ui.app.roomCode", { code: g!.code }));
-    }
+    await copy(u.toString(), g!.code);
   }
   return (
     <main
@@ -238,18 +235,9 @@ export default function WorldApp({ onExit }: { onExit: () => void }) {
           />
         }
       >
-        {g && (
-          <ConnectionStatus
-            online={online}
-            text={online ? t("world.ui.app.online") : t("world.ui.app.reconnecting")}
-          />
-        )}
-        <TopLink
-          icon={<BookOpen size={17} />}
-          label={t("world.ui.app.manual")}
-          onClick={() => setModal("manual")}
-        />
-        <TopLink icon={<ArrowLeft size={16} />} label={t("world.ui.app.hall")} onClick={onExit} />
+        {g && <ConnectionStatus online={online} />}
+        <RulesLink onClick={() => setModal("manual")} />
+        <HallLink onClick={onExit} />
         <LanguageToggle />
       </TopBar>
       {loading ? (
@@ -331,7 +319,7 @@ export default function WorldApp({ onExit }: { onExit: () => void }) {
             </SeatList>
           </LobbyPage>
         ) : (
-          <WorldTable g={g} send={send} busy={busy} onInvite={invite} />
+          <WorldTable g={g} send={send} busy={busy} onInvite={invite} onHome={home} />
         )
       ) : (
         <>
@@ -392,11 +380,6 @@ export default function WorldApp({ onExit }: { onExit: () => void }) {
             <button onClick={() => setModal("manual")}>{t("world.ui.app.footerCredit")}</button>
           </PageFooter>
         </>
-      )}
-      {g && !online && (
-        <div className="connection-notice" role="status">
-          {t("world.ui.app.offline")}
-        </div>
       )}
       <Modal
         open={modal === "create" || modal === "join"}
@@ -478,7 +461,7 @@ export default function WorldApp({ onExit }: { onExit: () => void }) {
       >
         <WorldManual classic={!!g && !g.j} legacy={g?.j?.version === 1} />
       </Modal>
-      <Toaster position="top-center" theme="dark" richColors closeButton />
+      <Toasts lost={!!g && !online} />
     </main>
   );
 }

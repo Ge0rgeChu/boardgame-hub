@@ -1,6 +1,6 @@
 "use client";
 import { Fragment, useEffect, useRef, useState } from "react";
-import { ArrowRight, ArrowRightLeft, Mail, Sparkles, Trophy, Wallet, BookOpen } from "lucide-react";
+import { ArrowRight, ArrowRightLeft, Mail, Sparkles, Wallet, BookOpen } from "lucide-react";
 import { SPACES, GROUPS, money, cardById } from "@/lib/world/data";
 import {
   mortgageCost,
@@ -28,6 +28,7 @@ import {
   TurnPerson,
 } from "./table-parts";
 import { UiButton } from "../shared/ui-button";
+import { ResultPanel } from "../shared/result";
 
 import { Modal } from "../shared/modal";
 export type Guide = { action: Action | null; waiting: boolean };
@@ -38,11 +39,13 @@ type Props = {
   guide?: Guide;
   /** Copies the invite link; absent in the tutorial, which has no room. */
   onInvite?: () => void;
+  /** Back to the entry page, keeping the seat; absent in the tutorial. */
+  onHome?: () => void;
 };
 export default function WorldTable(props: Props) {
   return props.g.j ? <JailTable {...props} /> : <ClassicTable {...props} />;
 }
-function ClassicTable({ g, send, busy, guide, onInvite }: Props) {
+function ClassicTable({ g, send, busy, guide, onInvite, onHome }: Props) {
   const t = useT(worldUi),
     w = useWorldText();
   const [selected, setSelected] = useState(g.players[g.self].position),
@@ -383,13 +386,11 @@ function ClassicTable({ g, send, busy, guide, onInvite }: Props) {
       data-fit={(!guide && g.phase !== "finished") || undefined}
     >
       {g.phase === "finished" && (
-        <section className="world-result">
-          <div className="world-win">
-            <Trophy size={38} />
-            <h2>{t("world.ui.table.winner", { name: g.players[g.winner!].name })}</h2>
-            <p>{t("world.ui.table.othersBankrupt")}</p>
-          </div>
-        </section>
+        <ResultPanel
+          title={t("world.ui.table.winner", { name: g.players[g.winner!].name })}
+          reason={t("world.ui.table.othersBankrupt")}
+          onHome={onHome}
+        />
       )}
       <header className="ui-table-status world-status">
         <TurnPerson g={g} line={t("world.ui.table.turnLine", { turn: g.turn, phase: phaseText })} />
