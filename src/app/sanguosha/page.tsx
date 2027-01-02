@@ -5,8 +5,6 @@ import { LANG_COOKIE, detectLang, translate } from "@/lib/i18n/core";
 import { sgsUi } from "@/lib/sanguosha/ui";
 import "../sanguosha-preview/sanguosha.css";
 import "./table.css";
-import "./card-table.css";
-import "./play-table.css";
 import "./presentation.css";
 import "./modes.css";
 export async function generateMetadata(): Promise<Metadata> {

@@ -1,3 +1,4 @@
+/* Mode settings in the create dialog and the waiting page. */
 .sg-mode-settings {
   display: flex;
   flex-wrap: wrap;
@@ -27,53 +28,104 @@
   margin: 0;
   line-height: 1.65;
 }
-.sg-mode-selection .sg-generals {
+
+/* Choosing generals, bidding and line-ups before the first turn. */
+.sg-mode-selection {
+  display: grid;
+  gap: var(--ui-space-3);
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: var(--ui-space-5);
+  border: 1px solid var(--ui-line);
+  border-radius: var(--ui-radius-overlay);
+  background: var(--ui-surface);
+  color: var(--ui-ink);
+  font: var(--ui-weight-regular) var(--ui-text-body) / 1.6 var(--ui-font-sans);
+}
+.sg-mode-selection :is(h1, h2, p, ul) {
+  margin: 0;
+}
+.sg-mode-selection h1 {
+  font: var(--ui-weight-title) var(--ui-text-heading) / 1.3 var(--ui-font-serif);
+  letter-spacing: 0.04em;
+}
+.sg-mode-selection h2 {
+  font: var(--ui-weight-title) var(--ui-text-title) / 1.3 var(--ui-font-serif);
+}
+.sg-mode-selection ul {
+  padding-left: var(--ui-space-5);
+  color: var(--ui-ink-muted);
+  font-size: var(--ui-text-small);
+}
+.sg-mode-selection summary {
+  cursor: pointer;
+}
+.sg-muted {
+  color: var(--ui-ink-muted);
+  font-size: var(--ui-text-small);
+}
+.sg-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ui-space-2);
+}
+.sg-generals {
+  display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(145px, 100%), 1fr));
-  gap: 12px;
-  margin: 16px 0;
+  gap: var(--ui-space-3);
 }
-.sg-mode-selection .sg-generals button {
+.sg-generals button {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ui-space-2);
   min-width: 0;
+  padding: var(--ui-space-3);
+  border: 1px solid var(--ui-line-strong);
+  border-radius: var(--ui-radius-control);
+  background: var(--ui-surface);
+  color: var(--ui-ink);
+  line-height: 1.45;
+  text-align: left;
 }
-.sg-mode-selection .sg-generals img {
-  height: 170px;
+.sg-generals button[aria-pressed="true"] {
+  border-color: var(--ui-ink);
+  box-shadow: inset 0 0 0 2px var(--ui-ink);
+  background: var(--ui-sunk);
+}
+.sg-generals img {
+  width: 100%;
   max-width: 100%;
+  height: 170px;
+  object-fit: contain;
 }
-.sg-mode-selection button[aria-pressed="true"] {
-  outline: 2px solid var(--sgs-ink);
-  background: #f2e6cf;
+.sg-generals span {
+  font-size: var(--ui-text-small);
 }
-.sg-unknown-general {
+.sg-generals b {
+  font-weight: var(--ui-weight-title);
+}
+.sg-generals .sg-unknown-general {
   display: grid;
   place-items: center;
   width: 100%;
   height: 170px;
-  font-size: 64px !important;
-  border: 2px double var(--sgs-line);
+  border: 2px double var(--ui-line-strong);
   background: repeating-linear-gradient(45deg, #d8c5a5 0 2px, #f3ead8 2px 10px);
+  font-size: var(--ui-text-display);
 }
-.sg-playing .sg-many-seats > .sg-opponents {
-  display: flex !important;
-  overflow-x: auto !important;
-  gap: 10px;
-  align-items: stretch;
-  justify-content: flex-start;
-  padding: 2px 2px 7px;
-  overscroll-behavior-inline: contain;
-  scroll-padding-inline: 8px;
-}
-.sg-playing .sg-many-seats > .sg-opponents > .sg-player-card {
-  flex: 0 0 218px;
-  max-width: none;
-  min-width: 0;
-}
-.sg-direction {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  flex-wrap: wrap;
-  font-size: 13px;
-}
-.sg-playing .sg-statusbar {
-  flex-wrap: wrap;
+@media (max-width: 600px) {
+  .sg-mode-selection {
+    padding: var(--ui-space-4);
+  }
+  .sg-generals {
+    grid-template-columns: 1fr;
+  }
+  .sg-generals button {
+    display: grid;
+    grid-template-columns: 100px 1fr;
+  }
+  .sg-generals img {
+    grid-row: span 3;
+  }
 }

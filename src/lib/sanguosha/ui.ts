@@ -404,7 +404,7 @@ export const sgsUi = bundle(
     "sgs.ui.table.waitOthersView": "等待其他玩家操作，仍可查看此牌。",
     "sgs.ui.table.forSkill": "可用于技能",
     "sgs.ui.table.unavailable": "暂不可用",
-    "sgs.ui.table.log": "牌桌记录 · 牌堆 {deck} 张 / 弃牌 {discard} 张",
+    "sgs.ui.table.log": "牌桌记录",
     "sgs.ui.table.resolving": "结算中：",
     // Online table: dialogs
     "sgs.ui.dialog.teamHands": "队友手牌",
@@ -894,9 +894,9 @@ export const sgsUi = bundle(
     "sgs.ui.table.viewThis": "view this card",
     "sgs.ui.table.poolOnly": "Choose from the cards on offer; your hand is only for viewing here.",
     "sgs.ui.table.waitOthersView": "Waiting for other players; you can still view this card.",
-    "sgs.ui.table.forSkill": "Usable for an ability",
-    "sgs.ui.table.unavailable": "Not usable now",
-    "sgs.ui.table.log": "Table log · deck {deck} / discard {discard}",
+    "sgs.ui.table.forSkill": "For an ability",
+    "sgs.ui.table.unavailable": "Not usable",
+    "sgs.ui.table.log": "Table log",
     "sgs.ui.table.resolving": "Resolving: ",
     // Online table: dialogs
     "sgs.ui.dialog.teamHands": "Teammate's hand",

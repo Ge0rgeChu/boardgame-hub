@@ -3,7 +3,6 @@ import { withBase } from "@/lib/base-path";
 import { GENERALS, ROLES, cardById } from "@/lib/sanguosha/catalog";
 import type { RoomView } from "@/lib/sanguosha/room";
 import type { CardState } from "@/lib/sanguosha/interaction";
-import { modeText } from "@/lib/sanguosha/mode-info";
 import { useLang, useT } from "@/lib/i18n/react";
 import { eventLines } from "@/lib/sanguosha/view-text";
 import { sgsUi } from "@/lib/sanguosha/ui";
@@ -59,7 +58,6 @@ export function PlayerCard({
   showIdentity,
   materials,
   selectedCards,
-  description,
   onTarget,
   onCard,
   cardStates,
@@ -77,7 +75,6 @@ export function PlayerCard({
   showIdentity: boolean;
   materials: boolean;
   selectedCards: string[];
-  description: string;
   onTarget: () => void;
   onCard: (id: string) => void;
   cardStates?: ReadonlyMap<string, CardState>;
@@ -144,23 +141,21 @@ export function PlayerCard({
               ))}
             </span>
           )}
-          {(waiting || current || !player.alive) && (
-            <span className="sg-seat-state">
-              {t(
-                !player.alive
-                  ? "sgs.ui.seat.dead"
-                  : waiting
-                    ? "sgs.ui.seat.responding"
-                    : "sgs.ui.seat.currentTurn",
-              )}
-            </span>
-          )}
-          {targetIndex >= 0 && (
-            <span className="sg-target-order">
-              {t("sgs.ui.seat.target", { n: targetIndex + 1 })}
-            </span>
-          )}
         </span>
+        {(waiting || current || !player.alive) && (
+          <span className="sg-seat-state">
+            {t(
+              !player.alive
+                ? "sgs.ui.seat.dead"
+                : waiting
+                  ? "sgs.ui.seat.responding"
+                  : "sgs.ui.seat.currentTurn",
+            )}
+          </span>
+        )}
+        {targetIndex >= 0 && (
+          <span className="sg-target-order">{t("sgs.ui.seat.target", { n: targetIndex + 1 })}</span>
+        )}
         <span className="sg-player-caption">
           <strong>
             <small>{String(number).padStart(2, "0")}</small> {player.name}
@@ -186,65 +181,59 @@ export function PlayerCard({
               {player.hp} / {player.maxHp}
             </small>
           </span>
-          {!disabled && targetIndex < 0 && (
-            <span className="sg-target-availability">{t("sgs.ui.seat.targetable")}</span>
-          )}
         </span>
-      </button>
-      <div className="sg-card-zones">
-        {Object.values(player.equipment).map((c) => (
-          <button
-            key={c.id}
-            disabled={!materials}
-            aria-disabled={materials && cardStates?.get(c.id)?.selectable === false}
-            title={cardStates?.get(c.id)?.reason || (cardById(c.name) && n.cardText(c.name))}
-            aria-pressed={selectedCards.includes(c.id)}
-            onClick={() => onCard(c.id)}
-          >
-            {n.card(c.name)} {selectedCards.includes(c.id) ? "✓" : ""}
-          </button>
-        ))}
-        {Object.keys(player.equipment).length === 0 && (
-          <span className="sg-empty-zone">{t("sgs.ui.seat.noEquipment")}</span>
+        {!disabled && targetIndex < 0 && (
+          <span className="sg-target-availability">{t("sgs.ui.seat.targetable")}</span>
         )}
-        {player.judging.length > 0 && (
-          <span className="sg-delayed-cards">
-            {t("sgs.ui.seat.judging", {
-              cards: player.judging.map((c) => n.card(c.name)).join(t("sgs.ui.listSep")),
-            })}
-          </span>
+      </button>
+      <div className="sg-seat-foot">
+        <div className="sg-card-zones">
+          {Object.values(player.equipment).map((c) => (
+            <button
+              key={c.id}
+              disabled={!materials}
+              aria-disabled={materials && cardStates?.get(c.id)?.selectable === false}
+              title={cardStates?.get(c.id)?.reason || (cardById(c.name) && n.cardText(c.name))}
+              aria-pressed={selectedCards.includes(c.id)}
+              onClick={() => onCard(c.id)}
+            >
+              {n.card(c.name)} {selectedCards.includes(c.id) ? "✓" : ""}
+            </button>
+          ))}
+          {Object.keys(player.equipment).length === 0 && (
+            <span className="sg-empty-zone">{t("sgs.ui.seat.noEquipment")}</span>
+          )}
+          {player.judging.length > 0 && (
+            <span className="sg-delayed-cards">
+              {t("sgs.ui.seat.judging", {
+                cards: player.judging.map((c) => n.card(c.name)).join(t("sgs.ui.listSep")),
+              })}
+            </span>
+          )}
+        </div>
+        {hero && onInspect && (
+          <button
+            className="sg-inspect-hero"
+            onClick={onInspect}
+            aria-haspopup="dialog"
+            aria-label={t("sgs.ui.seat.inspect", { name: heroName! })}
+          >
+            <span>{skills}</span>
+            <span aria-hidden="true">ⓘ</span>
+          </button>
         )}
       </div>
-      {hero && onInspect ? (
-        <button
-          className="sg-player-skills sg-inspect-hero"
-          onClick={onInspect}
-          aria-haspopup="dialog"
-          aria-label={t("sgs.ui.seat.inspect", { name: heroName! })}
-        >
-          {skills} <span aria-hidden="true">ⓘ</span>
-        </button>
-      ) : (
-        hero && (
-          <details className="sg-player-skills">
-            <summary>{skills}</summary>
-            <p>{description}</p>
-          </details>
-        )
-      )}
     </article>
   );
 }
 
 export function TableCenter({
   game,
-  actorName,
   contextCard,
   onInspect,
   summary,
 }: {
   game: View;
-  actorName: string;
   contextCard?: Card | null;
   onInspect?: (card: Card) => void;
   summary?: import("react").ReactNode;
@@ -259,23 +248,7 @@ export function TableCenter({
     { lang } = useLang();
   const text = eventLines(game, lang).at(-1) ?? t("sgs.ui.center.hint");
   return (
-    <section className="sg-table-stage" aria-label={t("sgs.ui.center.aria")}>
-      <div className="sg-table-heading">
-        <span>
-          {modeText(game.mode ?? "identity", lang).name}
-          {game.players.length > 5 ? t("sgs.ui.center.scroll") : ""}
-        </span>
-        <strong>{game.status === "finished" ? t("sgs.ui.center.gameOver") : actorName}</strong>
-        <small>
-          {t(
-            game.status === "finished"
-              ? "sgs.ui.center.settled"
-              : game.pending
-                ? "sgs.ui.center.waiting"
-                : "sgs.ui.seat.currentTurn",
-          )}
-        </small>
-      </div>
+    <section className="sg-center" aria-label={t("sgs.ui.center.aria")}>
       <div className="sg-piles">
         <div
           className="sg-draw-pile"

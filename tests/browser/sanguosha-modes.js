@@ -199,7 +199,7 @@ async (page, config) => {
                 exact: true,
               })
               .click();
-            await clickAction(i, panel.getByRole("button", { name: "确认行动角色", exact: true }));
+            await clickAction(i, p.getByRole("button", { name: "确认行动角色", exact: true }));
             handoff = true;
             break;
           }
