@@ -29,6 +29,7 @@ import {
   type Action,
 } from "@/lib/avalon/game";
 import { Modal } from "../shared/modal";
+import { ResultPanel } from "../shared/result";
 import { UiButton } from "../shared/ui-button";
 import { CountdownSeconds } from "../countdown-seconds";
 import { avalon } from "@/lib/avalon/messages";
@@ -326,54 +327,44 @@ export function Table({
       </span>
     </button>
   );
-  const heading = (
-    <div>
-      <small>
-        {t("avalon.status.quest", {
-          n: Math.min(
-            quest + (["quest-result", "assassinate", "finished"].includes(g.phase) ? 0 : 1),
-            5,
-          ),
-          phase: t(`avalon.phase.${g.phase}`),
-        })}
-      </small>
-      <h2>
-        {finished
-          ? g.winner === "good"
-            ? t("avalon.title.goodWins")
-            : t("avalon.title.evilWins")
-          : g.phase === "assassinate"
-            ? t("avalon.title.merlin")
-            : t("avalon.title.council")}
-      </h2>
-    </div>
-  );
+  const kicker = t("avalon.status.quest", {
+      n: Math.min(
+        quest + (["quest-result", "assassinate", "finished"].includes(g.phase) ? 0 : 1),
+        5,
+      ),
+      phase: t(`avalon.phase.${g.phase}`),
+    }),
+    title = finished
+      ? g.winner === "good"
+        ? t("avalon.title.goodWins")
+        : t("avalon.title.evilWins")
+      : g.phase === "assassinate"
+        ? t("avalon.title.merlin")
+        : t("avalon.title.council"),
+    host = g.players[g.self].id === g.host;
   return (
     <div className="ui-table av-table" data-fit={(fit && !finished) || undefined}>
-      {/* The same heading opens the table while it is played and the result once it is over. */}
       {finished ? (
-        <section className="av-result">
-          <div className="av-status">
-            {heading}
-            <p className="av-ending">
-              {reason}
-              {g.target !== null && t("avalon.finished.target", { name: g.players[g.target].name })}
-            </p>
-          </div>
-          {g.players[g.self].id === g.host && (
-            <UiButton
-              kind="primary"
-              size="prominent"
-              disabled={busy || !!expected}
-              onClick={() => send({ type: "rematch" })}
-            >
-              {t("avalon.finished.rematch")}
-            </UiButton>
-          )}
-        </section>
+        <ResultPanel
+          kicker={kicker}
+          title={title}
+          reason={
+            reason +
+            (g.target === null
+              ? ""
+              : t("avalon.finished.target", { name: g.players[g.target].name }))
+          }
+          onAgain={host ? () => send({ type: "rematch" }) : undefined}
+          guest={!host && !!onLeave}
+          busy={busy || !!expected}
+          onHome={onLeave}
+        />
       ) : (
         <header className="ui-table-status av-status">
-          {heading}
+          <div>
+            <small>{kicker}</small>
+            <h2>{title}</h2>
+          </div>
           <p className="av-hint" role="status">
             {hint}
           </p>

@@ -30,34 +30,6 @@
   line-height: 1.4;
 }
 
-/* ---- Messages: they float over the table, so nothing below moves when one appears. -------- */
-.sg-feedback p {
-  margin: var(--ui-space-2) 0;
-  padding: var(--ui-space-2) var(--ui-space-4);
-  border: 1px solid var(--ui-accent);
-  border-radius: var(--ui-radius-control);
-  background: var(--ui-notice);
-  color: var(--ui-ink);
-  font-size: var(--ui-text-small);
-  line-height: 1.5;
-}
-.sg-at-table .sg-feedback {
-  position: fixed;
-  top: 76px;
-  left: 50%;
-  z-index: 70;
-  display: grid;
-  gap: var(--ui-space-1);
-  width: max-content;
-  max-width: min(560px, 90vw);
-  transform: translateX(-50%);
-  pointer-events: none;
-}
-.sg-at-table .sg-feedback p {
-  margin: 0;
-  box-shadow: var(--ui-shadow-card);
-}
-
 /* ---- Status: who acts, what is being asked, and the clock. -------------------------------- */
 :root .sg-status {
   display: flex;
@@ -1123,31 +1095,6 @@
   align-items: center;
   justify-content: flex-end;
   gap: var(--ui-space-2) var(--ui-space-3);
-}
-
-/* ---- Result: who won, and the host's button for another game. ----------------------------- */
-.sg-result {
-  grid-area: result;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--ui-space-3) var(--ui-space-5);
-  padding: var(--ui-space-5) var(--ui-table-inset);
-  border-bottom: 1px solid var(--ui-line);
-  background: var(--ui-surface);
-}
-.sg-result h2 {
-  flex: 1 1 320px;
-  min-width: 0;
-  color: var(--ui-ink);
-  font: var(--ui-weight-title) var(--ui-text-large) / 1.3 var(--ui-font-serif);
-  letter-spacing: 0.04em;
-}
-.sg-result p {
-  color: var(--ui-ink);
-  font-size: var(--ui-text-body);
-  line-height: 1.6;
 }
 
 /* ---- Choosing generals: the room line on top, the offers below. --------------------------- */

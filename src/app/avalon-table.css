@@ -563,34 +563,6 @@
   line-height: 1.8;
 }
 
-/* ---- Result: who won and why, above everything else once the game is over. ---------------- */
-.av-result {
-  grid-area: result;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--ui-space-3) var(--ui-space-5);
-  padding: var(--ui-space-5) var(--ui-table-inset);
-  border-bottom: 1px solid var(--ui-line);
-  background: var(--ui-surface);
-}
-.av-result > .av-status {
-  flex: 1 1 320px;
-  display: grid;
-  gap: var(--ui-space-1);
-  min-width: 0;
-}
-.av-result h2 {
-  font-size: var(--ui-text-large);
-  white-space: normal;
-}
-.av-ending {
-  margin: 0;
-  color: var(--ui-ink);
-  font: var(--ui-weight-regular) var(--ui-text-body) / 1.6 var(--ui-font-sans);
-}
-
 /* ---- An iPad on its side. ----------------------------------------------------------------- */
 @media (max-width: 1279px) {
   .av-seats {

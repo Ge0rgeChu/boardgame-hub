@@ -90,7 +90,13 @@ export function renderSanguosha(
   render("home/empty", <Sanguosha />);
   render("home/filled", <Sanguosha />, { sgsName: "甲", sgsCode: "SABCDEFGH" });
   render("home/saved", <Sanguosha />, { sgsName: "甲", sgsSaved: "SABCDEFGH" });
-  render("home/error", <Sanguosha />, { sgsError: say("房间不存在。", "Room not found.") });
+  // Errors outside the join dialog are toasts, which static rendering does not show.
+  render("home/error", <Sanguosha />, {
+    sgsEntry: "join",
+    sgsName: "甲",
+    sgsCode: "SABCDEFGH",
+    sgsError: say("没有找到这个房间，请检查房间码。", "Room not found. Check the room code."),
+  });
   render("home/help", <Sanguosha />, { sgsHelp: true });
   render("home/create", <Sanguosha />, { sgsEntry: "create", sgsName: "甲" });
   render("home/join", <Sanguosha />, { sgsEntry: "join", sgsName: "甲", sgsCode: "SABCDEFGH" });
@@ -118,11 +124,6 @@ export function renderSanguosha(
     render(`${name}/lobby-leave`, <Sanguosha />, {
       sgsRoom: view(room, room.players[1].id),
       lobbyLeave: true,
-    });
-    render(`${name}/lobby-notice`, <Sanguosha />, {
-      sgsRoom: view(room, host),
-      sgsNotice: say("已复制邀请链接。", "Invite link copied."),
-      sgsError: say("还有玩家未准备。", "Some players aren't ready yet."),
     });
     for (const s of room.players)
       if (!s.ready) room = act(room, s.id, { type: "ready", ready: true }, random);
@@ -184,7 +185,6 @@ export function renderSanguosha(
           render(`${k}-offline`, <Sanguosha />, {
             sgsRoom: v,
             sgsOffline: true,
-            sgsError: say("连接失败。", "Connection failed."),
           });
         }
         if (game.pending?.kind === "fanjian")

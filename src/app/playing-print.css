@@ -853,22 +853,6 @@
   font-size: 12px;
   margin-left: 8px;
 }
-.isle-game-result {
-  border-radius: 4px;
-  background: var(--table-paper);
-  color: var(--table-ink);
-  border-color: #b9c5b0;
-  box-shadow: var(--table-shadow);
-}
-.isle-game-result .isle-result-heading,
-.isle-game-result .isle-result-heading h2 {
-  color: var(--table-ink);
-}
-.isle-result-heading p,
-.isle-game-result > small,
-.isle-result-actions p {
-  color: var(--print-muted);
-}
 .isle-score-grid article,
 .isle-score-grid .isle-score-winner {
   border-radius: 3px;
@@ -885,13 +869,6 @@
 .isle-score-grid dl > div,
 .isle-score-grid footer {
   color: var(--print-muted);
-}
-.isle-result-actions .secondary {
-  color: var(--table-ink);
-  border-color: #9bab91;
-}
-.isle-result-heading h2 {
-  font-family: var(--table-serif);
 }
 
 /* Guided play and manuals share the same chapter typography and paper colour. */

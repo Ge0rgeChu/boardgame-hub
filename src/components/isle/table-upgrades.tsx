@@ -1,5 +1,5 @@
 "use client";
-import { ArrowRight, ArrowRightLeft, Crown, House, Route, Shield } from "lucide-react";
+import { ArrowRightLeft, Crown, House, Route, Shield } from "lucide-react";
 import { PLAYERS, blankHand } from "@/lib/isle/board";
 import { canAfford, roadLength, type Action, type GameView } from "@/lib/isle/game";
 import {
@@ -11,6 +11,7 @@ import {
 } from "@/lib/isle/table-insights";
 import { Cost } from "./cost-display";
 import { UiButton } from "../shared/ui-button";
+import { ResultPanel } from "../shared/result";
 import { useIsleText } from "./isle-text";
 import type { IsleTextKey } from "@/lib/isle/text";
 import type { BotLevel } from "@/lib/isle/ai/types";
@@ -421,54 +422,30 @@ export function GameResult({
   const host = g.players[g.self].id === g.host,
     { t, lang } = useIsleText();
   return (
-    <section
+    <ResultPanel
       id="isle-game-result"
-      className="isle-game-result"
       aria-label={t("isle.ui.result.aria")}
+      kicker={t("isle.ui.result.eyebrow", { count: g.paired ? Math.ceil(g.turn / 2) : g.turn })}
+      title={t("isle.ui.result.won", {
+        names: (g.sea?.advanced?.sharedWinners ?? [g.winner!])
+          .map((i) => g.players[i].name)
+          .join(lang === "zh" ? "、" : " and "),
+      })}
+      reason={t("isle.ui.result.note")}
+      onAgain={
+        !tutorial && host
+          ? async () => {
+              if (await send({ type: "rematch" })) window.scrollTo({ top: 0, behavior: "instant" });
+            }
+          : undefined
+      }
+      guest={!tutorial && !host}
+      busy={busy}
+      onHome={onHome}
+      homeLabel={tutorial ? t("isle.ui.result.homeTutorial") : undefined}
+      note={!tutorial && t("isle.ui.result.rematchNote")}
     >
-      <div className="isle-result-heading">
-        <Crown size={32} />
-        <div>
-          <span className="isle-eyebrow">
-            {t("isle.ui.result.eyebrow", { count: g.paired ? Math.ceil(g.turn / 2) : g.turn })}
-          </span>
-          <h2>
-            {t("isle.ui.result.won", {
-              names: (g.sea?.advanced?.sharedWinners ?? [g.winner!])
-                .map((i) => g.players[i].name)
-                .join(lang === "zh" ? "、" : " and "),
-            })}
-          </h2>
-          <p>{t("isle.ui.result.note")}</p>
-        </div>
-      </div>
       <ScoreCards rows={scoreRows(g)} />
-      <div className="isle-result-actions">
-        {!tutorial &&
-          (host ? (
-            <button
-              className="primary compact"
-              disabled={busy}
-              onClick={async () => {
-                if (await send({ type: "rematch" }))
-                  window.scrollTo({ top: 0, behavior: "instant" });
-              }}
-            >
-              {t("isle.ui.result.rematch")}
-              <ArrowRight size={18} />
-            </button>
-          ) : (
-            <p>
-              {t("isle.ui.result.waitHost", {
-                name: g.players.find((p) => p.id === g.host)?.name ?? "",
-              })}
-            </p>
-          ))}
-        <button className="secondary compact" onClick={onHome}>
-          {tutorial ? t("isle.ui.result.homeTutorial") : t("isle.ui.result.home")}
-        </button>
-      </div>
-      {!tutorial && <small>{t("isle.ui.result.rematchNote")}</small>}
-    </section>
+    </ResultPanel>
   );
 }

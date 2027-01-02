@@ -3,8 +3,8 @@ import { withBase } from "@/lib/base-path";
 import { ScenarioPicker, SeaManual } from "./seafarers";
 import { SEA_SCENARIOS, type SeaScenario } from "@/lib/isle/seafarers-maps";
 import { useState, useEffect, useRef, useCallback } from "react";
-import { Users, BookOpen, Hexagon, ArrowLeft, RotateCcw, LoaderCircle } from "lucide-react";
-import { Toaster, toast } from "sonner";
+import { Users, BookOpen, Hexagon, RotateCcw, LoaderCircle } from "lucide-react";
+import { toast } from "sonner";
 import { SoundToggle } from "../sound-toggle";
 import { ClockFields } from "./turn-clock";
 import { useTableAudio } from "./table-audio";
@@ -20,7 +20,8 @@ import { Rules } from "./game-panels";
 import { Modal } from "../shared/modal";
 import { DuoManual } from "./isle-duo";
 import { LanguageToggle } from "../language-toggle";
-import { Brand, ConnectionStatus, TopBar, TopLink } from "../shared/top-bar";
+import { Brand, ConnectionStatus, HallLink, RulesLink, TopBar } from "../shared/top-bar";
+import { Toasts } from "../shared/notice";
 import { UiButton } from "../shared/ui-button";
 import { ChoiceField, FieldHint, FormFooter, FormNotice, TextField } from "../shared/form";
 import { EntryHero, EntryLink, PageFooter } from "../shared/entry";
@@ -340,22 +341,14 @@ export default function Isle({ onExit }: { onExit: () => void }) {
           />
         }
       >
-        {g && (
-          <ConnectionStatus
-            online={online}
-            text={online ? t("isle.ui.header.online") : t("isle.ui.header.reconnecting")}
-            title={online ? t("isle.ui.header.syncing") : t("isle.ui.header.offline")}
-          />
-        )}
-        <TopLink
-          icon={<BookOpen size={17} />}
-          label={t("isle.ui.header.rules")}
+        {g && <ConnectionStatus online={online} />}
+        <RulesLink
           onClick={() => {
             setManual(g?.sea || tutorial === "sea" ? "sea" : g?.capacity === 2 ? "duo" : "base");
             setModal("rules");
           }}
         />
-        <TopLink icon={<ArrowLeft size={16} />} label={t("isle.ui.header.hub")} onClick={onExit} />
+        <HallLink onClick={onExit} />
         <>
           <SoundToggle
             enabled={sound}
@@ -482,11 +475,6 @@ export default function Isle({ onExit }: { onExit: () => void }) {
             <button onClick={() => setModal("rules")}>{t("isle.ui.home.credit")}</button>
           </PageFooter>
         </>
-      )}
-      {g && !online && (
-        <div className="connection-notice" role="status">
-          {t("isle.ui.home.offline")}
-        </div>
       )}
       <Modal
         open={modal === "create" || modal === "join"}
@@ -637,15 +625,7 @@ export default function Isle({ onExit }: { onExit: () => void }) {
         </div>
         {manual === "sea" ? <SeaManual /> : manual === "duo" ? <DuoManual /> : <Rules />}
       </Modal>
-      <Toaster
-        position="top-center"
-        theme="dark"
-        richColors
-        closeButton
-        toastOptions={{
-          style: { background: "#23464a", color: "#f5efd9", border: "1px solid #52726b" },
-        }}
-      />
+      <Toasts lost={!!g && !online} />
     </main>
   );
 }

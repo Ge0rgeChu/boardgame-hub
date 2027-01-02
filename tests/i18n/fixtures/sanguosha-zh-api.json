@@ -79,13 +79,13 @@
   },
   "join/missing": {
     "status": 404,
-    "error": "房间不存在。",
+    "error": "没有找到这个房间，请检查房间码。",
     "code": null,
     "log": null
   },
   "get/missing": {
     "status": 404,
-    "error": "房间不存在。",
+    "error": "没有找到这个房间，请检查房间码。",
     "code": null,
     "log": null
   },

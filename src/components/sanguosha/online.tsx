@@ -1,7 +1,8 @@
 "use client";
 import { withBase } from "@/lib/base-path";
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
-import { ArrowLeft, BookOpen, Copy, LogOut, RotateCcw, Swords, Users } from "lucide-react";
+import { BookOpen, Copy, LogOut, RotateCcw, Swords, Users } from "lucide-react";
+import { toast } from "sonner";
 import {
   Dialog,
   DialogContent,
@@ -37,7 +38,9 @@ import { useErrorText, useLang, useT } from "@/lib/i18n/react";
 import { SGS_BUNDLES } from "@/lib/sanguosha/messages";
 import { eventLines } from "@/lib/sanguosha/view-text";
 import { LanguageToggle } from "../language-toggle";
-import { Brand, TopBar, TopLink } from "../shared/top-bar";
+import { Brand, ConnectionStatus, HallLink, RulesLink, TopBar } from "../shared/top-bar";
+import { Toasts, useCopyInvite } from "../shared/notice";
+import { ResultPanel } from "../shared/result";
 import { UiButton } from "../shared/ui-button";
 import { EntryHero, EntryLink, PageFooter } from "../shared/entry";
 import { CheckField, FormFooter, FormNotice, SelectField, TextField } from "../shared/form";
@@ -165,7 +168,8 @@ export default function Sanguosha() {
     tc = useT(common),
     n = useNames(),
     { lang } = useLang(),
-    errorText = useErrorText(SGS_BUNDLES);
+    errorText = useErrorText(SGS_BUNDLES),
+    copy = useCopyInvite();
   const roleName = (id: string | null) =>
     ROLES.some((r) => r.id === id) ? n.role(id!) : t("sgs.ui.roleHidden");
   const cardName = n.card;
@@ -189,7 +193,6 @@ export default function Sanguosha() {
     [saved, setSaved] = useState(""),
     [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
-    [notice, setNotice] = useState(""),
     [offline, setOffline] = useState(false),
     [showIdentity, setShowIdentity] = useState(false),
     [help, setHelp] = useState(false);
@@ -237,12 +240,10 @@ export default function Sanguosha() {
     if (linked) void reopen(linked);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  // A notice floats over the table, so it goes away by itself.
+  // The create and join dialogs show an error themselves; anywhere else it is a toast.
   useEffect(() => {
-    if (!notice) return;
-    const id = setTimeout(() => setNotice(""), 4000);
-    return () => clearTimeout(id);
-  }, [notice]);
+    if (error && !entry) toast.error(error);
+  }, [error, entry]);
   useEffect(() => {
     const hideIdentity = () => setShowIdentity(false);
     const onVisibility = () => {
@@ -400,14 +401,9 @@ export default function Sanguosha() {
   }
   async function copyInvite() {
     if (!room) return;
-    try {
-      const u = new URL(withBase("/sanguosha"), location.href);
-      u.searchParams.set("room", room.code);
-      await navigator.clipboard.writeText(u.href);
-      setNotice(t("sgs.ui.room.copied"));
-    } catch {
-      setNotice(t("sgs.ui.room.inviteManual", { code: room.code }));
-    }
+    const u = new URL(withBase("/sanguosha"), location.href);
+    u.searchParams.set("room", room.code);
+    await copy(u.href, room.code);
   }
   function act(action: RoomAction, silent = false) {
     if (room)
@@ -552,7 +548,7 @@ export default function Sanguosha() {
         !zoneChoice.card ||
         !me?.judging.some((c) => c.id === zoneChoice.card)
       ) {
-        setError(t("sgs.ui.error.feiyangJudging"));
+        toast.error(t("sgs.ui.error.feiyangJudging"));
         return;
       }
       action = { type: "feiyang", cards, card: zoneChoice.card };
@@ -575,7 +571,7 @@ export default function Sanguosha() {
     else if (mode === "spear") action = { type: "spear", cards, targets };
     else if (["wusheng", "longdan", "qixi", "jijiu", "qingguo", "guose"].includes(mode)) {
       if (cards.length !== 1) {
-        setError(t("sgs.ui.error.oneMaterial"));
+        toast.error(t("sgs.ui.error.oneMaterial"));
         return;
       }
       action = {
@@ -593,7 +589,7 @@ export default function Sanguosha() {
       action = { type: "discard", cards };
     else {
       if (cards.length !== 1) {
-        setError(t("sgs.ui.error.oneCard"));
+        toast.error(t("sgs.ui.error.oneCard"));
         return;
       }
       action = { type: p ? "respond" : "play", card: cards[0], targets };
@@ -1333,28 +1329,19 @@ export default function Sanguosha() {
             inspectId,
             inspectReason,
             showIdentity,
-            error,
-            notice,
           ])}
           speed={motionSpeed}
           connected={!offline}
         />
         {finished ? (
-          <section className="sg-result">
-            <h2>{winnerLine}</h2>
-            {room.host === room.you ? (
-              <UiButton
-                kind="primary"
-                size="prominent"
-                disabled={busy}
-                onClick={() => act({ type: "rematch" })}
-              >
-                {t("sgs.ui.rematch")}
-              </UiButton>
-            ) : (
-              <p>{t("sgs.ui.waitHost")}</p>
-            )}
-          </section>
+          <ResultPanel
+            title={winnerLine}
+            onAgain={room.host === room.you ? () => act({ type: "rematch" }) : undefined}
+            guest={room.host !== room.you}
+            busy={busy}
+            onHome={home}
+            note={t("sgs.ui.rematchNote")}
+          />
         ) : (
           <header className="ui-table-status sg-status">
             <div className="sg-turn">
@@ -1598,19 +1585,11 @@ export default function Sanguosha() {
           />
         }
       >
-        <TopLink
-          icon={<BookOpen size={17} />}
-          label={t("sgs.ui.rulesShort")}
-          onClick={() => setHelp(true)}
-        />
-        <TopLink icon={<ArrowLeft size={16} />} label={t("sgs.ui.hall")} href={withBase("/")} />
+        {room && <ConnectionStatus online={!offline} />}
+        <RulesLink onClick={() => setHelp(true)} />
+        <HallLink href={withBase("/")} />
         <LanguageToggle />
       </TopBar>
-      <div className="sg-feedback" aria-live="polite">
-        {error && !entry && <p role="alert">{error}</p>}
-        {notice && <p>{notice}</p>}
-        {offline && <p role="status">{t("sgs.ui.reconnecting")}</p>}
-      </div>
       {!room ? (
         <>
           <EntryHero
@@ -2024,6 +2003,7 @@ export default function Sanguosha() {
           </a>
         </DialogContent>
       </Dialog>
+      <Toasts lost={offline} />
     </main>
   );
 }

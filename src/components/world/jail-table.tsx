@@ -74,6 +74,7 @@ import WorldBoard, { SpaceIcon } from "./board";
 import WorldBoardViewport from "./board-viewport";
 import { Modal } from "../shared/modal";
 import { UiButton } from "../shared/ui-button";
+import { ResultPanel } from "../shared/result";
 import { CountdownSeconds } from "../countdown-seconds";
 import { useErrorText, useT } from "@/lib/i18n/react";
 import type { Bundle } from "@/lib/i18n/core";
@@ -89,6 +90,7 @@ type Props = {
   busy: boolean;
   guide?: Guide;
   onInvite?: () => void;
+  onHome?: () => void;
 };
 // A stable, meaningful symbol per effect, shared by hands, choices and the manual.
 const CARD_SYMBOLS: Record<string, LucideIcon> = {
@@ -154,7 +156,7 @@ export function CardFace({ id, footer }: { id: string; footer?: React.ReactNode 
   );
 }
 
-export default function JailTable({ g, send, busy, guide, onInvite }: Props) {
+export default function JailTable({ g, send, busy, guide, onInvite, onHome }: Props) {
   const t = useT(worldUi),
     w = useWorldText();
   const x = g.j!,
@@ -742,17 +744,16 @@ export default function JailTable({ g, send, busy, guide, onInvite }: Props) {
       data-fit={(!guide && g.phase !== "finished") || undefined}
     >
       {g.phase === "finished" && (
-        <section className="world-result">
-          <div className="world-win">
-            <Trophy size={36} />
-            <h2>
-              {t("world.ui.jail.winners", {
-                names: list(x.winners.map((i) => g.players[i].name)),
-              })}
-            </h2>
-            <p>{x.finishReason && w.stored(x.finishReason, x.finishRef)}</p>
-            {g.host === me.id && button(t("world.ui.jail.rematch"), { type: "rematch" })}
-          </div>
+        <ResultPanel
+          title={t("world.ui.jail.winners", {
+            names: list(x.winners.map((i) => g.players[i].name)),
+          })}
+          reason={x.finishReason && w.stored(x.finishReason, x.finishRef)}
+          onAgain={g.host === me.id ? () => void send({ type: "rematch" }) : undefined}
+          guest={g.host !== me.id && !guide}
+          busy={blocked}
+          onHome={onHome}
+        >
           <section className="jail-results">
             <h2>{t("world.ui.jail.results")}</h2>
             <p>{t("world.ui.jail.resultsNote")}</p>
@@ -793,7 +794,7 @@ export default function JailTable({ g, send, busy, guide, onInvite }: Props) {
               </tbody>
             </table>
           </section>
-        </section>
+        </ResultPanel>
       )}
       <header className="ui-table-status world-status">
         <TurnPerson g={g} line={t("world.ui.jail.roundLine", { round: x.round, phase })} />

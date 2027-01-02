@@ -1,8 +1,8 @@
 "use client";
 import { withBase } from "@/lib/base-path";
 import { useEffect, useRef, useState } from "react";
-import { BookOpen, Users, Shield, ArrowLeft, RotateCcw, LoaderCircle } from "lucide-react";
-import { Toaster, toast } from "sonner";
+import { BookOpen, Users, Shield, RotateCcw, LoaderCircle } from "lucide-react";
+import { toast } from "sonner";
 import { roleDeck, apply, project, type Role, type View, type Action } from "@/lib/avalon/game";
 import { training } from "@/lib/avalon/tutorial";
 import { Table, Manual } from "./table";
@@ -12,7 +12,8 @@ import { playTableCue } from "@/lib/audio-tones";
 import { startRoomPolling } from "@/lib/room-poll";
 import { PrintArt } from "../print-art";
 import { LanguageToggle } from "../language-toggle";
-import { Brand, ConnectionStatus, TopBar, TopLink } from "../shared/top-bar";
+import { Brand, ConnectionStatus, HallLink, RulesLink, TopBar } from "../shared/top-bar";
+import { Toasts, useCopyInvite } from "../shared/notice";
 import { UiButton } from "../shared/ui-button";
 import {
   CheckField,
@@ -24,12 +25,11 @@ import {
 } from "../shared/form";
 import { LobbyBlock, LobbyPage, ReadyButton, Seat, SeatList, StartButton } from "../shared/lobby";
 import { EntryHero, EntryLink, PageFooter } from "../shared/entry";
-import { avalon, type AvalonKey } from "@/lib/avalon/messages";
+import { avalon } from "@/lib/avalon/messages";
 import { common } from "@/lib/i18n/common";
 import type { Bundle, Params } from "@/lib/i18n/core";
 import { useErrorText, useLang, useT } from "@/lib/i18n/react";
 type Reply = { game?: View; error?: string; code?: string; params?: Params; left?: boolean };
-type T = (key: AvalonKey, params?: Params) => string;
 const ERRORS: readonly Bundle[] = [avalon];
 const choices: Role[] = ["percival", "morgana", "mordred", "oberon"];
 function inviteUrl(code: string) {
@@ -37,14 +37,6 @@ function inviteUrl(code: string) {
   u.searchParams.set("game", "avalon");
   u.searchParams.set("room", code);
   return u.toString();
-}
-async function copyInvite(code: string, t: T) {
-  try {
-    await navigator.clipboard.writeText(inviteUrl(code));
-    toast.success(t("avalon.invite.copied"));
-  } catch {
-    toast.error(t("avalon.invite.copyFailed", { code }));
-  }
 }
 export default function Avalon({ onExit }: { onExit: () => void }) {
   const [g, setG] = useState<View | null>(null),
@@ -64,6 +56,7 @@ export default function Avalon({ onExit }: { onExit: () => void }) {
   const t = useT(avalon),
     tc = useT(common),
     errorText = useErrorText(ERRORS),
+    copy = useCopyInvite(),
     { lang } = useLang();
   const current = useRef<View | null>(null),
     working = useRef(false),
@@ -210,6 +203,10 @@ export default function Avalon({ onExit }: { onExit: () => void }) {
       return () => clearTimeout(t);
     }
   }, [g?.phase, g?.quests.length, g?.history.length, g?.speech?.index, needed, sound]);
+  // The create and join dialogs show an error themselves; anywhere else it is a toast.
+  useEffect(() => {
+    if (error && !entry) toast.error(error);
+  }, [error, entry]);
   async function request(body: Record<string, unknown>) {
     if (working.current) return false;
     working.current = true;
@@ -264,7 +261,6 @@ export default function Avalon({ onExit }: { onExit: () => void }) {
         const message =
           e instanceof Error && e.name !== "TimeoutError" ? e.message : t("avalon.err.timeout");
         setError(message);
-        if (!entry) toast.error(message);
       }
       return false;
     } finally {
@@ -301,20 +297,9 @@ export default function Avalon({ onExit }: { onExit: () => void }) {
           />
         }
       >
-        {g && (
-          <ConnectionStatus
-            online={online}
-            text={online ? t("avalon.online") : t("avalon.reconnecting")}
-          />
-        )}
-        <TopLink
-          icon={<BookOpen size={17} />}
-          label={t("avalon.rules")}
-          onClick={() => setManual(true)}
-        />
-        <TopLink
-          icon={<ArrowLeft size={16} />}
-          label={t("avalon.hall")}
+        {g && <ConnectionStatus online={online} />}
+        <RulesLink onClick={() => setManual(true)} />
+        <HallLink
           disabled={busy || loading}
           onClick={() => {
             home();
@@ -343,17 +328,6 @@ export default function Avalon({ onExit }: { onExit: () => void }) {
         <Tutorial key={lang} onExit={home} />
       ) : (
         <>
-          {error && !entry && (
-            <div className="av-error" role="alert">
-              {error}
-              <button onClick={() => setError("")}>{t("avalon.dismiss")}</button>
-            </div>
-          )}
-          {g && !online && (
-            <p className="av-error" role="status">
-              {t("avalon.offline")}
-            </p>
-          )}
           {!g ? (
             <>
               <EntryHero
@@ -417,7 +391,7 @@ export default function Avalon({ onExit }: { onExit: () => void }) {
                   send={send}
                   busy={busy}
                   fit
-                  onCopy={() => void copyInvite(g.code, t)}
+                  onCopy={() => void copy(inviteUrl(g.code), g.code)}
                   onLeave={() => setLeaving(true)}
                 />
               )}
@@ -513,7 +487,7 @@ export default function Avalon({ onExit }: { onExit: () => void }) {
         </button>
       </Modal>
       <Manual open={manual} close={() => setManual(false)} />
-      <Toaster position="top-center" richColors />
+      <Toasts lost={!!g && !online} />
     </main>
   );
 }
@@ -532,6 +506,7 @@ export function Lobby({
     [options, setOptions] = useState(g.options),
     [seconds, setSeconds] = useState(g.discussionSeconds),
     t = useT(avalon),
+    copy = useCopyInvite(),
     errorText = useErrorText(ERRORS);
   useEffect(() => {
     setOptions(g.options);
@@ -552,7 +527,7 @@ export function Lobby({
     <LobbyPage
       lead={t("avalon.lobby.shuffle")}
       code={g.code}
-      onCopy={() => void copyInvite(g.code, t)}
+      onCopy={() => void copy(inviteUrl(g.code), g.code)}
       onLeave={onLeave}
       busy={busy}
       note={

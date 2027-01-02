@@ -1,6 +1,8 @@
 "use client";
 import type { ReactNode } from "react";
-import { Wifi, WifiOff } from "lucide-react";
+import { ArrowLeft, BookOpen, Wifi, WifiOff } from "lucide-react";
+import { common } from "@/lib/i18n/common";
+import { useT } from "@/lib/i18n/react";
 
 /** The mark and name at the left of the top bar. It is a button when it leads somewhere. */
 export function Brand({
@@ -80,20 +82,29 @@ export function TopLink({
   );
 }
 
-/** Whether this table is in touch with the server. Shown only while seated at a table. */
-export function ConnectionStatus({
-  online,
-  text,
-  title,
-}: {
-  online: boolean;
-  text: string;
-  title?: string;
-}) {
+/** The rules link every top bar has. */
+export function RulesLink({ onClick }: { onClick: () => void }) {
   return (
-    <span className="ui-status" data-state={online ? "online" : "offline"} title={title}>
+    <TopLink icon={<BookOpen size={17} />} label={useT(common)("nav.rules")} onClick={onClick} />
+  );
+}
+
+/** Back to the list of games. */
+export function HallLink(to: { onClick?: () => void; href?: string; disabled?: boolean }) {
+  return <TopLink icon={<ArrowLeft size={16} />} label={useT(common)("nav.hall")} {...to} />;
+}
+
+/** Whether this table is in touch with the server. Shown only while seated at a table. */
+export function ConnectionStatus({ online }: { online: boolean }) {
+  const t = useT(common);
+  return (
+    <span
+      className="ui-status"
+      data-state={online ? "online" : "offline"}
+      title={online ? undefined : t("conn.lost")}
+    >
       {online ? <Wifi size={16} /> : <WifiOff size={16} />}
-      <span>{text}</span>
+      <span>{t(online ? "conn.online" : "conn.reconnecting")}</span>
     </span>
   );
 }
